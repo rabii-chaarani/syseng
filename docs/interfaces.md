@@ -165,6 +165,47 @@ only links with the matching `matchedModel`, `matchedFeatureKey` and verified
 graph evidence. It retains established model context and reports missing
 links alongside it.
 
+### UC08 scenario preparation and execution
+
+For UC08, the gateway forwards the admitted `modelKey` to ModelAdapter on
+`resolveExerciseModel`. ModelAdapter resolves it within the authenticated
+project's immutable model selection and returns the exact entry on
+`resolvedSelection`. The gateway binds that selection to the invocation.
+UC08 provider calls carry a matching `EvidenceExchange`. An authoritative
+resolution blocker supplies the `readModel` reason and ends preflight. A
+missing, stale, mismatched or malformed resolution is an execution failure.
+
+`prepareExercise` uses the bound entry, scope and exact ordered inputs. It
+checks model access, scenario identity, required inputs and start behaviour
+in the approved order. A blocked preparation has a reason and no binding.
+Missing input and missing start behaviour also carry the canonical scenario
+identity established by scenario resolution. Ready preparation requires the
+canonical identity, a binding for the exact invocation, selection and input
+set, and an absent reason. Preparation performs no scenario execution. Model
+Review and Execution maps each result to its matching preflight step.
+
+The gateway authorizes `exercise` for the exact prepared binding, model entry
+and ordered inputs under the existing authenticated route. The exercise
+remains available independently of design or change approval. ModelAdapter
+atomically claims one launch per invocation and correlates the authorized
+call, actual start and observations to one native session. A duplicated
+delivery preserves the accepted launch's outcome when available. An unknown
+outcome is an execution failure. A fresh authenticated submission gets a new
+invocation and binding.
+
+`scenarioExecutionStatus` is required on an exercise result. `notStarted`
+requires affirmative no-start evidence, a blocker and absent observations.
+`completed` requires positive completion evidence, present observations and
+an absent blocker. `interrupted` requires present observations and a blocker,
+which supplies the workflow's stop cause. A confirmed start before the first
+recorded observation can carry an empty observation record. Missing,
+unestablished or contradictory terminal evidence is an execution failure.
+
+The runner maps admitted values to the selected scenario's declared input
+types and records observed action identities, state changes and outputs in
+order, preserving repetitions. Qualification checks both stops between
+runner observation boundaries and interruption within an outstanding command.
+
 | Port | Exchange and evidence owner |
 |---|---|
 | `ProjectRecordsPort` | The broker selects authenticated project records and requests commits. Policy reads carry the matched attempt and return stored workflow policy for its operation. The store owns the commit receipt, including any save blocker. Planning commits the request and candidate together. |
