@@ -33,7 +33,8 @@ func run(ctx context.Context, port contracts.RepositoryEvidencePort, observe fun
 			return
 		case call, ok := <-resolveRequests:
 			if !ok {
-				return
+				resolveRequests = nil
+				continue
 			}
 			result := resolveSelection(ctx, call, resolve)
 			select {
@@ -93,6 +94,8 @@ func resolveSelection(ctx context.Context, call *contracts.RepositorySelectionRe
 		return result
 	}
 	switch {
+	case strings.TrimSpace(call.Exchange.InvocationId) == "" || strings.TrimSpace(call.Exchange.RequestId) == "":
+		return block("repository selection exchange is incomplete")
 	case strings.TrimSpace(call.Caller.PrincipalId) == "" || strings.TrimSpace(call.Caller.ProjectId) == "" ||
 		(call.Caller.Role != contractbase.CallerRoleAgent && call.Caller.Role != contractbase.CallerRoleEngineer):
 		return block("repository selection caller is invalid")

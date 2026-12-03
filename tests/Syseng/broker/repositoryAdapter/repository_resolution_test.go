@@ -144,6 +144,68 @@ func TestRunWithSelectionResolverBlocksNilCall(t *testing.T) {
 	}
 }
 
+func TestRunWithSelectionResolverRequiresAnExchange(t *testing.T) {
+	for _, exchange := range []contracts.EvidenceExchange{
+		{InvocationId: "invocation"}, {RequestId: "request"},
+	} {
+		call := &contracts.RepositorySelectionResolutionCall{
+			Exchange:    exchange,
+			Caller:      sysengcontracts.AuthenticatedCaller{PrincipalId: "agent-1", ProjectId: "project-a", Role: sysengcontracts.CallerRoleAgent},
+			SnapshotKey: "selected-snapshot",
+		}
+		called := make(chan struct{}, 1)
+		got := roundTripSelection(t, call, func(ctx context.Context, port contracts.RepositoryEvidencePort) {
+			repositoryAdapter.RunWithSelectionResolver(ctx, port, nil, func(context.Context, contracts.RepositorySelectionResolutionCall) (contracts.EvidenceScope, error) {
+				called <- struct{}{}
+				return contracts.EvidenceScope{ProjectId: "project-a", SnapshotId: "immutable"}, nil
+			})
+		})
+		if got == nil || got.Exchange != exchange || got.Blocker == nil || got.Scope != nil || len(called) != 0 {
+			t.Fatalf("incomplete exchange result = %#v, want a blocker before resolution", got)
+		}
+	}
+}
+
+func TestRunKeepsServingEvidenceAfterSelectionLaneCloses(t *testing.T) {
+	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
+	defer cancel()
+	resolveRequests := make(chan *contracts.RepositorySelectionResolutionCall)
+	close(resolveRequests)
+	requests := make(chan contracts.RepositoryEvidenceCall)
+	results := make(chan contracts.RepositoryEvidenceResult)
+	done := make(chan struct{})
+	scope := contracts.EvidenceScope{ProjectId: "project-a", SnapshotId: "immutable"}
+	go func() {
+		defer close(done)
+		repositoryAdapter.Run(ctx, contracts.RepositoryEvidencePort{
+			ResolveSelection: resolveRequests, ResolvedSelection: make(chan *contracts.RepositorySelectionResolutionResult),
+			Request: requests, Result: results,
+		}, func(context.Context, contracts.RepositoryEvidenceCall) (contracts.RepositoryEvidenceResult, error) {
+			generation := "graph-current"
+			return contracts.RepositoryEvidenceResult{Scope: scope, GraphGeneration: &generation}, nil
+		})
+	}()
+	for range 4 {
+		select {
+		case requests <- contracts.RepositoryEvidenceCall{Scope: scope}:
+		case <-done:
+			t.Fatal("the closed selection lane stopped the evidence service")
+		case <-ctx.Done():
+			t.Fatal("the evidence request was not accepted")
+		}
+		select {
+		case result := <-results:
+			if result.Scope != scope || result.GraphGeneration == nil || *result.GraphGeneration != "graph-current" {
+				t.Fatalf("evidence result = %#v, want established scope and graph", result)
+			}
+		case <-done:
+			t.Fatal("the evidence service exited before its reply")
+		case <-ctx.Done():
+			t.Fatal("the evidence reply was not delivered")
+		}
+	}
+}
+
 func TestRunWithSelectionResolverStopsWhenContextIsCancelled(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	requests := make(chan *contracts.RepositorySelectionResolutionCall)
@@ -161,7 +223,11 @@ func TestRunWithSelectionResolverStopsWhenContextIsCancelled(t *testing.T) {
 			return contracts.EvidenceScope{}, ctx.Err()
 		})
 	}()
-	call := &contracts.RepositorySelectionResolutionCall{Caller: sysengcontracts.AuthenticatedCaller{PrincipalId: "agent-1", ProjectId: "project-a", Role: sysengcontracts.CallerRoleAgent}}
+	call := &contracts.RepositorySelectionResolutionCall{
+		Exchange:    contracts.EvidenceExchange{InvocationId: "invocation", RequestId: "request"},
+		Caller:      sysengcontracts.AuthenticatedCaller{PrincipalId: "agent-1", ProjectId: "project-a", Role: sysengcontracts.CallerRoleAgent},
+		SnapshotKey: "selected-snapshot",
+	}
 	select {
 	case requests <- call:
 	case <-time.After(time.Second):
