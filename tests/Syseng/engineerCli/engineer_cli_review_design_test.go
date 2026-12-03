@@ -17,9 +17,11 @@ import (
 func TestRunReviewDesignIsDisabledByDefault(t *testing.T) {
 	t.Setenv("SYSENG_ENABLE_REVIEW_DESIGN", "")
 	requests := make(chan contracts.EngineerCall, 1)
+	replies := make(chan contracts.WorkflowReply, 1)
+	replies <- contracts.DesignReviewReply{}
 	peer := contracts.EngineerWorkflowPortPeer{
 		Request: requests,
-		Reply:   make(chan contracts.WorkflowReply, 1),
+		Reply:   replies,
 	}
 	err := engineercli.Run(context.Background(), []string{
 		"review-design", "--snapshot-key", "model-A", "--model-entry", "SysengModel",
@@ -50,7 +52,12 @@ func TestRunReviewDesignDispatchesTypedRequestAndRendersReply(t *testing.T) {
 	if err := engineercli.Run(context.Background(), args, peer, &output); err != nil {
 		t.Fatalf("Run returned error: %v", err)
 	}
-	dispatched := <-requests
+	var dispatched contracts.EngineerCall
+	select {
+	case dispatched = <-requests:
+	default:
+		t.Fatal("Run returned without dispatching the review request")
+	}
 	request, ok := dispatched.(contracts.ReviewDesign)
 	if !ok {
 		t.Fatalf("dispatched request = %T, want contracts.ReviewDesign", dispatched)
@@ -70,9 +77,11 @@ func TestRunReviewDesignDispatchesTypedRequestAndRendersReply(t *testing.T) {
 func TestRunReviewDesignValidatesModelBeforeDispatch(t *testing.T) {
 	t.Setenv("SYSENG_ENABLE_REVIEW_DESIGN", "1")
 	requests := make(chan contracts.EngineerCall, 1)
+	replies := make(chan contracts.WorkflowReply, 1)
+	replies <- contracts.DesignReviewReply{}
 	peer := contracts.EngineerWorkflowPortPeer{
 		Request: requests,
-		Reply:   make(chan contracts.WorkflowReply, 1),
+		Reply:   replies,
 	}
 	err := engineercli.Run(context.Background(), []string{
 		"review-design", "--snapshot-key", "model-A",
