@@ -17,7 +17,9 @@ import (
 func TestRunExerciseScenarioRequiresOptIn(t *testing.T) {
 	t.Setenv("SYSENG_ENABLE_EXERCISE", "")
 	requests := make(chan contracts.EngineerCall, 1)
-	peer := contracts.EngineerWorkflowPortPeer{Request: requests, Reply: make(chan contracts.WorkflowReply, 1)}
+	replies := make(chan contracts.WorkflowReply, 1)
+	replies <- contracts.ScenarioExerciseReply{}
+	peer := contracts.EngineerWorkflowPortPeer{Request: requests, Reply: replies}
 
 	err := engineercli.Run(context.Background(), []string{"exercise", "--model-key", "model-42", "--scenario-key", "slow"}, peer, &bytes.Buffer{})
 	if err == nil || !strings.Contains(err.Error(), "exercise command is disabled") {
@@ -51,7 +53,12 @@ func TestRunExerciseScenarioForwardsInputsAndPartialReply(t *testing.T) {
 	if err := engineercli.Run(context.Background(), args, peer, &output); err != nil {
 		t.Fatalf("Run returned error: %v", err)
 	}
-	dispatched := <-requests
+	var dispatched contracts.EngineerCall
+	select {
+	case dispatched = <-requests:
+	default:
+		t.Fatal("Run returned without dispatching the exercise request")
+	}
 	request, ok := dispatched.(contracts.ExerciseScenario)
 	if !ok {
 		t.Fatalf("dispatched request = %T, want contracts.ExerciseScenario", dispatched)
@@ -117,8 +124,13 @@ func TestRunExerciseScenarioRejectsWrongReplyType(t *testing.T) {
 	if err == nil || !strings.Contains(err.Error(), "unexpected engineer workflow reply type") {
 		t.Fatalf("Run error = %v, want unexpected reply type", err)
 	}
-	if _, ok := (<-requests).(contracts.ExerciseScenario); !ok {
-		t.Fatal("Run dispatched a non-exercise request")
+	select {
+	case dispatched := <-requests:
+		if _, ok := dispatched.(contracts.ExerciseScenario); !ok {
+			t.Fatal("Run dispatched a non-exercise request")
+		}
+	default:
+		t.Fatal("Run returned without dispatching the exercise request")
 	}
 }
 
