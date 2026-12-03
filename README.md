@@ -202,6 +202,22 @@ The original interface review passed workflow and lifecycle replays for all 15 u
 Traceability exited 1 for the existing implementation-binding gap. All 57
 requirements retain design and verification links.
 
+On 4 December 2026 (Australia/Darwin), the engineer approved Stage 7
+revision B for UC03 and UC06. The approved whole-model SHA-256 is
+`974bae9c3cb94f3d276fcdd6b6d7dbb02fbbcd7125cb1dcf1024fbec73923901`.
+The approved interface patch SHA-256 is
+`fa2428762c040757e6e6c03ec51e3829ebb517fbaf0f57f7956d2108aaefadf1`.
+The amendment establishes provider-owned snapshot resolution, invocation-bound
+evidence exchanges, complete component evidence for UC03, and exact
+model-entry and repository provenance for UC06. [Interface catalog](docs/interfaces.md#snapshot-resolution-and-evidence-exchange)
+
+OpenSysML evaluated 93,098 self-checks with zero violations or unevaluated
+checks. The import audit covered 1,062 imports with zero duplicate or unused
+imports. The document queries, existing interface checks and four new
+exchange identity controls passed. The generated Go overlay compiled the
+repository and six focused Go packages passed. Provider implementation and
+native qualification evidence remain open.
+
 Stage 8 qualification requires independent evidence of the actual call route
 and role, outage reports, and denied effects across enabled project routes on
 each client profile for both approved targets. It also covers UC02 reconnect

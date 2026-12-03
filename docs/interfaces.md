@@ -126,6 +126,45 @@ controlling workflow, tool and step from the approved project configuration.
 The final check and effect share the broker's policy synchronization boundary.
 Independent edit rules apply to each affected operation.
 
+### Snapshot resolution and evidence exchange
+
+For UC03 and UC06, the gateway forwards the scope selection values from the
+admitted caller request through the resolution messages on the existing
+evidence ports. Each provider resolves the selection under the authenticated
+caller's project. ModelAdapter establishes
+the immutable model snapshot and exact model entry. RepositoryAdapter
+establishes the exact Git revision or immutable worktree manifest. The gateway
+adds each successful resolution to the active workflow dispatch. An
+unavailable selection leaves the corresponding resolved field absent.
+
+The gateway assigns an `EvidenceExchange` for each outstanding provider
+request within an invocation. Its association records the actual provider,
+operation, scope, model entry and selection where applicable. Providers echo
+the exchange on their response and return their verified scope. The gateway
+accepts the response once for that exchange and rejects mismatches and late
+responses. Model and repository evidence sent for a UC03 or UC06 workflow
+invocation requires an exchange, including when two calls share the same snapshot.
+
+For UC03, `inspectStructure` returns the read-only `SubmittedModel` at the
+bound entry and scope. A readable response enumerates every matching
+component identity. Each category carries its established entries and a
+completeness flag. A known empty category is complete. An unavailable or
+incomplete category carries the gap for the workflow to report.
+
+For UC06, `inspectFeatures` returns model-owned action, outcome and supported
+symptom-relation facts from the bound model entry. Two established matches
+prove ambiguity even when the search is incomplete. A complete empty result
+establishes no match. A proven unique match can carry partial facts and gaps.
+An incomplete lookup with fewer than two matches and no proof of uniqueness
+uses the existing execution failure reporting. After a unique match, the repository request carries that
+canonical feature key in `selection` and its exact `relatedModel` entry.
+RepositoryAdapter returns qualifying `RealisationEvidence` links in `links`
+only when it can verify the selected feature, model entry and action identity
+against the bound repository scope and graph generation. Code Evidence accepts
+only links with the matching `matchedModel`, `matchedFeatureKey` and verified
+graph evidence. It retains established model context and reports missing
+links alongside it.
+
 | Port | Exchange and evidence owner |
 |---|---|
 | `ProjectRecordsPort` | The broker selects authenticated project records and requests commits. Policy reads carry the matched attempt and return stored workflow policy for its operation. The store owns the commit receipt, including any save blocker. Planning commits the request and candidate together. |

@@ -16,6 +16,14 @@ package SysengWorkflowDispatchInterface {
         item caller : AuthenticatedCaller;
         item attempt : AgentAttempt[0..1];
         item request : WorkflowCall;
+        item modelEvidenceSelection : BoundModelSelection[0..1] {
+            doc /* Model entry and scope resolved for this call and caller.
+                   Absent when unavailable or unnecessary. */
+        }
+        item repositoryEvidenceScope : EvidenceScope[0..1] {
+            doc /* Repository scope independently resolved for this call and
+                   caller. Absent when unavailable or unnecessary. */
+        }
     }
 
     enum def EffectKind {

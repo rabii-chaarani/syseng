@@ -2,6 +2,9 @@ package SysengRepositoryEvidenceInterface {
     private import ScalarValues::*;
     private import ControlFunctions::*;
     private import SysengWorkflowContracts::EvidenceScope;
+    private import SysengWorkflowContracts::EvidenceExchange;
+    private import SysengWorkflowContracts::AuthenticatedCaller;
+    private import SysengWorkflowContracts::BoundModelSelection;
     private import SysengUC06Evidence::FeatureEvidence;
     private import SysengUC09TraceEvidence::RealisationEvidence;
     private import SysengUC11Evidence::ChangeEvidence;
@@ -9,18 +12,48 @@ package SysengRepositoryEvidenceInterface {
     private import SysengUC13Evidence::EditEvidence;
     private import SysengUC14Examination::Examination;
 
+    item def RepositorySelectionResolutionCall {
+        doc /* An admitted repository selection forwarded by the gateway under
+               the authenticated caller's project. */
+        item exchange : EvidenceExchange;
+        item caller : AuthenticatedCaller;
+        attribute snapshotKey : String;
+    }
+
+    item def RepositorySelectionResolutionResult {
+        doc /* RepositoryAdapter's resolution to an immutable repository
+               scope, or a blocker for the requested selection. */
+        item exchange : EvidenceExchange;
+        item scope : EvidenceScope[0..1];
+        attribute blocker : String[0..1];
+    }
+
     item def RepositoryEvidenceCall {
         doc /* Requests evidence for an authorized use case and a pinned
                repository scope. The selection narrows the evidence requested. */
         item scope : EvidenceScope;
+        item exchange : EvidenceExchange[0..1];
         attribute useCaseId : String;
         attribute selection : String[*];
+        item relatedModel : BoundModelSelection[0..1] {
+            doc /* For UC06, the independently resolved model entry whose
+                   feature evidence the requested implementation links concern. */
+        }
     }
 
     item def RepositoryEvidenceResult {
         doc /* The observed snapshot and graph generation with the supported
                evidence for the operation. Stale evidence is a reported gap. */
         item scope : EvidenceScope;
+        item exchange : EvidenceExchange[0..1];
+        item matchedModel : BoundModelSelection[0..1] {
+            doc /* For UC06, present when the implementation links are
+                   independently established for this exact model entry and scope. */
+        }
+        attribute matchedFeatureKey : String[0..1] {
+            doc /* For UC06, the canonical selected feature identity for the
+                   independently established action-to-function links. */
+        }
         attribute graphGeneration : String[0..1];
         item features : FeatureEvidence[*];
         item links : RealisationEvidence[*];
@@ -44,6 +77,8 @@ package SysengRepositoryEvidenceInterface {
 
     port def RepositoryEvidencePort {
         doc /* Provider view of read-only repository and graph evidence. */
+        in item resolveSelection : RepositorySelectionResolutionCall[0..1];
+        out item resolvedSelection : RepositorySelectionResolutionResult[0..1];
         in item request : RepositoryEvidenceCall;
         out item result : RepositoryEvidenceResult;
     }
