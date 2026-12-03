@@ -14,7 +14,10 @@ import (
 	"github.com/rabii-chaarani/syseng/src/Syseng/contracts"
 )
 
-const componentStructureTool = "syseng_component_structure"
+const (
+	componentStructureTool = "syseng_component_structure"
+	repositoryScaffoldTool = "syseng_repository_scaffold"
+)
 
 func exactJSONFields(data []byte, allowed ...string) (map[string]json.RawMessage, error) {
 	decoder := json.NewDecoder(bytes.NewReader(data))
@@ -68,6 +71,11 @@ type ContentBlock struct {
 type Result struct {
 	StructuredContent contracts.ComponentStructureReply `json:"structuredContent"`
 	Content           []ContentBlock                    `json:"content"`
+}
+
+type ScaffoldResult struct {
+	StructuredContent contracts.ScaffoldReply `json:"structuredContent"`
+	Content           []ContentBlock          `json:"content"`
 }
 
 func Call(ctx context.Context, tool string, arguments json.RawMessage, observed *contracts.AgentAttempt, dispatch func(context.Context, contracts.AgentDispatch) (contracts.WorkflowReply, error)) (Result, error) {
@@ -127,6 +135,66 @@ func Call(ctx context.Context, tool string, arguments json.RawMessage, observed 
 	}
 	return Result{
 		StructuredContent: structure,
+		Content:           []ContentBlock{{Type: "text", Text: string(text)}},
+	}, nil
+}
+
+func CallRepositoryScaffold(ctx context.Context, tool string, arguments json.RawMessage, observed *contracts.AgentAttempt, enabled bool, dispatch func(context.Context, contracts.AgentDispatch) (contracts.WorkflowReply, error)) (ScaffoldResult, error) {
+	if tool != repositoryScaffoldTool {
+		return ScaffoldResult{}, fmt.Errorf("unsupported tool %q", tool)
+	}
+	if ctx == nil || observed == nil || dispatch == nil {
+		return ScaffoldResult{}, errors.New("context, observed attempt, and dispatcher are required")
+	}
+	if !enabled {
+		return ScaffoldResult{}, errors.New("repository scaffold tool is disabled")
+	}
+
+	var request contracts.GenerateScaffold
+	decoder := json.NewDecoder(bytes.NewReader(arguments))
+	decoder.DisallowUnknownFields()
+	if err := decoder.Decode(&request); err != nil {
+		return ScaffoldResult{}, fmt.Errorf("decode %s arguments: %w", tool, err)
+	}
+	var trailing any
+	if err := decoder.Decode(&trailing); !errors.Is(err, io.EOF) {
+		if err == nil {
+			return ScaffoldResult{}, errors.New("arguments contain multiple JSON values")
+		}
+		return ScaffoldResult{}, fmt.Errorf("decode trailing arguments: %w", err)
+	}
+	fields, err := exactJSONFields(arguments, "model")
+	if err != nil {
+		return ScaffoldResult{}, fmt.Errorf("decode %s arguments: %w", tool, err)
+	}
+	if model, ok := fields["model"]; ok {
+		if _, err := exactJSONFields(model, "modelEntry", "snapshotKey"); err != nil {
+			return ScaffoldResult{}, fmt.Errorf("decode %s model selection: %w", tool, err)
+		}
+	}
+	if strings.TrimSpace(request.Model.ModelEntry) == "" || strings.TrimSpace(request.Model.SnapshotKey) == "" {
+		return ScaffoldResult{}, errors.New("model entry and snapshot key are required")
+	}
+	if err := ctx.Err(); err != nil {
+		return ScaffoldResult{}, fmt.Errorf("dispatch %s: %w", tool, err)
+	}
+	reply, err := dispatch(ctx, contracts.AgentDispatch{Attempt: *observed, Request: request})
+	if err != nil {
+		return ScaffoldResult{}, fmt.Errorf("dispatch %s: %w", tool, err)
+	}
+	scaffold, ok := reply.(contracts.ScaffoldReply)
+	if !ok {
+		return ScaffoldResult{}, fmt.Errorf("dispatch %s returned %T, want ScaffoldReply", tool, reply)
+	}
+	if (scaffold.Scaffold == nil) == (scaffold.Blocker == nil) {
+		return ScaffoldResult{}, errors.New("scaffold reply must contain exactly one of scaffold or blocker")
+	}
+	text, err := json.Marshal(scaffold)
+	if err != nil {
+		return ScaffoldResult{}, fmt.Errorf("encode %s reply: %w", tool, err)
+	}
+	return ScaffoldResult{
+		StructuredContent: scaffold,
 		Content:           []ContentBlock{{Type: "text", Text: string(text)}},
 	}, nil
 }
