@@ -105,6 +105,9 @@ func TestCallRepositoryScaffoldRejectsInvalidInputsBeforeDispatch(t *testing.T) 
 		{name: "noncanonical field", tool: repositoryScaffoldTool, args: strings.Replace(repositoryScaffoldArgs, `"model"`, `"Model"`, 1)},
 		{name: "unsupported nested field", tool: repositoryScaffoldTool, args: strings.Replace(repositoryScaffoldArgs, `"snapshotKey"`, `"snapshotKey","extra":"value"`, 1)},
 		{name: "missing model entry", tool: repositoryScaffoldTool, args: `{"model":{"snapshotKey":"snapshot"}}`},
+		{name: "invalid UTF-8 model entry", tool: repositoryScaffoldTool, args: strings.Replace(repositoryScaffoldArgs, "system_model", string([]byte{0xff}), 1)},
+		{name: "unpaired high surrogate", tool: repositoryScaffoldTool, args: strings.Replace(repositoryScaffoldArgs, "system_model", `\uD800`, 1)},
+		{name: "unpaired low surrogate", tool: repositoryScaffoldTool, args: strings.Replace(repositoryScaffoldArgs, "system_model", `\uDC00`, 1)},
 		{name: "unsupported tool", tool: "syseng_unknown", args: repositoryScaffoldArgs},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
@@ -121,6 +124,29 @@ func TestCallRepositoryScaffoldRejectsInvalidInputsBeforeDispatch(t *testing.T) 
 				t.Fatalf("dispatch count = %d, want 0", dispatches)
 			}
 		})
+	}
+}
+
+func TestCallRepositoryScaffoldPreservesValidUnicode(t *testing.T) {
+	for _, tc := range []struct{ encoded, decoded string }{
+		{`\uD83D\uDE80`, "🚀"},
+		{`\\uD800`, `\uD800`},
+		{`\uFFFD`, "�"},
+	} {
+		args := strings.Replace(repositoryScaffoldArgs, "system_model", tc.encoded, 1)
+		calls := 0
+		_, err := codexadapter.CallRepositoryScaffold(context.Background(), repositoryScaffoldTool, json.RawMessage(args), &contracts.AgentAttempt{}, true,
+			func(_ context.Context, dispatched contracts.AgentDispatch) (contracts.WorkflowReply, error) {
+				calls++
+				want := "model/" + tc.decoded + ".sysml"
+				if got := dispatched.Request.(contracts.GenerateScaffold).Model.ModelEntry; got != want {
+					t.Errorf("model entry = %q, want %q", got, want)
+				}
+				return contracts.ScaffoldReply{Scaffold: &artifactcontracts.RepositoryScaffold{}}, nil
+			})
+		if err != nil || calls != 1 {
+			t.Fatalf("arguments %q: error = %v, dispatches = %d", tc.encoded, err, calls)
+		}
 	}
 }
 

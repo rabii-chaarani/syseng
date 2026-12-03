@@ -8,7 +8,9 @@ import (
 	"fmt"
 	"io"
 	"slices"
+	"strconv"
 	"strings"
+	"unicode/utf8"
 
 	artifactcontracts "github.com/rabii-chaarani/syseng/src/Syseng/broker/artifactGeneration/contracts"
 	"github.com/rabii-chaarani/syseng/src/Syseng/contracts"
@@ -139,6 +141,36 @@ func Call(ctx context.Context, tool string, arguments json.RawMessage, observed 
 	}, nil
 }
 
+// validJSONUnicode checks that a syntactically valid JSON document preserves Unicode values.
+func validJSONUnicode(data []byte) bool {
+	if !utf8.Valid(data) {
+		return false
+	}
+	for index := 0; index < len(data); index++ {
+		if data[index] != '\\' {
+			continue
+		}
+		index++
+		if data[index] != 'u' {
+			continue
+		}
+		unit, _ := strconv.ParseUint(string(data[index+1:index+5]), 16, 16)
+		index += 4
+		if unit < 0xD800 || unit > 0xDFFF {
+			continue
+		}
+		if unit >= 0xDC00 || index+6 >= len(data) || data[index+1] != '\\' || data[index+2] != 'u' {
+			return false
+		}
+		low, err := strconv.ParseUint(string(data[index+3:index+7]), 16, 16)
+		if err != nil || low < 0xDC00 || low > 0xDFFF {
+			return false
+		}
+		index += 6
+	}
+	return true
+}
+
 func CallRepositoryScaffold(ctx context.Context, tool string, arguments json.RawMessage, observed *contracts.AgentAttempt, enabled bool, dispatch func(context.Context, contracts.AgentDispatch) (contracts.WorkflowReply, error)) (ScaffoldResult, error) {
 	if tool != repositoryScaffoldTool {
 		return ScaffoldResult{}, fmt.Errorf("unsupported tool %q", tool)
@@ -162,6 +194,9 @@ func CallRepositoryScaffold(ctx context.Context, tool string, arguments json.Raw
 			return ScaffoldResult{}, errors.New("arguments contain multiple JSON values")
 		}
 		return ScaffoldResult{}, fmt.Errorf("decode trailing arguments: %w", err)
+	}
+	if !validJSONUnicode(arguments) {
+		return ScaffoldResult{}, fmt.Errorf("decode %s arguments: malformed Unicode", tool)
 	}
 	fields, err := exactJSONFields(arguments, "model")
 	if err != nil {
