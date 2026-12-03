@@ -1,0 +1,132 @@
+package codexAdapter
+
+import (
+	"bytes"
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
+	"slices"
+	"strings"
+
+	artifactcontracts "github.com/rabii-chaarani/syseng/src/Syseng/broker/artifactGeneration/contracts"
+	"github.com/rabii-chaarani/syseng/src/Syseng/contracts"
+)
+
+const componentStructureTool = "syseng_component_structure"
+
+func exactJSONFields(data []byte, allowed ...string) (map[string]json.RawMessage, error) {
+	decoder := json.NewDecoder(bytes.NewReader(data))
+	token, err := decoder.Token()
+	if err != nil {
+		return nil, err
+	}
+	if token != json.Delim('{') {
+		return nil, errors.New("JSON value must be an object")
+	}
+	fields := make(map[string]json.RawMessage)
+	for decoder.More() {
+		token, err := decoder.Token()
+		if err != nil {
+			return nil, err
+		}
+		field, ok := token.(string)
+		if !ok {
+			return nil, errors.New("expected JSON object field")
+		}
+		if !slices.Contains(allowed, field) {
+			return nil, fmt.Errorf("unknown or noncanonical JSON field %q", field)
+		}
+		if _, ok := fields[field]; ok {
+			return nil, fmt.Errorf("duplicate JSON field %q", field)
+		}
+		var value json.RawMessage
+		if err := decoder.Decode(&value); err != nil {
+			return nil, err
+		}
+		fields[field] = value
+	}
+	if _, err := decoder.Token(); err != nil {
+		return nil, err
+	}
+	var trailing any
+	if err := decoder.Decode(&trailing); !errors.Is(err, io.EOF) {
+		if err == nil {
+			return nil, errors.New("JSON object contains trailing values")
+		}
+		return nil, err
+	}
+	return fields, nil
+}
+
+type ContentBlock struct {
+	Type string `json:"type"`
+	Text string `json:"text"`
+}
+
+type Result struct {
+	StructuredContent contracts.ComponentStructureReply `json:"structuredContent"`
+	Content           []ContentBlock                    `json:"content"`
+}
+
+func Call(ctx context.Context, tool string, arguments json.RawMessage, observed *contracts.AgentAttempt, dispatch func(context.Context, contracts.AgentDispatch) (contracts.WorkflowReply, error)) (Result, error) {
+	if tool != componentStructureTool {
+		return Result{}, fmt.Errorf("unsupported tool %q", tool)
+	}
+	if ctx == nil || observed == nil || dispatch == nil {
+		return Result{}, errors.New("context, observed attempt, and dispatcher are required")
+	}
+
+	var request contracts.GenerateComponentStructure
+	decoder := json.NewDecoder(bytes.NewReader(arguments))
+	decoder.DisallowUnknownFields()
+	if err := decoder.Decode(&request); err != nil {
+		return Result{}, fmt.Errorf("decode %s arguments: %w", tool, err)
+	}
+	var trailing any
+	if err := decoder.Decode(&trailing); !errors.Is(err, io.EOF) {
+		if err == nil {
+			return Result{}, errors.New("arguments contain multiple JSON values")
+		}
+		return Result{}, fmt.Errorf("decode trailing arguments: %w", err)
+	}
+	fields, err := exactJSONFields(arguments, "model", "selection", "intendedUse")
+	if err != nil {
+		return Result{}, fmt.Errorf("decode %s arguments: %w", tool, err)
+	}
+	if model, ok := fields["model"]; ok {
+		if _, err := exactJSONFields(model, "modelEntry", "snapshotKey"); err != nil {
+			return Result{}, fmt.Errorf("decode %s model selection: %w", tool, err)
+		}
+	}
+	if strings.TrimSpace(request.Model.ModelEntry) == "" || strings.TrimSpace(request.Model.SnapshotKey) == "" {
+		return Result{}, errors.New("model entry and snapshot key are required")
+	}
+	if request.IntendedUse != artifactcontracts.StructureUseSetup && request.IntendedUse != artifactcontracts.StructureUseComparison {
+		return Result{}, fmt.Errorf("unsupported intendedUse %q", request.IntendedUse)
+	}
+
+	if err := ctx.Err(); err != nil {
+		return Result{}, fmt.Errorf("dispatch %s: %w", tool, err)
+	}
+	reply, err := dispatch(ctx, contracts.AgentDispatch{Attempt: *observed, Request: request})
+	if err != nil {
+		return Result{}, fmt.Errorf("dispatch %s: %w", tool, err)
+	}
+	structure, ok := reply.(contracts.ComponentStructureReply)
+	if !ok {
+		return Result{}, fmt.Errorf("dispatch %s returned %T, want ComponentStructureReply", tool, reply)
+	}
+	if (structure.Structure == nil) == (structure.Failure == nil) {
+		return Result{}, errors.New("component structure reply must contain exactly one of structure or failure")
+	}
+	text, err := json.Marshal(structure)
+	if err != nil {
+		return Result{}, fmt.Errorf("encode %s reply: %w", tool, err)
+	}
+	return Result{
+		StructuredContent: structure,
+		Content:           []ContentBlock{{Type: "text", Text: string(text)}},
+	}, nil
+}
