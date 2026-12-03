@@ -19,6 +19,7 @@ import (
 const (
 	componentStructureTool = "syseng_component_structure"
 	repositoryScaffoldTool = "syseng_repository_scaffold"
+	sourceGenerationTool   = "syseng_generate_source"
 )
 
 func exactJSONFields(data []byte, allowed ...string) (map[string]json.RawMessage, error) {
@@ -78,6 +79,11 @@ type Result struct {
 type ScaffoldResult struct {
 	StructuredContent contracts.ScaffoldReply `json:"structuredContent"`
 	Content           []ContentBlock          `json:"content"`
+}
+
+type SourceGenerationResult struct {
+	StructuredContent contracts.SourceGenerationReply `json:"structuredContent"`
+	Content           []ContentBlock                  `json:"content"`
 }
 
 func Call(ctx context.Context, tool string, arguments json.RawMessage, observed *contracts.AgentAttempt, dispatch func(context.Context, contracts.AgentDispatch) (contracts.WorkflowReply, error)) (Result, error) {
@@ -230,6 +236,69 @@ func CallRepositoryScaffold(ctx context.Context, tool string, arguments json.Raw
 	}
 	return ScaffoldResult{
 		StructuredContent: scaffold,
+		Content:           []ContentBlock{{Type: "text", Text: string(text)}},
+	}, nil
+}
+
+func CallGenerateSource(ctx context.Context, tool string, arguments json.RawMessage, observed *contracts.AgentAttempt, enabled bool, dispatch func(context.Context, contracts.AgentDispatch) (contracts.WorkflowReply, error)) (SourceGenerationResult, error) {
+	if tool != sourceGenerationTool {
+		return SourceGenerationResult{}, fmt.Errorf("unsupported tool %q", tool)
+	}
+	if ctx == nil || observed == nil || dispatch == nil {
+		return SourceGenerationResult{}, errors.New("context, observed attempt, and dispatcher are required")
+	}
+	if !enabled {
+		return SourceGenerationResult{}, errors.New("source generation tool is disabled")
+	}
+
+	var request contracts.GenerateSource
+	decoder := json.NewDecoder(bytes.NewReader(arguments))
+	decoder.DisallowUnknownFields()
+	if err := decoder.Decode(&request); err != nil {
+		return SourceGenerationResult{}, fmt.Errorf("decode %s arguments: %w", tool, err)
+	}
+	var trailing any
+	if err := decoder.Decode(&trailing); !errors.Is(err, io.EOF) {
+		if err == nil {
+			return SourceGenerationResult{}, errors.New("arguments contain multiple JSON values")
+		}
+		return SourceGenerationResult{}, fmt.Errorf("decode trailing arguments: %w", err)
+	}
+	if !validJSONUnicode(arguments) {
+		return SourceGenerationResult{}, fmt.Errorf("decode %s arguments: malformed Unicode", tool)
+	}
+	fields, err := exactJSONFields(arguments, "model", "targetLanguage")
+	if err != nil {
+		return SourceGenerationResult{}, fmt.Errorf("decode %s arguments: %w", tool, err)
+	}
+	if model, ok := fields["model"]; ok {
+		if _, err := exactJSONFields(model, "modelEntry", "snapshotKey"); err != nil {
+			return SourceGenerationResult{}, fmt.Errorf("decode %s model selection: %w", tool, err)
+		}
+	}
+	if strings.TrimSpace(request.Model.ModelEntry) == "" || strings.TrimSpace(request.Model.SnapshotKey) == "" {
+		return SourceGenerationResult{}, errors.New("model entry and snapshot key are required")
+	}
+	if strings.TrimSpace(request.TargetLanguage) == "" {
+		return SourceGenerationResult{}, errors.New("target language is required")
+	}
+	if err := ctx.Err(); err != nil {
+		return SourceGenerationResult{}, fmt.Errorf("dispatch %s: %w", tool, err)
+	}
+	reply, err := dispatch(ctx, contracts.AgentDispatch{Attempt: *observed, Request: request})
+	if err != nil {
+		return SourceGenerationResult{}, fmt.Errorf("dispatch %s: %w", tool, err)
+	}
+	source, ok := reply.(contracts.SourceGenerationReply)
+	if !ok {
+		return SourceGenerationResult{}, fmt.Errorf("dispatch %s returned %T, want SourceGenerationReply", tool, reply)
+	}
+	text, err := json.Marshal(source)
+	if err != nil {
+		return SourceGenerationResult{}, fmt.Errorf("encode %s reply: %w", tool, err)
+	}
+	return SourceGenerationResult{
+		StructuredContent: source,
 		Content:           []ContentBlock{{Type: "text", Text: string(text)}},
 	}, nil
 }
