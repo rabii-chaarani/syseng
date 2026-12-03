@@ -106,8 +106,11 @@ func (a Adapter) resolveSelection(call *contracts.ModelSelectionResolutionCall) 
 	if err != nil {
 		return blocked(err.Error())
 	}
-	_, entryRel, err := modelEntry(root, call.ModelEntry)
+	entryRel, err := canonicalModelEntry(root, call.ModelEntry)
 	if err != nil {
+		return blocked(err.Error())
+	}
+	if _, err := modelSourceRoot(root, entryRel); err != nil {
 		return blocked(err.Error())
 	}
 	result.Bound = &contracts.BoundModelSelection{Scope: a.Scope, ModelEntry: filepath.ToSlash(entryRel)}
@@ -396,13 +399,21 @@ func createStagedFile(path string, contents []byte, mode fs.FileMode) error {
 	return file.Close()
 }
 
-func modelSources(root, entryRel string) ([]string, error) {
+func modelSourceRoot(root, entryRel string) (string, error) {
 	modelRoot := filepath.Dir(filepath.Join(root, entryRel))
 	if !within(root, modelRoot) {
-		return nil, errors.New("model source root must be inside the selected snapshot")
+		return "", errors.New("model source root must be inside the selected snapshot")
+	}
+	return modelRoot, nil
+}
+
+func modelSources(root, entryRel string) ([]string, error) {
+	modelRoot, err := modelSourceRoot(root, entryRel)
+	if err != nil {
+		return nil, err
 	}
 	var sources []string
-	err := filepath.WalkDir(modelRoot, func(path string, entry fs.DirEntry, walkErr error) error {
+	err = filepath.WalkDir(modelRoot, func(path string, entry fs.DirEntry, walkErr error) error {
 		if walkErr != nil {
 			return fmt.Errorf("read selected model source tree: %w", walkErr)
 		}
@@ -595,6 +606,64 @@ func modelEntry(root, value string) (string, string, error) {
 		return "", "", fmt.Errorf("model entry is unavailable: %w", err)
 	}
 	return resolved, rel, nil
+}
+
+func canonicalModelEntry(root, value string) (string, error) {
+	rel, err := cleanModelPath(value)
+	if err != nil {
+		return "", err
+	}
+	parts := strings.Split(rel, string(filepath.Separator))
+	dir := root
+	for i, part := range parts {
+		name, err := storedModelPathName(dir, part)
+		if err != nil {
+			return "", err
+		}
+		parts[i] = name
+		dir = filepath.Join(dir, name)
+	}
+	_, canonical, err := modelEntry(root, filepath.ToSlash(filepath.Join(parts...)))
+	return canonical, err
+}
+
+func storedModelPathName(dir, name string) (string, error) {
+	info, err := os.Lstat(filepath.Join(dir, name))
+	if err != nil {
+		return "", fmt.Errorf("model entry is unavailable: %w", err)
+	}
+	if info.Mode()&os.ModeSymlink != 0 {
+		return "", errors.New("model entry must resolve directly inside the selected snapshot")
+	}
+	entries, err := os.ReadDir(dir)
+	if err != nil {
+		return "", fmt.Errorf("read selected model source directory: %w", err)
+	}
+	for _, entry := range entries {
+		if entry.Name() == name {
+			return name, nil
+		}
+	}
+	var match string
+	for _, entry := range entries {
+		if !strings.EqualFold(entry.Name(), name) {
+			continue
+		}
+		stored, err := entry.Info()
+		if err != nil {
+			return "", fmt.Errorf("inspect selected model source: %w", err)
+		}
+		if os.SameFile(info, stored) {
+			if match != "" {
+				return "", errors.New("model entry path has ambiguous stored spelling")
+			}
+			match = entry.Name()
+		}
+	}
+	if match == "" {
+		return "", errors.New("model entry path has no matching stored spelling")
+	}
+	return match, nil
 }
 
 func cleanModelPath(value string) (string, error) {

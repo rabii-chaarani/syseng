@@ -31,6 +31,47 @@ func TestResolveSelectionBindsAuthenticatedCallerToConfiguredSnapshot(t *testing
 	}
 }
 
+func TestResolveSelectionUsesStoredEntrySpelling(t *testing.T) {
+	root := modelSelectionSnapshot(t)
+	scope := contracts.EvidenceScope{ProjectId: "project-17", SnapshotId: "snapshot-42"}
+	call := modelSelectionCall(scope, identity.CallerRoleEngineer)
+	const storedEntry = "model/system_model.sysml"
+	call.ModelEntry = "MODEL/SYSTEM_MODEL.SYSML"
+	alias, err := os.Stat(filepath.Join(root, filepath.FromSlash(call.ModelEntry)))
+	if os.IsNotExist(err) {
+		t.Skip("the fixture filesystem distinguishes case variants")
+	}
+	if err != nil {
+		t.Fatal(err)
+	}
+	stored, err := os.Stat(filepath.Join(root, filepath.FromSlash(storedEntry)))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !os.SameFile(alias, stored) {
+		t.Fatal("the case variant does not identify the fixture entry")
+	}
+	result := resolveModelSelection(t, modeladapter.Adapter{Scope: scope, SnapshotRoot: root}, call)
+	if result.Exchange != call.Exchange || result.Blocker != nil || result.Bound == nil {
+		t.Fatalf("case variant selection did not bind: %#v", result)
+	}
+	if result.Bound.ModelEntry != storedEntry {
+		t.Fatalf("case variant bound entry = %q, want %q", result.Bound.ModelEntry, storedEntry)
+	}
+}
+
+func TestResolveSelectionRejectsEntriesOutsideTheLegacySourceRoot(t *testing.T) {
+	root := modelSelectionSnapshot(t)
+	scope := contracts.EvidenceScope{ProjectId: "project-17", SnapshotId: "snapshot-42"}
+	call := modelSelectionCall(scope, identity.CallerRoleEngineer)
+	call.ModelEntry = "root.sysml"
+	if err := os.WriteFile(filepath.Join(root, call.ModelEntry), []byte("package RootFile;\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	result := resolveModelSelection(t, modeladapter.Adapter{Scope: scope, SnapshotRoot: root}, call)
+	assertSelectionBlocked(t, result, call.Exchange)
+}
+
 func TestResolveSelectionRejectsUnverifiedInputs(t *testing.T) {
 	root := modelSelectionSnapshot(t)
 	scope := contracts.EvidenceScope{ProjectId: "project-17", SnapshotId: "snapshot-42"}
