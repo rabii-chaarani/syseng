@@ -31,6 +31,12 @@ type rowQuerier interface {
 }
 
 func Run(ctx context.Context, sqlitePath string, port brokercontracts.ProjectRecordsPort) error {
+	return RunWithReadiness(ctx, sqlitePath, port, nil)
+}
+
+// RunWithReadiness closes ready after the records store has been initialized.
+// The caller supplies an open channel when it needs to wait for initialization.
+func RunWithReadiness(ctx context.Context, sqlitePath string, port brokercontracts.ProjectRecordsPort, ready chan<- struct{}) error {
 	if err := ctx.Err(); err != nil {
 		return err
 	}
@@ -64,6 +70,9 @@ func Run(ctx context.Context, sqlitePath string, port brokercontracts.ProjectRec
 	if _, err := db.ExecContext(ctx, `CREATE UNIQUE INDEX IF NOT EXISTS project_records_planning_id
 		ON project_records (project_id, record_key) WHERE record_type = 'planning'`); err != nil {
 		return err
+	}
+	if ready != nil {
+		close(ready)
 	}
 
 	selection, update := port.Selection, port.Update
