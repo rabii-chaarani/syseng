@@ -22,7 +22,7 @@ func Run(ctx context.Context, args []string, peer contracts.EngineerWorkflowPort
 	if err := ctx.Err(); err != nil {
 		return err
 	}
-	if len(args) == 0 || (args[0] != "investigate" && args[0] != "review-design" && args[0] != "exercise" && args[0] != "trace") {
+	if len(args) == 0 || (args[0] != "investigate" && args[0] != "review-design" && args[0] != "exercise" && args[0] != "trace" && args[0] != "verify") {
 		return fmt.Errorf("unsupported engineer command")
 	}
 	command := args[0]
@@ -35,6 +35,8 @@ func Run(ctx context.Context, args []string, peer contracts.EngineerWorkflowPort
 	var selection, repositorySnapshotKey *string
 	var endpointKind *string
 	var traceInput contracts.TraceCorrespondences
+	var behaviour, caseID, requestedBuild *string
+	var requestedBuildProvided bool
 	if command == "exercise" {
 		modelKey = flags.String("model-key", "", "model key")
 		scenarioKey = flags.String("scenario-key", "", "scenario key")
@@ -58,6 +60,12 @@ func Run(ctx context.Context, args []string, peer contracts.EngineerWorkflowPort
 			endpointKind = flags.String("endpoint-kind", "", "trace endpoint kind")
 			selection = flags.String("selection", "", "requested endpoint identifier")
 		}
+		if command == "verify" {
+			repositorySnapshotKey = flags.String("repository-snapshot-key", "", "repository snapshot key")
+			behaviour = flags.String("behaviour", "", "linked behaviour")
+			caseID = flags.String("case-id", "", "verification case ID")
+			requestedBuild = flags.String("requested-build", "", "requested build")
+		}
 	}
 	if err := flags.Parse(args[1:]); err != nil {
 		return fmt.Errorf("invalid %s command: %w", command, err)
@@ -65,12 +73,22 @@ func Run(ctx context.Context, args []string, peer contracts.EngineerWorkflowPort
 	if flags.NArg() != 0 {
 		return fmt.Errorf("unexpected %s arguments", command)
 	}
+	if command == "verify" {
+		flags.Visit(func(flag *flag.Flag) {
+			if flag.Name == "requested-build" {
+				requestedBuildProvided = true
+			}
+		})
+	}
 	if command == "exercise" {
 		if *modelKey == "" || *scenarioKey == "" {
 			return fmt.Errorf("exercise requires --model-key and --scenario-key")
 		}
 	} else if *snapshotKey == "" || *modelEntry == "" {
 		return fmt.Errorf("%s requires --snapshot-key and --model-entry", command)
+	}
+	if command == "verify" && (*repositorySnapshotKey == "" || *behaviour == "" || *caseID == "") {
+		return fmt.Errorf("verify requires --repository-snapshot-key, --behaviour, and --case-id")
 	}
 	if command == "trace" {
 		if *repositorySnapshotKey == "" || *endpointKind == "" || *selection == "" {
@@ -97,6 +115,9 @@ func Run(ctx context.Context, args []string, peer contracts.EngineerWorkflowPort
 	if command == "trace" && os.Getenv("SYSENG_ENABLE_TRACE") != "1" {
 		return fmt.Errorf("trace command is disabled")
 	}
+	if command == "verify" && os.Getenv("SYSENG_ENABLE_VERIFY") != "1" {
+		return fmt.Errorf("verify command is disabled")
+	}
 
 	var request contracts.EngineerCall
 	if command == "exercise" {
@@ -110,6 +131,17 @@ func Run(ctx context.Context, args []string, peer contracts.EngineerWorkflowPort
 			traceInput.Repository = contracts.SnapshotSelection{SnapshotKey: *repositorySnapshotKey}
 			traceInput.Selection = *selection
 			request = traceInput
+		} else if command == "verify" {
+			verification := contracts.VerifyLinkedBehaviour{
+				Model:      model,
+				Repository: contracts.SnapshotSelection{SnapshotKey: *repositorySnapshotKey},
+				Behaviour:  *behaviour,
+				CaseId:     *caseID,
+			}
+			if requestedBuildProvided {
+				verification.RequestedBuild = requestedBuild
+			}
+			request = verification
 		} else {
 			investigate := contracts.InvestigateFeature{Model: model, Symptoms: symptoms}
 			if *selection != "" {
@@ -155,6 +187,21 @@ func Run(ctx context.Context, args []string, peer contracts.EngineerWorkflowPort
 			return fmt.Errorf("unexpected engineer workflow reply type %T", reply)
 		}
 		return json.NewEncoder(writer).Encode(traceReply)
+	}
+	if command == "verify" {
+		var verification contracts.LinkedVerificationReply
+		switch typed := reply.(type) {
+		case contracts.LinkedVerificationReply:
+			verification = typed
+		case *contracts.LinkedVerificationReply:
+			if typed == nil {
+				return fmt.Errorf("engineer workflow returned a nil linked verification reply")
+			}
+			verification = *typed
+		default:
+			return fmt.Errorf("unexpected engineer workflow reply type %T", reply)
+		}
+		return json.NewEncoder(writer).Encode(verification)
 	}
 	if command == "review-design" {
 		var review contracts.DesignReviewReply
