@@ -1,0 +1,332 @@
+package projectRecords
+
+import (
+	"bytes"
+	"context"
+	"database/sql"
+	"encoding/gob"
+	"errors"
+
+	brokercontracts "github.com/rabii-chaarani/syseng/src/Syseng/broker/contracts"
+	sysengcontracts "github.com/rabii-chaarani/syseng/src/Syseng/contracts"
+	_ "modernc.org/sqlite"
+)
+
+const (
+	planningRecord      = "planning"
+	planningRules       = "planning-rules"
+	designRecord        = "design"
+	examinationRecord   = "examination"
+	attemptPolicyRecord = "attempt-policy"
+
+	storeReadBlocker     = "Project records could not be read."
+	storeWriteBlocker    = "Project record could not be saved."
+	invalidCallerBlocker = "The caller is not authorized for this project record."
+	invalidUpdateBlocker = "The update must contain exactly one authorized project record."
+	attemptPolicyBlocker = "No stored workflow policy is available for this attempt."
+)
+
+type rowQuerier interface {
+	QueryRowContext(context.Context, string, ...any) *sql.Row
+}
+
+func Run(ctx context.Context, sqlitePath string, port brokercontracts.ProjectRecordsPort) error {
+	if err := ctx.Err(); err != nil {
+		return err
+	}
+	if sqlitePath == "" {
+		return errors.New("sqlite path is required")
+	}
+
+	db, err := sql.Open("sqlite", sqlitePath)
+	if err != nil {
+		return err
+	}
+	defer db.Close()
+	db.SetMaxOpenConns(1)
+	if err := db.PingContext(ctx); err != nil {
+		return err
+	}
+	if _, err := db.ExecContext(ctx, "PRAGMA synchronous = FULL"); err != nil {
+		return err
+	}
+	if _, err := db.ExecContext(ctx, `CREATE TABLE IF NOT EXISTS project_records (
+		project_id TEXT NOT NULL,
+		principal_id TEXT NOT NULL,
+		role TEXT NOT NULL,
+		record_type TEXT NOT NULL,
+		record_key TEXT NOT NULL,
+		payload BLOB NOT NULL,
+		PRIMARY KEY (project_id, principal_id, role, record_type, record_key)
+	)`); err != nil {
+		return err
+	}
+	if _, err := db.ExecContext(ctx, `CREATE UNIQUE INDEX IF NOT EXISTS project_records_planning_id
+		ON project_records (project_id, record_key) WHERE record_type = 'planning'`); err != nil {
+		return err
+	}
+
+	selection, update := port.Selection, port.Update
+	for {
+		select {
+		case <-ctx.Done():
+			return ctx.Err()
+		case request, ok := <-selection:
+			if !ok {
+				selection = nil
+				if update == nil {
+					return nil
+				}
+				continue
+			}
+			result, err := readRecords(ctx, db, request)
+			if err != nil {
+				if ctx.Err() != nil {
+					return ctx.Err()
+				}
+				result = blockedRecords(storeReadBlocker)
+			}
+			if err := send(ctx, port.Records, result); err != nil {
+				return err
+			}
+		case request, ok := <-update:
+			if !ok {
+				update = nil
+				if selection == nil {
+					return nil
+				}
+				continue
+			}
+			receipt, err := commitUpdate(ctx, db, request)
+			if err != nil {
+				if ctx.Err() != nil {
+					return ctx.Err()
+				}
+				receipt = blockedReceipt(storeWriteBlocker)
+			}
+			if err := send(ctx, port.Commit, receipt); err != nil {
+				return err
+			}
+		}
+	}
+}
+
+func readRecords(ctx context.Context, db *sql.DB, selection *brokercontracts.RecordSelection) (*brokercontracts.ProjectRecordsResult, error) {
+	result := &brokercontracts.ProjectRecordsResult{ConfiguredRules: []brokercontracts.ConfiguredPlanningRule{}}
+	if selection == nil || !validCaller(selection.Caller) {
+		return blockedRecords(invalidCallerBlocker), nil
+	}
+	caller := selection.Caller
+
+	var err error
+	if result.Design, err = readRecord[brokercontracts.UC01ReviewLedger](ctx, db, caller.ProjectId, "", "", designRecord, "current"); err != nil {
+		return nil, err
+	}
+	if rules, err := readRecord[brokercontracts.ConfigurePlanningRules](ctx, db, caller.ProjectId, "", "", planningRules, "current"); err != nil {
+		return nil, err
+	} else if rules != nil {
+		result.ConfiguredRules = rules.Rules
+	}
+	if selection.RequestId != nil {
+		if *selection.RequestId == "" {
+			return blockedRecords(invalidUpdateBlocker), nil
+		}
+		if result.Planning, err = readRecord[brokercontracts.RequestEvidence](ctx, db, caller.ProjectId, caller.PrincipalId, string(caller.Role), planningRecord, *selection.RequestId); err != nil {
+			return nil, err
+		}
+	}
+	if selection.ExaminationId != nil {
+		if *selection.ExaminationId == "" {
+			return blockedRecords(invalidUpdateBlocker), nil
+		}
+		if result.Examination, err = readRecord[brokercontracts.RetainedExamination](ctx, db, caller.ProjectId, caller.PrincipalId, string(caller.Role), examinationRecord, *selection.ExaminationId); err != nil {
+			return nil, err
+		}
+	}
+	if selection.Attempt != nil {
+		attempt := selection.Attempt
+		if !sameCaller(attempt.Caller, caller) || attempt.AttemptId == "" || attempt.Operation == "" {
+			return blockedRecords(invalidCallerBlocker), nil
+		}
+		var payload []byte
+		err := db.QueryRowContext(ctx, `SELECT payload FROM project_records
+			WHERE project_id = ? AND principal_id = ? AND role = ? AND record_type = ? AND record_key = ?`,
+			caller.ProjectId, caller.PrincipalId, string(caller.Role), attemptPolicyRecord, attempt.AttemptId).Scan(&payload)
+		if err != nil && !errors.Is(err, sql.ErrNoRows) {
+			return nil, err
+		}
+		if err == nil {
+			policy, err := decode[brokercontracts.StoredAttemptPolicy](payload)
+			if err == nil && policy.ProjectId == caller.ProjectId && policy.AttemptId == attempt.AttemptId &&
+				policy.Operation == attempt.Operation && policy.PolicyRevision != "" && policy.Workflow != "" &&
+				policy.Step != "" && policy.RequiredTool != "" && policy.RequiredStep != "" {
+				result.Policy = &policy
+				return result, nil
+			}
+		}
+		message := attemptPolicyBlocker
+		result.Blocker = &message
+	}
+	return result, nil
+}
+
+func commitUpdate(ctx context.Context, db *sql.DB, update *brokercontracts.ProjectRecordUpdate) (*brokercontracts.StoreReceipt, error) {
+	if update == nil || !validCaller(update.Caller) {
+		return blockedReceipt(invalidCallerBlocker), nil
+	}
+	count := 0
+	for _, present := range []bool{update.Design != nil, update.Planning != nil, update.PlanningRules != nil, update.Examination != nil} {
+		if present {
+			count++
+		}
+	}
+	if count != 1 {
+		return blockedReceipt(invalidUpdateBlocker), nil
+	}
+	caller := update.Caller
+	var err error
+	switch {
+	case update.Planning != nil:
+		request := update.Planning
+		if request.RequestId == "" || request.CallerId != caller.PrincipalId {
+			return blockedReceipt(invalidCallerBlocker), nil
+		}
+		err = commitPlanning(ctx, db, caller, request)
+	case update.PlanningRules != nil:
+		if caller.Role != sysengcontracts.CallerRoleEngineer {
+			return blockedReceipt(invalidCallerBlocker), nil
+		}
+		err = saveRecord(ctx, db, caller.ProjectId, "", "", planningRules, "current", update.PlanningRules)
+	case update.Design != nil:
+		if caller.Role != sysengcontracts.CallerRoleEngineer {
+			return blockedReceipt(invalidCallerBlocker), nil
+		}
+		err = saveRecord(ctx, db, caller.ProjectId, "", "", designRecord, "current", update.Design)
+	case update.Examination != nil:
+		record := update.Examination
+		if record.ExaminationId == "" || !sameCaller(record.Caller, caller) {
+			return blockedReceipt(invalidCallerBlocker), nil
+		}
+		err = saveRecord(ctx, db, caller.ProjectId, caller.PrincipalId, string(caller.Role), examinationRecord, record.ExaminationId, record)
+	}
+	if err != nil {
+		return nil, err
+	}
+	return &brokercontracts.StoreReceipt{Committed: true}, nil
+}
+
+func commitPlanning(ctx context.Context, db *sql.DB, caller sysengcontracts.AuthenticatedCaller, request *brokercontracts.RequestEvidence) error {
+	tx, err := db.BeginTx(ctx, nil)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback()
+
+	var owner, role string
+	var payload []byte
+	err = tx.QueryRowContext(ctx, `SELECT principal_id, role, payload FROM project_records
+		WHERE project_id = ? AND record_type = ? AND record_key = ?`, caller.ProjectId, planningRecord, request.RequestId).Scan(&owner, &role, &payload)
+	if err == nil {
+		if owner != caller.PrincipalId || role != string(caller.Role) {
+			return errors.New("planning request belongs to another caller")
+		}
+		previous, err := decode[brokercontracts.RequestEvidence](payload)
+		if err != nil {
+			return err
+		}
+		if previous.Closed {
+			return errors.New("planning request is already closed")
+		}
+	} else if !errors.Is(err, sql.ErrNoRows) {
+		return err
+	}
+	payload, err = encode(request)
+	if err != nil {
+		return err
+	}
+	if _, err := tx.ExecContext(ctx, `INSERT INTO project_records
+		(project_id, principal_id, role, record_type, record_key, payload)
+		VALUES (?, ?, ?, ?, ?, ?)
+		ON CONFLICT (project_id, principal_id, role, record_type, record_key)
+		DO UPDATE SET payload = excluded.payload`, caller.ProjectId, caller.PrincipalId, string(caller.Role), planningRecord, request.RequestId, payload); err != nil {
+		return err
+	}
+	return tx.Commit()
+}
+
+func saveRecord(ctx context.Context, db *sql.DB, projectID, principalID, role, kind, key string, value any) error {
+	payload, err := encode(value)
+	if err != nil {
+		return err
+	}
+	tx, err := db.BeginTx(ctx, nil)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback()
+	if _, err := tx.ExecContext(ctx, `INSERT INTO project_records
+		(project_id, principal_id, role, record_type, record_key, payload)
+		VALUES (?, ?, ?, ?, ?, ?)
+		ON CONFLICT (project_id, principal_id, role, record_type, record_key)
+		DO UPDATE SET payload = excluded.payload`, projectID, principalID, role, kind, key, payload); err != nil {
+		return err
+	}
+	return tx.Commit()
+}
+
+func readRecord[T any](ctx context.Context, query rowQuerier, projectID, principalID, role, kind, key string) (*T, error) {
+	var payload []byte
+	err := query.QueryRowContext(ctx, `SELECT payload FROM project_records
+		WHERE project_id = ? AND principal_id = ? AND role = ? AND record_type = ? AND record_key = ?`, projectID, principalID, role, kind, key).Scan(&payload)
+	if errors.Is(err, sql.ErrNoRows) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	value, err := decode[T](payload)
+	if err != nil {
+		return nil, err
+	}
+	return &value, nil
+}
+
+func encode(value any) ([]byte, error) {
+	var payload bytes.Buffer
+	if err := gob.NewEncoder(&payload).Encode(value); err != nil {
+		return nil, err
+	}
+	return payload.Bytes(), nil
+}
+
+func decode[T any](payload []byte) (T, error) {
+	var value T
+	err := gob.NewDecoder(bytes.NewReader(payload)).Decode(&value)
+	return value, err
+}
+
+func validCaller(caller sysengcontracts.AuthenticatedCaller) bool {
+	return caller.PrincipalId != "" && caller.ProjectId != "" &&
+		(caller.Role == sysengcontracts.CallerRoleAgent || caller.Role == sysengcontracts.CallerRoleEngineer)
+}
+
+func sameCaller(left, right sysengcontracts.AuthenticatedCaller) bool {
+	return left.PrincipalId == right.PrincipalId && left.ProjectId == right.ProjectId && left.Role == right.Role
+}
+
+func blockedRecords(message string) *brokercontracts.ProjectRecordsResult {
+	return &brokercontracts.ProjectRecordsResult{ConfiguredRules: []brokercontracts.ConfiguredPlanningRule{}, Blocker: &message}
+}
+
+func blockedReceipt(message string) *brokercontracts.StoreReceipt {
+	return &brokercontracts.StoreReceipt{Blocker: &message}
+}
+
+func send[T any](ctx context.Context, channel chan<- T, value T) error {
+	select {
+	case channel <- value:
+		return nil
+	case <-ctx.Done():
+		return ctx.Err()
+	}
+}
