@@ -18,11 +18,13 @@ const TableLifecycleRepositoryScaffoldInvocation = `{
     },
     {
       "name": "scaffold",
+      "optional": true,
       "scope": "SysengUC04Lifecycle::UC04InvocationLifecycle",
       "types": ["SysengUC04Workflow::RepositoryScaffold"]
     },
     {
       "name": "blocker",
+      "optional": true,
       "scope": "SysengUC04Lifecycle::UC04InvocationLifecycle",
       "types": ["ScalarValues::String"]
     }

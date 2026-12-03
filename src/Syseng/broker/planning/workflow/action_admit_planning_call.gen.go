@@ -7,8 +7,8 @@ const TableActionAdmitPlanningCall = `{
   "attributes": [
     {"name": "caller", "types": ["ScalarValues::String"]},
     {"name": "route", "types": ["SysengUC02Attempt::CallRoute"]},
-    {"name": "selections", "types": ["ScalarValues::String"]},
-    {"name": "revision", "types": ["ScalarValues::String"]},
+    {"name": "selections", "optional": true, "types": ["ScalarValues::String"]},
+    {"name": "revision", "optional": true, "types": ["ScalarValues::String"]},
     {"name": "requestId", "types": ["ScalarValues::String"]}
   ],
   "edges": [{"source": 0, "target": 1}, {"source": 1, "target": 2}],

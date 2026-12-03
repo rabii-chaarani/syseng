@@ -7,7 +7,7 @@ const TableActionResolveFeature = `{
   "attributes": [
     {"name": "selection", "types": ["ScalarValues::String"]},
     {"name": "clarification", "types": ["ScalarValues::String"]},
-    {"name": "matches", "types": ["SysengUC06Evidence::FeatureEvidence"]}
+    {"name": "matches", "optional": true, "types": ["SysengUC06Evidence::FeatureEvidence"]}
   ],
   "edges": [
     {"source": 0, "target": 1},

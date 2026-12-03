@@ -18,6 +18,7 @@ const TableLifecycleDesignReviewInvocation = `{
     },
     {
       "name": "reply",
+      "optional": true,
       "scope": "SysengUC07Lifecycle::ReviewInvocation",
       "types": ["SysengUC07Lifecycle::CompletedReview"]
     }

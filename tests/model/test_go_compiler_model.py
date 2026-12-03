@@ -12,11 +12,12 @@ import unittest
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "planning"))
 
-from go_compiler_model import discover, export_model, resolve_connections
+from go_compiler_model import Model, discover, export_model, resolve_connections
+from go_compiler_contracts import multiplicity
 from go_compiler_graphs import export_behaviors, resolve_expressions
 from go_compiler_inventory import inventory
 from go_compiler_emit import generate
-from go_compiler_tables import component_tables
+from go_compiler_tables import component_tables, local_slots
 
 
 FIXTURE = """
@@ -63,6 +64,43 @@ package Fixture {
     }
 }
 """
+
+
+class LocalSlotMultiplicityTest(unittest.TestCase):
+    def test_only_zero_lower_bound_local_slots_become_optional(self):
+        features = [
+            {"@id": "zeroMany", "@type": "ItemUsage", "declaredName": "zeroMany",
+             "sysx:sourceLine": 1, "definition": {"@id": "Effect"},
+             "multiplicity": {"@id": "zeroRange"}},
+            {"@id": "requiredMany", "@type": "ItemUsage", "declaredName": "requiredMany",
+             "sysx:sourceLine": 2, "definition": {"@id": "Effect"},
+             "multiplicity": {"@id": "requiredRange"}},
+            {"@id": "requiredSingle", "@type": "ItemUsage", "declaredName": "requiredSingle",
+             "sysx:sourceLine": 3, "definition": {"@id": "Effect"}},
+        ]
+        model = Model([
+            {"@id": "Effect", "@type": "ItemDefinition", "qualifiedName": "Fixture::Effect"},
+            {"@id": "zeroRange", "@type": "MultiplicityRange", "lowerBound": {"@id": "zero"},
+             "upperBound": {"@id": "infinity"}},
+            {"@id": "zero", "value": 0},
+            {"@id": "requiredRange", "@type": "MultiplicityRange", "lowerBound": {"@id": "one"},
+             "upperBound": {"@id": "infinity"}},
+            {"@id": "one", "value": 1},
+            {"@id": "infinity", "@type": "LiteralInfinity"},
+            {"@id": "definition", "@type": "StateDefinition",
+             "ownedMember": [{"@id": feature["@id"]} for feature in features]},
+            *features,
+        ])
+        declaration = model.elements["definition"]
+        rows = local_slots(model, {"scope": "Fixture::State"}, declaration)
+        slots = {row["name"]: row for row in rows}
+
+        self.assertTrue(slots["zeroMany"]["optional"])
+        self.assertNotIn("optional", slots["requiredMany"])
+        self.assertNotIn("optional", slots["requiredSingle"])
+        self.assertEqual(multiplicity(model, features[0]), "sequence")
+        self.assertEqual(multiplicity(model, features[1]), "nonempty")
+        self.assertEqual(multiplicity(model, features[2]), "single")
 
 
 class ArchitectureDiscoveryTest(unittest.TestCase):

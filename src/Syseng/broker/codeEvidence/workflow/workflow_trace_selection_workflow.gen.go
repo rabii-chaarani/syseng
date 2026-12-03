@@ -14,7 +14,7 @@ import (
 const TableWorkflowTraceSelectionWorkflow = `{
   "attributes": [
     {"name": "selection", "types": ["ScalarValues::String"]},
-    {"name": "matches", "types": ["SysengUC09TraceEvidence::TraceEndpoint"]}
+    {"name": "matches", "optional": true, "types": ["SysengUC09TraceEvidence::TraceEndpoint"]}
   ],
   "edges": [
     {"source": 0, "target": 1},

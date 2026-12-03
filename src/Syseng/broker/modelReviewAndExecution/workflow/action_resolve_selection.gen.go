@@ -7,7 +7,7 @@ const TableActionResolveSelection = `{
   "attributes": [
     {"name": "behaviour", "types": ["ScalarValues::String"]},
     {"name": "caseId", "types": ["ScalarValues::String"]},
-    {"name": "matches", "types": ["SysengUC10Attempt::ResolutionEvidence"]}
+    {"name": "matches", "optional": true, "types": ["SysengUC10Attempt::ResolutionEvidence"]}
   ],
   "edges": [
     {"source": 0, "target": 1},

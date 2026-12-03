@@ -18,11 +18,13 @@ const TableLifecycleEditTargetInvocation = `{
     },
     {
       "name": "evidence",
+      "optional": true,
       "scope": "SysengUC13Lifecycle::EditTargetInvocation",
       "types": ["SysengUC13Evidence::EditEvidence"]
     },
     {
       "name": "reply",
+      "optional": true,
       "scope": "SysengUC13Lifecycle::EditTargetInvocation",
       "types": ["SysengUC13Lifecycle::EditTargetReply"]
     }

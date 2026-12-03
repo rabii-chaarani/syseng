@@ -6,7 +6,7 @@ package workflow
 const TableActionIdentifyComponent = `{
   "attributes": [
     {"name": "selection", "types": ["ScalarValues::String"]},
-    {"name": "matches", "types": ["SysengUC03Structure::ComponentEvidence"]}
+    {"name": "matches", "optional": true, "types": ["SysengUC03Structure::ComponentEvidence"]}
   ],
   "edges": [
     {"source": 0, "target": 1},

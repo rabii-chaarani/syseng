@@ -7,7 +7,7 @@ const TableActionResolveImpactInputs = `{
   "attributes": [
     {"name": "direct", "types": ["ScalarValues::String"]},
     {"name": "unresolvedTargets", "types": ["ScalarValues::String"]},
-    {"name": "known", "types": ["ScalarValues::String"]}
+    {"name": "known", "optional": true, "types": ["ScalarValues::String"]}
   ],
   "edges": [
     {"source": 0, "target": 1},

@@ -6,7 +6,7 @@ package workflow
 const TableActionAssessComponent = `{
   "attributes": [
     {"name": "purpose", "types": ["SysengUC03Structure::StructureUse"]},
-    {"name": "unresolved", "types": ["ScalarValues::String"]}
+    {"name": "unresolved", "optional": true, "types": ["ScalarValues::String"]}
   ],
   "edges": [
     {"source": 0, "target": 1},

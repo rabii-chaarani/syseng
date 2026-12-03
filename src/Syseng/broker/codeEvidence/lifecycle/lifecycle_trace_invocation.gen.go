@@ -18,16 +18,19 @@ const TableLifecycleTraceInvocation = `{
     },
     {
       "name": "submittedEndpoints",
+      "optional": true,
       "scope": "SysengUC09Lifecycle::UC09InvocationLifecycle",
       "types": ["SysengUC09TraceEvidence::TraceEndpoint"]
     },
     {
       "name": "submittedCandidates",
+      "optional": true,
       "scope": "SysengUC09Lifecycle::UC09InvocationLifecycle",
       "types": ["SysengUC09TraceEvidence::RealisationEvidence"]
     },
     {
       "name": "retainedReply",
+      "optional": true,
       "scope": "SysengUC09Lifecycle::UC09InvocationLifecycle",
       "types": ["SysengUC09TraceEvidence::TraceReply"]
     }

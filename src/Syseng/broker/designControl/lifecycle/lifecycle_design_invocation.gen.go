@@ -14,11 +14,13 @@ const TableLifecycleDesignInvocation = `{
   "attributes": [
     {
       "name": "currentRequest",
+      "optional": true,
       "scope": "SysengUC01Lifecycle::UC01SubmissionEvaluation",
       "types": ["SysengUC01Orchestration::UC01DesignRequest"]
     },
     {
       "name": "latestResult",
+      "optional": true,
       "scope": "SysengUC01Lifecycle::UC01SubmissionEvaluation",
       "types": ["SysengUC01Orchestration::UC01DesignResult"]
     }

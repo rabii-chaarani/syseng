@@ -18,7 +18,7 @@ const TableWorkflowSelectTestsForChange = `{
     {"name": "establishedEmptyRuns", "types": ["ScalarValues::String"]},
     {"name": "updatesIncomplete", "types": ["ScalarValues::Boolean"]},
     {"name": "runsIncomplete", "types": ["ScalarValues::Boolean"]},
-    {"name": "resolved", "types": ["SysengUC11Evidence::PathTestEvidence"]}
+    {"name": "resolved", "optional": true, "types": ["SysengUC11Evidence::PathTestEvidence"]}
   ],
   "edges": [
     {"source": 0, "target": 1},

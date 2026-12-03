@@ -14,11 +14,13 @@ const TableLifecycleCodebaseModellingInvocation = `{
   "attributes": [
     {
       "name": "currentRequest",
+      "optional": true,
       "scope": "SysengUC14Lifecycle::UC14InvocationLifecycle",
       "types": ["SysengUC14Lifecycle::ModellingInvocation"]
     },
     {
       "name": "result",
+      "optional": true,
       "scope": "SysengUC14Lifecycle::UC14InvocationLifecycle",
       "types": ["SysengUC14Lifecycle::CompletedRun"]
     }

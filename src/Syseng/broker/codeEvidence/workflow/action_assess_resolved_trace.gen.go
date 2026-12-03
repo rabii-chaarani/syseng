@@ -4,7 +4,7 @@
 package workflow
 
 const TableActionAssessResolvedTrace = `{
-  "attributes": [{"name": "established", "types": ["ScalarValues::String"]}],
+  "attributes": [{"name": "established", "optional": true, "types": ["ScalarValues::String"]}],
   "edges": [
     {"source": 0, "target": 1},
     {"source": 1, "target": 2},

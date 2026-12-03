@@ -23,6 +23,7 @@ const TableLifecycleTestSelectionInvocation = `{
     },
     {
       "name": "retainedReply",
+      "optional": true,
       "scope": "SysengUC11Lifecycle::UC11InvocationLifecycle",
       "types": ["SysengUC11Reply::SelectionReply"]
     }

@@ -4,7 +4,7 @@ from collections import defaultdict, deque
 import json
 import re
 
-from go_compiler_model import refs
+from go_compiler_model import lower_bound, refs
 from go_compiler_tables import type_name
 
 
@@ -58,9 +58,8 @@ def multiplicity(model, feature):
     entry = model.elements[bound]
     if entry["@type"] == "Multiplicity":
         return "single"
-    lower = refs(entry, "lowerBound")
     upper, = refs(entry, "upperBound")
-    lo = model.elements[lower[0]]["value"] if lower else 0
+    lo = lower_bound(model, feature)
     hi = model.elements[upper]
     if hi["@type"] == "LiteralInfinity" and lo in {0, 1}:
         return "nonempty" if lo else "sequence"

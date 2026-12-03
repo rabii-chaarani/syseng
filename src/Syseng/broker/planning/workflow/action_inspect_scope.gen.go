@@ -36,6 +36,7 @@ const TableActionInspectScope = `{
         },
         {
           "name": "reachable",
+          "optional": true,
           "scope": "SysengUC02Inspect::InspectScope::collectPrerequisites",
           "types": ["ScalarValues::String"],
           "value": {"id": "SysengUC02Inspect__InspectScope__collectPrerequisites__reachable_pvalue"}
@@ -49,6 +50,7 @@ const TableActionInspectScope = `{
         },
         {
           "name": "links",
+          "optional": true,
           "scope": "SysengUC02Inspect::InspectScope::collectPrerequisites",
           "types": ["SysengPlanningTypes::PrerequisiteLink"],
           "value": {"id": "SysengUC02Inspect__InspectScope__collectPrerequisites__links_pvalue"}

@@ -14,16 +14,19 @@ const TableLifecycleComponentStructureInvocation = `{
   "attributes": [
     {
       "name": "currentRequest",
+      "optional": true,
       "scope": "SysengUC03Lifecycle::UC03InvocationLifecycle",
       "types": ["SysengUC03Lifecycle::GenerationRequest"]
     },
     {
       "name": "structure",
+      "optional": true,
       "scope": "SysengUC03Lifecycle::UC03InvocationLifecycle",
       "types": ["SysengUC03Structure::ComponentStructure"]
     },
     {
       "name": "failure",
+      "optional": true,
       "scope": "SysengUC03Lifecycle::UC03InvocationLifecycle",
       "types": ["SysengUC03Structure::GenerationFailure"]
     }

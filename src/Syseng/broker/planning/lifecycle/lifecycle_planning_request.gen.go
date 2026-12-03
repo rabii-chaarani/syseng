@@ -14,16 +14,19 @@ const TableLifecyclePlanningRequest = `{
   "attributes": [
     {
       "name": "currentCall",
+      "optional": true,
       "scope": "SysengUC02Evaluation::PlanningCallEvaluation",
       "types": ["SysengUC02Dispatch::DispatchedCall"]
     },
     {
       "name": "latestReply",
+      "optional": true,
       "scope": "SysengUC02Evaluation::PlanningCallEvaluation",
       "types": ["SysengUC02Reply::PlanningCallResult"]
     },
     {
       "name": "lastAccepted",
+      "optional": true,
       "scope": "SysengUC02Evaluation::PlanningCallEvaluation",
       "types": ["SysengUC02Reply::PlanningCallResult"],
       "value": {"id": "SysengUC02Evaluation__PlanningCallEvaluation__lastAccepted_pvalue"}

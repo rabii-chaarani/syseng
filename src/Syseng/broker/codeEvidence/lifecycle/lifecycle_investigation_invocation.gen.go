@@ -14,16 +14,19 @@ const TableLifecycleInvestigationInvocation = `{
   "attributes": [
     {
       "name": "acceptedSubmission",
+      "optional": true,
       "scope": "SysengUC06Lifecycle::InvestigationInvocationLifecycle",
       "types": ["SysengUC06Lifecycle::InvestigationSubmission"]
     },
     {
       "name": "context",
+      "optional": true,
       "scope": "SysengUC06Lifecycle::InvestigationInvocationLifecycle",
       "types": ["SysengUC06Evidence::InvestigationContext"]
     },
     {
       "name": "clarification",
+      "optional": true,
       "scope": "SysengUC06Lifecycle::InvestigationInvocationLifecycle",
       "types": ["ScalarValues::String"]
     }

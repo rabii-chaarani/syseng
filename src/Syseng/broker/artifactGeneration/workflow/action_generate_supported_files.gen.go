@@ -6,8 +6,8 @@ package workflow
 const TableActionGenerateSupportedFiles = `{
   "attributes": [
     {"name": "targetLanguage", "types": ["ScalarValues::String"]},
-    {"name": "supported", "types": ["ScalarValues::String"]},
-    {"name": "gaps", "types": ["SysengUC05Evidence::PartEvidence"]}
+    {"name": "supported", "optional": true, "types": ["ScalarValues::String"]},
+    {"name": "gaps", "optional": true, "types": ["SysengUC05Evidence::PartEvidence"]}
   ],
   "edges": [
     {"source": 0, "target": 1},

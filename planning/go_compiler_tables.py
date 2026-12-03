@@ -3,7 +3,7 @@
 from copy import deepcopy
 
 from go_compiler_graphs import definitions
-from go_compiler_model import refs
+from go_compiler_model import lower_bound, refs
 
 
 ACTION_KINDS = {"ActionDefinition", "ActionUsage", "PerformActionUsage"}
@@ -48,7 +48,7 @@ def local_slots(model, record, declaration, owned_only=False):
     result = []
     for feature in model.members(declaration):
         name = feature.get("declaredName")
-        if (not name or name in present or feature["@type"] not in SLOT_KINDS
+        if (not name or feature["@type"] not in SLOT_KINDS
                 or not feature.get("sysx:sourceLine") or feature.get("direction") not in {None, ""}):
             continue
         if owned_only and declaration["@id"] not in refs(feature, "owner"):
@@ -56,7 +56,13 @@ def local_slots(model, record, declaration, owned_only=False):
         types = refs(feature, "definition")
         if not types:
             continue
+        if name in present:
+            if lower_bound(model, feature) == 0:
+                result.append({"name": name, "optional": True})
+            continue
         row = {"name": name, "scope": record["scope"], "types": [type_name(model, key) for key in types]}
+        if lower_bound(model, feature) == 0:
+            row["optional"] = True
         values = refs(feature, "value")
         if values:
             value, = values
@@ -131,7 +137,18 @@ def component_tables(model, executable, graphs, component, extra=()):
             location = record
             for key in path:
                 location = location[key]
-            location[field] = [*(location.get(field) or ()), *deepcopy(additional)]
+            rows = list(location.get(field) or ())
+            present = {row["name"]: row for row in rows}
+            for row in additional:
+                existing = present.get(row["name"])
+                if existing:
+                    if row.get("optional"):
+                        existing["optional"] = True
+                else:
+                    copy = deepcopy(row)
+                    rows.append(copy)
+                    present[row["name"]] = copy
+            location[field] = rows
             expressions.update(row["value"]["id"] for row in additional if "value" in row)
     base_types = {}
     for node in model.elements.values():

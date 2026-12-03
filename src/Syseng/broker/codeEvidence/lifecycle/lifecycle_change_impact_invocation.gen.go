@@ -23,6 +23,7 @@ const TableLifecycleChangeImpactInvocation = `{
     },
     {
       "name": "retained",
+      "optional": true,
       "scope": "SysengUC12Lifecycle::UC12InvocationLifecycle",
       "types": ["SysengUC12Assessment::ImpactReport"]
     }

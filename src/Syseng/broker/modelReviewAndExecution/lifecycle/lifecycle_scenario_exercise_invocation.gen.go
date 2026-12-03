@@ -18,6 +18,7 @@ const TableLifecycleScenarioExerciseInvocation = `{
     },
     {
       "name": "reply",
+      "optional": true,
       "scope": "SysengUC08Lifecycle::ExerciseInvocationLifecycle",
       "types": ["SysengUC08Lifecycle::ExerciseResult"]
     }

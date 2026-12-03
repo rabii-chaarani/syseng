@@ -20,6 +20,18 @@ def refs(element, field):
     return ()
 
 
+def lower_bound(model, feature):
+    bounds = refs(feature, "multiplicity")
+    if not bounds:
+        return 1
+    bound, = bounds
+    entry = model.elements[bound]
+    if entry["@type"] == "Multiplicity":
+        return 1
+    lower = refs(entry, "lowerBound")
+    return model.elements[lower[0]]["value"] if lower else 0
+
+
 def package_values(model, key):
     element = model.elements.get(key, {})
     owners = refs(element, "owner")

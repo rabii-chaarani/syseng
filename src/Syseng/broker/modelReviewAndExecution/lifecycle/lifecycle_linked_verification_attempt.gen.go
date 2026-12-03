@@ -18,6 +18,7 @@ const TableLifecycleLinkedVerificationAttempt = `{
     },
     {
       "name": "reply",
+      "optional": true,
       "scope": "SysengUC10Lifecycle::VerificationAttemptLifecycle",
       "types": ["SysengUC10Evidence::VerificationReply"]
     }

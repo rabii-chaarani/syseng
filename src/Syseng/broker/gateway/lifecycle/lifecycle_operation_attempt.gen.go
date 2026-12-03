@@ -18,6 +18,7 @@ const TableLifecycleOperationAttempt = `{
     },
     {
       "name": "proposedEffects",
+      "optional": true,
       "scope": "SysengUC15AttemptEvidence::AttemptEvidence",
       "types": ["SysengUC15Effect::ProposedEffect"]
     },
@@ -33,6 +34,7 @@ const TableLifecycleOperationAttempt = `{
     },
     {
       "name": "effectOutcomes",
+      "optional": true,
       "scope": "SysengUC15AttemptEvidence::AttemptEvidence",
       "types": ["ScalarValues::String"]
     }

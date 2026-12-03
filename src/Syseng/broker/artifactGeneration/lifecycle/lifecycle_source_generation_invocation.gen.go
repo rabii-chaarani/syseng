@@ -14,11 +14,13 @@ const TableLifecycleSourceGenerationInvocation = `{
   "attributes": [
     {
       "name": "currentRequest",
+      "optional": true,
       "scope": "SysengUC05Lifecycle::UC05InvocationLifecycle",
       "types": ["SysengUC05Evidence::SourceRequest"]
     },
     {
       "name": "reply",
+      "optional": true,
       "scope": "SysengUC05Lifecycle::UC05InvocationLifecycle",
       "types": ["SysengUC05Evidence::GenerationReply"]
     }

@@ -7,9 +7,9 @@ const TableActionAssessDependencies = `{
   "attributes": [
     {"name": "direct", "types": ["ScalarValues::String"]},
     {"name": "unresolvedTargets", "types": ["ScalarValues::String"]},
-    {"name": "reached", "types": ["SysengUC12Evidence::ImpactPath"]},
-    {"name": "downstream", "types": ["SysengUC12Evidence::ImpactPath"]},
-    {"name": "unresolvedRelations", "types": ["ScalarValues::String"]}
+    {"name": "reached", "optional": true, "types": ["SysengUC12Evidence::ImpactPath"]},
+    {"name": "downstream", "optional": true, "types": ["SysengUC12Evidence::ImpactPath"]},
+    {"name": "unresolvedRelations", "optional": true, "types": ["ScalarValues::String"]}
   ],
   "edges": [
     {"source": 0, "target": 1},

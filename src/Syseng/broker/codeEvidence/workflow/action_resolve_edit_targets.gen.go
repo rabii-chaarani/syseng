@@ -6,7 +6,7 @@ package workflow
 const TableActionResolveEditTargets = `{
   "attributes": [
     {"name": "gaps", "types": ["ScalarValues::String"]},
-    {"name": "candidates", "types": ["SysengUC13Evidence::EditEvidence"]}
+    {"name": "candidates", "optional": true, "types": ["SysengUC13Evidence::EditEvidence"]}
   ],
   "edges": [{"source": 0, "target": 1}, {"source": 1, "target": 2}, {"source": 2, "target": 3}],
   "finals": [3],
