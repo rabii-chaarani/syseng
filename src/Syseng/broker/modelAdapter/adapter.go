@@ -17,6 +17,7 @@ import (
 	"strings"
 
 	"github.com/rabii-chaarani/syseng/src/Syseng/broker/contracts"
+	"github.com/rabii-chaarani/syseng/src/Syseng/internal/contractbase"
 	"github.com/rabii-chaarani/syseng/src/Syseng/modelvalue"
 )
 
@@ -32,10 +33,29 @@ func (a Adapter) Run(ctx context.Context, port contracts.ModelEvidencePort) erro
 	if ctx == nil {
 		return errors.New("model adapter requires a context")
 	}
+	selectionRequests := port.ResolveSelection
+	selectionResults := port.ResolvedSelection
+	if selectionRequests == nil || selectionResults == nil {
+		selectionRequests = nil
+	}
 	for {
 		select {
 		case <-ctx.Done():
 			return ctx.Err()
+		case call, ok := <-selectionRequests:
+			if !ok {
+				selectionRequests = nil
+				if port.Request == nil {
+					return nil
+				}
+				continue
+			}
+			result := a.resolveSelection(call)
+			select {
+			case <-ctx.Done():
+				return ctx.Err()
+			case selectionResults <- result:
+			}
 		case call, ok := <-port.Request:
 			if !ok {
 				return nil
@@ -48,6 +68,50 @@ func (a Adapter) Run(ctx context.Context, port contracts.ModelEvidencePort) erro
 			}
 		}
 	}
+}
+
+func (a Adapter) resolveSelection(call *contracts.ModelSelectionResolutionCall) *contracts.ModelSelectionResolutionResult {
+	result := &contracts.ModelSelectionResolutionResult{}
+	if call == nil {
+		result.Blocker = stringPointer("model selection call is required")
+		return result
+	}
+	result.Exchange = call.Exchange
+	blocked := func(message string) *contracts.ModelSelectionResolutionResult {
+		result.Blocker = stringPointer(message)
+		return result
+	}
+	if strings.TrimSpace(call.Exchange.InvocationId) == "" || strings.TrimSpace(call.Exchange.RequestId) == "" {
+		return blocked("model selection exchange is incomplete")
+	}
+	if strings.TrimSpace(a.Scope.ProjectId) == "" || strings.TrimSpace(a.Scope.SnapshotId) == "" {
+		return blocked("model adapter scope is not configured")
+	}
+	if strings.TrimSpace(call.Caller.PrincipalId) == "" || strings.TrimSpace(call.Caller.ProjectId) == "" {
+		return blocked("authenticated model selection caller is incomplete")
+	}
+	if call.Caller.Role != contractbase.CallerRoleAgent && call.Caller.Role != contractbase.CallerRoleEngineer {
+		return blocked("authenticated model selection caller role is unsupported")
+	}
+	if call.Caller.ProjectId != a.Scope.ProjectId {
+		return blocked("model selection caller project does not match the configured project")
+	}
+	if strings.TrimSpace(call.SnapshotKey) == "" {
+		return blocked("model selection snapshot key is required")
+	}
+	if call.SnapshotKey != a.Scope.SnapshotId {
+		return blocked("model selection snapshot does not match the configured snapshot")
+	}
+	root, err := a.snapshotRoot()
+	if err != nil {
+		return blocked(err.Error())
+	}
+	_, entryRel, err := modelEntry(root, call.ModelEntry)
+	if err != nil {
+		return blocked(err.Error())
+	}
+	result.Bound = &contracts.BoundModelSelection{Scope: a.Scope, ModelEntry: filepath.ToSlash(entryRel)}
+	return result
 }
 
 func (a Adapter) handle(ctx context.Context, call contracts.ModelEvidenceCall) contracts.ModelEvidenceResult {
