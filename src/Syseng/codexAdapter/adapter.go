@@ -279,8 +279,9 @@ func CallGenerateSource(ctx context.Context, tool string, arguments json.RawMess
 	if strings.TrimSpace(request.Model.ModelEntry) == "" || strings.TrimSpace(request.Model.SnapshotKey) == "" {
 		return SourceGenerationResult{}, errors.New("model entry and snapshot key are required")
 	}
-	if strings.TrimSpace(request.TargetLanguage) == "" {
-		return SourceGenerationResult{}, errors.New("target language is required")
+	language, present := fields["targetLanguage"]
+	if !present || bytes.Equal(bytes.TrimSpace(language), []byte("null")) {
+		return SourceGenerationResult{}, errors.New("target language must be a JSON string")
 	}
 	if err := ctx.Err(); err != nil {
 		return SourceGenerationResult{}, fmt.Errorf("dispatch %s: %w", tool, err)

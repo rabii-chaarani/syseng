@@ -114,6 +114,32 @@ func TestCallGenerateSourcePreservesZeroFileBlockerReply(t *testing.T) {
 	}
 }
 
+func TestCallGenerateSourcePreservesUnusableLanguageForOwner(t *testing.T) {
+	for _, language := range []string{"", "  "} {
+		encoded, err := json.Marshal(language)
+		if err != nil {
+			t.Fatal(err)
+		}
+		args := strings.Replace(sourceGenerationArgs, `"Go"`, string(encoded), 1)
+		want := contracts.SourceGenerationReply{
+			Blockers:   modelvalue.List[string]{"target language cannot be used"},
+			Incomplete: true,
+		}
+		dispatches := 0
+		result, err := codexadapter.CallGenerateSource(context.Background(), sourceGenerationTool, json.RawMessage(args), &contracts.AgentAttempt{}, true,
+			func(_ context.Context, call contracts.AgentDispatch) (contracts.WorkflowReply, error) {
+				dispatches++
+				if got := call.Request.(contracts.GenerateSource).TargetLanguage; got != language {
+					t.Errorf("forwarded language = %q, want %q", got, language)
+				}
+				return want, nil
+			})
+		if err != nil || dispatches != 1 || !reflect.DeepEqual(result.StructuredContent, want) {
+			t.Fatalf("language %q: error = %v, dispatches = %d, result = %#v", language, err, dispatches, result.StructuredContent)
+		}
+	}
+}
+
 func TestCallGenerateSourceRejectsInvalidInputsBeforeDispatch(t *testing.T) {
 	for _, tc := range []struct {
 		name string
@@ -124,10 +150,11 @@ func TestCallGenerateSourceRejectsInvalidInputsBeforeDispatch(t *testing.T) {
 		{name: "duplicate top-level field", tool: sourceGenerationTool, args: []byte(strings.TrimSuffix(sourceGenerationArgs, "}") + `,"targetLanguage":"Rust"}`)},
 		{name: "unsupported field", tool: sourceGenerationTool, args: []byte(strings.TrimSuffix(sourceGenerationArgs, "}") + `,"selection":"McpAdapter"}`)},
 		{name: "noncanonical field", tool: sourceGenerationTool, args: []byte(strings.Replace(sourceGenerationArgs, `"targetLanguage"`, `"TargetLanguage"`, 1))},
-		{name: "unsupported nested field", tool: sourceGenerationTool, args: []byte(strings.Replace(sourceGenerationArgs, `"snapshotKey"`, `"snapshotKey","extra":"value"`, 1))},
+		{name: "unsupported nested field", tool: sourceGenerationTool, args: []byte(`{"model":{"modelEntry":"model.sysml","snapshotKey":"snapshot","extra":"value"},"targetLanguage":"Go"}`)},
 		{name: "missing model entry", tool: sourceGenerationTool, args: []byte(`{"model":{"snapshotKey":"snapshot"},"targetLanguage":"Go"}`)},
 		{name: "missing target language", tool: sourceGenerationTool, args: []byte(`{"model":{"modelEntry":"model.sysml","snapshotKey":"snapshot"}}`)},
-		{name: "empty target language", tool: sourceGenerationTool, args: []byte(strings.Replace(sourceGenerationArgs, `"Go"`, `"  "`, 1))},
+		{name: "null target language", tool: sourceGenerationTool, args: []byte(strings.Replace(sourceGenerationArgs, `"Go"`, `null`, 1))},
+		{name: "numeric target language", tool: sourceGenerationTool, args: []byte(strings.Replace(sourceGenerationArgs, `"Go"`, `12`, 1))},
 		{name: "invalid UTF-8", tool: sourceGenerationTool, args: []byte(strings.Replace(sourceGenerationArgs, "system_model", string([]byte{0xff}), 1))},
 		{name: "unpaired high surrogate", tool: sourceGenerationTool, args: []byte(strings.Replace(sourceGenerationArgs, "system_model", `\uD800`, 1))},
 		{name: "unpaired low surrogate", tool: sourceGenerationTool, args: []byte(strings.Replace(sourceGenerationArgs, "system_model", `\uDC00`, 1))},
