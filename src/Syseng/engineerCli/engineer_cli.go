@@ -6,6 +6,7 @@ import (
 	"flag"
 	"fmt"
 	"io"
+	"os"
 
 	"github.com/rabii-chaarani/syseng/src/Syseng/contracts"
 	"github.com/rabii-chaarani/syseng/src/Syseng/modelvalue"
@@ -21,69 +22,103 @@ func Run(ctx context.Context, args []string, peer contracts.EngineerWorkflowPort
 	if err := ctx.Err(); err != nil {
 		return err
 	}
-	if len(args) == 0 || args[0] != "investigate" {
+	if len(args) == 0 || (args[0] != "investigate" && args[0] != "review-design") {
 		return fmt.Errorf("unsupported engineer command")
 	}
+	command := args[0]
 
-	flags := flag.NewFlagSet("investigate", flag.ContinueOnError)
+	flags := flag.NewFlagSet(command, flag.ContinueOnError)
 	flags.SetOutput(io.Discard)
 	snapshotKey := flags.String("snapshot-key", "", "model snapshot key")
 	modelEntry := flags.String("model-entry", "", "model entry")
-	selection := flags.String("selection", "", "feature selection")
-	repositorySnapshotKey := flags.String("repository-snapshot-key", "", "repository snapshot key")
 	var symptoms modelvalue.List[string]
-	flags.Func("symptom", "observed symptom (repeatable)", func(value string) error {
-		symptoms = append(symptoms, value)
-		return nil
-	})
+	var selection, repositorySnapshotKey *string
+	if command == "investigate" {
+		selection = flags.String("selection", "", "feature selection")
+		repositorySnapshotKey = flags.String("repository-snapshot-key", "", "repository snapshot key")
+		flags.Func("symptom", "observed symptom (repeatable)", func(value string) error {
+			symptoms = append(symptoms, value)
+			return nil
+		})
+	}
 	if err := flags.Parse(args[1:]); err != nil {
-		return fmt.Errorf("invalid investigate command: %w", err)
+		return fmt.Errorf("invalid %s command: %w", command, err)
 	}
 	if flags.NArg() != 0 {
-		return fmt.Errorf("unexpected investigate arguments")
+		return fmt.Errorf("unexpected %s arguments", command)
 	}
 	if *snapshotKey == "" || *modelEntry == "" {
-		return fmt.Errorf("investigate requires --snapshot-key and --model-entry")
+		return fmt.Errorf("%s requires --snapshot-key and --model-entry", command)
 	}
 	if peer.Request == nil || peer.Reply == nil {
 		return fmt.Errorf("engineer workflow peer is incomplete")
 	}
-
-	request := contracts.InvestigateFeature{
-		Model:    contracts.ModelSelection{SnapshotKey: *snapshotKey, ModelEntry: *modelEntry},
-		Symptoms: symptoms,
-	}
-	if *selection != "" {
-		request.Selection = selection
-	}
-	if *repositorySnapshotKey != "" {
-		request.Repository = &contracts.SnapshotSelection{SnapshotKey: *repositorySnapshotKey}
-	}
-	select {
-	case <-ctx.Done():
-		return ctx.Err()
-	case peer.Request <- request:
+	if command == "review-design" && os.Getenv("SYSENG_ENABLE_REVIEW_DESIGN") != "1" {
+		return fmt.Errorf("review-design command is disabled")
 	}
 
-	select {
-	case <-ctx.Done():
-		return ctx.Err()
-	case reply, ok := <-peer.Reply:
-		if !ok {
-			return fmt.Errorf("engineer workflow reply channel is closed")
+	model := contracts.ModelSelection{SnapshotKey: *snapshotKey, ModelEntry: *modelEntry}
+	var request contracts.EngineerCall
+	if command == "review-design" {
+		request = contracts.ReviewDesign{Model: model}
+	} else {
+		investigate := contracts.InvestigateFeature{Model: model, Symptoms: symptoms}
+		if *selection != "" {
+			investigate.Selection = selection
 		}
-		var investigation contracts.InvestigationReply
+		if *repositorySnapshotKey != "" {
+			investigate.Repository = &contracts.SnapshotSelection{SnapshotKey: *repositorySnapshotKey}
+		}
+		request = investigate
+	}
+
+	reply, err := exchange(ctx, peer, request)
+	if err != nil {
+		return err
+	}
+	if command == "review-design" {
+		var review contracts.DesignReviewReply
 		switch typed := reply.(type) {
-		case contracts.InvestigationReply:
-			investigation = typed
-		case *contracts.InvestigationReply:
+		case contracts.DesignReviewReply:
+			review = typed
+		case *contracts.DesignReviewReply:
 			if typed == nil {
-				return fmt.Errorf("engineer workflow returned a nil investigation reply")
+				return fmt.Errorf("engineer workflow returned a nil design review reply")
 			}
-			investigation = *typed
+			review = *typed
 		default:
 			return fmt.Errorf("unexpected engineer workflow reply type %T", reply)
 		}
-		return json.NewEncoder(writer).Encode(investigation)
+		return json.NewEncoder(writer).Encode(review)
+	}
+	var investigation contracts.InvestigationReply
+	switch typed := reply.(type) {
+	case contracts.InvestigationReply:
+		investigation = typed
+	case *contracts.InvestigationReply:
+		if typed == nil {
+			return fmt.Errorf("engineer workflow returned a nil investigation reply")
+		}
+		investigation = *typed
+	default:
+		return fmt.Errorf("unexpected engineer workflow reply type %T", reply)
+	}
+	return json.NewEncoder(writer).Encode(investigation)
+}
+
+func exchange(ctx context.Context, peer contracts.EngineerWorkflowPortPeer, request contracts.EngineerCall) (contracts.WorkflowReply, error) {
+	select {
+	case <-ctx.Done():
+		return nil, ctx.Err()
+	case peer.Request <- request:
+	}
+	select {
+	case <-ctx.Done():
+		return nil, ctx.Err()
+	case reply, ok := <-peer.Reply:
+		if !ok {
+			return nil, fmt.Errorf("engineer workflow reply channel is closed")
+		}
+		return reply, nil
 	}
 }
