@@ -42,6 +42,22 @@ package SysengWorkflowContracts {
         attribute snapshotId : String;
     }
 
+    item def BoundModelSelection {
+        doc /* The model entry resolved within an authenticated project and
+               its immutable model snapshot. ModelAdapter establishes this
+               selection and the gateway binds it to the invocation. */
+        item scope : EvidenceScope;
+        attribute modelEntry : String;
+    }
+
+    item def EvidenceExchange {
+        doc /* Identity of one provider exchange within an authenticated
+               invocation. The gateway binds it to one exact outstanding
+               request and accepts at most one matching response. */
+        attribute invocationId : String;
+        attribute requestId : String;
+    }
+
     enum def CallerRole {
         doc /* Roles established by the protected transport. */
         enum agent;
