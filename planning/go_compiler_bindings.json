@@ -1,0 +1,10 @@
+[
+  {
+    "site": "SysengUC02Save::SaveAndReturn::saveCandidate",
+    "port": "SysengRecordsInterface::ProjectRecordsPort",
+    "receipt": "commit",
+    "observes": {
+      "saved": "committed"
+    }
+  }
+]
