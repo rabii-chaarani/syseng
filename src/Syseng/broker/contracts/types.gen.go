@@ -4,7 +4,7 @@
 package contracts
 
 import (
-	contractsSyseng "github.com/rabii-chaarani/syseng/src/Syseng/contracts"
+	contractbase "github.com/rabii-chaarani/syseng/src/Syseng/internal/contractbase"
 	modelvalue "github.com/rabii-chaarani/syseng/src/Syseng/modelvalue"
 )
 
@@ -155,11 +155,11 @@ func (ResolvedPlanningRule) ModelType() string { return "SysengPlanningTypes::Re
 
 // ProjectRecordUpdate represents SysengRecordsInterface::ProjectRecordUpdate.
 type ProjectRecordUpdate struct {
-	Caller        contractsSyseng.AuthenticatedCaller `json:"caller"`
-	Design        *UC01ReviewLedger                   `json:"design,omitempty"`
-	Planning      *RequestEvidence                    `json:"planning,omitempty"`
-	PlanningRules *ConfigurePlanningRules             `json:"planningRules,omitempty"`
-	Examination   *RetainedExamination                `json:"examination,omitempty"`
+	Caller        contractbase.AuthenticatedCaller `json:"caller"`
+	Design        *UC01ReviewLedger                `json:"design,omitempty"`
+	Planning      *RequestEvidence                 `json:"planning,omitempty"`
+	PlanningRules *ConfigurePlanningRules          `json:"planningRules,omitempty"`
+	Examination   *RetainedExamination             `json:"examination,omitempty"`
 }
 
 func (ProjectRecordUpdate) ModelType() string { return "SysengRecordsInterface::ProjectRecordUpdate" }
@@ -192,19 +192,19 @@ func (ProjectRecordsResult) ModelType() string { return "SysengRecordsInterface:
 
 // RecordSelection represents SysengRecordsInterface::RecordSelection.
 type RecordSelection struct {
-	Caller        contractsSyseng.AuthenticatedCaller `json:"caller"`
-	RequestId     *string                             `json:"requestId,omitempty"`
-	ExaminationId *string                             `json:"examinationId,omitempty"`
-	Attempt       *contractsSyseng.AgentAttempt       `json:"attempt,omitempty"`
+	Caller        contractbase.AuthenticatedCaller `json:"caller"`
+	RequestId     *string                          `json:"requestId,omitempty"`
+	ExaminationId *string                          `json:"examinationId,omitempty"`
+	Attempt       *contractbase.AgentAttempt       `json:"attempt,omitempty"`
 }
 
 func (RecordSelection) ModelType() string { return "SysengRecordsInterface::RecordSelection" }
 
 // RetainedExamination represents SysengRecordsInterface::RetainedExamination.
 type RetainedExamination struct {
-	ExaminationId string                              `json:"examinationId"`
-	Caller        contractsSyseng.AuthenticatedCaller `json:"caller"`
-	Examined      Examination                         `json:"examined"`
+	ExaminationId string                           `json:"examinationId"`
+	Caller        contractbase.AuthenticatedCaller `json:"caller"`
+	Examined      Examination                      `json:"examined"`
 }
 
 func (RetainedExamination) ModelType() string { return "SysengRecordsInterface::RetainedExamination" }
@@ -272,19 +272,19 @@ func (RepositoryEvidenceResult) ModelType() string {
 
 // UC01ApprovedDraft represents SysengUC01Drafts::UC01ApprovedDraft.
 type UC01ApprovedDraft struct {
-	ReviewedOffer contractsSyseng.UC01ApprovalOffer `json:"reviewedOffer"`
+	ReviewedOffer contractbase.UC01ApprovalOffer `json:"reviewedOffer"`
 }
 
 func (UC01ApprovedDraft) ModelType() string { return "SysengUC01Drafts::UC01ApprovedDraft" }
 
 // UC01ReviewLedger represents SysengUC01Ledger::UC01ReviewLedger.
 type UC01ReviewLedger struct {
-	Working                modelvalue.List[contractsSyseng.UC01Draft] `json:"working"`
-	Approved               modelvalue.List[UC01ApprovedDraft]         `json:"approved"`
-	Revalidate             modelvalue.List[string]                    `json:"revalidate"`
-	CommittedKeys          modelvalue.List[string]                    `json:"committedKeys"`
-	AttemptIds             modelvalue.List[string]                    `json:"attemptIds"`
-	LastValidationSequence int64                                      `json:"lastValidationSequence"`
+	Working                modelvalue.List[contractbase.UC01Draft] `json:"working"`
+	Approved               modelvalue.List[UC01ApprovedDraft]      `json:"approved"`
+	Revalidate             modelvalue.List[string]                 `json:"revalidate"`
+	CommittedKeys          modelvalue.List[string]                 `json:"committedKeys"`
+	AttemptIds             modelvalue.List[string]                 `json:"attemptIds"`
+	LastValidationSequence int64                                   `json:"lastValidationSequence"`
 }
 
 func (UC01ReviewLedger) ModelType() string { return "SysengUC01Ledger::UC01ReviewLedger" }
@@ -528,7 +528,7 @@ func (StagedEffectReceipt) ModelType() string {
 
 // StagedWorkflowResult represents SysengWorkflowDispatchInterface::StagedWorkflowResult.
 type StagedWorkflowResult struct {
-	Reply   contractsSyseng.WorkflowReply `json:"reply,omitempty"`
+	Reply   contractbase.WorkflowReply    `json:"reply,omitempty"`
 	Effects modelvalue.List[StagedEffect] `json:"effects"`
 }
 
@@ -538,10 +538,10 @@ func (StagedWorkflowResult) ModelType() string {
 
 // WorkflowDispatch represents SysengWorkflowDispatchInterface::WorkflowDispatch.
 type WorkflowDispatch struct {
-	InvocationId string                              `json:"invocationId"`
-	Caller       contractsSyseng.AuthenticatedCaller `json:"caller"`
-	Attempt      *contractsSyseng.AgentAttempt       `json:"attempt,omitempty"`
-	Request      contractsSyseng.WorkflowCall        `json:"request"`
+	InvocationId string                           `json:"invocationId"`
+	Caller       contractbase.AuthenticatedCaller `json:"caller"`
+	Attempt      *contractbase.AgentAttempt       `json:"attempt,omitempty"`
+	Request      contractbase.WorkflowCall        `json:"request"`
 }
 
 func (WorkflowDispatch) ModelType() string {

@@ -9014,11 +9014,10 @@
       "github.com/rabii-chaarani/syseng/src/Syseng/broker/gateway/internal/expressions",
       "github.com/rabii-chaarani/syseng/src/Syseng/broker/modelReviewAndExecution/internal/expressions",
       "github.com/rabii-chaarani/syseng/src/Syseng/broker/planning/internal/expressions",
-      "github.com/rabii-chaarani/syseng/src/Syseng/contracts",
+      "github.com/rabii-chaarani/syseng/src/Syseng/internal/contractbase",
       "github.com/rabii-chaarani/syseng/src/Syseng/modelruntime"
     ],
     [
-      "github.com/rabii-chaarani/syseng/src/Syseng",
       "github.com/rabii-chaarani/syseng/src/Syseng/broker/artifactGeneration/lifecycle",
       "github.com/rabii-chaarani/syseng/src/Syseng/broker/contracts",
       "github.com/rabii-chaarani/syseng/src/Syseng/broker/gateway/lifecycle",
@@ -9037,32 +9036,36 @@
     ],
     [
       "github.com/rabii-chaarani/syseng/src/Syseng/broker",
-      "github.com/rabii-chaarani/syseng/src/Syseng/broker/artifactGeneration/workflow",
       "github.com/rabii-chaarani/syseng/src/Syseng/broker/codeEvidence/contracts",
       "github.com/rabii-chaarani/syseng/src/Syseng/broker/designControl/contracts",
-      "github.com/rabii-chaarani/syseng/src/Syseng/broker/gateway/workflow",
       "github.com/rabii-chaarani/syseng/src/Syseng/broker/modelReviewAndExecution/contracts",
       "github.com/rabii-chaarani/syseng/src/Syseng/broker/planning/contracts"
     ],
     [
-      "github.com/rabii-chaarani/syseng/src/Syseng/broker/artifactGeneration",
       "github.com/rabii-chaarani/syseng/src/Syseng/broker/codeEvidence/lifecycle",
-      "github.com/rabii-chaarani/syseng/src/Syseng/broker/codeEvidence/workflow",
       "github.com/rabii-chaarani/syseng/src/Syseng/broker/designControl/lifecycle",
-      "github.com/rabii-chaarani/syseng/src/Syseng/broker/designControl/workflow",
-      "github.com/rabii-chaarani/syseng/src/Syseng/broker/gateway",
-      "github.com/rabii-chaarani/syseng/src/Syseng/broker/modelReviewAndExecution/workflow",
       "github.com/rabii-chaarani/syseng/src/Syseng/broker/planning/lifecycle",
+      "github.com/rabii-chaarani/syseng/src/Syseng/contracts"
+    ],
+    [
+      "github.com/rabii-chaarani/syseng/src/Syseng",
+      "github.com/rabii-chaarani/syseng/src/Syseng/broker/artifactGeneration/workflow",
+      "github.com/rabii-chaarani/syseng/src/Syseng/broker/codeEvidence/workflow",
+      "github.com/rabii-chaarani/syseng/src/Syseng/broker/designControl/workflow",
+      "github.com/rabii-chaarani/syseng/src/Syseng/broker/gateway/workflow",
+      "github.com/rabii-chaarani/syseng/src/Syseng/broker/modelReviewAndExecution/workflow",
       "github.com/rabii-chaarani/syseng/src/Syseng/broker/planning/workflow"
     ],
     [
+      "github.com/rabii-chaarani/syseng/src/Syseng/broker/artifactGeneration",
       "github.com/rabii-chaarani/syseng/src/Syseng/broker/codeEvidence",
       "github.com/rabii-chaarani/syseng/src/Syseng/broker/designControl",
+      "github.com/rabii-chaarani/syseng/src/Syseng/broker/gateway",
       "github.com/rabii-chaarani/syseng/src/Syseng/broker/modelReviewAndExecution",
-      "github.com/rabii-chaarani/syseng/src/Syseng/broker/planning",
-      "github.com/rabii-chaarani/syseng/tests/Syseng/broker/artifactGeneration/UC04"
+      "github.com/rabii-chaarani/syseng/src/Syseng/broker/planning"
     ],
     [
+      "github.com/rabii-chaarani/syseng/tests/Syseng/broker/artifactGeneration/UC04",
       "github.com/rabii-chaarani/syseng/tests/Syseng/broker/modelReviewAndExecution/UC08",
       "github.com/rabii-chaarani/syseng/tests/Syseng/broker/modelReviewAndExecution/UC10",
       "github.com/rabii-chaarani/syseng/tests/Syseng/broker/planning/UC02"
@@ -9099,7 +9102,7 @@
     "src/Syseng/broker/artifactGeneration/workflow/action_assess_component.gen.go": "5b6fe56f07a22ee08ef7d6b5e91f686fd4dfd7c04c839e1e59c470005f3052e5",
     "src/Syseng/broker/artifactGeneration/workflow/action_generate_supported_files.gen.go": "21b7e270afb7dd5dadc0e81996015f2f1221c86e252553ceac2da5a53a57a1f5",
     "src/Syseng/broker/artifactGeneration/workflow/action_identify_component.gen.go": "3e96f919645d1d1ec79f96283c3b333202a13cc6c6a14eb26fd1f379ed1893d9",
-    "src/Syseng/broker/artifactGeneration/workflow/contract_values.gen.go": "364966f3cb80b43be29a4ab507c8b3dc8f9499fb7fcd3b4c244ddd829d270a84",
+    "src/Syseng/broker/artifactGeneration/workflow/contract_values.gen.go": "c80ebe0743c5e81af21871663b03e53869b370a4b0d2781bd66c363c1c294cfb",
     "src/Syseng/broker/artifactGeneration/workflow/workflow_generate_component_structure_workflow.gen.go": "c8f33c395d6aa5730238006b50f345d9b799f16e80ee269db5292b1959622668",
     "src/Syseng/broker/artifactGeneration/workflow/workflow_generate_repository_scaffold_workflow.gen.go": "187974acbe508db37f3a564ab0668c27d67419bae47de431a4377be4b12e12d5",
     "src/Syseng/broker/artifactGeneration/workflow/workflow_generate_source_code_workflow.gen.go": "4eeec3c8343d73ef1d29ccac9bcdfe0e30ec5ee1532dc18b0b8fe97b14f1aaad",
@@ -9146,7 +9149,7 @@
     "src/Syseng/broker/codeEvidence/workflow/action_resolve_feature.gen.go": "8c0a5734783dc5e8eea515a009ba51bfd4fa12b033db3993e72900f56d85dd1f",
     "src/Syseng/broker/codeEvidence/workflow/action_resolve_impact_inputs.gen.go": "9bd08815d65f3e545cee5780db77a4efdd8df384f05bf27b7da8fd33bb169ba1",
     "src/Syseng/broker/codeEvidence/workflow/action_validate_submission.gen.go": "9ea63396455c86106e79d5f1395a140071e0a1a56459f3da04ae61038bf42150",
-    "src/Syseng/broker/codeEvidence/workflow/contract_values.gen.go": "19cfd1d23d876623cc3ccde53dad216eb21417e8e6ba056631a4d9926d05874a",
+    "src/Syseng/broker/codeEvidence/workflow/contract_values.gen.go": "d3e09770ed897f500859f0578d0f4e23d3476885c7778e80040a0242174e8443",
     "src/Syseng/broker/codeEvidence/workflow/workflow_assess_code_change_impact_workflow.gen.go": "bf08f2968118c6e37b46b2735d666753dc1e37397eace6969cc310cf90d27493",
     "src/Syseng/broker/codeEvidence/workflow/workflow_investigate_feature_workflow.gen.go": "327cf3faa8b30ab3be1f45f555690ffcdc809eb968c4a35280f6c8486abec263",
     "src/Syseng/broker/codeEvidence/workflow/workflow_locate_edit_targets.gen.go": "4f815dd24d66d20a8917f0f68c8e87580456472b37f62ae1011a8b15107d74a9",
@@ -9154,10 +9157,10 @@
     "src/Syseng/broker/codeEvidence/workflow/workflow_select_tests_for_change.gen.go": "bfd28785b385d3ed5ed9c5418bdacef27db0074803403ca8ce08891098d5f5ed",
     "src/Syseng/broker/codeEvidence/workflow/workflow_trace_selection_workflow.gen.go": "a0112343ab4e7149365a2dacddc8889abb03ace53c26c6d5a6e532ca99437f26",
     "src/Syseng/broker/connections.gen.go": "75fc48fd1b10ef191e81d88d306bf7d41bd6bdbe28b4342e0659333d3cd550f6",
-    "src/Syseng/broker/contracts/types.gen.go": "c3e6c592a6a4f8aeb06cac79efe7157dd5cba40d02d2bd1a4d6895e47fed451c",
+    "src/Syseng/broker/contracts/types.gen.go": "ab1679647a0dbfb0b9ee235f47096e0a1eeb488240496523c89962004b226f2a",
     "src/Syseng/broker/designControl/behavior_api.gen.go": "886c80a29737be048f85cf15462e86ac30c24f7d9290f529d5438898db26a98b",
     "src/Syseng/broker/designControl/behavior_program.gen.go": "1215325a77ad9dfdd333c70ceededc13234d1c290c04db599d6f92dd6840cb08",
-    "src/Syseng/broker/designControl/contracts/types.gen.go": "b79afd39809d3a4b1c20660b3b7eea55e85e45b24d170d0a9881eed3b024a211",
+    "src/Syseng/broker/designControl/contracts/types.gen.go": "99222a9ca21bda16323b41f0a99b03d5c51e8713801ce776e925ecedbe4b45dc",
     "src/Syseng/broker/designControl/internal/expressions/expressions_accept_stage_approval.gen.go": "8f14583418f9203c0988876c75d718a3aff727f28232d72c1233d9856f21b288",
     "src/Syseng/broker/designControl/internal/expressions/expressions_approval_matches.gen.go": "23291a26ff3bd6e315d2d8e58c357ea573d10b7e9b8bf87c2f4a114a0bc98fda",
     "src/Syseng/broker/designControl/internal/expressions/expressions_approved_offer.gen.go": "58f1e2460e7c2aee4b3818e947d0059bbb82ce3240d8202912289e3ee5b208eb",
@@ -9220,7 +9223,7 @@
     "src/Syseng/broker/designControl/workflow/action_run_uc01_workflow.gen.go": "73d83b3dc21b745eb7c717c49b92e50f5d2f6fe0be6352ddee23b0a9bb219db1",
     "src/Syseng/broker/designControl/workflow/action_select_stage_order.gen.go": "43ecaf5cffe884de779b239475aead5c1d251f75a05f7266d664528bdc69c103",
     "src/Syseng/broker/designControl/workflow/action_validate_draft_for_review.gen.go": "be01622e584dcc310dfa992912e61e8112d2040d4658dc6c07e25b41bbc545e8",
-    "src/Syseng/broker/designControl/workflow/contract_values.gen.go": "5d9840bceba4b41c3a05fd115f95c22ed78c2c1d321f658024d864065819275e",
+    "src/Syseng/broker/designControl/workflow/contract_values.gen.go": "b16edcf1becefc699d706e7cddb5e34b6ddbc0d632909e7dfda7a33b2afaee35",
     "src/Syseng/broker/designControl/workflow/workflow_design_new_system_workflow.gen.go": "13d4362e43ecc961d379996b73f749ba559827d06fd430d22a849638214cfd54",
     "src/Syseng/broker/gateway/behavior_api.gen.go": "300e4832e3fadccec63657d8871b8efde97092a58120fdda919f346c95ec302c",
     "src/Syseng/broker/gateway/behavior_program.gen.go": "87e283fa873706c5572aabbadfdbaee88783742b23a47efdcb04c865eaac9d0a",
@@ -9235,7 +9238,7 @@
     "src/Syseng/broker/gateway/workflow/action_assess_attempt.gen.go": "9301998201ebcca749e360ccf91a0a62fcf500b2f8521a6b21177f500e4bd798",
     "src/Syseng/broker/gateway/workflow/action_check_effect.gen.go": "c2063a3363498cd6c196934b2896f43b87240ad31122714b25d79482070a96f1",
     "src/Syseng/broker/gateway/workflow/action_process_effects.gen.go": "ecbe1a0c4147f70406aee1a548497e12045e9edc2f392de25925f36bf91ee9c2",
-    "src/Syseng/broker/gateway/workflow/contract_values.gen.go": "e7a520ee3b8b1606d3e4dacdce385bb7f7214b097e9e40c5ccf4e934d570cbf8",
+    "src/Syseng/broker/gateway/workflow/contract_values.gen.go": "4715a38ab51194dd1284adb69fcdcba60730e79806f1bc0f07213003d3e99a37",
     "src/Syseng/broker/gateway/workflow/workflow_enforce_operation_workflow.gen.go": "93fb77a046f31f8ae51ff5ca58764506f493b1b37c83c641dd147ef4ddbf5745",
     "src/Syseng/broker/modelReviewAndExecution/behavior_api.gen.go": "61f3ef613dc0a341c136a76397824523def03e9ccdaa2252df465bc2f58ed232",
     "src/Syseng/broker/modelReviewAndExecution/behavior_program.gen.go": "036dc7d73ac62d1c7bf9a75aa5910221ca1952179db4d3508efe9dc91bc592df",
@@ -9264,7 +9267,7 @@
     "src/Syseng/broker/modelReviewAndExecution/workflow/action_report_ended_execution.gen.go": "cdf582b051204a998fe0209cad736fb57c5b23a141b1e2157301eeed0ce3ed3f",
     "src/Syseng/broker/modelReviewAndExecution/workflow/action_resolve_scenario.gen.go": "bf0bd81148e62bee2a5459b97ee48ab7a418f420a2878563dffe6592f358a1ef",
     "src/Syseng/broker/modelReviewAndExecution/workflow/action_resolve_selection.gen.go": "2fe1c98cd23239a30c73e10e1773d9f5d5359277a99693952ff37e0d93015cd7",
-    "src/Syseng/broker/modelReviewAndExecution/workflow/contract_values.gen.go": "786e25f89eb37e4ece1e2ae5cf71094ec1f9787ff6915e41e1259bdea8336f75",
+    "src/Syseng/broker/modelReviewAndExecution/workflow/contract_values.gen.go": "2e05630f0b12542b75258572363a62b7b74012a6eac37d3c249241c1ae03e4e8",
     "src/Syseng/broker/modelReviewAndExecution/workflow/provider_bindings.gen.go": "eb7d5bc40dc930d49bdcd27fbc82a8469037890219334e7ba8062cd1e0ef5c68",
     "src/Syseng/broker/modelReviewAndExecution/workflow/workflow_exercise_scenario_workflow.gen.go": "c907482c07da7b545a46f4e59cda010e52c89ff18197cd90fd2f1c806e1c0c32",
     "src/Syseng/broker/modelReviewAndExecution/workflow/workflow_review_existing_design_workflow.gen.go": "919c8bbc40d3863f3b9b8b714c04e0154fb5af8a26e5a1cfaf45193bdc63a082",
@@ -9303,10 +9306,11 @@
     "src/Syseng/broker/planning/workflow/action_prepare_selections.gen.go": "8e3214f3d306f830377e0f2f552aabea93a69ee084b67bd67652064b95486cac",
     "src/Syseng/broker/planning/workflow/action_resolve_rules_for_request.gen.go": "1d7181582eba22608e82b8c4d59f90a5566363efd2797c9156906ebfa0acd5da",
     "src/Syseng/broker/planning/workflow/action_save_and_return.gen.go": "8af7d0c024fca0fb06df6bf14a3d0f8971b25450b5facc4dd428716ad2620384",
-    "src/Syseng/broker/planning/workflow/contract_values.gen.go": "0956e38275994fef5f313fa31a0469ab9460781ed670419ebbf3d82545b99358",
+    "src/Syseng/broker/planning/workflow/contract_values.gen.go": "c62bf4c88cffec9b33f31f868db18f18c66d045b30ee7fbe66dd92ae8f38d8dc",
     "src/Syseng/broker/planning/workflow/workflow_generate_implementation_plan_workflow.gen.go": "6ca33900e83a96331e496a2e004cbb0feb331ecd3537c694f72993e3964de9d8",
-    "src/Syseng/connections.gen.go": "cc476752d5d37c77d87352b8da7ae66cb0eed69c0fbdee25a7a8b57b721e51b6",
-    "src/Syseng/contracts/types.gen.go": "0219a77b9086f907697ed6b52f8d2de0e990f0787440b5d785c8ea6272efaf6c",
+    "src/Syseng/connections.gen.go": "46b5788f2b222a5e598226177af7c4271f95eae5cbfef77e72a4157acfead655",
+    "src/Syseng/contracts/types.gen.go": "e5c45c01a475905ba708e731bc410c9b21ab3ebf16f676fd135be241e7fab0a9",
+    "src/Syseng/internal/contractbase/types.gen.go": "a8d04d4b90fd5a1f74aa2f9cb770352a72425cab4fcfd6e2b85d39d0fbefc13e",
     "tests/Syseng/broker/artifactGeneration/UC03/vc_uc03_01_test.go": "1049805dd4aae8c79fd0eb18b46ccbab81d18a6c4f314fd4f5fec2a65ed49894",
     "tests/Syseng/broker/artifactGeneration/UC03/vc_uc03_02_test.go": "def93702c97fc2f84ecf2ca1b8cf2b5fdd62fa4a4aabad31b07bd20b478bd422",
     "tests/Syseng/broker/artifactGeneration/UC03/vc_uc03_04_test.go": "1b9efc3f061778756099315274e934eb32accee8649a33f46506d028e8cb1fff",
@@ -9416,6 +9420,114 @@
     },
     {
       "kind": "contract",
+      "model": "SysengArtifactInterfaces__ComponentStructureReply",
+      "occurrence": [
+        "SysengSystem__Syseng"
+      ],
+      "path": "src/Syseng/contracts/types.gen.go",
+      "symbol": "ComponentStructureReply"
+    },
+    {
+      "kind": "contract",
+      "model": "SysengArtifactInterfaces__GenerateComponentStructure",
+      "occurrence": [
+        "SysengSystem__Syseng"
+      ],
+      "path": "src/Syseng/contracts/types.gen.go",
+      "symbol": "GenerateComponentStructure"
+    },
+    {
+      "kind": "contract",
+      "model": "SysengArtifactInterfaces__GenerateScaffold",
+      "occurrence": [
+        "SysengSystem__Syseng"
+      ],
+      "path": "src/Syseng/contracts/types.gen.go",
+      "symbol": "GenerateScaffold"
+    },
+    {
+      "kind": "contract",
+      "model": "SysengArtifactInterfaces__GenerateSource",
+      "occurrence": [
+        "SysengSystem__Syseng"
+      ],
+      "path": "src/Syseng/contracts/types.gen.go",
+      "symbol": "GenerateSource"
+    },
+    {
+      "kind": "contract",
+      "model": "SysengArtifactInterfaces__ScaffoldReply",
+      "occurrence": [
+        "SysengSystem__Syseng"
+      ],
+      "path": "src/Syseng/contracts/types.gen.go",
+      "symbol": "ScaffoldReply"
+    },
+    {
+      "kind": "contract",
+      "model": "SysengArtifactInterfaces__SourceGenerationReply",
+      "occurrence": [
+        "SysengSystem__Syseng"
+      ],
+      "path": "src/Syseng/contracts/types.gen.go",
+      "symbol": "SourceGenerationReply"
+    },
+    {
+      "kind": "contract",
+      "model": "SysengChangeInterfaces__AssessChangeImpact",
+      "occurrence": [
+        "SysengSystem__Syseng"
+      ],
+      "path": "src/Syseng/contracts/types.gen.go",
+      "symbol": "AssessChangeImpact"
+    },
+    {
+      "kind": "contract",
+      "model": "SysengChangeInterfaces__ChangeImpactReply",
+      "occurrence": [
+        "SysengSystem__Syseng"
+      ],
+      "path": "src/Syseng/contracts/types.gen.go",
+      "symbol": "ChangeImpactReply"
+    },
+    {
+      "kind": "contract",
+      "model": "SysengChangeInterfaces__EditLocationReply",
+      "occurrence": [
+        "SysengSystem__Syseng"
+      ],
+      "path": "src/Syseng/contracts/types.gen.go",
+      "symbol": "EditLocationReply"
+    },
+    {
+      "kind": "contract",
+      "model": "SysengChangeInterfaces__LocateEditTargets",
+      "occurrence": [
+        "SysengSystem__Syseng"
+      ],
+      "path": "src/Syseng/contracts/types.gen.go",
+      "symbol": "LocateEditTargets"
+    },
+    {
+      "kind": "contract",
+      "model": "SysengChangeInterfaces__SelectTests",
+      "occurrence": [
+        "SysengSystem__Syseng"
+      ],
+      "path": "src/Syseng/contracts/types.gen.go",
+      "symbol": "SelectTests"
+    },
+    {
+      "kind": "contract",
+      "model": "SysengChangeInterfaces__TestSelectionReply",
+      "occurrence": [
+        "SysengSystem__Syseng"
+      ],
+      "path": "src/Syseng/contracts/types.gen.go",
+      "symbol": "TestSelectionReply"
+    },
+    {
+      "kind": "contract",
       "model": "SysengClientPorts__AgentDispatchPort",
       "occurrence": [
         "SysengSystem__Syseng"
@@ -9456,7 +9568,7 @@
       "occurrence": [
         "SysengSystem__Syseng"
       ],
-      "path": "src/Syseng/contracts/types.gen.go",
+      "path": "src/Syseng/internal/contractbase/types.gen.go",
       "symbol": "DesignInput"
     },
     {
@@ -9489,6 +9601,105 @@
       ],
       "path": "src/Syseng/broker/designControl/contracts/types.gen.go",
       "symbol": "SimulationRequest"
+    },
+    {
+      "kind": "contract",
+      "model": "SysengEngineerReviewInterfaces__DesignReviewReply",
+      "occurrence": [
+        "SysengSystem__Syseng"
+      ],
+      "path": "src/Syseng/contracts/types.gen.go",
+      "symbol": "DesignReviewReply"
+    },
+    {
+      "kind": "contract",
+      "model": "SysengEngineerReviewInterfaces__ExerciseScenario",
+      "occurrence": [
+        "SysengSystem__Syseng"
+      ],
+      "path": "src/Syseng/contracts/types.gen.go",
+      "symbol": "ExerciseScenario"
+    },
+    {
+      "kind": "contract",
+      "model": "SysengEngineerReviewInterfaces__InvestigateFeature",
+      "occurrence": [
+        "SysengSystem__Syseng"
+      ],
+      "path": "src/Syseng/contracts/types.gen.go",
+      "symbol": "InvestigateFeature"
+    },
+    {
+      "kind": "contract",
+      "model": "SysengEngineerReviewInterfaces__InvestigationReply",
+      "occurrence": [
+        "SysengSystem__Syseng"
+      ],
+      "path": "src/Syseng/contracts/types.gen.go",
+      "symbol": "InvestigationReply"
+    },
+    {
+      "kind": "contract",
+      "model": "SysengEngineerReviewInterfaces__ReviewDesign",
+      "occurrence": [
+        "SysengSystem__Syseng"
+      ],
+      "path": "src/Syseng/contracts/types.gen.go",
+      "symbol": "ReviewDesign"
+    },
+    {
+      "kind": "contract",
+      "model": "SysengEngineerReviewInterfaces__ScenarioExerciseReply",
+      "occurrence": [
+        "SysengSystem__Syseng"
+      ],
+      "path": "src/Syseng/contracts/types.gen.go",
+      "symbol": "ScenarioExerciseReply"
+    },
+    {
+      "kind": "contract",
+      "model": "SysengEngineerReviewInterfaces__ScenarioOutcome",
+      "occurrence": [
+        "SysengSystem__Syseng"
+      ],
+      "path": "src/Syseng/contracts/types.gen.go",
+      "symbol": "ScenarioOutcome"
+    },
+    {
+      "kind": "contract",
+      "model": "SysengEngineerTraceInterfaces__CorrespondenceReply",
+      "occurrence": [
+        "SysengSystem__Syseng"
+      ],
+      "path": "src/Syseng/contracts/types.gen.go",
+      "symbol": "CorrespondenceReply"
+    },
+    {
+      "kind": "contract",
+      "model": "SysengEngineerTraceInterfaces__LinkedVerificationReply",
+      "occurrence": [
+        "SysengSystem__Syseng"
+      ],
+      "path": "src/Syseng/contracts/types.gen.go",
+      "symbol": "LinkedVerificationReply"
+    },
+    {
+      "kind": "contract",
+      "model": "SysengEngineerTraceInterfaces__TraceCorrespondences",
+      "occurrence": [
+        "SysengSystem__Syseng"
+      ],
+      "path": "src/Syseng/contracts/types.gen.go",
+      "symbol": "TraceCorrespondences"
+    },
+    {
+      "kind": "contract",
+      "model": "SysengEngineerTraceInterfaces__VerifyLinkedBehaviour",
+      "occurrence": [
+        "SysengSystem__Syseng"
+      ],
+      "path": "src/Syseng/contracts/types.gen.go",
+      "symbol": "VerifyLinkedBehaviour"
     },
     {
       "kind": "contract",
@@ -9804,7 +10015,7 @@
       "occurrence": [
         "SysengSystem__Syseng"
       ],
-      "path": "src/Syseng/contracts/types.gen.go",
+      "path": "src/Syseng/internal/contractbase/types.gen.go",
       "symbol": "UC01CapturedNeeds"
     },
     {
@@ -9813,7 +10024,7 @@
       "occurrence": [
         "SysengSystem__Syseng"
       ],
-      "path": "src/Syseng/contracts/types.gen.go",
+      "path": "src/Syseng/internal/contractbase/types.gen.go",
       "symbol": "UC01NeedsInformation"
     },
     {
@@ -9877,7 +10088,7 @@
       "occurrence": [
         "SysengSystem__Syseng"
       ],
-      "path": "src/Syseng/contracts/types.gen.go",
+      "path": "src/Syseng/internal/contractbase/types.gen.go",
       "symbol": "UC01ApprovalOffer"
     },
     {
@@ -9907,7 +10118,7 @@
       "occurrence": [
         "SysengSystem__Syseng"
       ],
-      "path": "src/Syseng/contracts/types.gen.go",
+      "path": "src/Syseng/internal/contractbase/types.gen.go",
       "symbol": "UC01ArtifactSlice"
     },
     {
@@ -9927,7 +10138,7 @@
       "occurrence": [
         "SysengSystem__Syseng"
       ],
-      "path": "src/Syseng/contracts/types.gen.go",
+      "path": "src/Syseng/internal/contractbase/types.gen.go",
       "symbol": "UC01Draft"
     },
     {
@@ -9936,7 +10147,7 @@
       "occurrence": [
         "SysengSystem__Syseng"
       ],
-      "path": "src/Syseng/contracts/types.gen.go",
+      "path": "src/Syseng/internal/contractbase/types.gen.go",
       "symbol": "UC01ModelPart"
     },
     {
@@ -9945,7 +10156,7 @@
       "occurrence": [
         "SysengSystem__Syseng"
       ],
-      "path": "src/Syseng/contracts/types.gen.go",
+      "path": "src/Syseng/internal/contractbase/types.gen.go",
       "symbol": "UC01Outcome"
     },
     {
@@ -9954,7 +10165,7 @@
       "occurrence": [
         "SysengSystem__Syseng"
       ],
-      "path": "src/Syseng/contracts/types.gen.go",
+      "path": "src/Syseng/internal/contractbase/types.gen.go",
       "symbol": "UC01RevisionBinding"
     },
     {
@@ -10091,6 +10302,33 @@
     },
     {
       "kind": "contract",
+      "model": "SysengUC01Interface__DesignCall",
+      "occurrence": [
+        "SysengSystem__Syseng"
+      ],
+      "path": "src/Syseng/contracts/types.gen.go",
+      "symbol": "DesignCall"
+    },
+    {
+      "kind": "contract",
+      "model": "SysengUC01Interface__DesignReply",
+      "occurrence": [
+        "SysengSystem__Syseng"
+      ],
+      "path": "src/Syseng/contracts/types.gen.go",
+      "symbol": "DesignReply"
+    },
+    {
+      "kind": "contract",
+      "model": "SysengUC01Interface__DraftProposal",
+      "occurrence": [
+        "SysengSystem__Syseng"
+      ],
+      "path": "src/Syseng/contracts/types.gen.go",
+      "symbol": "DraftProposal"
+    },
+    {
+      "kind": "contract",
       "model": "SysengUC01Ledger__UC01ReviewLedger",
       "occurrence": [
         "SysengSystem__Syseng",
@@ -10123,12 +10361,39 @@
     },
     {
       "kind": "contract",
+      "model": "SysengUC01ReviewInterface__DecideReviewOffer",
+      "occurrence": [
+        "SysengSystem__Syseng"
+      ],
+      "path": "src/Syseng/contracts/types.gen.go",
+      "symbol": "DecideReviewOffer"
+    },
+    {
+      "kind": "contract",
       "model": "SysengUC01ReviewInterface__EngineerReviewPort",
       "occurrence": [
         "SysengSystem__Syseng"
       ],
       "path": "src/Syseng/contracts/types.gen.go",
       "symbol": "EngineerReviewPort"
+    },
+    {
+      "kind": "contract",
+      "model": "SysengUC01ReviewInterface__ReadReviewOffer",
+      "occurrence": [
+        "SysengSystem__Syseng"
+      ],
+      "path": "src/Syseng/contracts/types.gen.go",
+      "symbol": "ReadReviewOffer"
+    },
+    {
+      "kind": "contract",
+      "model": "SysengUC01ReviewInterface__ReopenApprovedStage",
+      "occurrence": [
+        "SysengSystem__Syseng"
+      ],
+      "path": "src/Syseng/contracts/types.gen.go",
+      "symbol": "ReopenApprovedStage"
     },
     {
       "kind": "contract",
@@ -10343,6 +10608,42 @@
       ],
       "path": "src/Syseng/broker/contracts/types.gen.go",
       "symbol": "ConfigurePlanningRules"
+    },
+    {
+      "kind": "contract",
+      "model": "SysengUC02Interface__ContinuePlanning",
+      "occurrence": [
+        "SysengSystem__Syseng"
+      ],
+      "path": "src/Syseng/contracts/types.gen.go",
+      "symbol": "ContinuePlanning"
+    },
+    {
+      "kind": "contract",
+      "model": "SysengUC02Interface__PlanningReply",
+      "occurrence": [
+        "SysengSystem__Syseng"
+      ],
+      "path": "src/Syseng/contracts/types.gen.go",
+      "symbol": "PlanningReply"
+    },
+    {
+      "kind": "contract",
+      "model": "SysengUC02Interface__PlanningRuleReply",
+      "occurrence": [
+        "SysengSystem__Syseng"
+      ],
+      "path": "src/Syseng/contracts/types.gen.go",
+      "symbol": "PlanningRuleReply"
+    },
+    {
+      "kind": "contract",
+      "model": "SysengUC02Interface__StartPlanning",
+      "occurrence": [
+        "SysengSystem__Syseng"
+      ],
+      "path": "src/Syseng/contracts/types.gen.go",
+      "symbol": "StartPlanning"
     },
     {
       "kind": "contract",
@@ -10903,6 +11204,42 @@
     },
     {
       "kind": "contract",
+      "model": "SysengUC14Interface__DraftValidationReply",
+      "occurrence": [
+        "SysengSystem__Syseng"
+      ],
+      "path": "src/Syseng/contracts/types.gen.go",
+      "symbol": "DraftValidationReply"
+    },
+    {
+      "kind": "contract",
+      "model": "SysengUC14Interface__ExaminationReply",
+      "occurrence": [
+        "SysengSystem__Syseng"
+      ],
+      "path": "src/Syseng/contracts/types.gen.go",
+      "symbol": "ExaminationReply"
+    },
+    {
+      "kind": "contract",
+      "model": "SysengUC14Interface__ExamineCodebase",
+      "occurrence": [
+        "SysengSystem__Syseng"
+      ],
+      "path": "src/Syseng/contracts/types.gen.go",
+      "symbol": "ExamineCodebase"
+    },
+    {
+      "kind": "contract",
+      "model": "SysengUC14Interface__ValidateDrafts",
+      "occurrence": [
+        "SysengSystem__Syseng"
+      ],
+      "path": "src/Syseng/contracts/types.gen.go",
+      "symbol": "ValidateDrafts"
+    },
+    {
+      "kind": "contract",
       "model": "SysengUC14Lifecycle__CompletedRun",
       "occurrence": [
         "SysengSystem__Syseng",
@@ -10973,7 +11310,7 @@
       "occurrence": [
         "SysengSystem__Syseng"
       ],
-      "path": "src/Syseng/contracts/types.gen.go",
+      "path": "src/Syseng/internal/contractbase/types.gen.go",
       "symbol": "AgentAttempt"
     },
     {
@@ -11029,7 +11366,7 @@
       "occurrence": [
         "SysengSystem__Syseng"
       ],
-      "path": "src/Syseng/contracts/types.gen.go",
+      "path": "src/Syseng/internal/contractbase/types.gen.go",
       "symbol": "AuthenticatedCaller"
     },
     {
@@ -11038,7 +11375,7 @@
       "occurrence": [
         "SysengSystem__Syseng"
       ],
-      "path": "src/Syseng/contracts/types.gen.go",
+      "path": "src/Syseng/internal/contractbase/types.gen.go",
       "symbol": "CallerRole"
     },
     {
@@ -11062,6 +11399,24 @@
     },
     {
       "kind": "contract",
+      "model": "SysengWorkflowContracts__ModelSelection",
+      "occurrence": [
+        "SysengSystem__Syseng"
+      ],
+      "path": "src/Syseng/contracts/types.gen.go",
+      "symbol": "ModelSelection"
+    },
+    {
+      "kind": "contract",
+      "model": "SysengWorkflowContracts__SnapshotSelection",
+      "occurrence": [
+        "SysengSystem__Syseng"
+      ],
+      "path": "src/Syseng/contracts/types.gen.go",
+      "symbol": "SnapshotSelection"
+    },
+    {
+      "kind": "contract",
       "model": "SysengWorkflowContracts__SourceFile",
       "occurrence": [
         "SysengSystem__Syseng",
@@ -11076,7 +11431,7 @@
       "occurrence": [
         "SysengSystem__Syseng"
       ],
-      "path": "src/Syseng/contracts/types.gen.go",
+      "path": "src/Syseng/internal/contractbase/types.gen.go",
       "symbol": "WorkflowCall"
     },
     {
@@ -11085,7 +11440,7 @@
       "occurrence": [
         "SysengSystem__Syseng"
       ],
-      "path": "src/Syseng/contracts/types.gen.go",
+      "path": "src/Syseng/internal/contractbase/types.gen.go",
       "symbol": "WorkflowReply"
     },
     {

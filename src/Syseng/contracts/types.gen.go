@@ -4,143 +4,414 @@
 package contracts
 
 import (
+	contractsSysengBrokerArtifactGeneration "github.com/rabii-chaarani/syseng/src/Syseng/broker/artifactGeneration/contracts"
+	contractsSysengBrokerCodeEvidence "github.com/rabii-chaarani/syseng/src/Syseng/broker/codeEvidence/contracts"
+	contractsSysengBroker "github.com/rabii-chaarani/syseng/src/Syseng/broker/contracts"
+	contractsSysengBrokerDesignControl "github.com/rabii-chaarani/syseng/src/Syseng/broker/designControl/contracts"
+	contractsSysengBrokerModelReviewAndExecution "github.com/rabii-chaarani/syseng/src/Syseng/broker/modelReviewAndExecution/contracts"
+	contractsSysengBrokerPlanning "github.com/rabii-chaarani/syseng/src/Syseng/broker/planning/contracts"
+	contractbase "github.com/rabii-chaarani/syseng/src/Syseng/internal/contractbase"
 	modelvalue "github.com/rabii-chaarani/syseng/src/Syseng/modelvalue"
 )
+
+// ComponentStructureReply represents SysengArtifactInterfaces::ComponentStructureReply.
+type ComponentStructureReply struct {
+	Structure *contractsSysengBrokerArtifactGeneration.ComponentStructure `json:"structure,omitempty"`
+	Failure   *contractsSysengBrokerArtifactGeneration.GenerationFailure  `json:"failure,omitempty"`
+}
+
+func (ComponentStructureReply) ModelType() string {
+	return "SysengArtifactInterfaces::ComponentStructureReply"
+}
+func (ComponentStructureReply) IsWorkflowReply() {}
+
+// GenerateComponentStructure represents SysengArtifactInterfaces::GenerateComponentStructure.
+type GenerateComponentStructure struct {
+	Model       ModelSelection                                       `json:"model"`
+	Selection   *string                                              `json:"selection,omitempty"`
+	IntendedUse contractsSysengBrokerArtifactGeneration.StructureUse `json:"intendedUse"`
+}
+
+func (GenerateComponentStructure) ModelType() string {
+	return "SysengArtifactInterfaces::GenerateComponentStructure"
+}
+func (GenerateComponentStructure) IsAgentCall()    {}
+func (GenerateComponentStructure) IsWorkflowCall() {}
+
+// GenerateScaffold represents SysengArtifactInterfaces::GenerateScaffold.
+type GenerateScaffold struct {
+	Model ModelSelection `json:"model"`
+}
+
+func (GenerateScaffold) ModelType() string { return "SysengArtifactInterfaces::GenerateScaffold" }
+func (GenerateScaffold) IsAgentCall()      {}
+func (GenerateScaffold) IsWorkflowCall()   {}
+
+// GenerateSource represents SysengArtifactInterfaces::GenerateSource.
+type GenerateSource struct {
+	Model          ModelSelection `json:"model"`
+	TargetLanguage string         `json:"targetLanguage"`
+}
+
+func (GenerateSource) ModelType() string { return "SysengArtifactInterfaces::GenerateSource" }
+func (GenerateSource) IsAgentCall()      {}
+func (GenerateSource) IsWorkflowCall()   {}
+
+// ScaffoldReply represents SysengArtifactInterfaces::ScaffoldReply.
+type ScaffoldReply struct {
+	Scaffold *contractsSysengBrokerArtifactGeneration.RepositoryScaffold `json:"scaffold,omitempty"`
+	Blocker  *string                                                     `json:"blocker,omitempty"`
+}
+
+func (ScaffoldReply) ModelType() string { return "SysengArtifactInterfaces::ScaffoldReply" }
+func (ScaffoldReply) IsWorkflowReply()  {}
+
+// SourceGenerationReply represents SysengArtifactInterfaces::SourceGenerationReply.
+type SourceGenerationReply struct {
+	Files                   modelvalue.List[contractsSysengBroker.SourceFile] `json:"files"`
+	ReplyLanguage           *string                                           `json:"replyLanguage,omitempty"`
+	ReturnedFiles           modelvalue.List[string]                           `json:"returnedFiles"`
+	RemainingImplementation modelvalue.List[string]                           `json:"remainingImplementation"`
+	AffectedParts           modelvalue.List[string]                           `json:"affectedParts"`
+	UnresolvedDependencies  modelvalue.List[string]                           `json:"unresolvedDependencies"`
+	Blockers                modelvalue.List[string]                           `json:"blockers"`
+	Incomplete              bool                                              `json:"incomplete"`
+}
+
+func (SourceGenerationReply) ModelType() string {
+	return "SysengArtifactInterfaces::SourceGenerationReply"
+}
+func (SourceGenerationReply) IsWorkflowReply() {}
+
+// AssessChangeImpact represents SysengChangeInterfaces::AssessChangeImpact.
+type AssessChangeImpact struct {
+	Repository SnapshotSelection       `json:"repository"`
+	Targets    modelvalue.List[string] `json:"targets"`
+	Change     *string                 `json:"change,omitempty"`
+}
+
+func (AssessChangeImpact) ModelType() string { return "SysengChangeInterfaces::AssessChangeImpact" }
+func (AssessChangeImpact) IsAgentCall()      {}
+func (AssessChangeImpact) IsWorkflowCall()   {}
+
+// ChangeImpactReply represents SysengChangeInterfaces::ChangeImpactReply.
+type ChangeImpactReply struct {
+	Direct              modelvalue.List[string]                                       `json:"direct"`
+	Downstream          modelvalue.List[contractsSysengBrokerCodeEvidence.ImpactPath] `json:"downstream"`
+	UnresolvedTargets   modelvalue.List[string]                                       `json:"unresolvedTargets"`
+	UnresolvedRelations modelvalue.List[string]                                       `json:"unresolvedRelations"`
+	Incomplete          bool                                                          `json:"incomplete"`
+}
+
+func (ChangeImpactReply) ModelType() string { return "SysengChangeInterfaces::ChangeImpactReply" }
+func (ChangeImpactReply) IsWorkflowReply()  {}
+
+// EditLocationReply represents SysengChangeInterfaces::EditLocationReply.
+type EditLocationReply struct {
+	Complete bool                                                `json:"complete"`
+	Targets  modelvalue.List[contractsSysengBroker.EditEvidence] `json:"targets"`
+	Gaps     modelvalue.List[string]                             `json:"gaps"`
+}
+
+func (EditLocationReply) ModelType() string { return "SysengChangeInterfaces::EditLocationReply" }
+func (EditLocationReply) IsWorkflowReply()  {}
+
+// LocateEditTargets represents SysengChangeInterfaces::LocateEditTargets.
+type LocateEditTargets struct {
+	Repository SnapshotSelection                            `json:"repository"`
+	Intent     contractsSysengBrokerCodeEvidence.EditIntent `json:"intent"`
+}
+
+func (LocateEditTargets) ModelType() string { return "SysengChangeInterfaces::LocateEditTargets" }
+func (LocateEditTargets) IsAgentCall()      {}
+func (LocateEditTargets) IsWorkflowCall()   {}
+
+// SelectTests represents SysengChangeInterfaces::SelectTests.
+type SelectTests struct {
+	Repository   SnapshotSelection       `json:"repository"`
+	ChangedPaths modelvalue.List[string] `json:"changedPaths"`
+}
+
+func (SelectTests) ModelType() string { return "SysengChangeInterfaces::SelectTests" }
+func (SelectTests) IsAgentCall()      {}
+func (SelectTests) IsWorkflowCall()   {}
+
+// TestSelectionReply represents SysengChangeInterfaces::TestSelectionReply.
+type TestSelectionReply struct {
+	TestsToUpdate           modelvalue.List[contractsSysengBrokerCodeEvidence.SelectedTest] `json:"testsToUpdate"`
+	TestsToRun              modelvalue.List[contractsSysengBrokerCodeEvidence.SelectedTest] `json:"testsToRun"`
+	UnresolvedPaths         modelvalue.List[contractsSysengBroker.ResolutionGap]            `json:"unresolvedPaths"`
+	UpdateEvidenceGaps      modelvalue.List[contractsSysengBroker.PathTestEvidence]         `json:"updateEvidenceGaps"`
+	RunEvidenceGaps         modelvalue.List[contractsSysengBroker.PathTestEvidence]         `json:"runEvidenceGaps"`
+	EstablishedEmptyUpdates modelvalue.List[string]                                         `json:"establishedEmptyUpdates"`
+	EstablishedEmptyRuns    modelvalue.List[string]                                         `json:"establishedEmptyRuns"`
+	UpdatesIncomplete       bool                                                            `json:"updatesIncomplete"`
+	RunsIncomplete          bool                                                            `json:"runsIncomplete"`
+}
+
+func (TestSelectionReply) ModelType() string { return "SysengChangeInterfaces::TestSelectionReply" }
+func (TestSelectionReply) IsWorkflowReply()  {}
 
 // AgentDispatchPort represents SysengClientPorts::AgentDispatchPort.
 type AgentDispatchPort struct {
 	Dispatch <-chan AgentDispatch
-	Reply    chan<- WorkflowReply
+	Reply    chan<- contractbase.WorkflowReply
 }
 type AgentDispatchPortPeer struct {
 	Dispatch chan<- AgentDispatch
-	Reply    <-chan WorkflowReply
+	Reply    <-chan contractbase.WorkflowReply
 }
 
 // EngineerWorkflowPort represents SysengClientPorts::EngineerWorkflowPort.
 type EngineerWorkflowPort struct {
 	Request <-chan EngineerCall
-	Reply   chan<- WorkflowReply
+	Reply   chan<- contractbase.WorkflowReply
 }
 type EngineerWorkflowPortPeer struct {
 	Request chan<- EngineerCall
-	Reply   <-chan WorkflowReply
+	Reply   <-chan contractbase.WorkflowReply
 }
 
 // HostObservationPort represents SysengClientPorts::HostObservationPort.
 type HostObservationPort struct {
-	Observed <-chan AgentAttempt
+	Observed <-chan contractbase.AgentAttempt
 	Report   chan<- AttemptReport
 }
 type HostObservationPortPeer struct {
-	Observed chan<- AgentAttempt
+	Observed chan<- contractbase.AgentAttempt
 	Report   <-chan AttemptReport
 }
 
 // McpToolPort represents SysengClientPorts::McpToolPort.
 type McpToolPort struct {
 	Request <-chan AgentCall
-	Reply   chan<- WorkflowReply
+	Reply   chan<- contractbase.WorkflowReply
 }
 type McpToolPortPeer struct {
 	Request chan<- AgentCall
-	Reply   <-chan WorkflowReply
+	Reply   <-chan contractbase.WorkflowReply
 }
 
 // DesignInput represents SysengDesignTypes::DesignInput.
-type DesignInput struct {
-	Text                         *string                 `json:"text,omitempty"`
-	SupportingMaterialReferences modelvalue.List[string] `json:"supportingMaterialReferences"`
+type DesignInput = contractbase.DesignInput
+
+// DesignReviewReply represents SysengEngineerReviewInterfaces::DesignReviewReply.
+type DesignReviewReply struct {
+	Material      *contractsSysengBrokerModelReviewAndExecution.ReviewMaterial `json:"material,omitempty"`
+	MissingDesign modelvalue.List[string]                                      `json:"missingDesign"`
+	MissingLinks  modelvalue.List[string]                                      `json:"missingLinks"`
+	Blocker       *string                                                      `json:"blocker,omitempty"`
 }
 
-func (DesignInput) ModelType() string { return "SysengDesignTypes::DesignInput" }
+func (DesignReviewReply) ModelType() string {
+	return "SysengEngineerReviewInterfaces::DesignReviewReply"
+}
+func (DesignReviewReply) IsWorkflowReply() {}
+
+// ExerciseScenario represents SysengEngineerReviewInterfaces::ExerciseScenario.
+type ExerciseScenario struct {
+	ModelKey       string                  `json:"modelKey"`
+	ScenarioKey    string                  `json:"scenarioKey"`
+	SuppliedInputs modelvalue.List[string] `json:"suppliedInputs"`
+}
+
+func (ExerciseScenario) ModelType() string { return "SysengEngineerReviewInterfaces::ExerciseScenario" }
+func (ExerciseScenario) IsEngineerCall()   {}
+func (ExerciseScenario) IsWorkflowCall()   {}
+
+// InvestigateFeature represents SysengEngineerReviewInterfaces::InvestigateFeature.
+type InvestigateFeature struct {
+	Model      ModelSelection          `json:"model"`
+	Repository *SnapshotSelection      `json:"repository,omitempty"`
+	Selection  *string                 `json:"selection,omitempty"`
+	Symptoms   modelvalue.List[string] `json:"symptoms"`
+}
+
+func (InvestigateFeature) ModelType() string {
+	return "SysengEngineerReviewInterfaces::InvestigateFeature"
+}
+func (InvestigateFeature) IsEngineerCall() {}
+func (InvestigateFeature) IsWorkflowCall() {}
+
+// InvestigationReply represents SysengEngineerReviewInterfaces::InvestigationReply.
+type InvestigationReply struct {
+	Clarification *string                                                 `json:"clarification,omitempty"`
+	Context       *contractsSysengBrokerCodeEvidence.InvestigationContext `json:"context,omitempty"`
+}
+
+func (InvestigationReply) ModelType() string {
+	return "SysengEngineerReviewInterfaces::InvestigationReply"
+}
+func (InvestigationReply) IsWorkflowReply() {}
+
+// ReviewDesign represents SysengEngineerReviewInterfaces::ReviewDesign.
+type ReviewDesign struct {
+	Model ModelSelection `json:"model"`
+}
+
+func (ReviewDesign) ModelType() string { return "SysengEngineerReviewInterfaces::ReviewDesign" }
+func (ReviewDesign) IsEngineerCall()   {}
+func (ReviewDesign) IsWorkflowCall()   {}
+
+// ScenarioExerciseReply represents SysengEngineerReviewInterfaces::ScenarioExerciseReply.
+type ScenarioExerciseReply struct {
+	Outcome      ScenarioOutcome                        `json:"outcome"`
+	Reason       *string                                `json:"reason,omitempty"`
+	Observations *contractsSysengBroker.RunObservations `json:"observations,omitempty"`
+}
+
+func (ScenarioExerciseReply) ModelType() string {
+	return "SysengEngineerReviewInterfaces::ScenarioExerciseReply"
+}
+func (ScenarioExerciseReply) IsWorkflowReply() {}
+
+// ScenarioOutcome represents SysengEngineerReviewInterfaces::ScenarioOutcome.
+type ScenarioOutcome string
+
+const (
+	ScenarioOutcomeBlockedBeforeStart ScenarioOutcome = "blockedBeforeStart"
+	ScenarioOutcomeCompleted          ScenarioOutcome = "completed"
+	ScenarioOutcomeInterrupted        ScenarioOutcome = "interrupted"
+)
+
+// CorrespondenceReply represents SysengEngineerTraceInterfaces::CorrespondenceReply.
+type CorrespondenceReply struct {
+	Counterparts     modelvalue.List[string] `json:"counterparts"`
+	ClarificationFor *string                 `json:"clarificationFor,omitempty"`
+	TraceGapFor      *string                 `json:"traceGapFor,omitempty"`
+	OutsideScopeFor  *string                 `json:"outsideScopeFor,omitempty"`
+}
+
+func (CorrespondenceReply) ModelType() string {
+	return "SysengEngineerTraceInterfaces::CorrespondenceReply"
+}
+func (CorrespondenceReply) IsWorkflowReply() {}
+
+// LinkedVerificationReply represents SysengEngineerTraceInterfaces::LinkedVerificationReply.
+type LinkedVerificationReply struct {
+	Verdict       contractsSysengBrokerModelReviewAndExecution.VerificationVerdict `json:"verdict"`
+	Observations  modelvalue.List[string]                                          `json:"observations"`
+	Cause         *string                                                          `json:"cause,omitempty"`
+	ModelRevision *string                                                          `json:"modelRevision,omitempty"`
+	TestedBuild   *string                                                          `json:"testedBuild,omitempty"`
+}
+
+func (LinkedVerificationReply) ModelType() string {
+	return "SysengEngineerTraceInterfaces::LinkedVerificationReply"
+}
+func (LinkedVerificationReply) IsWorkflowReply() {}
+
+// TraceCorrespondences represents SysengEngineerTraceInterfaces::TraceCorrespondences.
+type TraceCorrespondences struct {
+	Model        ModelSelection                                 `json:"model"`
+	Repository   SnapshotSelection                              `json:"repository"`
+	EndpointKind contractsSysengBrokerCodeEvidence.EndpointKind `json:"endpointKind"`
+	Selection    string                                         `json:"selection"`
+}
+
+func (TraceCorrespondences) ModelType() string {
+	return "SysengEngineerTraceInterfaces::TraceCorrespondences"
+}
+func (TraceCorrespondences) IsEngineerCall() {}
+func (TraceCorrespondences) IsWorkflowCall() {}
+
+// VerifyLinkedBehaviour represents SysengEngineerTraceInterfaces::VerifyLinkedBehaviour.
+type VerifyLinkedBehaviour struct {
+	Model          ModelSelection    `json:"model"`
+	Repository     SnapshotSelection `json:"repository"`
+	Behaviour      string            `json:"behaviour"`
+	CaseId         string            `json:"caseId"`
+	RequestedBuild *string           `json:"requestedBuild,omitempty"`
+}
+
+func (VerifyLinkedBehaviour) ModelType() string {
+	return "SysengEngineerTraceInterfaces::VerifyLinkedBehaviour"
+}
+func (VerifyLinkedBehaviour) IsEngineerCall() {}
+func (VerifyLinkedBehaviour) IsWorkflowCall() {}
 
 // UC01CapturedNeeds represents SysengUC01Capture::UC01CapturedNeeds.
-type UC01CapturedNeeds struct {
-	Statement DesignInput          `json:"statement"`
-	Answers   UC01NeedsInformation `json:"answers"`
-}
-
-func (UC01CapturedNeeds) ModelType() string { return "SysengUC01Capture::UC01CapturedNeeds" }
+type UC01CapturedNeeds = contractbase.UC01CapturedNeeds
 
 // UC01NeedsInformation represents SysengUC01Capture::UC01NeedsInformation.
-type UC01NeedsInformation struct {
-	ProblemContext       *string                 `json:"problemContext,omitempty"`
-	AffectedStakeholders modelvalue.List[string] `json:"affectedStakeholders"`
-	DesiredOutcomes      modelvalue.List[string] `json:"desiredOutcomes"`
-	Rationale            modelvalue.List[string] `json:"rationale"`
-	Examples             modelvalue.List[string] `json:"examples"`
-	SignsOfSuccess       modelvalue.List[string] `json:"signsOfSuccess"`
-	KnownConstraints     modelvalue.List[string] `json:"knownConstraints"`
-	OpenQuestions        modelvalue.List[string] `json:"openQuestions"`
-}
-
-func (UC01NeedsInformation) ModelType() string { return "SysengUC01Capture::UC01NeedsInformation" }
+type UC01NeedsInformation = contractbase.UC01NeedsInformation
 
 // UC01ApprovalOffer represents SysengUC01Drafts::UC01ApprovalOffer.
-type UC01ApprovalOffer struct {
-	OfferId string    `json:"offerId"`
-	Draft   UC01Draft `json:"draft"`
-}
-
-func (UC01ApprovalOffer) ModelType() string { return "SysengUC01Drafts::UC01ApprovalOffer" }
+type UC01ApprovalOffer = contractbase.UC01ApprovalOffer
 
 // UC01ArtifactSlice represents SysengUC01Drafts::UC01ArtifactSlice.
-type UC01ArtifactSlice struct {
-	SliceId   string        `json:"sliceId"`
-	ModelPart UC01ModelPart `json:"modelPart"`
-}
-
-func (UC01ArtifactSlice) ModelType() string { return "SysengUC01Drafts::UC01ArtifactSlice" }
+type UC01ArtifactSlice = contractbase.UC01ArtifactSlice
 
 // UC01Draft represents SysengUC01Drafts::UC01Draft.
-type UC01Draft struct {
-	DraftId           string                                 `json:"draftId"`
-	Revision          UC01RevisionBinding                    `json:"revision"`
-	Slices            modelvalue.Nonempty[UC01ArtifactSlice] `json:"slices"`
-	Inputs            modelvalue.List[UC01RevisionBinding]   `json:"inputs"`
-	InputsObserved    bool                                   `json:"inputsObserved"`
-	NeedsBasis        *UC01CapturedNeeds                     `json:"needsBasis,omitempty"`
-	AuthoringMaterial *DesignInput                           `json:"authoringMaterial,omitempty"`
-}
-
-func (UC01Draft) ModelType() string { return "SysengUC01Drafts::UC01Draft" }
+type UC01Draft = contractbase.UC01Draft
 
 // UC01ModelPart represents SysengUC01Drafts::UC01ModelPart.
-type UC01ModelPart string
+type UC01ModelPart = contractbase.UC01ModelPart
 
-const (
-	UC01ModelPartNeedsAndUseCases          UC01ModelPart = "needsAndUseCases"
-	UC01ModelPartRequirements              UC01ModelPart = "requirements"
-	UC01ModelPartArchitectureAndInterfaces UC01ModelPart = "architectureAndInterfaces"
-	UC01ModelPartBehaviour                 UC01ModelPart = "behaviour"
-	UC01ModelPartVerificationCases         UC01ModelPart = "verificationCases"
-)
+const UC01ModelPartNeedsAndUseCases UC01ModelPart = contractbase.UC01ModelPartNeedsAndUseCases
+const UC01ModelPartRequirements UC01ModelPart = contractbase.UC01ModelPartRequirements
+const UC01ModelPartArchitectureAndInterfaces UC01ModelPart = contractbase.UC01ModelPartArchitectureAndInterfaces
+const UC01ModelPartBehaviour UC01ModelPart = contractbase.UC01ModelPartBehaviour
+const UC01ModelPartVerificationCases UC01ModelPart = contractbase.UC01ModelPartVerificationCases
 
 // UC01Outcome represents SysengUC01Drafts::UC01Outcome.
-type UC01Outcome string
+type UC01Outcome = contractbase.UC01Outcome
 
-const (
-	UC01OutcomeAccepted     UC01Outcome = "accepted"
-	UC01OutcomeRejected     UC01Outcome = "rejected"
-	UC01OutcomeBlocked      UC01Outcome = "blocked"
-	UC01OutcomeRetry        UC01Outcome = "retry"
-	UC01OutcomeQuestion     UC01Outcome = "question"
-	UC01OutcomeComplete     UC01Outcome = "complete"
-	UC01OutcomeFailed       UC01Outcome = "failed"
-	UC01OutcomeUnavailable  UC01Outcome = "unavailable"
-	UC01OutcomeTimedOut     UC01Outcome = "timedOut"
-	UC01OutcomeNotRequested UC01Outcome = "notRequested"
-)
+const UC01OutcomeAccepted UC01Outcome = contractbase.UC01OutcomeAccepted
+const UC01OutcomeRejected UC01Outcome = contractbase.UC01OutcomeRejected
+const UC01OutcomeBlocked UC01Outcome = contractbase.UC01OutcomeBlocked
+const UC01OutcomeRetry UC01Outcome = contractbase.UC01OutcomeRetry
+const UC01OutcomeQuestion UC01Outcome = contractbase.UC01OutcomeQuestion
+const UC01OutcomeComplete UC01Outcome = contractbase.UC01OutcomeComplete
+const UC01OutcomeFailed UC01Outcome = contractbase.UC01OutcomeFailed
+const UC01OutcomeUnavailable UC01Outcome = contractbase.UC01OutcomeUnavailable
+const UC01OutcomeTimedOut UC01Outcome = contractbase.UC01OutcomeTimedOut
+const UC01OutcomeNotRequested UC01Outcome = contractbase.UC01OutcomeNotRequested
 
 // UC01RevisionBinding represents SysengUC01Drafts::UC01RevisionBinding.
-type UC01RevisionBinding struct {
-	StageName   string `json:"stageName"`
-	RevisionKey string `json:"revisionKey"`
-	Fingerprint string `json:"fingerprint"`
+type UC01RevisionBinding = contractbase.UC01RevisionBinding
+
+// DesignCall represents SysengUC01Interface::DesignCall.
+type DesignCall struct {
+	ProblemInput *contractbase.DesignInput              `json:"problemInput,omitempty"`
+	NeedsInput   *contractbase.UC01NeedsInformation     `json:"needsInput,omitempty"`
+	Draft        *DraftProposal                         `json:"draft,omitempty"`
+	Simulation   *contractsSysengBroker.ScenarioRequest `json:"simulation,omitempty"`
 }
 
-func (UC01RevisionBinding) ModelType() string { return "SysengUC01Drafts::UC01RevisionBinding" }
+func (DesignCall) ModelType() string { return "SysengUC01Interface::DesignCall" }
+func (DesignCall) IsAgentCall()      {}
+func (DesignCall) IsWorkflowCall()   {}
+
+// DesignReply represents SysengUC01Interface::DesignReply.
+type DesignReply struct {
+	Outcome       contractbase.UC01Outcome                               `json:"outcome"`
+	Reason        string                                                 `json:"reason"`
+	StageEvidence *contractsSysengBrokerDesignControl.UC01SequenceResult `json:"stageEvidence,omitempty"`
+	FinalEvidence *contractsSysengBrokerDesignControl.UC01FinalResult    `json:"finalEvidence,omitempty"`
+}
+
+func (DesignReply) ModelType() string { return "SysengUC01Interface::DesignReply" }
+func (DesignReply) IsWorkflowReply()  {}
+
+// DraftProposal represents SysengUC01Interface::DraftProposal.
+type DraftProposal struct {
+	StageName    string                                                `json:"stageName"`
+	BaseRevision string                                                `json:"baseRevision"`
+	Files        modelvalue.Nonempty[contractsSysengBroker.SourceFile] `json:"files"`
+}
+
+func (DraftProposal) ModelType() string { return "SysengUC01Interface::DraftProposal" }
+
+// DecideReviewOffer represents SysengUC01ReviewInterface::DecideReviewOffer.
+type DecideReviewOffer struct {
+	OfferId string                                          `json:"offerId"`
+	DraftId string                                          `json:"draftId"`
+	Choice  contractsSysengBrokerDesignControl.UC01Decision `json:"choice"`
+}
+
+func (DecideReviewOffer) ModelType() string { return "SysengUC01ReviewInterface::DecideReviewOffer" }
+func (DecideReviewOffer) IsReviewCommand()  {}
 
 // EngineerReviewPort represents SysengUC01ReviewInterface::EngineerReviewPort.
 type EngineerReviewPort struct {
@@ -152,6 +423,24 @@ type EngineerReviewPortPeer struct {
 	Reply   <-chan ReviewReceipt
 }
 
+// ReadReviewOffer represents SysengUC01ReviewInterface::ReadReviewOffer.
+type ReadReviewOffer struct {
+	StageName string `json:"stageName"`
+}
+
+func (ReadReviewOffer) ModelType() string { return "SysengUC01ReviewInterface::ReadReviewOffer" }
+func (ReadReviewOffer) IsReviewCommand()  {}
+
+// ReopenApprovedStage represents SysengUC01ReviewInterface::ReopenApprovedStage.
+type ReopenApprovedStage struct {
+	ApprovedRevision contractbase.UC01RevisionBinding `json:"approvedRevision"`
+}
+
+func (ReopenApprovedStage) ModelType() string {
+	return "SysengUC01ReviewInterface::ReopenApprovedStage"
+}
+func (ReopenApprovedStage) IsReviewCommand() {}
+
 // ReviewCommand represents SysengUC01ReviewInterface::ReviewCommand.
 type ReviewCommand interface {
 	ModelType() string
@@ -160,29 +449,106 @@ type ReviewCommand interface {
 
 // ReviewReceipt represents SysengUC01ReviewInterface::ReviewReceipt.
 type ReviewReceipt struct {
-	Outcome UC01Outcome        `json:"outcome"`
-	Reason  string             `json:"reason"`
-	Offer   *UC01ApprovalOffer `json:"offer,omitempty"`
+	Outcome contractbase.UC01Outcome        `json:"outcome"`
+	Reason  string                          `json:"reason"`
+	Offer   *contractbase.UC01ApprovalOffer `json:"offer,omitempty"`
 }
 
 func (ReviewReceipt) ModelType() string { return "SysengUC01ReviewInterface::ReviewReceipt" }
 
-// AgentAttempt represents SysengUC15Interface::AgentAttempt.
-type AgentAttempt struct {
-	Caller             AuthenticatedCaller `json:"caller"`
-	ProfileId          string              `json:"profileId"`
-	AttemptId          string              `json:"attemptId"`
-	Operation          string              `json:"operation"`
-	ActualRoute        string              `json:"actualRoute"`
-	RequestFingerprint *string             `json:"requestFingerprint,omitempty"`
+// ContinuePlanning represents SysengUC02Interface::ContinuePlanning.
+type ContinuePlanning struct {
+	RequestId   string                                                                     `json:"requestId"`
+	Corrections modelvalue.List[contractsSysengBrokerPlanning.ScenarioSelectionCorrection] `json:"corrections"`
 }
 
-func (AgentAttempt) ModelType() string { return "SysengUC15Interface::AgentAttempt" }
+func (ContinuePlanning) ModelType() string { return "SysengUC02Interface::ContinuePlanning" }
+func (ContinuePlanning) IsPlanningCall()   {}
+func (ContinuePlanning) IsEngineerCall()   {}
+func (ContinuePlanning) IsWorkflowCall()   {}
+func (ContinuePlanning) IsAgentCall()      {}
+
+// PlanningReply represents SysengUC02Interface::PlanningReply.
+type PlanningReply struct {
+	RequestId    string                                    `json:"requestId"`
+	Outcome      string                                    `json:"outcome"`
+	Details      modelvalue.List[string]                   `json:"details"`
+	ReturnedPlan *contractsSysengBroker.ImplementationPlan `json:"returnedPlan,omitempty"`
+}
+
+func (PlanningReply) ModelType() string { return "SysengUC02Interface::PlanningReply" }
+func (PlanningReply) IsWorkflowReply()  {}
+
+// PlanningRuleReply represents SysengUC02Interface::PlanningRuleReply.
+type PlanningRuleReply struct {
+	Outcome string  `json:"outcome"`
+	Blocker *string `json:"blocker,omitempty"`
+}
+
+func (PlanningRuleReply) ModelType() string { return "SysengUC02Interface::PlanningRuleReply" }
+func (PlanningRuleReply) IsWorkflowReply()  {}
+
+// StartPlanning represents SysengUC02Interface::StartPlanning.
+type StartPlanning struct {
+	ModelRevision      string                      `json:"modelRevision"`
+	ScenarioSelections modelvalue.Nonempty[string] `json:"scenarioSelections"`
+}
+
+func (StartPlanning) ModelType() string { return "SysengUC02Interface::StartPlanning" }
+func (StartPlanning) IsPlanningCall()   {}
+func (StartPlanning) IsEngineerCall()   {}
+func (StartPlanning) IsWorkflowCall()   {}
+func (StartPlanning) IsAgentCall()      {}
+
+// DraftValidationReply represents SysengUC14Interface::DraftValidationReply.
+type DraftValidationReply struct {
+	Receipts      modelvalue.List[contractsSysengBrokerCodeEvidence.ValidationReply] `json:"receipts"`
+	Clarification modelvalue.List[string]                                            `json:"clarification"`
+}
+
+func (DraftValidationReply) ModelType() string { return "SysengUC14Interface::DraftValidationReply" }
+func (DraftValidationReply) IsWorkflowReply()  {}
+
+// ExaminationReply represents SysengUC14Interface::ExaminationReply.
+type ExaminationReply struct {
+	ExaminationId *string                 `json:"examinationId,omitempty"`
+	SnapshotId    *string                 `json:"snapshotId,omitempty"`
+	Scope         *string                 `json:"scope,omitempty"`
+	CitedEvidence modelvalue.List[string] `json:"citedEvidence"`
+	Gaps          modelvalue.List[string] `json:"gaps"`
+	Clarification modelvalue.List[string] `json:"clarification"`
+}
+
+func (ExaminationReply) ModelType() string { return "SysengUC14Interface::ExaminationReply" }
+func (ExaminationReply) IsWorkflowReply()  {}
+
+// ExamineCodebase represents SysengUC14Interface::ExamineCodebase.
+type ExamineCodebase struct {
+	Repository SnapshotSelection `json:"repository"`
+	Scope      *string           `json:"scope,omitempty"`
+}
+
+func (ExamineCodebase) ModelType() string { return "SysengUC14Interface::ExamineCodebase" }
+func (ExamineCodebase) IsAgentCall()      {}
+func (ExamineCodebase) IsWorkflowCall()   {}
+
+// ValidateDrafts represents SysengUC14Interface::ValidateDrafts.
+type ValidateDrafts struct {
+	ExaminationId string                      `json:"examinationId"`
+	Drafts        modelvalue.Nonempty[string] `json:"drafts"`
+}
+
+func (ValidateDrafts) ModelType() string { return "SysengUC14Interface::ValidateDrafts" }
+func (ValidateDrafts) IsAgentCall()      {}
+func (ValidateDrafts) IsWorkflowCall()   {}
+
+// AgentAttempt represents SysengUC15Interface::AgentAttempt.
+type AgentAttempt = contractbase.AgentAttempt
 
 // AgentDispatch represents SysengUC15Interface::AgentDispatch.
 type AgentDispatch struct {
-	Attempt AgentAttempt `json:"attempt"`
-	Request AgentCall    `json:"request"`
+	Attempt contractbase.AgentAttempt `json:"attempt"`
+	Request AgentCall                 `json:"request"`
 }
 
 func (AgentDispatch) ModelType() string { return "SysengUC15Interface::AgentDispatch" }
@@ -203,21 +569,13 @@ type AgentCall interface {
 }
 
 // AuthenticatedCaller represents SysengWorkflowContracts::AuthenticatedCaller.
-type AuthenticatedCaller struct {
-	PrincipalId string     `json:"principalId"`
-	ProjectId   string     `json:"projectId"`
-	Role        CallerRole `json:"role"`
-}
-
-func (AuthenticatedCaller) ModelType() string { return "SysengWorkflowContracts::AuthenticatedCaller" }
+type AuthenticatedCaller = contractbase.AuthenticatedCaller
 
 // CallerRole represents SysengWorkflowContracts::CallerRole.
-type CallerRole string
+type CallerRole = contractbase.CallerRole
 
-const (
-	CallerRoleAgent    CallerRole = "agent"
-	CallerRoleEngineer CallerRole = "engineer"
-)
+const CallerRoleAgent CallerRole = contractbase.CallerRoleAgent
+const CallerRoleEngineer CallerRole = contractbase.CallerRoleEngineer
 
 // EngineerCall represents SysengWorkflowContracts::EngineerCall.
 type EngineerCall interface {
@@ -225,14 +583,23 @@ type EngineerCall interface {
 	IsEngineerCall()
 }
 
-// WorkflowCall represents SysengWorkflowContracts::WorkflowCall.
-type WorkflowCall interface {
-	ModelType() string
-	IsWorkflowCall()
+// ModelSelection represents SysengWorkflowContracts::ModelSelection.
+type ModelSelection struct {
+	ModelEntry  string `json:"modelEntry"`
+	SnapshotKey string `json:"snapshotKey"`
 }
 
-// WorkflowReply represents SysengWorkflowContracts::WorkflowReply.
-type WorkflowReply interface {
-	ModelType() string
-	IsWorkflowReply()
+func (ModelSelection) ModelType() string { return "SysengWorkflowContracts::ModelSelection" }
+
+// SnapshotSelection represents SysengWorkflowContracts::SnapshotSelection.
+type SnapshotSelection struct {
+	SnapshotKey string `json:"snapshotKey"`
 }
+
+func (SnapshotSelection) ModelType() string { return "SysengWorkflowContracts::SnapshotSelection" }
+
+// WorkflowCall represents SysengWorkflowContracts::WorkflowCall.
+type WorkflowCall = contractbase.WorkflowCall
+
+// WorkflowReply represents SysengWorkflowContracts::WorkflowReply.
+type WorkflowReply = contractbase.WorkflowReply

@@ -367,7 +367,7 @@ def generate(model, executable, graphs, revision, bindings=(), *, action_binding
     occurrences = {component.path: component.occurrence for component in executable.architecture}
     trace = [{
         "model": key, "occurrence": occurrences[catalog.owners[key]],
-        "path": "/".join(("src", *catalog.owners[key], "contracts", "types.gen.go")),
+        "path": "/".join(("src", *catalog.contract_path(key))),
         "symbol": symbol, "kind": "contract",
     } for key, symbol in sorted(catalog.symbols.items())]
     for component in executable.architecture:

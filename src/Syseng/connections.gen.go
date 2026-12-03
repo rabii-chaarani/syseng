@@ -5,6 +5,7 @@ package syseng
 
 import (
 	contractsSyseng "github.com/rabii-chaarani/syseng/src/Syseng/contracts"
+	contractbase "github.com/rabii-chaarani/syseng/src/Syseng/internal/contractbase"
 )
 
 // Connections exposes the modeled endpoint channels.
@@ -32,18 +33,18 @@ type Connections struct {
 }
 
 func NewConnections() Connections {
-	channel0Observed := make(chan contractsSyseng.AgentAttempt)
+	channel0Observed := make(chan contractbase.AgentAttempt)
 	channel0Report := make(chan contractsSyseng.AttemptReport)
 	channel1Dispatch := make(chan contractsSyseng.AgentDispatch)
-	channel1Reply := make(chan contractsSyseng.WorkflowReply)
+	channel1Reply := make(chan contractbase.WorkflowReply)
 	channel2Command := make(chan contractsSyseng.ReviewCommand)
 	channel2Reply := make(chan contractsSyseng.ReviewReceipt)
 	channel3Request := make(chan contractsSyseng.EngineerCall)
-	channel3Reply := make(chan contractsSyseng.WorkflowReply)
+	channel3Reply := make(chan contractbase.WorkflowReply)
 	channel4Request := make(chan contractsSyseng.AgentCall)
-	channel4Reply := make(chan contractsSyseng.WorkflowReply)
+	channel4Reply := make(chan contractbase.WorkflowReply)
 	channel5Request := make(chan contractsSyseng.AgentCall)
-	channel5Reply := make(chan contractsSyseng.WorkflowReply)
+	channel5Reply := make(chan contractbase.WorkflowReply)
 	return Connections{
 		SysengBrokerClaudeCodeObservations:  contractsSyseng.HostObservationPort{Observed: channel0Observed, Report: channel0Report},
 		SysengBrokerCodexObservations:       contractsSyseng.HostObservationPort{Observed: channel0Observed, Report: channel0Report},

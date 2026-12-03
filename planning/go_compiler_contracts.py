@@ -104,15 +104,25 @@ class Package:
 class Catalog:
     def __init__(self, model, architecture, tables, connections):
         self.model = model
+        self.architecture = tuple(architecture)
+        self.root_owner = common_owner(component.path for component in self.architecture) if self.architecture else ()
+        self.contractbase_owner = (*self.root_owner, "internal", "contractbase")
+        self._contractbase_types = None
         self.users = defaultdict(set)
         self.nodes = {**model.library, **model.elements}
+        self.subtypes = defaultdict(list)
+        for key, node in model.elements.items():
+            if node["@type"] not in DATA_KINDS or not node.get("sysx:sourceLine"):
+                continue
+            for parent in self.parents(node):
+                self.subtypes[parent].append(key)
         self.by_name = {
             node["qualifiedName"]: key for key, node in self.nodes.items()
             if node.get("qualifiedName") and (node["@type"] in DATA_KINDS
                                              or node["qualifiedName"] in SCALARS)
         }
         pending = deque()
-        for component in architecture:
+        for component in self.architecture:
             for name in table_types(tables.get(component.path, {})):
                 pending.append((self.named_key(name), component.path))
             for port in component.ports:
@@ -137,6 +147,29 @@ class Catalog:
             pending.extend((parent, owner) for parent in self.parents(node))
         self.owners = {key: common_owner(paths) for key, paths in self.users.items()
                        if type_name(model, key) not in SCALARS}
+        pending = deque((subtype, self.owners[key], user) for key in self.owners
+                        if self.nodes[key].get("isAbstract")
+                        for user in self.users[key] for subtype in self.subtypes[key])
+        visited = set()
+        while pending:
+            key, fallback_owner, user = pending.popleft()
+            self.users[key].add(user)
+            qualified = type_name(model, key)
+            if qualified in SCALARS:
+                continue
+            owner = self.owners.setdefault(key, fallback_owner)
+            if (key, user) in visited:
+                continue
+            visited.add((key, user))
+            if qualified in REFERENCES:
+                continue
+            node = self.nodes[key]
+            if node["@type"] not in DATA_KINDS:
+                raise ValueError(f"Unsupported Go data type {key} ({node['@type']})")
+            pending.extend((modeled_field(model, feature), owner, user) for feature in self.fields(node))
+            pending.extend((parent, owner, user) for parent in self.parents(node))
+            if node.get("isAbstract"):
+                pending.extend((subtype, owner, user) for subtype in self.subtypes[key])
         names = defaultdict(list)
         for key, owner in self.owners.items():
             names[owner, self.short_name(key)].append(key)
@@ -174,12 +207,45 @@ class Catalog:
         qualified = type_name(self.model, key)
         if qualified in SCALARS:
             return SCALARS[qualified]
-        owning_package = (*self.owners[key], "contracts")
+        in_base = key in self.contractbase_types
+        owning_package = self.contractbase_owner if in_base else (*self.owners[key], "contracts")
         if package.owner == owning_package:
             return self.symbols[key]
-        alias = package.use("contracts" + identifier("_".join(self.owners[key])),
-                            f"{MODULE}/src/{'/'.join(owning_package)}")
+        alias = "contractbase" if in_base else "contracts" + identifier("_".join(self.owners[key]))
+        package.use(alias, f"{MODULE}/src/{'/'.join(owning_package)}")
         return f"{alias}.{self.symbols[key]}"
+
+    @property
+    def contractbase_types(self):
+        if self._contractbase_types is None:
+            pending = deque()
+            for key, owner in self.owners.items():
+                if owner == self.root_owner or owner[:len(self.root_owner)] != self.root_owner:
+                    continue
+                node = self.nodes[key]
+                dependencies = (modeled_field(self.model, feature) for feature in self.fields(node))
+                pending.extend(target for target in dependencies if self.owners.get(target) == self.root_owner)
+
+            selected = set()
+            while pending:
+                key = pending.popleft()
+                if key in selected:
+                    continue
+                selected.add(key)
+                node = self.nodes[key]
+                dependencies = (modeled_field(self.model, feature) for feature in self.fields(node))
+                pending.extend(target for target in dependencies if self.owners.get(target) == self.root_owner)
+                for feature in self.fields(node):
+                    target = modeled_field(self.model, feature)
+                    if target in self.owners and self.owners[target] != self.root_owner:
+                        raise ValueError(f"Internal contract base type {key} depends on non-root type {target}")
+            self._contractbase_types = frozenset(selected)
+        return self._contractbase_types
+
+    def contract_path(self, key):
+        if key in self.contractbase_types:
+            return (*self.contractbase_owner, "types.gen.go")
+        return (*self.owners[key], "contracts", "types.gen.go")
 
     def field_type(self, package, key, feature):
         name = self.type(package, key)
@@ -239,11 +305,31 @@ class Catalog:
                 pending.extend(self.parents(self.nodes[parent]))
         return "\n".join(lines) + "\n"
 
+    def reexport(self, package, key):
+        node, name = self.nodes[key], self.symbols[key]
+        package.use("contractbase", f"{MODULE}/src/{'/'.join(self.contractbase_owner)}")
+        lines = [f"// {name} represents {type_name(self.model, key)}.",
+                 f"type {name} = contractbase.{name}"]
+        if node["@type"] == "EnumerationDefinition":
+            for literal in self.model.members(node):
+                if literal["@type"] == "EnumerationUsage" and literal.get("declaredName"):
+                    constant = name + identifier(literal["declaredName"])
+                    lines.append(f"const {constant} {name} = contractbase.{constant}")
+        return "\n".join(lines) + "\n"
+
     def render(self, revision):
         groups = defaultdict(list)
         for key, owner in self.owners.items():
             groups[owner].append(key)
         for owner, group in sorted(groups.items()):
             package = Package((*owner, "contracts"), "contracts", revision)
-            declarations = [self.declaration(package, key) for key in sorted(group)]
+            declarations = [
+                self.reexport(package, key) if owner == self.root_owner and key in self.contractbase_types
+                else self.declaration(package, key)
+                for key in sorted(group)
+            ]
             yield ("src", *owner, "contracts", "types.gen.go"), package.render("\n".join(declarations))
+        if self.contractbase_types:
+            package = Package(self.contractbase_owner, "contractbase", revision)
+            declarations = [self.declaration(package, key) for key in sorted(self.contractbase_types)]
+            yield ("src", *self.contractbase_owner, "types.gen.go"), package.render("\n".join(declarations))

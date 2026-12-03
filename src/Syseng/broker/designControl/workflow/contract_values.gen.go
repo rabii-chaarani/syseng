@@ -4,9 +4,14 @@
 package workflow
 
 import (
+	contractsSysengBrokerArtifactGeneration "github.com/rabii-chaarani/syseng/src/Syseng/broker/artifactGeneration/contracts"
+	contractsSysengBrokerCodeEvidence "github.com/rabii-chaarani/syseng/src/Syseng/broker/codeEvidence/contracts"
 	contractsSysengBroker "github.com/rabii-chaarani/syseng/src/Syseng/broker/contracts"
 	contractsSysengBrokerDesignControl "github.com/rabii-chaarani/syseng/src/Syseng/broker/designControl/contracts"
+	contractsSysengBrokerModelReviewAndExecution "github.com/rabii-chaarani/syseng/src/Syseng/broker/modelReviewAndExecution/contracts"
+	contractsSysengBrokerPlanning "github.com/rabii-chaarani/syseng/src/Syseng/broker/planning/contracts"
 	contractsSyseng "github.com/rabii-chaarani/syseng/src/Syseng/contracts"
+	contractbase "github.com/rabii-chaarani/syseng/src/Syseng/internal/contractbase"
 )
 
 func contractValue(name string) any {
@@ -17,14 +22,58 @@ func contractValue(name string) any {
 		return contractsSysengBrokerDesignControl.DraftValidationEvent{}
 	case "SysengApprovalEvidence::ValidationFinding":
 		return contractsSysengBrokerDesignControl.ValidationFinding{}
+	case "SysengArtifactInterfaces::ComponentStructureReply":
+		return contractsSyseng.ComponentStructureReply{}
+	case "SysengArtifactInterfaces::GenerateComponentStructure":
+		return contractsSyseng.GenerateComponentStructure{}
+	case "SysengArtifactInterfaces::GenerateScaffold":
+		return contractsSyseng.GenerateScaffold{}
+	case "SysengArtifactInterfaces::GenerateSource":
+		return contractsSyseng.GenerateSource{}
+	case "SysengArtifactInterfaces::ScaffoldReply":
+		return contractsSyseng.ScaffoldReply{}
+	case "SysengArtifactInterfaces::SourceGenerationReply":
+		return contractsSyseng.SourceGenerationReply{}
+	case "SysengChangeInterfaces::AssessChangeImpact":
+		return contractsSyseng.AssessChangeImpact{}
+	case "SysengChangeInterfaces::ChangeImpactReply":
+		return contractsSyseng.ChangeImpactReply{}
+	case "SysengChangeInterfaces::EditLocationReply":
+		return contractsSyseng.EditLocationReply{}
+	case "SysengChangeInterfaces::LocateEditTargets":
+		return contractsSyseng.LocateEditTargets{}
+	case "SysengChangeInterfaces::SelectTests":
+		return contractsSyseng.SelectTests{}
+	case "SysengChangeInterfaces::TestSelectionReply":
+		return contractsSyseng.TestSelectionReply{}
 	case "SysengDesignTypes::DesignInput":
-		return contractsSyseng.DesignInput{}
+		return contractbase.DesignInput{}
 	case "SysengDesignTypes::ModelDiagnostic":
 		return contractsSysengBroker.ModelDiagnostic{}
 	case "SysengDesignTypes::ModelDiagnostics":
 		return contractsSysengBroker.ModelDiagnostics{}
 	case "SysengDesignTypes::SimulationRequest":
 		return contractsSysengBrokerDesignControl.SimulationRequest{}
+	case "SysengEngineerReviewInterfaces::DesignReviewReply":
+		return contractsSyseng.DesignReviewReply{}
+	case "SysengEngineerReviewInterfaces::ExerciseScenario":
+		return contractsSyseng.ExerciseScenario{}
+	case "SysengEngineerReviewInterfaces::InvestigateFeature":
+		return contractsSyseng.InvestigateFeature{}
+	case "SysengEngineerReviewInterfaces::InvestigationReply":
+		return contractsSyseng.InvestigationReply{}
+	case "SysengEngineerReviewInterfaces::ReviewDesign":
+		return contractsSyseng.ReviewDesign{}
+	case "SysengEngineerReviewInterfaces::ScenarioExerciseReply":
+		return contractsSyseng.ScenarioExerciseReply{}
+	case "SysengEngineerTraceInterfaces::CorrespondenceReply":
+		return contractsSyseng.CorrespondenceReply{}
+	case "SysengEngineerTraceInterfaces::LinkedVerificationReply":
+		return contractsSyseng.LinkedVerificationReply{}
+	case "SysengEngineerTraceInterfaces::TraceCorrespondences":
+		return contractsSyseng.TraceCorrespondences{}
+	case "SysengEngineerTraceInterfaces::VerifyLinkedBehaviour":
+		return contractsSyseng.VerifyLinkedBehaviour{}
 	case "SysengModelEvidenceInterface::ModelEvidenceCall":
 		return contractsSysengBroker.ModelEvidenceCall{}
 	case "SysengModelEvidenceInterface::ModelEvidenceResult":
@@ -41,12 +90,18 @@ func contractValue(name string) any {
 		return contractsSysengBroker.ImplementationPlan{}
 	case "SysengPlanningTypes::ImplementationTask":
 		return contractsSysengBroker.ImplementationTask{}
+	case "SysengPlanningTypes::NewPlanningCall":
+		return contractsSysengBrokerPlanning.NewPlanningCall{}
+	case "SysengPlanningTypes::PlanningFollowUp":
+		return contractsSysengBrokerPlanning.PlanningFollowUp{}
 	case "SysengPlanningTypes::PlanningRecord":
 		return contractsSysengBroker.PlanningRecord{}
 	case "SysengPlanningTypes::PrerequisiteLink":
 		return contractsSysengBroker.PrerequisiteLink{}
 	case "SysengPlanningTypes::ResolvedPlanningRule":
 		return contractsSysengBroker.ResolvedPlanningRule{}
+	case "SysengPlanningTypes::ScenarioSelectionCorrection":
+		return contractsSysengBrokerPlanning.ScenarioSelectionCorrection{}
 	case "SysengRecordsInterface::ProjectRecordUpdate":
 		return contractsSysengBroker.ProjectRecordUpdate{}
 	case "SysengRecordsInterface::ProjectRecordsResult":
@@ -68,25 +123,25 @@ func contractValue(name string) any {
 	case "SysengUC01Assembly::UC01AssemblySlice":
 		return contractsSysengBrokerDesignControl.UC01AssemblySlice{}
 	case "SysengUC01Capture::UC01CapturedNeeds":
-		return contractsSyseng.UC01CapturedNeeds{}
+		return contractbase.UC01CapturedNeeds{}
 	case "SysengUC01Capture::UC01NeedsInformation":
-		return contractsSyseng.UC01NeedsInformation{}
+		return contractbase.UC01NeedsInformation{}
 	case "SysengUC01Checks::UC01CheckResult":
 		return contractsSysengBrokerDesignControl.UC01CheckResult{}
 	case "SysengUC01Checks::UC01ValidationAttempt":
 		return contractsSysengBrokerDesignControl.UC01ValidationAttempt{}
 	case "SysengUC01Drafts::UC01ApprovalOffer":
-		return contractsSyseng.UC01ApprovalOffer{}
+		return contractbase.UC01ApprovalOffer{}
 	case "SysengUC01Drafts::UC01ApprovalReply":
 		return contractsSysengBrokerDesignControl.UC01ApprovalReply{}
 	case "SysengUC01Drafts::UC01ApprovedDraft":
 		return contractsSysengBroker.UC01ApprovedDraft{}
 	case "SysengUC01Drafts::UC01ArtifactSlice":
-		return contractsSyseng.UC01ArtifactSlice{}
+		return contractbase.UC01ArtifactSlice{}
 	case "SysengUC01Drafts::UC01Draft":
-		return contractsSyseng.UC01Draft{}
+		return contractbase.UC01Draft{}
 	case "SysengUC01Drafts::UC01RevisionBinding":
-		return contractsSyseng.UC01RevisionBinding{}
+		return contractbase.UC01RevisionBinding{}
 	case "SysengUC01Edit::UC01EditEvidence":
 		return contractsSysengBrokerDesignControl.UC01EditEvidence{}
 	case "SysengUC01Edit::UC01EditResult":
@@ -109,12 +164,24 @@ func contractValue(name string) any {
 		return contractsSysengBrokerDesignControl.UC01FinalTraceEvidence{}
 	case "SysengUC01FinalContract::UC01FinalValidationPlan":
 		return contractsSysengBrokerDesignControl.UC01FinalValidationPlan{}
+	case "SysengUC01Interface::DesignCall":
+		return contractsSyseng.DesignCall{}
+	case "SysengUC01Interface::DesignReply":
+		return contractsSyseng.DesignReply{}
+	case "SysengUC01Interface::DraftProposal":
+		return contractsSyseng.DraftProposal{}
 	case "SysengUC01Ledger::UC01ReviewLedger":
 		return contractsSysengBroker.UC01ReviewLedger{}
 	case "SysengUC01Orchestration::UC01DesignRequest":
 		return contractsSysengBrokerDesignControl.UC01DesignRequest{}
 	case "SysengUC01Orchestration::UC01DesignResult":
 		return contractsSysengBrokerDesignControl.UC01DesignResult{}
+	case "SysengUC01ReviewInterface::DecideReviewOffer":
+		return contractsSyseng.DecideReviewOffer{}
+	case "SysengUC01ReviewInterface::ReadReviewOffer":
+		return contractsSyseng.ReadReviewOffer{}
+	case "SysengUC01ReviewInterface::ReopenApprovedStage":
+		return contractsSyseng.ReopenApprovedStage{}
 	case "SysengUC01ReviewInterface::ReviewReceipt":
 		return contractsSyseng.ReviewReceipt{}
 	case "SysengUC01ReviewSequence::UC01SequenceResult":
@@ -135,22 +202,62 @@ func contractValue(name string) any {
 		return contractsSysengBrokerDesignControl.UC01StageReview{}
 	case "SysengUC01Stage::UC01StageWorkPlan":
 		return contractsSysengBrokerDesignControl.UC01StageWorkPlan{}
+	case "SysengUC02Attempt::PlanningAttempt":
+		return contractsSysengBrokerPlanning.PlanningAttempt{}
+	case "SysengUC02Attempt::PlanningRevision":
+		return contractsSysengBrokerPlanning.PlanningRevision{}
 	case "SysengUC02Attempt::RequestEvidence":
 		return contractsSysengBroker.RequestEvidence{}
+	case "SysengUC02Dispatch::ContinuePlanning":
+		return contractsSysengBrokerPlanning.ContinuePlanning{}
+	case "SysengUC02Dispatch::StartPlanning":
+		return contractsSysengBrokerPlanning.StartPlanning{}
 	case "SysengUC02Interface::ConfigurePlanningRules":
 		return contractsSysengBroker.ConfigurePlanningRules{}
+	case "SysengUC02Interface::ContinuePlanning":
+		return contractsSyseng.ContinuePlanning{}
+	case "SysengUC02Interface::PlanningReply":
+		return contractsSyseng.PlanningReply{}
+	case "SysengUC02Interface::PlanningRuleReply":
+		return contractsSyseng.PlanningRuleReply{}
+	case "SysengUC02Interface::StartPlanning":
+		return contractsSyseng.StartPlanning{}
+	case "SysengUC03Structure::ComponentStructure":
+		return contractsSysengBrokerArtifactGeneration.ComponentStructure{}
+	case "SysengUC03Structure::GenerationFailure":
+		return contractsSysengBrokerArtifactGeneration.GenerationFailure{}
+	case "SysengUC04Workflow::DirectoryPlacement":
+		return contractsSysengBrokerArtifactGeneration.DirectoryPlacement{}
+	case "SysengUC04Workflow::RepositoryScaffold":
+		return contractsSysengBrokerArtifactGeneration.RepositoryScaffold{}
+	case "SysengUC05Evidence::GenerationReply":
+		return contractsSysengBrokerArtifactGeneration.GenerationReply{}
 	case "SysengUC06Evidence::FeatureEvidence":
 		return contractsSysengBroker.FeatureEvidence{}
+	case "SysengUC06Evidence::InvestigationContext":
+		return contractsSysengBrokerCodeEvidence.InvestigationContext{}
+	case "SysengUC06Evidence::InvestigationRequest":
+		return contractsSysengBrokerCodeEvidence.InvestigationRequest{}
 	case "SysengUC06Evidence::SymptomRelation":
 		return contractsSysengBroker.SymptomRelation{}
+	case "SysengUC07Lifecycle::CompletedReview":
+		return contractsSysengBrokerModelReviewAndExecution.CompletedReview{}
+	case "SysengUC07Workflow::ReviewMaterial":
+		return contractsSysengBrokerModelReviewAndExecution.ReviewMaterial{}
 	case "SysengUC08Exercise::RunObservations":
 		return contractsSysengBroker.RunObservations{}
 	case "SysengUC08Exercise::ScenarioRequest":
 		return contractsSysengBroker.ScenarioRequest{}
+	case "SysengUC08Lifecycle::ExerciseResult":
+		return contractsSysengBrokerModelReviewAndExecution.ExerciseResult{}
 	case "SysengUC09TraceEvidence::RealisationEvidence":
 		return contractsSysengBroker.RealisationEvidence{}
+	case "SysengUC09TraceEvidence::TraceReply":
+		return contractsSysengBrokerCodeEvidence.TraceReply{}
 	case "SysengUC10Evidence::EndedExecution":
 		return contractsSysengBroker.EndedExecution{}
+	case "SysengUC10Evidence::VerificationReply":
+		return contractsSysengBrokerModelReviewAndExecution.VerificationReply{}
 	case "SysengUC10Evidence::VerificationTarget":
 		return contractsSysengBroker.VerificationTarget{}
 	case "SysengUC11Evidence::ChangeEvidence":
@@ -159,24 +266,50 @@ func contractValue(name string) any {
 		return contractsSysengBroker.PathTestEvidence{}
 	case "SysengUC11Evidence::ResolutionGap":
 		return contractsSysengBroker.ResolutionGap{}
+	case "SysengUC11Evidence::SelectedTest":
+		return contractsSysengBrokerCodeEvidence.SelectedTest{}
 	case "SysengUC11Evidence::TestLink":
 		return contractsSysengBroker.TestLink{}
+	case "SysengUC11Reply::SelectionReply":
+		return contractsSysengBrokerCodeEvidence.SelectionReply{}
+	case "SysengUC12Assessment::ImpactReport":
+		return contractsSysengBrokerCodeEvidence.ImpactReport{}
+	case "SysengUC12Evidence::ImpactPath":
+		return contractsSysengBrokerCodeEvidence.ImpactPath{}
 	case "SysengUC12Evidence::ImpactRelation":
 		return contractsSysengBroker.ImpactRelation{}
 	case "SysengUC12Evidence::RepositoryEvidence":
 		return contractsSysengBroker.RepositoryEvidence{}
 	case "SysengUC13Evidence::EditEvidence":
 		return contractsSysengBroker.EditEvidence{}
+	case "SysengUC13Evidence::EditIntent":
+		return contractsSysengBrokerCodeEvidence.EditIntent{}
+	case "SysengUC13Lifecycle::EditTargetReply":
+		return contractsSysengBrokerCodeEvidence.EditTargetReply{}
 	case "SysengUC14Examination::Examination":
 		return contractsSysengBroker.Examination{}
+	case "SysengUC14Interface::DraftValidationReply":
+		return contractsSyseng.DraftValidationReply{}
+	case "SysengUC14Interface::ExaminationReply":
+		return contractsSyseng.ExaminationReply{}
+	case "SysengUC14Interface::ExamineCodebase":
+		return contractsSyseng.ExamineCodebase{}
+	case "SysengUC14Interface::ValidateDrafts":
+		return contractsSyseng.ValidateDrafts{}
+	case "SysengUC14Validation::ValidationReply":
+		return contractsSysengBrokerCodeEvidence.ValidationReply{}
 	case "SysengUC15Interface::AgentAttempt":
-		return contractsSyseng.AgentAttempt{}
+		return contractbase.AgentAttempt{}
 	case "SysengVerificationExecutionInterface::RunnerObservation":
 		return contractsSysengBroker.RunnerObservation{}
 	case "SysengWorkflowContracts::AuthenticatedCaller":
-		return contractsSyseng.AuthenticatedCaller{}
+		return contractbase.AuthenticatedCaller{}
 	case "SysengWorkflowContracts::EvidenceScope":
 		return contractsSysengBroker.EvidenceScope{}
+	case "SysengWorkflowContracts::ModelSelection":
+		return contractsSyseng.ModelSelection{}
+	case "SysengWorkflowContracts::SnapshotSelection":
+		return contractsSyseng.SnapshotSelection{}
 	case "SysengWorkflowContracts::SourceFile":
 		return contractsSysengBroker.SourceFile{}
 	case "SysengWorkflowDispatchInterface::StagedEffect":

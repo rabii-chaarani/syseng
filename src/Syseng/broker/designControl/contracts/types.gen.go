@@ -5,7 +5,7 @@ package contracts
 
 import (
 	contractsSysengBroker "github.com/rabii-chaarani/syseng/src/Syseng/broker/contracts"
-	contractsSyseng "github.com/rabii-chaarani/syseng/src/Syseng/contracts"
+	contractbase "github.com/rabii-chaarani/syseng/src/Syseng/internal/contractbase"
 	modelvalue "github.com/rabii-chaarani/syseng/src/Syseng/modelvalue"
 )
 
@@ -43,17 +43,17 @@ func (FileChanges) ModelType() string { return "SysengModelTypes::FileChanges" }
 
 // UC01Assembly represents SysengUC01Assembly::UC01Assembly.
 type UC01Assembly struct {
-	CandidateId string                              `json:"candidateId"`
-	Revision    contractsSyseng.UC01RevisionBinding `json:"revision"`
-	Manifest    modelvalue.List[UC01AssemblySlice]  `json:"manifest"`
+	CandidateId string                             `json:"candidateId"`
+	Revision    contractbase.UC01RevisionBinding   `json:"revision"`
+	Manifest    modelvalue.List[UC01AssemblySlice] `json:"manifest"`
 }
 
 func (UC01Assembly) ModelType() string { return "SysengUC01Assembly::UC01Assembly" }
 
 // UC01AssemblySlice represents SysengUC01Assembly::UC01AssemblySlice.
 type UC01AssemblySlice struct {
-	Slice          contractsSyseng.UC01ArtifactSlice   `json:"slice"`
-	SourceRevision contractsSyseng.UC01RevisionBinding `json:"sourceRevision"`
+	Slice          contractbase.UC01ArtifactSlice   `json:"slice"`
+	SourceRevision contractbase.UC01RevisionBinding `json:"sourceRevision"`
 }
 
 func (UC01AssemblySlice) ModelType() string { return "SysengUC01Assembly::UC01AssemblySlice" }
@@ -69,7 +69,7 @@ const (
 
 // UC01CheckResult represents SysengUC01Checks::UC01CheckResult.
 type UC01CheckResult struct {
-	Outcome    contractsSyseng.UC01Outcome        `json:"outcome"`
+	Outcome    contractbase.UC01Outcome           `json:"outcome"`
 	Reason     string                             `json:"reason"`
 	Findings   modelvalue.List[ValidationFinding] `json:"findings"`
 	Recipients modelvalue.List[UC01Actor]         `json:"recipients"`
@@ -79,13 +79,13 @@ func (UC01CheckResult) ModelType() string { return "SysengUC01Checks::UC01CheckR
 
 // UC01ValidationAttempt represents SysengUC01Checks::UC01ValidationAttempt.
 type UC01ValidationAttempt struct {
-	AttemptId     string                                               `json:"attemptId"`
-	Sequence      int64                                                `json:"sequence"`
-	Checked       contractsSyseng.UC01RevisionBinding                  `json:"checked"`
-	CheckedInputs modelvalue.List[contractsSyseng.UC01RevisionBinding] `json:"checkedInputs"`
-	Disposition   UC01ValidationState                                  `json:"disposition"`
-	ChecksRun     modelvalue.List[UC01CheckKind]                       `json:"checksRun"`
-	Completed     *DraftValidationEvent                                `json:"completed,omitempty"`
+	AttemptId     string                                            `json:"attemptId"`
+	Sequence      int64                                             `json:"sequence"`
+	Checked       contractbase.UC01RevisionBinding                  `json:"checked"`
+	CheckedInputs modelvalue.List[contractbase.UC01RevisionBinding] `json:"checkedInputs"`
+	Disposition   UC01ValidationState                               `json:"disposition"`
+	ChecksRun     modelvalue.List[UC01CheckKind]                    `json:"checksRun"`
+	Completed     *DraftValidationEvent                             `json:"completed,omitempty"`
 }
 
 func (UC01ValidationAttempt) ModelType() string { return "SysengUC01Checks::UC01ValidationAttempt" }
@@ -138,10 +138,10 @@ func (UC01EditEvidence) ModelType() string { return "SysengUC01Edit::UC01EditEvi
 
 // UC01EditResult represents SysengUC01Edit::UC01EditResult.
 type UC01EditResult struct {
-	Outcome         contractsSyseng.UC01Outcome `json:"outcome"`
-	Committed       bool                        `json:"committed"`
-	ReportedToAgent bool                        `json:"reportedToAgent"`
-	Reason          string                      `json:"reason"`
+	Outcome         contractbase.UC01Outcome `json:"outcome"`
+	Committed       bool                     `json:"committed"`
+	ReportedToAgent bool                     `json:"reportedToAgent"`
+	Reason          string                   `json:"reason"`
 }
 
 func (UC01EditResult) ModelType() string { return "SysengUC01Edit::UC01EditResult" }
@@ -166,7 +166,7 @@ const (
 
 // UC01FeedbackResolution represents SysengUC01Feedback::UC01FeedbackResolution.
 type UC01FeedbackResolution struct {
-	Outcome         contractsSyseng.UC01Outcome              `json:"outcome"`
+	Outcome         contractbase.UC01Outcome                 `json:"outcome"`
 	Reason          string                                   `json:"reason"`
 	EarlierApproval *contractsSysengBroker.UC01ApprovedDraft `json:"earlierApproval,omitempty"`
 }
@@ -195,11 +195,11 @@ func (UC01ReviewFeedback) ModelType() string { return "SysengUC01Feedback::UC01R
 
 // UC01FinalOffer represents SysengUC01FinalContract::UC01FinalOffer.
 type UC01FinalOffer struct {
-	ApprovalOffer contractsSyseng.UC01ApprovalOffer `json:"approvalOffer"`
-	Assembly      UC01Assembly                      `json:"assembly"`
-	ModelChecks   UC01CheckResult                   `json:"modelChecks"`
-	TraceEvidence UC01FinalTraceEvidence            `json:"traceEvidence"`
-	Simulations   UC01SimulationBatch               `json:"simulations"`
+	ApprovalOffer contractbase.UC01ApprovalOffer `json:"approvalOffer"`
+	Assembly      UC01Assembly                   `json:"assembly"`
+	ModelChecks   UC01CheckResult                `json:"modelChecks"`
+	TraceEvidence UC01FinalTraceEvidence         `json:"traceEvidence"`
+	Simulations   UC01SimulationBatch            `json:"simulations"`
 }
 
 func (UC01FinalOffer) ModelType() string { return "SysengUC01FinalContract::UC01FinalOffer" }
@@ -216,22 +216,22 @@ func (UC01FinalReply) ModelType() string { return "SysengUC01FinalContract::UC01
 
 // UC01FinalResult represents SysengUC01FinalContract::UC01FinalResult.
 type UC01FinalResult struct {
-	Outcome            contractsSyseng.UC01Outcome `json:"outcome"`
-	Reason             string                      `json:"reason"`
-	Offered            *UC01FinalOffer             `json:"offered,omitempty"`
-	CheckEvidence      *UC01CheckResult            `json:"checkEvidence,omitempty"`
-	SimulationEvidence *UC01SimulationBatch        `json:"simulationEvidence,omitempty"`
+	Outcome            contractbase.UC01Outcome `json:"outcome"`
+	Reason             string                   `json:"reason"`
+	Offered            *UC01FinalOffer          `json:"offered,omitempty"`
+	CheckEvidence      *UC01CheckResult         `json:"checkEvidence,omitempty"`
+	SimulationEvidence *UC01SimulationBatch     `json:"simulationEvidence,omitempty"`
 }
 
 func (UC01FinalResult) ModelType() string { return "SysengUC01FinalContract::UC01FinalResult" }
 
 // UC01FinalTraceEvidence represents SysengUC01FinalContract::UC01FinalTraceEvidence.
 type UC01FinalTraceEvidence struct {
-	Checked              contractsSyseng.UC01RevisionBinding `json:"checked"`
-	AttemptId            string                              `json:"attemptId"`
-	Sequence             int64                               `json:"sequence"`
-	NeedsTraceable       bool                                `json:"needsTraceable"`
-	VerificationExpected bool                                `json:"verificationExpected"`
+	Checked              contractbase.UC01RevisionBinding `json:"checked"`
+	AttemptId            string                           `json:"attemptId"`
+	Sequence             int64                            `json:"sequence"`
+	NeedsTraceable       bool                             `json:"needsTraceable"`
+	VerificationExpected bool                             `json:"verificationExpected"`
 }
 
 func (UC01FinalTraceEvidence) ModelType() string {
@@ -254,29 +254,29 @@ func (UC01FinalValidationPlan) ModelType() string {
 
 // UC01DesignRequest represents SysengUC01Orchestration::UC01DesignRequest.
 type UC01DesignRequest struct {
-	ProblemInput      *contractsSyseng.DesignInput          `json:"problemInput,omitempty"`
-	NeedsInput        *contractsSyseng.UC01NeedsInformation `json:"needsInput,omitempty"`
-	ProjectOrderInput modelvalue.List[string]               `json:"projectOrderInput"`
-	FinalStageName    string                                `json:"finalStageName"`
-	StagePlans        modelvalue.List[UC01WorkStep]         `json:"stagePlans"`
-	FinalPlan         *UC01FinalValidationPlan              `json:"finalPlan,omitempty"`
+	ProblemInput      *contractbase.DesignInput          `json:"problemInput,omitempty"`
+	NeedsInput        *contractbase.UC01NeedsInformation `json:"needsInput,omitempty"`
+	ProjectOrderInput modelvalue.List[string]            `json:"projectOrderInput"`
+	FinalStageName    string                             `json:"finalStageName"`
+	StagePlans        modelvalue.List[UC01WorkStep]      `json:"stagePlans"`
+	FinalPlan         *UC01FinalValidationPlan           `json:"finalPlan,omitempty"`
 }
 
 func (UC01DesignRequest) ModelType() string { return "SysengUC01Orchestration::UC01DesignRequest" }
 
 // UC01DesignResult represents SysengUC01Orchestration::UC01DesignResult.
 type UC01DesignResult struct {
-	Outcome       contractsSyseng.UC01Outcome `json:"outcome"`
-	Reason        string                      `json:"reason"`
-	StageEvidence *UC01SequenceResult         `json:"stageEvidence,omitempty"`
-	FinalEvidence *UC01FinalResult            `json:"finalEvidence,omitempty"`
+	Outcome       contractbase.UC01Outcome `json:"outcome"`
+	Reason        string                   `json:"reason"`
+	StageEvidence *UC01SequenceResult      `json:"stageEvidence,omitempty"`
+	FinalEvidence *UC01FinalResult         `json:"finalEvidence,omitempty"`
 }
 
 func (UC01DesignResult) ModelType() string { return "SysengUC01Orchestration::UC01DesignResult" }
 
 // UC01SequenceResult represents SysengUC01ReviewSequence::UC01SequenceResult.
 type UC01SequenceResult struct {
-	Outcome    contractsSyseng.UC01Outcome            `json:"outcome"`
+	Outcome    contractbase.UC01Outcome               `json:"outcome"`
 	Reason     string                                 `json:"reason"`
 	Ledger     contractsSysengBroker.UC01ReviewLedger `json:"ledger"`
 	Pending    modelvalue.List[string]                `json:"pending"`
@@ -306,11 +306,11 @@ func (UC01SimulationBatch) ModelType() string {
 
 // UC01AgreedScenario represents SysengUC01Simulation::UC01AgreedScenario.
 type UC01AgreedScenario struct {
-	ScenarioId                string                              `json:"scenarioId"`
-	Request                   SimulationRequest                   `json:"request"`
-	ObservedRevision          contractsSyseng.UC01RevisionBinding `json:"observedRevision"`
-	Disposition               UC01ExecutionState                  `json:"disposition"`
-	ExpectedBehaviourObserved bool                                `json:"expectedBehaviourObserved"`
+	ScenarioId                string                           `json:"scenarioId"`
+	Request                   SimulationRequest                `json:"request"`
+	ObservedRevision          contractbase.UC01RevisionBinding `json:"observedRevision"`
+	Disposition               UC01ExecutionState               `json:"disposition"`
+	ExpectedBehaviourObserved bool                             `json:"expectedBehaviourObserved"`
 }
 
 func (UC01AgreedScenario) ModelType() string { return "SysengUC01Simulation::UC01AgreedScenario" }
@@ -327,9 +327,9 @@ const (
 
 // UC01SimulationEvidence represents SysengUC01Simulation::UC01SimulationEvidence.
 type UC01SimulationEvidence struct {
-	Scenario UC01AgreedScenario          `json:"scenario"`
-	Outcome  contractsSyseng.UC01Outcome `json:"outcome"`
-	Reason   string                      `json:"reason"`
+	Scenario UC01AgreedScenario       `json:"scenario"`
+	Outcome  contractbase.UC01Outcome `json:"outcome"`
+	Reason   string                   `json:"reason"`
 }
 
 func (UC01SimulationEvidence) ModelType() string {
@@ -344,28 +344,28 @@ type UC01ReviewCall struct {
 	ExpectedStage      string                                   `json:"expectedStage"`
 	Reopened           *contractsSysengBroker.UC01ApprovedDraft `json:"reopened,omitempty"`
 	CorrectionRequired bool                                     `json:"correctionRequired"`
-	CapturedNeeds      contractsSyseng.UC01CapturedNeeds        `json:"capturedNeeds"`
+	CapturedNeeds      contractbase.UC01CapturedNeeds           `json:"capturedNeeds"`
 }
 
 func (UC01ReviewCall) ModelType() string { return "SysengUC01Stage::UC01ReviewCall" }
 
 // UC01StageDiscussion represents SysengUC01Stage::UC01StageDiscussion.
 type UC01StageDiscussion struct {
-	Unresolved         bool                         `json:"unresolved"`
-	InterviewRequested bool                         `json:"interviewRequested"`
-	Material           *contractsSyseng.DesignInput `json:"material,omitempty"`
+	Unresolved         bool                      `json:"unresolved"`
+	InterviewRequested bool                      `json:"interviewRequested"`
+	Material           *contractbase.DesignInput `json:"material,omitempty"`
 }
 
 func (UC01StageDiscussion) ModelType() string { return "SysengUC01Stage::UC01StageDiscussion" }
 
 // UC01StageReview represents SysengUC01Stage::UC01StageReview.
 type UC01StageReview struct {
-	Outcome        contractsSyseng.UC01Outcome            `json:"outcome"`
+	Outcome        contractbase.UC01Outcome               `json:"outcome"`
 	Reason         string                                 `json:"reason"`
 	Current        contractsSysengBroker.UC01ReviewLedger `json:"current"`
 	EditEvidence   *UC01EditResult                        `json:"editEvidence,omitempty"`
 	CheckEvidence  *UC01CheckResult                       `json:"checkEvidence,omitempty"`
-	Offered        *contractsSyseng.UC01ApprovalOffer     `json:"offered,omitempty"`
+	Offered        *contractbase.UC01ApprovalOffer        `json:"offered,omitempty"`
 	Withheld       bool                                   `json:"withheld"`
 	AffectedStages modelvalue.List[string]                `json:"affectedStages"`
 }
@@ -374,12 +374,12 @@ func (UC01StageReview) ModelType() string { return "SysengUC01Stage::UC01StageRe
 
 // UC01StageWorkPlan represents SysengUC01Stage::UC01StageWorkPlan.
 type UC01StageWorkPlan struct {
-	Candidate  contractsSyseng.UC01Draft            `json:"candidate"`
-	Prior      *contractsSyseng.UC01RevisionBinding `json:"prior,omitempty"`
-	Discussion UC01StageDiscussion                  `json:"discussion"`
-	Edit       *UC01EditEvidence                    `json:"edit,omitempty"`
-	Validation UC01ValidationAttempt                `json:"validation"`
-	Reply      *UC01ApprovalReply                   `json:"reply,omitempty"`
+	Candidate  contractbase.UC01Draft            `json:"candidate"`
+	Prior      *contractbase.UC01RevisionBinding `json:"prior,omitempty"`
+	Discussion UC01StageDiscussion               `json:"discussion"`
+	Edit       *UC01EditEvidence                 `json:"edit,omitempty"`
+	Validation UC01ValidationAttempt             `json:"validation"`
+	Reply      *UC01ApprovalReply                `json:"reply,omitempty"`
 }
 
 func (UC01StageWorkPlan) ModelType() string { return "SysengUC01Stage::UC01StageWorkPlan" }
