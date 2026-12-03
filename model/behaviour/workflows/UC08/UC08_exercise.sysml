@@ -37,12 +37,18 @@ package SysengUC08Exercise {
 
     action def ExecuteScenario {
         doc /* Run the resolved scenario in the selected model with the supplied
-               inputs. Record model-defined observations as they occur, including
-               repeats. Return the evidence collected during this invocation.
-               Set stopCause only when execution stops short of completion. */
+               inputs after the gateway authorizes this launch. Record
+               model-defined observations as they occur, including repeats.
+               Return observations for a confirmed start, including an empty
+               observation record when it stops before its first observed
+               step. Return a stopCause alone only when the gateway refuses
+               launch or the executor establishes that execution never began.
+               After a confirmed start, return observations and a stopCause if
+               it stops short of completion. An unestablished start status is
+               an execution error. */
         in item selection : ScenarioRequest;
         in attribute scenario : String;
-        out item observed : RunObservations;
+        out item observed : RunObservations[0..1];
         out attribute stopCause : String[0..1];
     }
 }

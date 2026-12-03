@@ -56,8 +56,13 @@ package SysengUC08Workflow {
         }
         then runRoute;
         decide runRoute;
-            if runScenario.stopCause->isEmpty() then returnCompleted;
-            else reportInterruption;
+            if runScenario.observed->isEmpty() and not runScenario.stopCause->isEmpty() then reportLaunchFailure;
+            if not runScenario.observed->isEmpty() and runScenario.stopCause->isEmpty() then returnCompleted;
+            if not runScenario.observed->isEmpty() and not runScenario.stopCause->isEmpty() then reportInterruption;
+        action reportLaunchFailure {
+            assign reason := runScenario.stopCause;
+        }
+        then done;
         action returnCompleted { assign observations := runScenario.observed; }
         then done;
         action reportInterruption {
