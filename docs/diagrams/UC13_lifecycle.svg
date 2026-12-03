@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 840 490" role="img" aria-labelledby="title desc">
+  <title id="title">UC13 · Edit-target invocation lifecycle · Revision A</title>
+  <desc id="desc">Creation selects Evaluating. LocateEditTargets runs once with the submitted intent and evidence. After the invocation retains its reply, its complete flag selects either completeReply or incompleteReply. Both states end the invocation. Clarification creates another instance.</desc>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10Z" fill="#465971"/></marker>
+  </defs>
+  <style>text{font:17px system-ui,sans-serif;fill:#192e48;text-anchor:middle}.heading{font-weight:650;font-size:20px}.note{font-size:15px}.arrow{fill:none;stroke:#465971;stroke-width:2;marker-end:url(#arrow)}</style>
+  <rect width="840" height="490" fill="white"/>
+  <text x="420" y="39" style="font-weight:650;font-size:25px">UC13 · Edit-target invocation lifecycle</text>
+  <text x="420" y="68" class="note">Stage 5.2 · Revision A</text>
+  <circle cx="420" cy="96" r="7" fill="#192e48"/>
+  <path d="M420 105v36" class="arrow"/>
+  <text x="580" y="127" class="note">New submission creates one instance</text>
+  <rect x="160" y="145" width="520" height="103" rx="12" fill="#edf3f8" stroke="#8da2b7"/>
+  <text x="420" y="175" class="heading">evaluating</text>
+  <text x="420" y="203">Run LocateEditTargets once for this submission.</text>
+  <text x="420" y="229">Retain its status, exact targets and gaps in one reply.</text>
+  <path d="M420 248v24H212v58" class="arrow"/>
+  <path d="M420 272H628v58" class="arrow"/>
+  <text x="314" y="308" class="note">reply.complete = true</text>
+  <text x="520" y="308" class="note">reply.complete = false</text>
+  <rect x="35" y="334" width="354" height="85" rx="12" fill="#e2f4ef" stroke="#438273"/>
+  <text x="212" y="367" class="heading">completeReply</text>
+  <text x="212" y="395" class="note">All exact targets and their details</text>
+  <rect x="451" y="334" width="354" height="85" rx="12" fill="#fff1dc" stroke="#af8041"/>
+  <text x="628" y="367" class="heading">incompleteReply</text>
+  <text x="628" y="395" class="note">Specific gaps and any supported targets</text>
+  <text x="420" y="458">Both outcomes are terminal. Clarification starts a fresh invocation.</text>
+</svg>
