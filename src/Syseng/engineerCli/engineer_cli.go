@@ -22,24 +22,35 @@ func Run(ctx context.Context, args []string, peer contracts.EngineerWorkflowPort
 	if err := ctx.Err(); err != nil {
 		return err
 	}
-	if len(args) == 0 || (args[0] != "investigate" && args[0] != "review-design") {
+	if len(args) == 0 || (args[0] != "investigate" && args[0] != "review-design" && args[0] != "exercise") {
 		return fmt.Errorf("unsupported engineer command")
 	}
 	command := args[0]
 
 	flags := flag.NewFlagSet(command, flag.ContinueOnError)
 	flags.SetOutput(io.Discard)
-	snapshotKey := flags.String("snapshot-key", "", "model snapshot key")
-	modelEntry := flags.String("model-entry", "", "model entry")
+	var snapshotKey, modelEntry, modelKey, scenarioKey *string
 	var symptoms modelvalue.List[string]
+	var suppliedInputs modelvalue.List[string]
 	var selection, repositorySnapshotKey *string
-	if command == "investigate" {
-		selection = flags.String("selection", "", "feature selection")
-		repositorySnapshotKey = flags.String("repository-snapshot-key", "", "repository snapshot key")
-		flags.Func("symptom", "observed symptom (repeatable)", func(value string) error {
-			symptoms = append(symptoms, value)
+	if command == "exercise" {
+		modelKey = flags.String("model-key", "", "model key")
+		scenarioKey = flags.String("scenario-key", "", "scenario key")
+		flags.Func("input", "supplied scenario input (repeatable)", func(value string) error {
+			suppliedInputs = append(suppliedInputs, value)
 			return nil
 		})
+	} else {
+		snapshotKey = flags.String("snapshot-key", "", "model snapshot key")
+		modelEntry = flags.String("model-entry", "", "model entry")
+		if command == "investigate" {
+			selection = flags.String("selection", "", "feature selection")
+			repositorySnapshotKey = flags.String("repository-snapshot-key", "", "repository snapshot key")
+			flags.Func("symptom", "observed symptom (repeatable)", func(value string) error {
+				symptoms = append(symptoms, value)
+				return nil
+			})
+		}
 	}
 	if err := flags.Parse(args[1:]); err != nil {
 		return fmt.Errorf("invalid %s command: %w", command, err)
@@ -47,34 +58,60 @@ func Run(ctx context.Context, args []string, peer contracts.EngineerWorkflowPort
 	if flags.NArg() != 0 {
 		return fmt.Errorf("unexpected %s arguments", command)
 	}
-	if *snapshotKey == "" || *modelEntry == "" {
+	if command == "exercise" {
+		if *modelKey == "" || *scenarioKey == "" {
+			return fmt.Errorf("exercise requires --model-key and --scenario-key")
+		}
+	} else if *snapshotKey == "" || *modelEntry == "" {
 		return fmt.Errorf("%s requires --snapshot-key and --model-entry", command)
 	}
 	if peer.Request == nil || peer.Reply == nil {
 		return fmt.Errorf("engineer workflow peer is incomplete")
 	}
+	if command == "exercise" && os.Getenv("SYSENG_ENABLE_EXERCISE") != "1" {
+		return fmt.Errorf("exercise command is disabled")
+	}
 	if command == "review-design" && os.Getenv("SYSENG_ENABLE_REVIEW_DESIGN") != "1" {
 		return fmt.Errorf("review-design command is disabled")
 	}
 
-	model := contracts.ModelSelection{SnapshotKey: *snapshotKey, ModelEntry: *modelEntry}
 	var request contracts.EngineerCall
-	if command == "review-design" {
-		request = contracts.ReviewDesign{Model: model}
+	if command == "exercise" {
+		request = contracts.ExerciseScenario{ModelKey: *modelKey, ScenarioKey: *scenarioKey, SuppliedInputs: suppliedInputs}
 	} else {
-		investigate := contracts.InvestigateFeature{Model: model, Symptoms: symptoms}
-		if *selection != "" {
-			investigate.Selection = selection
+		model := contracts.ModelSelection{SnapshotKey: *snapshotKey, ModelEntry: *modelEntry}
+		if command == "review-design" {
+			request = contracts.ReviewDesign{Model: model}
+		} else {
+			investigate := contracts.InvestigateFeature{Model: model, Symptoms: symptoms}
+			if *selection != "" {
+				investigate.Selection = selection
+			}
+			if *repositorySnapshotKey != "" {
+				investigate.Repository = &contracts.SnapshotSelection{SnapshotKey: *repositorySnapshotKey}
+			}
+			request = investigate
 		}
-		if *repositorySnapshotKey != "" {
-			investigate.Repository = &contracts.SnapshotSelection{SnapshotKey: *repositorySnapshotKey}
-		}
-		request = investigate
 	}
 
 	reply, err := exchange(ctx, peer, request)
 	if err != nil {
 		return err
+	}
+	if command == "exercise" {
+		var exercise contracts.ScenarioExerciseReply
+		switch typed := reply.(type) {
+		case contracts.ScenarioExerciseReply:
+			exercise = typed
+		case *contracts.ScenarioExerciseReply:
+			if typed == nil {
+				return fmt.Errorf("engineer workflow returned a nil scenario exercise reply")
+			}
+			exercise = *typed
+		default:
+			return fmt.Errorf("unexpected engineer workflow reply type %T", reply)
+		}
+		return json.NewEncoder(writer).Encode(exercise)
 	}
 	if command == "review-design" {
 		var review contracts.DesignReviewReply
