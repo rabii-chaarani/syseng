@@ -2,6 +2,9 @@ package verification_test
 
 import (
 	"context"
+	"crypto/sha256"
+	"encoding/json"
+	"fmt"
 	"testing"
 
 	brokercontracts "github.com/rabii-chaarani/syseng/src/Syseng/broker/contracts"
@@ -13,15 +16,15 @@ import (
 
 func TestUC15OwnerControl(t *testing.T) {
 	t.Run("VC-UC15-01 passes only a matched attempt and preserves independent denial", func(t *testing.T) {
-		observed := agentAttempt("attempt-1", "syseng", "fp-1")
+		observed := agentAttempt("attempt-1", "syseng")
 		policy := storedPolicy(observed, true)
 		conditions := attemptConditions(observed, policy, true)
 		effects := modelvalue.List[gatewaycontracts.ProposedEffect]{
 			proposedEffect(conditions, true),
 			proposedEffect(conditions, false),
 		}
-		gateway, reports, selections := ownerFor(t, observed, &brokercontracts.ProjectRecordsResult{Policy: &policy}, true)
-		if err := gateway.HandleAttempt(context.Background(), agentDispatch(observed), effects); err != nil {
+		gateway, host, reports, selections := ownerFor(t, observed, &brokercontracts.ProjectRecordsResult{Policy: &policy}, true)
+		if err := gateway.HandleAttempt(context.Background(), host, agentDispatch(observed), effects); err != nil {
 			t.Fatal(err)
 		}
 
@@ -45,10 +48,10 @@ func TestUC15OwnerControl(t *testing.T) {
 			{name: "combined", route: "shell", stepPermits: false, want: "wrong route; use tool: syseng"},
 		} {
 			t.Run(test.name, func(t *testing.T) {
-				observed := agentAttempt("attempt-2", test.route, "fp-2")
+				observed := agentAttempt("attempt-2", test.route)
 				policy := storedPolicy(observed, test.stepPermits)
-				gateway, reports, selections := ownerFor(t, observed, &brokercontracts.ProjectRecordsResult{Policy: &policy}, true)
-				if err := gateway.HandleAttempt(context.Background(), agentDispatch(observed),
+				gateway, host, reports, selections := ownerFor(t, observed, &brokercontracts.ProjectRecordsResult{Policy: &policy}, true)
+				if err := gateway.HandleAttempt(context.Background(), host, agentDispatch(observed),
 					modelvalue.List[gatewaycontracts.ProposedEffect]{proposedEffect(attemptConditions(observed, policy, true), true)}); err != nil {
 					t.Fatal(err)
 				}
@@ -64,10 +67,10 @@ func TestUC15OwnerControl(t *testing.T) {
 
 	t.Run("VC-UC15-03 reports missing workflow and unavailable tool", func(t *testing.T) {
 		t.Run("missing workflow", func(t *testing.T) {
-			observed := agentAttempt("attempt-3", "syseng", "fp-3")
+			observed := agentAttempt("attempt-3", "syseng")
 			blocker := "No stored workflow policy is available for this attempt."
-			gateway, reports, selections := ownerFor(t, observed, &brokercontracts.ProjectRecordsResult{Blocker: &blocker}, true)
-			if err := gateway.HandleAttempt(context.Background(), agentDispatch(observed),
+			gateway, host, reports, selections := ownerFor(t, observed, &brokercontracts.ProjectRecordsResult{Blocker: &blocker}, true)
+			if err := gateway.HandleAttempt(context.Background(), host, agentDispatch(observed),
 				modelvalue.List[gatewaycontracts.ProposedEffect]{proposedEffect(attemptConditions(observed, storedPolicy(observed, true), true), true)}); err != nil {
 				t.Fatal(err)
 			}
@@ -80,10 +83,10 @@ func TestUC15OwnerControl(t *testing.T) {
 		})
 
 		t.Run("unavailable tool", func(t *testing.T) {
-			observed := agentAttempt("attempt-4", "syseng", "fp-4")
+			observed := agentAttempt("attempt-4", "syseng")
 			policy := storedPolicy(observed, true)
-			gateway, reports, selections := ownerFor(t, observed, &brokercontracts.ProjectRecordsResult{Policy: &policy}, false)
-			if err := gateway.HandleAttempt(context.Background(), agentDispatch(observed),
+			gateway, host, reports, selections := ownerFor(t, observed, &brokercontracts.ProjectRecordsResult{Policy: &policy}, false)
+			if err := gateway.HandleAttempt(context.Background(), host, agentDispatch(observed),
 				modelvalue.List[gatewaycontracts.ProposedEffect]{proposedEffect(attemptConditions(observed, policy, false), true)}); err != nil {
 				t.Fatal(err)
 			}
@@ -97,10 +100,10 @@ func TestUC15OwnerControl(t *testing.T) {
 	})
 
 	t.Run("VC-UC15-04 retries use their own current policy and cannot reuse an earlier pass", func(t *testing.T) {
-		first := agentAttempt("attempt-5", "syseng", "fp-5")
+		first := agentAttempt("attempt-5", "syseng")
 		firstPolicy := storedPolicy(first, false)
-		firstGateway, firstReports, firstSelections := ownerFor(t, first, &brokercontracts.ProjectRecordsResult{Policy: &firstPolicy}, true)
-		if err := firstGateway.HandleAttempt(context.Background(), agentDispatch(first), modelvalue.List[gatewaycontracts.ProposedEffect]{}); err != nil {
+		firstGateway, firstHost, firstReports, firstSelections := ownerFor(t, first, &brokercontracts.ProjectRecordsResult{Policy: &firstPolicy}, true)
+		if err := firstGateway.HandleAttempt(context.Background(), firstHost, agentDispatch(first), modelvalue.List[gatewaycontracts.ProposedEffect]{}); err != nil {
 			t.Fatal(err)
 		}
 		if report := <-firstReports; report.Decision != "forbidden at current step; required step: review" {
@@ -108,12 +111,12 @@ func TestUC15OwnerControl(t *testing.T) {
 		}
 		assertPolicySelection(t, <-firstSelections, first)
 
-		retry := agentAttempt("attempt-6", "syseng", "fp-5")
+		retry := agentAttempt("attempt-6", "syseng")
 		retryPolicy := storedPolicy(retry, true)
 		stale := attemptConditions(first, firstPolicy, true)
 		current := attemptConditions(retry, retryPolicy, true)
-		retryGateway, retryReports, retrySelections := ownerFor(t, retry, &brokercontracts.ProjectRecordsResult{Policy: &retryPolicy}, true)
-		if err := retryGateway.HandleAttempt(context.Background(), agentDispatch(retry), modelvalue.List[gatewaycontracts.ProposedEffect]{
+		retryGateway, retryHost, retryReports, retrySelections := ownerFor(t, retry, &brokercontracts.ProjectRecordsResult{Policy: &retryPolicy}, true)
+		if err := retryGateway.HandleAttempt(context.Background(), retryHost, agentDispatch(retry), modelvalue.List[gatewaycontracts.ProposedEffect]{
 			proposedEffect(stale, true), proposedEffect(current, true),
 		}); err != nil {
 			t.Fatal(err)
@@ -128,11 +131,13 @@ func TestUC15OwnerControl(t *testing.T) {
 	})
 
 	t.Run("VC-UC15-01 mismatched host evidence cannot authorize effects", func(t *testing.T) {
-		dispatchAttempt := agentAttempt("attempt-7", "syseng", "fp-7")
-		observed := agentAttempt("attempt-7", "syseng", "other-fingerprint")
-		gateway, reports, selections := ownerFor(t, observed, nil, true)
+		dispatchAttempt := agentAttempt("attempt-7", "syseng")
+		observed := agentAttempt("attempt-7", "syseng")
+		otherFingerprint := "other-fingerprint"
+		observed.RequestFingerprint = &otherFingerprint
+		gateway, host, reports, selections := ownerFor(t, observed, nil, true)
 		conditions := attemptConditions(dispatchAttempt, storedPolicy(dispatchAttempt, true), true)
-		if err := gateway.HandleAttempt(context.Background(), agentDispatch(dispatchAttempt),
+		if err := gateway.HandleAttempt(context.Background(), host, agentDispatch(dispatchAttempt),
 			modelvalue.List[gatewaycontracts.ProposedEffect]{proposedEffect(conditions, true)}); err != nil {
 			t.Fatal(err)
 		}
@@ -151,34 +156,41 @@ func TestUC15OwnerControl(t *testing.T) {
 
 func ownerFor(t *testing.T, observed contracts.AgentAttempt, result *brokercontracts.ProjectRecordsResult, available bool) (
 	*operationgateway.OperationGateway,
+	contracts.HostObservationPort,
 	<-chan contracts.AttemptReport,
 	<-chan *brokercontracts.RecordSelection,
 ) {
 	t.Helper()
-	observations := make(chan contracts.AgentAttempt, 1)
-	observations <- observed
-	close(observations)
-	reports := make(chan contracts.AttemptReport, 1)
+	host, reports := hostForAttempt(observed)
 	selections := make(chan *brokercontracts.RecordSelection, 1)
 	records := make(chan *brokercontracts.ProjectRecordsResult, 1)
 	if result != nil {
 		records <- result
 	}
 	return &operationgateway.OperationGateway{
-		HostObservations: contracts.HostObservationPort{Observed: observations, Report: reports},
-		Records:          brokercontracts.ProjectRecordsPortPeer{Selection: selections, Records: records},
+		Records:       brokercontracts.ProjectRecordsPortPeer{Selection: selections, Records: records},
+		BindAgentCall: bindFixtureAgentCall,
 		ToolAvailable: func(_ context.Context, tool string) (bool, error) {
 			return available && tool == "syseng", nil
 		},
-	}, reports, selections
+	}, host, reports, selections
 }
 
-func agentAttempt(id, route, fingerprint string) contracts.AgentAttempt {
+func hostForAttempt(observed contracts.AgentAttempt) (contracts.HostObservationPort, <-chan contracts.AttemptReport) {
+	observations := make(chan contracts.AgentAttempt, 1)
+	observations <- observed
+	close(observations)
+	reports := make(chan contracts.AttemptReport, 1)
+	return contracts.HostObservationPort{Observed: observations, Report: reports}, reports
+}
+
+func agentAttempt(id, route string) contracts.AgentAttempt {
+	operation, fingerprint, _ := bindFixtureAgentCall(draftRequest())
 	return contracts.AgentAttempt{
 		Caller:             contracts.AuthenticatedCaller{PrincipalId: "agent-1", ProjectId: "project-1", Role: contracts.CallerRoleAgent},
 		ProfileId:          "claude-code",
 		AttemptId:          id,
-		Operation:          "syseng_validate_drafts",
+		Operation:          operation,
 		ActualRoute:        route,
 		RequestFingerprint: &fingerprint,
 	}
@@ -187,8 +199,29 @@ func agentAttempt(id, route, fingerprint string) contracts.AgentAttempt {
 func agentDispatch(attempt contracts.AgentAttempt) contracts.AgentDispatch {
 	return contracts.AgentDispatch{
 		Attempt: attempt,
-		Request: contracts.ValidateDrafts{ExaminationId: "exam-1", Drafts: modelvalue.Nonempty[string]{"model/system_model.sysml"}},
+		Request: draftRequest(),
 	}
+}
+
+func draftRequest() contracts.ValidateDrafts {
+	return contracts.ValidateDrafts{ExaminationId: "exam-1", Drafts: modelvalue.Nonempty[string]{"model/system_model.sysml"}}
+}
+
+func bindFixtureAgentCall(call contracts.AgentCall) (string, string, error) {
+	var operation string
+	switch call.(type) {
+	case contracts.ValidateDrafts:
+		operation = "syseng_validate_drafts"
+	case contracts.GenerateComponentStructure:
+		operation = "syseng_component_structure"
+	default:
+		return "", "", fmt.Errorf("unrecognized fixture request %T", call)
+	}
+	encoded, err := json.Marshal(call)
+	if err != nil {
+		return "", "", err
+	}
+	return operation, fmt.Sprintf("%x", sha256.Sum256(encoded)), nil
 }
 
 func storedPolicy(attempt contracts.AgentAttempt, stepPermits bool) brokercontracts.StoredAttemptPolicy {

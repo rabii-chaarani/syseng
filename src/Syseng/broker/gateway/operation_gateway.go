@@ -14,15 +14,20 @@ import (
 )
 
 type OperationGateway struct {
-	HostObservations contracts.HostObservationPort
-	Records          brokercontracts.ProjectRecordsPortPeer
-	ToolAvailable    func(context.Context, string) (bool, error)
+	Records       brokercontracts.ProjectRecordsPortPeer
+	ToolAvailable func(context.Context, string) (bool, error)
+	// BindAgentCall derives the catalog operation and fingerprint from the typed request.
+	BindAgentCall func(contracts.AgentCall) (operation, fingerprint string, err error)
 
-	mu sync.Mutex
+	admissionOnce sync.Once
+	admission     chan struct{}
+	policyPending bool
 }
 
+// HandleAttempt uses a single-invocation host port paired by trusted broker routing.
 func (gateway *OperationGateway) HandleAttempt(
 	ctx context.Context,
+	host contracts.HostObservationPort,
 	dispatch contracts.AgentDispatch,
 	effects modelvalue.List[gatewaycontracts.ProposedEffect],
 ) error {
@@ -32,14 +37,24 @@ func (gateway *OperationGateway) HandleAttempt(
 	if gateway == nil {
 		return errors.New("operation gateway is nil")
 	}
-	gateway.mu.Lock()
-	defer gateway.mu.Unlock()
 	if err := ctx.Err(); err != nil {
 		return err
 	}
-
-	observed, ok, err := receiveAttempt(ctx, gateway.HostObservations.Observed)
+	observed, ok, err := receiveAttempt(ctx, host.Observed)
 	if err != nil {
+		return err
+	}
+	if !ok {
+		return errors.New("host observation is unavailable")
+	}
+	gateway.admissionOnce.Do(func() { gateway.admission = make(chan struct{}, 1) })
+	select {
+	case <-ctx.Done():
+		return ctx.Err()
+	case gateway.admission <- struct{}{}:
+	}
+	defer func() { <-gateway.admission }()
+	if err := ctx.Err(); err != nil {
 		return err
 	}
 	conditions := gatewaycontracts.AttemptConditions{
@@ -47,7 +62,7 @@ func (gateway *OperationGateway) HandleAttempt(
 		Operation: observed.Operation,
 		Route:     observed.ActualRoute,
 	}
-	if ok && matchesObservedAttempt(dispatch, observed) {
+	if gateway.matchesObservedAttempt(dispatch, observed) {
 		policy, found, err := gateway.readPolicy(ctx, dispatch.Attempt)
 		if err != nil {
 			return err
@@ -106,7 +121,7 @@ func (gateway *OperationGateway) HandleAttempt(
 	if replyTo != observed.AttemptId {
 		return errors.New("UC15 lifecycle report does not match observed attempt")
 	}
-	return sendAttemptReport(ctx, gateway.HostObservations.Report, contracts.AttemptReport{
+	return sendAttemptReport(ctx, host.Report, contracts.AttemptReport{
 		AttemptId:      replyTo,
 		Decision:       decision,
 		EffectOutcomes: effectOutcomes,
@@ -120,18 +135,34 @@ func (gateway *OperationGateway) readPolicy(
 	if gateway.Records.Selection == nil || gateway.Records.Records == nil {
 		return nil, false, nil
 	}
-	request := &brokercontracts.RecordSelection{Caller: attempt.Caller, Attempt: &attempt}
-	select {
-	case <-ctx.Done():
-		return nil, false, ctx.Err()
-	case gateway.Records.Selection <- request:
+	// A sent selection still owns its response when its caller cancels.
+	if gateway.policyPending {
+		select {
+		case <-ctx.Done():
+			return nil, false, ctx.Err()
+		case _, ok := <-gateway.Records.Records:
+			gateway.policyPending = false
+			if !ok {
+				return nil, false, nil
+			}
+		}
 	}
+	request := &brokercontracts.RecordSelection{Caller: attempt.Caller, Attempt: &attempt}
+	sent, err := sendPolicySelection(ctx, gateway.Records.Selection, request)
+	if err != nil || !sent {
+		return nil, false, err
+	}
+	gateway.policyPending = true
 	var result *brokercontracts.ProjectRecordsResult
 	var ok bool
 	select {
 	case <-ctx.Done():
 		return nil, false, ctx.Err()
 	case result, ok = <-gateway.Records.Records:
+		gateway.policyPending = false
+	}
+	if err := ctx.Err(); err != nil {
+		return nil, false, err
 	}
 	if !ok || result == nil || result.Blocker != nil || result.Policy == nil {
 		return nil, false, nil
@@ -145,9 +176,27 @@ func (gateway *OperationGateway) readPolicy(
 	return policy, true, nil
 }
 
-func matchesObservedAttempt(dispatch contracts.AgentDispatch, observed contracts.AgentAttempt) bool {
+func sendPolicySelection(ctx context.Context, port chan<- *brokercontracts.RecordSelection, selection *brokercontracts.RecordSelection) (sent bool, err error) {
+	if err := ctx.Err(); err != nil {
+		return false, err
+	}
+	// The records peer may close its selection channel during teardown.
+	defer func() {
+		if recover() != nil {
+			sent, err = false, ctx.Err()
+		}
+	}()
+	select {
+	case <-ctx.Done():
+		return false, ctx.Err()
+	case port <- selection:
+		return true, nil
+	}
+}
+
+func (gateway *OperationGateway) matchesObservedAttempt(dispatch contracts.AgentDispatch, observed contracts.AgentAttempt) bool {
 	attempt := dispatch.Attempt
-	if !validAgentCall(dispatch.Request) || attempt.Caller.Role != contracts.CallerRoleAgent ||
+	if gateway.BindAgentCall == nil || !validAgentCall(dispatch.Request) || attempt.Caller.Role != contracts.CallerRoleAgent ||
 		observed.Caller.Role != contracts.CallerRoleAgent || attempt.AttemptId == "" ||
 		attempt.Operation == "" || attempt.ActualRoute == "" || attempt.ProfileId == "" ||
 		attempt.RequestFingerprint == nil || *attempt.RequestFingerprint == "" ||
@@ -155,13 +204,18 @@ func matchesObservedAttempt(dispatch contracts.AgentDispatch, observed contracts
 		observed.ProfileId == "" || observed.RequestFingerprint == nil || *observed.RequestFingerprint == "" {
 		return false
 	}
-	return attempt.AttemptId == observed.AttemptId &&
+	matched := attempt.AttemptId == observed.AttemptId &&
 		attempt.Caller.ProjectId == observed.Caller.ProjectId &&
 		attempt.Caller.PrincipalId == observed.Caller.PrincipalId &&
 		attempt.ProfileId == observed.ProfileId &&
 		attempt.Operation == observed.Operation &&
 		attempt.ActualRoute == observed.ActualRoute &&
 		*attempt.RequestFingerprint == *observed.RequestFingerprint
+	if !matched {
+		return false
+	}
+	operation, fingerprint, err := gateway.BindAgentCall(dispatch.Request)
+	return err == nil && operation == observed.Operation && fingerprint == *observed.RequestFingerprint
 }
 
 func validAgentCall(call contracts.AgentCall) bool {
