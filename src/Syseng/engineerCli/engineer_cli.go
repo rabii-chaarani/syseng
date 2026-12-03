@@ -22,7 +22,7 @@ func Run(ctx context.Context, args []string, peer contracts.EngineerWorkflowPort
 	if err := ctx.Err(); err != nil {
 		return err
 	}
-	if len(args) == 0 || (args[0] != "investigate" && args[0] != "review-design" && args[0] != "exercise") {
+	if len(args) == 0 || (args[0] != "investigate" && args[0] != "review-design" && args[0] != "exercise" && args[0] != "trace") {
 		return fmt.Errorf("unsupported engineer command")
 	}
 	command := args[0]
@@ -33,6 +33,8 @@ func Run(ctx context.Context, args []string, peer contracts.EngineerWorkflowPort
 	var symptoms modelvalue.List[string]
 	var suppliedInputs modelvalue.List[string]
 	var selection, repositorySnapshotKey *string
+	var endpointKind *string
+	var traceInput contracts.TraceCorrespondences
 	if command == "exercise" {
 		modelKey = flags.String("model-key", "", "model key")
 		scenarioKey = flags.String("scenario-key", "", "scenario key")
@@ -51,6 +53,11 @@ func Run(ctx context.Context, args []string, peer contracts.EngineerWorkflowPort
 				return nil
 			})
 		}
+		if command == "trace" {
+			repositorySnapshotKey = flags.String("repository-snapshot-key", "", "repository snapshot key")
+			endpointKind = flags.String("endpoint-kind", "", "trace endpoint kind")
+			selection = flags.String("selection", "", "requested endpoint identifier")
+		}
 	}
 	if err := flags.Parse(args[1:]); err != nil {
 		return fmt.Errorf("invalid %s command: %w", command, err)
@@ -65,6 +72,19 @@ func Run(ctx context.Context, args []string, peer contracts.EngineerWorkflowPort
 	} else if *snapshotKey == "" || *modelEntry == "" {
 		return fmt.Errorf("%s requires --snapshot-key and --model-entry", command)
 	}
+	if command == "trace" {
+		if *repositorySnapshotKey == "" || *endpointKind == "" || *selection == "" {
+			return fmt.Errorf("trace requires --repository-snapshot-key, --endpoint-kind, and --selection")
+		}
+		switch *endpointKind {
+		case "functionEndpoint":
+			traceInput.EndpointKind = "functionEndpoint"
+		case "actionEndpoint":
+			traceInput.EndpointKind = "actionEndpoint"
+		default:
+			return fmt.Errorf("trace has invalid --endpoint-kind %q", *endpointKind)
+		}
+	}
 	if peer.Request == nil || peer.Reply == nil {
 		return fmt.Errorf("engineer workflow peer is incomplete")
 	}
@@ -74,6 +94,9 @@ func Run(ctx context.Context, args []string, peer contracts.EngineerWorkflowPort
 	if command == "review-design" && os.Getenv("SYSENG_ENABLE_REVIEW_DESIGN") != "1" {
 		return fmt.Errorf("review-design command is disabled")
 	}
+	if command == "trace" && os.Getenv("SYSENG_ENABLE_TRACE") != "1" {
+		return fmt.Errorf("trace command is disabled")
+	}
 
 	var request contracts.EngineerCall
 	if command == "exercise" {
@@ -82,6 +105,11 @@ func Run(ctx context.Context, args []string, peer contracts.EngineerWorkflowPort
 		model := contracts.ModelSelection{SnapshotKey: *snapshotKey, ModelEntry: *modelEntry}
 		if command == "review-design" {
 			request = contracts.ReviewDesign{Model: model}
+		} else if command == "trace" {
+			traceInput.Model = model
+			traceInput.Repository = contracts.SnapshotSelection{SnapshotKey: *repositorySnapshotKey}
+			traceInput.Selection = *selection
+			request = traceInput
 		} else {
 			investigate := contracts.InvestigateFeature{Model: model, Symptoms: symptoms}
 			if *selection != "" {
@@ -112,6 +140,21 @@ func Run(ctx context.Context, args []string, peer contracts.EngineerWorkflowPort
 			return fmt.Errorf("unexpected engineer workflow reply type %T", reply)
 		}
 		return json.NewEncoder(writer).Encode(exercise)
+	}
+	if command == "trace" {
+		var traceReply contracts.CorrespondenceReply
+		switch typed := reply.(type) {
+		case contracts.CorrespondenceReply:
+			traceReply = typed
+		case *contracts.CorrespondenceReply:
+			if typed == nil {
+				return fmt.Errorf("engineer workflow returned a nil correspondence reply")
+			}
+			traceReply = *typed
+		default:
+			return fmt.Errorf("unexpected engineer workflow reply type %T", reply)
+		}
+		return json.NewEncoder(writer).Encode(traceReply)
 	}
 	if command == "review-design" {
 		var review contracts.DesignReviewReply
