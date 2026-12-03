@@ -10,6 +10,8 @@ import subprocess
 import sys
 from tempfile import TemporaryDirectory
 
+PR1_DISPOSITION_SHA256 = "ea505cc09b982643684140ba6fdae13707e771aded2fa373eab4efcb2147e74f"
+
 
 def reference(element, field):
     return (element.get(field) or {}).get("@id")
@@ -51,6 +53,18 @@ def model_digest(root, model_sources):
         digest.update(path.relative_to(root).as_posix().encode() + b"\0")
         digest.update(sha256(path.read_bytes()).digest())
     return digest.hexdigest()
+
+
+def load_pr1_disposition(path):
+    data = Path(path).read_bytes()
+    if sha256(data).hexdigest() != PR1_DISPOSITION_SHA256:
+        raise ValueError("The PR #1 disposition does not match the reviewed disposition bytes.")
+    return json.loads(data)
+
+
+def pr1_baseline_identity_matches(model_sha256, metadata, approved_sha256):
+    return (isinstance(metadata, dict) and model_sha256 == approved_sha256
+            and metadata.get("approvedModelSha256") == approved_sha256)
 
 
 def verification_packages(root, model_sources, source_root="model/verification"):
@@ -151,7 +165,7 @@ def binding_findings(actions, bindings, verification_package_names, pr1_metadata
 
 
 def audit(graph, source_files, action_bindings=None, model_sources=(), root=None,
-          pr1_metadata=None, model_sha256=None):
+          pr1_metadata=None, model_sha256=None, model_root=None):
     def authored(*types):
         return {
             key: element for key, element in graph.items()
@@ -229,7 +243,7 @@ def audit(graph, source_files, action_bindings=None, model_sources=(), root=None
         source_root = "model/verification"
         if pr1_metadata is not None:
             source_root = pr1_metadata["verificationOnlyDisposition"]["sourceRoot"]
-        verification_owned = verification_packages(root, model_sources, source_root)
+        verification_owned = verification_packages(model_root or root, model_sources, source_root)
         gaps.extend(binding_findings(actions, action_bindings, verification_owned, pr1_metadata, model_sha256))
 
     if gaps:
@@ -252,9 +266,20 @@ def main():
     if not sources:
         print("No SysML model files found.", file=sys.stderr)
         return 2
+    if str(root / "planning") not in sys.path:
+        sys.path.insert(0, str(root / "planning"))
+    if args.pr1_baseline:
+        from generate_scaffold import snapshot_model
+
     with TemporaryDirectory(prefix="syseng-traceability-") as directory:
-        output = Path(directory) / "model.json"
+        scratch = Path(directory)
+        model_root = None
+        current_model_sha256 = None
         try:
+            if args.pr1_baseline:
+                model_root = scratch / "snapshot"
+                current_model_sha256, sources = snapshot_model(model_root, root=root)
+            output = scratch / "model.json"
             subprocess.run(
                 [args.sysml, "-no-record-cache", "-convert", "api-json", "-o", str(output),
                  *map(str, sources)], cwd=root, capture_output=True, text=True, check=True,
@@ -266,32 +291,36 @@ def main():
         except (OSError, ValueError, KeyError) as error:
             print(f"Could not read the resolved model: {error}", file=sys.stderr)
             return 2
-
-    if not graph:
-        print("OpenSysML exported an empty model.", file=sys.stderr)
-        return 2
-    pr1_metadata = None
-    current_model_sha256 = None
-    if args.pr1_baseline:
-        try:
-            pr1_metadata = json.loads((root / "docs" / "pr1-action-binding-dispositions.json").read_text(encoding="utf-8"))
-            current_model_sha256 = model_digest(root, sources)
-        except (OSError, ValueError) as error:
-            print(f"Could not verify the PR #1 disposition: {error}", file=sys.stderr)
+        if not graph:
+            print("OpenSysML exported an empty model.", file=sys.stderr)
             return 2
-    if str(root / "planning") not in sys.path:
-        sys.path.insert(0, str(root / "planning"))
-    try:
-        from go_compiler_binding_check import audit_go_bindings
-        action_bindings = audit_go_bindings(root, args.sysml, args.go, pr1_baseline=args.pr1_baseline)
-    except (ImportError, OSError, ValueError) as error:
-        print(f"Could not verify Go action binding evidence: {error}", file=sys.stderr)
-        return 2
-    sources_under_src = [path for path in (root / "src").rglob("*")
-                         if path.is_file() and path.name != ".gitkeep"]
-    print(f"Whole-model traceability audit of {len(sources)} SysML files")
-    return audit(graph, sources_under_src, action_bindings, sources, root,
-                 pr1_metadata, current_model_sha256)
+        pr1_metadata = None
+        if args.pr1_baseline:
+            try:
+                pr1_metadata = load_pr1_disposition(
+                    root / "docs" / "pr1-action-binding-dispositions.json",
+                )
+            except (OSError, ValueError) as error:
+                print(f"Could not verify the PR #1 disposition: {error}", file=sys.stderr)
+                return 2
+        try:
+            from go_compiler_binding_check import PR1_BASELINE_MODEL_SHA256, audit_go_bindings
+            if args.pr1_baseline and not pr1_baseline_identity_matches(
+                    current_model_sha256, pr1_metadata, PR1_BASELINE_MODEL_SHA256):
+                print("The PR #1 disposition applies only to its exact approved model and disposition hashes.", file=sys.stderr)
+                return 2
+            action_bindings = audit_go_bindings(
+                root, args.sysml, args.go, pr1_baseline=args.pr1_baseline,
+                required_model_sha256=current_model_sha256,
+            )
+        except (ImportError, OSError, ValueError) as error:
+            print(f"Could not verify Go action binding evidence: {error}", file=sys.stderr)
+            return 2
+        sources_under_src = [path for path in (root / "src").rglob("*")
+                             if path.is_file() and path.name != ".gitkeep"]
+        print(f"Whole-model traceability audit of {len(sources)} SysML files")
+        return audit(graph, sources_under_src, action_bindings, sources, root,
+                     pr1_metadata, current_model_sha256, model_root=model_root)
 
 
 if __name__ == "__main__":

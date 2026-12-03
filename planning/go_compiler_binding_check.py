@@ -24,7 +24,9 @@ from go_compiler_publish import MANIFEST, digest, read
 
 RUNTIME = RUNTIME_IMPORT
 RUNTIME_DIRECTORIES = ("src/Syseng/modelruntime", "src/Syseng/modelvalue")
-REVIEWED_RUNTIME_SHA256 = "9961d40bf14f40d739771e6445a11f3307c2cea0151abe06a8b391e8fc7f6a1b"
+PR1_BASELINE_MODEL_SHA256 = "9af7d00cc3709ecc34f5fb422a950e9812d860e32a37cc1a3c5123767e7c944b"
+PR1_REVIEWED_RUNTIME_SHA256 = "9961d40bf14f40d739771e6445a11f3307c2cea0151abe06a8b391e8fc7f6a1b"
+REVIEWED_RUNTIME_SHA256 = "19dbf7d6aea879f76edb926166e9deb6e4793f85527c2ed716a990b64ca10432"
 RUNTIME_FILES = {
     "src/Syseng/modelruntime/machine.go": {
         "(*Instance).Start": (
@@ -202,7 +204,12 @@ def _parse_runtime(go, root, runtime_files, scratch):
                 raise ValueError(f"Runtime dispatch contract is missing from {source}:{name}")
 
 
-def _reviewed_runtime(root):
+def _runtime_fingerprint_for_model(model_sha256):
+    return (PR1_REVIEWED_RUNTIME_SHA256 if model_sha256 == PR1_BASELINE_MODEL_SHA256
+            else REVIEWED_RUNTIME_SHA256)
+
+
+def _reviewed_runtime(root, model_sha256=None):
     paths = [root / "go.mod"]
     sums = root / "go.sum"
     if sums.exists() or sums.is_symlink():
@@ -226,7 +233,7 @@ def _reviewed_runtime(root):
         data = path.read_bytes()
         fingerprint.update(name.encode() + b"\0" + hashlib.sha256(data).digest())
         sources[name] = data
-    if fingerprint.hexdigest() != REVIEWED_RUNTIME_SHA256:
+    if fingerprint.hexdigest() != _runtime_fingerprint_for_model(model_sha256):
         raise ValueError("Source differs from the reviewed Go runtime fingerprint")
     return sources
 
@@ -296,7 +303,8 @@ def _validate_bindings(rows, sources):
         seen.add(key)
 
 
-def audit_go_bindings(root: Path, sysml: str, go: str, *, pr1_baseline=False) -> list[dict]:
+def audit_go_bindings(root: Path, sysml: str, go: str, *, pr1_baseline=False,
+                      required_model_sha256=None) -> list[dict]:
     """Regenerate bindings, verify their publication bytes, and check runtime dispatch."""
     root = Path(root).resolve(strict=True)
     if not root.is_dir():
@@ -336,12 +344,16 @@ def audit_go_bindings(root: Path, sysml: str, go: str, *, pr1_baseline=False) ->
     observations = _read_observations(root)
     if _canonical(manifest.get("observationBindings")) != _canonical(observations):
         raise ValueError("The manifest provider observations are stale")
-    runtime_files = _reviewed_runtime(root)
-
     with TemporaryDirectory(prefix="syseng-go-binding-audit-") as directory:
         scratch = Path(directory)
         model_snapshot = scratch / "model"
         revision, model_sources = snapshot_model(model_snapshot, root=root)
+        if required_model_sha256 is not None and revision != required_model_sha256:
+            raise ValueError("The binding verifier's model snapshot differs from the CLI-verified model")
+        if manifest.get("model") != revision:
+            raise ValueError("The manifest model hash does not match the source snapshot")
+        runtime_files = _reviewed_runtime(root, revision)
+
         model = export_model(str(sysml), model_snapshot, model_sources, inherited=True)
         architecture = discover(model, SUBJECT)
         graphs = export_behaviors(str(sysml), model_snapshot, model_sources, model, architecture)
@@ -349,9 +361,6 @@ def audit_go_bindings(root: Path, sysml: str, go: str, *, pr1_baseline=False) ->
         expected = []
         sources, _ = generate(model, scope, graphs, revision, observations,
                               action_bindings=expected)
-        if manifest.get("model") != revision:
-            raise ValueError("The manifest model hash does not match the source snapshot")
-
         generated = {}
         for path, text in sources.items():
             name = _source_name(path)
