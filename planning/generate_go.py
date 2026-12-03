@@ -92,7 +92,8 @@ def compile_snapshot(sysml, go, snapshot, verify=False):
     scope = inventory(model, snapshot, graphs, SUBJECT)
     binding_source = ROOT / "planning" / "go_compiler_bindings.json"
     bindings = json.loads(binding_source.read_bytes()) if binding_source.is_file() else []
-    files, traces = generate(model, scope, graphs, revision, bindings)
+    action_bindings = []
+    files, traces = generate(model, scope, graphs, revision, bindings, action_bindings=action_bindings)
     cases = verification_cases(model, scope, graphs)
     files.update(generated_tests(cases))
     unverifiable = {}
@@ -152,6 +153,7 @@ def compile_snapshot(sysml, go, snapshot, verify=False):
         },
         "files": {name: digest(data) for name, data in contents.items()},
         "traces": traces,
+        "actionBindings": action_bindings,
         "buildBatches": layers,
         "nativeReplay": verify,
         "observationBindings": bindings,

@@ -5,15 +5,12 @@ from hashlib import sha256
 import json
 import re
 
+from go_compiler_action_bindings import RUNTIME_IMPORT, lifecycle_action_bindings
 from go_compiler_contracts import Catalog, MEMBER_KINDS, MODULE, Package, VALUE_IMPORT, identifier, modeled_field
 from go_compiler_graphs import ancestry
 from go_compiler_providers import apply_observation_bindings, provider_calls, provider_signature, provider_source
-from go_compiler_tables import component_tables
+from go_compiler_tables import ACTION_KINDS, component_tables
 from go_compiler_wiring import wiring_sources
-
-
-RUNTIME_IMPORT = f"{MODULE}/src/Syseng/modelruntime"
-ACTION_KINDS = {"ActionDefinition", "ActionUsage", "PerformActionUsage"}
 
 
 def quote(value):
@@ -213,7 +210,7 @@ def expression_groups(model, declarations, graphs):
     return groups
 
 
-def component_sources(model, catalog, executable, component, tables, roots, revision):
+def component_sources(model, catalog, executable, component, tables, roots, revision, action_bindings):
     from go_compiler_expressions import expression_declarations
 
     imports = {"context": "context", "sync": "sync", "modelvalue": VALUE_IMPORT, "modelruntime": RUNTIME_IMPORT}
@@ -254,7 +251,7 @@ def component_sources(model, catalog, executable, component, tables, roots, revi
     action_files = filenames("workflow", action_symbols)
     action_files.update(filenames("action", {name: name.rsplit("::", 1)[-1]
                                              for name in actions.keys() - action_symbols.keys()}))
-    action_tables = {}
+    action_tables, action_locations = {}, {}
     for name, action in sorted(actions.items()):
         filename = action_files[name]
         constant = "Table" + identifier(filename.removesuffix(".gen.go"))
@@ -272,6 +269,7 @@ def component_sources(model, catalog, executable, component, tables, roots, revi
         else:
             path = emit(filename, package(location=("workflow",)), declaration)
             link(element["@id"], constant, "action", path, entry=name)
+        action_locations[name] = {"path": "/".join(path), "symbol": constant}
 
     labels, usages = {}, {}
     for binding in component.behaviors:
@@ -281,7 +279,7 @@ def component_sources(model, catalog, executable, component, tables, roots, revi
             usages[binding.qualified] = binding.usage
     machine_files = filenames("lifecycle", {name: labels.get(name, name.rsplit("::", 1)[-1]) for name in machines})
     counts = Counter(labels.values())
-    machine_tables = {}
+    machine_tables, machine_locations = {}, {}
     if machines:
         program.use("lifecycle", component_import("lifecycle"))
     if labels:
@@ -300,6 +298,7 @@ def component_sources(model, catalog, executable, component, tables, roots, revi
             link(usages[name], "New" + symbol, "lifecycle", path)
         else:
             path = emit(filename, package(location=("lifecycle",)), declaration)
+        machine_locations[name] = {"path": "/".join(path), "symbol": constant}
         for transition in machine.get("transitions") or ():
             qualified = f"{transition['scope']}::{transition['name']}"
             element = model.named(qualified, {"TransitionUsage"})
@@ -349,10 +348,12 @@ type {symbol}ProviderOutput = workflow.{symbol}ProviderOutput
          "func boundProgram(sites []modelruntime.ObservationSites) (*modelruntime.Program, error) {\n"
          "\tif len(sites) == 0 { return behaviorProgram() }\n"
          "\treturn modelruntime.LoadWithObservations(behaviorTables, expressions.Table, sites...)\n}")
+    if action_bindings is not None:
+        action_bindings.extend(lifecycle_action_bindings(model, component, tables, action_locations, machine_locations))
     return sources, trace
 
 
-def generate(model, executable, graphs, revision, bindings=()):
+def generate(model, executable, graphs, revision, bindings=(), *, action_bindings=None):
     by_component = {
         component.path: component_tables(model, executable, graphs, component)
         for component in executable.architecture if component.behaviors
@@ -373,7 +374,8 @@ def generate(model, executable, graphs, revision, bindings=()):
         if component.path not in by_component:
             continue
         table, roots = by_component[component.path]
-        sources, symbols = component_sources(model, catalog, executable, component, table, roots, revision)
+        sources, symbols = component_sources(model, catalog, executable, component, table, roots, revision,
+                                             action_bindings)
         if collision := outputs.keys() & sources.keys():
             raise ValueError(f"Generated file name collision at {'/'.join(min(collision))}")
         outputs.update(sources)

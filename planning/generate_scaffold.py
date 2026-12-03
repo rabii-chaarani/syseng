@@ -22,14 +22,14 @@ from check_uc01_workflow import invoke
 from check_uc04_workflow import submission
 
 
-def snapshot_model(destination):
-    sources = sorted((ROOT / "model").rglob("*.sysml"))
+def snapshot_model(destination, *, root=ROOT):
+    sources = sorted((root / "model").rglob("*.sysml"))
     if not sources:
         raise ValueError("No SysML source files found.")
     digest = hashlib.sha256()
     snapshot = []
     for path in sources:
-        relative = path.relative_to(ROOT)
+        relative = path.relative_to(root)
         data = path.read_bytes()
         target = destination / relative
         target.parent.mkdir(parents=True, exist_ok=True)
