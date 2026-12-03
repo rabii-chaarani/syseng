@@ -117,7 +117,14 @@ func (a Adapter) resolveSelection(call *contracts.ModelSelectionResolutionCall) 
 	return result
 }
 
-func (a Adapter) handle(ctx context.Context, call contracts.ModelEvidenceCall) contracts.ModelEvidenceResult {
+func (a Adapter) handle(ctx context.Context, call contracts.ModelEvidenceCall) (result contracts.ModelEvidenceResult) {
+	var exchange *contracts.EvidenceExchange
+	if call.Exchange != nil {
+		value := *call.Exchange
+		exchange = &value
+	}
+	defer func() { result.Exchange = exchange }()
+
 	if call.Scope != a.Scope {
 		return blocked(call.Scope, "model evidence scope does not match the selected snapshot")
 	}
