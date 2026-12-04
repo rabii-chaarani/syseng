@@ -27,4 +27,10 @@ stateDiagram-v2
 
 All three guards test field presence. An empty record counts as present. A completed workflow returning neither field violates its contract and enables no terminal transition. Each terminal state retains its reply. A corrected or concurrent submission creates a separate invocation.
 
-[State machine](../../model/behaviour/state_machines/UC08_lifecycle.sysml) · [Approved workflow diagram](UC08_workflow.md) · [Executable lifecycle traces](../../tests/model/check_uc08_lifecycle.py)
+[State machine](../../model/behaviour/state_machines/UC08_lifecycle.sysml) · [Approved workflow diagram](UC08_workflow.md) · [Go-native executable lifecycle traces](../../tests/model/uc08lifecycle/main.go)
+
+Run from the repository root with OpenSysML v0.13.0:
+
+```sh
+go run ./tests/model/uc08lifecycle --model-root . --sysml /opt/homebrew/bin/sysml
+```
