@@ -22,10 +22,21 @@ func Run(ctx context.Context, args []string, peer contracts.EngineerWorkflowPort
 	if err := ctx.Err(); err != nil {
 		return err
 	}
-	if len(args) == 0 || (args[0] != "investigate" && args[0] != "review-design" && args[0] != "exercise" && args[0] != "trace" && args[0] != "verify") {
+	command := ""
+	commandArgs := 1
+	if len(args) > 0 {
+		command = args[0]
+		if command == "plan start" {
+			return fmt.Errorf("unsupported engineer command")
+		}
+		if command == "plan" && len(args) > 1 && args[1] == "start" {
+			command = "plan start"
+			commandArgs = 2
+		}
+	}
+	if command != "investigate" && command != "review-design" && command != "exercise" && command != "trace" && command != "verify" && command != "plan start" {
 		return fmt.Errorf("unsupported engineer command")
 	}
-	command := args[0]
 
 	flags := flag.NewFlagSet(command, flag.ContinueOnError)
 	flags.SetOutput(io.Discard)
@@ -36,8 +47,16 @@ func Run(ctx context.Context, args []string, peer contracts.EngineerWorkflowPort
 	var endpointKind *string
 	var traceInput contracts.TraceCorrespondences
 	var behaviour, caseID, requestedBuild *string
+	var modelRevision *string
+	var scenarioSelections modelvalue.Nonempty[string]
 	var requestedBuildProvided bool
-	if command == "exercise" {
+	if command == "plan start" {
+		modelRevision = flags.String("model-revision", "", "model revision")
+		flags.Func("scenario-selection", "selected scenario (repeatable)", func(value string) error {
+			scenarioSelections = append(scenarioSelections, value)
+			return nil
+		})
+	} else if command == "exercise" {
 		modelKey = flags.String("model-key", "", "model key")
 		scenarioKey = flags.String("scenario-key", "", "scenario key")
 		flags.Func("input", "supplied scenario input (repeatable)", func(value string) error {
@@ -67,7 +86,7 @@ func Run(ctx context.Context, args []string, peer contracts.EngineerWorkflowPort
 			requestedBuild = flags.String("requested-build", "", "requested build")
 		}
 	}
-	if err := flags.Parse(args[1:]); err != nil {
+	if err := flags.Parse(args[commandArgs:]); err != nil {
 		return fmt.Errorf("invalid %s command: %w", command, err)
 	}
 	if flags.NArg() != 0 {
@@ -83,6 +102,10 @@ func Run(ctx context.Context, args []string, peer contracts.EngineerWorkflowPort
 	if command == "exercise" {
 		if *modelKey == "" || *scenarioKey == "" {
 			return fmt.Errorf("exercise requires --model-key and --scenario-key")
+		}
+	} else if command == "plan start" {
+		if *modelRevision == "" || len(scenarioSelections) == 0 {
+			return fmt.Errorf("plan start requires --model-revision and at least one --scenario-selection")
 		}
 	} else if *snapshotKey == "" || *modelEntry == "" {
 		return fmt.Errorf("%s requires --snapshot-key and --model-entry", command)
@@ -118,9 +141,14 @@ func Run(ctx context.Context, args []string, peer contracts.EngineerWorkflowPort
 	if command == "verify" && os.Getenv("SYSENG_ENABLE_VERIFY") != "1" {
 		return fmt.Errorf("verify command is disabled")
 	}
+	if command == "plan start" && os.Getenv("SYSENG_ENABLE_PLAN_START") != "1" {
+		return fmt.Errorf("plan start command is disabled")
+	}
 
 	var request contracts.EngineerCall
-	if command == "exercise" {
+	if command == "plan start" {
+		request = contracts.StartPlanning{ModelRevision: *modelRevision, ScenarioSelections: scenarioSelections}
+	} else if command == "exercise" {
 		request = contracts.ExerciseScenario{ModelKey: *modelKey, ScenarioKey: *scenarioKey, SuppliedInputs: suppliedInputs}
 	} else {
 		model := contracts.ModelSelection{SnapshotKey: *snapshotKey, ModelEntry: *modelEntry}
@@ -157,6 +185,21 @@ func Run(ctx context.Context, args []string, peer contracts.EngineerWorkflowPort
 	reply, err := exchange(ctx, peer, request)
 	if err != nil {
 		return err
+	}
+	if command == "plan start" {
+		var planning contracts.PlanningReply
+		switch typed := reply.(type) {
+		case contracts.PlanningReply:
+			planning = typed
+		case *contracts.PlanningReply:
+			if typed == nil {
+				return fmt.Errorf("engineer workflow returned a nil planning reply")
+			}
+			planning = *typed
+		default:
+			return fmt.Errorf("unexpected engineer workflow reply type %T", reply)
+		}
+		return json.NewEncoder(writer).Encode(planning)
 	}
 	if command == "exercise" {
 		var exercise contracts.ScenarioExerciseReply
