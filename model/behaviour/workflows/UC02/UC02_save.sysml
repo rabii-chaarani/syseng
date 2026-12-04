@@ -15,17 +15,19 @@ package SysengUC02Save {
                    candidate and original resolved inputs. */
             in item activeRecord : RequestEvidence = receipt.record;
             in item toSave : ImplementationPlan = candidate;
-            out attribute saved : Boolean = attempt.saveSucceeded;
-            out item savedRequest : RequestEvidence[0..1] = if saved ? new RequestEvidence(
+            in item completedRecord : RequestEvidence = new RequestEvidence(
                 requestId = activeRecord.requestId, callerId = activeRecord.callerId,
                 modelRevision = activeRecord.modelRevision, scenarioSelections = activeRecord.scenarioSelections,
-                unresolvedSelections = (), rulesUsed = activeRecord.rulesUsed, plan = toSave, closed = true) else ();
+                unresolvedSelections = (), rulesUsed = activeRecord.rulesUsed, plan = toSave, closed = true);
+            out attribute saved : Boolean = attempt.saveSucceeded;
+            out attribute saveBlocker : String[0..1] default = attempt.saveBlocker;
+            out item savedRequest : RequestEvidence[0..1] = if saved ? completedRecord else ();
         }
         action replySaveBlocker {
             doc /* Withhold the plan, report the blocker and ID, and retain the
                    open request and candidate for another save attempt. */
             assign receipt.outcome := "saveBlocker";
-            assign receipt.details := attempt.saveBlocker;
+            assign receipt.details := saveCandidate.saveBlocker;
             assign receipt.pending := CallRoute::saveRetry;
             assign receipt.record.plan := candidate;
         }
