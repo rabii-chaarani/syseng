@@ -20,6 +20,7 @@ const (
 	componentStructureTool = "syseng_component_structure"
 	repositoryScaffoldTool = "syseng_repository_scaffold"
 	sourceGenerationTool   = "syseng_generate_source"
+	selectTestsTool        = "syseng_select_tests"
 )
 
 func exactJSONFields(data []byte, allowed ...string) (map[string]json.RawMessage, error) {
@@ -84,6 +85,11 @@ type ScaffoldResult struct {
 type SourceGenerationResult struct {
 	StructuredContent contracts.SourceGenerationReply `json:"structuredContent"`
 	Content           []ContentBlock                  `json:"content"`
+}
+
+type TestSelectionResult struct {
+	StructuredContent contracts.TestSelectionReply `json:"structuredContent"`
+	Content           []ContentBlock               `json:"content"`
 }
 
 func Call(ctx context.Context, tool string, arguments json.RawMessage, observed *contracts.AgentAttempt, dispatch func(context.Context, contracts.AgentDispatch) (contracts.WorkflowReply, error)) (Result, error) {
@@ -236,6 +242,85 @@ func CallRepositoryScaffold(ctx context.Context, tool string, arguments json.Raw
 	}
 	return ScaffoldResult{
 		StructuredContent: scaffold,
+		Content:           []ContentBlock{{Type: "text", Text: string(text)}},
+	}, nil
+}
+
+func CallSelectTests(ctx context.Context, tool string, arguments json.RawMessage, observed *contracts.AgentAttempt, enabled bool, dispatch func(context.Context, contracts.AgentDispatch) (contracts.WorkflowReply, error)) (TestSelectionResult, error) {
+	if tool != selectTestsTool {
+		return TestSelectionResult{}, fmt.Errorf("unsupported tool %q", tool)
+	}
+	if ctx == nil || observed == nil || dispatch == nil {
+		return TestSelectionResult{}, errors.New("context, observed attempt, and dispatcher are required")
+	}
+	if !enabled {
+		return TestSelectionResult{}, errors.New("test selection tool is disabled")
+	}
+
+	var request contracts.SelectTests
+	decoder := json.NewDecoder(bytes.NewReader(arguments))
+	decoder.DisallowUnknownFields()
+	if err := decoder.Decode(&request); err != nil {
+		return TestSelectionResult{}, fmt.Errorf("decode %s arguments: %w", tool, err)
+	}
+	var trailing any
+	if err := decoder.Decode(&trailing); !errors.Is(err, io.EOF) {
+		if err == nil {
+			return TestSelectionResult{}, errors.New("arguments contain multiple JSON values")
+		}
+		return TestSelectionResult{}, fmt.Errorf("decode trailing arguments: %w", err)
+	}
+	if !validJSONUnicode(arguments) {
+		return TestSelectionResult{}, fmt.Errorf("decode %s arguments: malformed Unicode", tool)
+	}
+	fields, err := exactJSONFields(arguments, "repository", "changedPaths")
+	if err != nil {
+		return TestSelectionResult{}, fmt.Errorf("decode %s arguments: %w", tool, err)
+	}
+	repository, present := fields["repository"]
+	if !present {
+		return TestSelectionResult{}, errors.New("repository is required")
+	}
+	repositoryFields, err := exactJSONFields(repository, "snapshotKey")
+	if err != nil {
+		return TestSelectionResult{}, fmt.Errorf("decode %s repository selection: %w", tool, err)
+	}
+	if _, present := repositoryFields["snapshotKey"]; !present {
+		return TestSelectionResult{}, errors.New("repository snapshot key is required")
+	}
+	changedPaths, present := fields["changedPaths"]
+	if !present {
+		return TestSelectionResult{}, errors.New("changed paths are required")
+	}
+	var paths []*string
+	if err := json.Unmarshal(changedPaths, &paths); err != nil {
+		return TestSelectionResult{}, fmt.Errorf("decode %s changed paths: %w", tool, err)
+	}
+	for _, path := range paths {
+		if path == nil {
+			return TestSelectionResult{}, errors.New("changed path elements must be strings")
+		}
+	}
+	if strings.TrimSpace(request.Repository.SnapshotKey) == "" {
+		return TestSelectionResult{}, errors.New("repository snapshot key is required")
+	}
+	if err := ctx.Err(); err != nil {
+		return TestSelectionResult{}, fmt.Errorf("dispatch %s: %w", tool, err)
+	}
+	reply, err := dispatch(ctx, contracts.AgentDispatch{Attempt: *observed, Request: request})
+	if err != nil {
+		return TestSelectionResult{}, fmt.Errorf("dispatch %s: %w", tool, err)
+	}
+	selection, ok := reply.(contracts.TestSelectionReply)
+	if !ok {
+		return TestSelectionResult{}, fmt.Errorf("dispatch %s returned %T, want TestSelectionReply", tool, reply)
+	}
+	text, err := json.Marshal(selection)
+	if err != nil {
+		return TestSelectionResult{}, fmt.Errorf("encode %s reply: %w", tool, err)
+	}
+	return TestSelectionResult{
+		StructuredContent: selection,
 		Content:           []ContentBlock{{Type: "text", Text: string(text)}},
 	}, nil
 }
