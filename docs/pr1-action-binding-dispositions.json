@@ -1,0 +1,68 @@
+{
+  "approval": {
+    "approvedBy": "Engineer",
+    "approvedOn": "2026-12-04",
+    "timezone": "Australia/Darwin",
+    "scope": "PR #1 targeting dev only"
+  },
+  "approvedModelSha256": "9af7d00cc3709ecc34f5fb422a950e9812d860e32a37cc1a3c5123767e7c944b",
+  "expectedEvidence": {
+    "authoredActions": 389,
+    "productionActions": 320,
+    "verificationOnlyActions": 69,
+    "distinctBoundProductionActions": 316,
+    "bindingRows": 320,
+    "interpretedRows": 314,
+    "providerDispatchRows": 6
+  },
+  "verificationOnlyDisposition": {
+    "sourceRoot": "model/verification",
+    "expectedMissingActions": 69,
+    "productionBindingsAllowed": false
+  },
+  "approvedMissingActions": [
+    "SysengUC01Simulation::RunEarlySimulation",
+    "SysengUC01Simulation::RunEarlySimulation::clearPrevious",
+    "SysengUC01Simulation::RunEarlySimulation::executeRequestedSimulation",
+    "SysengUC01Simulation::RunEarlySimulation::reportScenario"
+  ],
+  "providerDispatchDeferrals": [
+    {
+      "siteScope": "SysengUC08Workflow::ExerciseScenarioWorkflow::readModel",
+      "callbackDefinition": "SysengUC08Exercise::CheckExercisePrerequisite",
+      "modelElement": "SysengUC08Exercise::CheckExercisePrerequisite",
+      "componentOwner": "Model Review and Execution"
+    },
+    {
+      "siteScope": "SysengUC08Workflow::ExerciseScenarioWorkflow::resolveSelection",
+      "callbackDefinition": "SysengUC08Exercise::ResolveScenario",
+      "modelElement": "SysengUC08Exercise::ResolveScenario",
+      "componentOwner": "Model Review and Execution"
+    },
+    {
+      "siteScope": "SysengUC08Workflow::ExerciseScenarioWorkflow::checkInputs",
+      "callbackDefinition": "SysengUC08Exercise::CheckScenarioStart",
+      "modelElement": "SysengUC08Exercise::CheckScenarioStart",
+      "componentOwner": "Model Review and Execution"
+    },
+    {
+      "siteScope": "SysengUC08Workflow::ExerciseScenarioWorkflow::checkStartBehaviour",
+      "callbackDefinition": "SysengUC08Exercise::CheckScenarioStart",
+      "modelElement": "SysengUC08Exercise::CheckScenarioStart",
+      "componentOwner": "Model Review and Execution"
+    },
+    {
+      "siteScope": "SysengUC08Workflow::ExerciseScenarioWorkflow::runScenario",
+      "callbackDefinition": "SysengUC08Exercise::ExecuteScenario",
+      "modelElement": "SysengUC08Exercise::ExecuteScenario",
+      "componentOwner": "Model Review and Execution"
+    },
+    {
+      "siteScope": "SysengUC02Save::SaveAndReturn::saveCandidate",
+      "callbackDefinition": "Project Records save provider",
+      "modelElement": "SysengUC02Save::SaveAndReturn::saveCandidate",
+      "componentOwner": "Planning with Project Records"
+    }
+  ],
+  "providerDispatchTargetSymbol": "(*execution).callProvider"
+}
