@@ -6,6 +6,7 @@ package SysengModelEvidenceInterface {
     private import SysengDesignTypes::ModelDiagnostics;
     private import SysengUC03Structure::SubmittedModel;
     private import SysengUC06Evidence::FeatureEvidence;
+    private import SysengUC07ReviewEvidenceInterface::DesignReviewEvidenceReceipt;
     private import SysengUC08Exercise::*;
     private import SysengUC08ScenarioEvidence::*;
 
@@ -16,6 +17,7 @@ package SysengModelEvidenceInterface {
         enum exercise;
         enum inspectStructure;
         enum inspectFeatures;
+        enum inspectDesignReview;
         enum prepareExercise;
     }
 
@@ -26,19 +28,36 @@ package SysengModelEvidenceInterface {
         item caller : AuthenticatedCaller;
         attribute snapshotKey : String;
         attribute modelEntry : String;
+        attribute operation : ModelEvidenceOperation[0..1] {
+            doc /* Present as inspectDesignReview for UC07, whose selection
+                   can return a distinguished observed read failure. */
+        }
+    }
+
+    item def ModelSelectionReadFailure {
+        doc /* An observed failure to read the requested entry after the
+               provider verifies the caller's project and immutable snapshot. */
+        item scope : EvidenceScope;
+        attribute reason : String;
     }
 
     item def ModelSelectionResolutionResult {
-        doc /* ModelAdapter's resolved model entry in the caller's immutable
-               snapshot, or a blocker for the requested selection. */
+        doc /* Exactly one outcome for the correlated request. Bound supplies
+               a resolved entry. Read failure supplies the observed failure
+               under a verified UC07 scope. Blocker supplies the execution
+               failure, including invalid selection, correlation, authority or
+               provider configuration. */
         item exchange : EvidenceExchange;
         item bound : BoundModelSelection[0..1];
+        item readFailure : ModelSelectionReadFailure[0..1];
         attribute blocker : String[0..1];
     }
 
     item def ModelEvidenceCall {
         doc /* An authorized model operation at its resolved source scope.
-               Draft files and scenario inputs are present when applicable. */
+               Draft files and scenario inputs are present when applicable.
+               For inspectDesignReview, the gateway binds the authenticated
+               engineer, verified scope, entry and operation to one exchange. */
         item scope : EvidenceScope;
         item exchange : EvidenceExchange[0..1];
         attribute modelEntry : String;
@@ -78,6 +97,14 @@ package SysengModelEvidenceInterface {
                    Two established matches establish ambiguity. An incomplete
                    lookup with fewer matches and no proof of uniqueness carries
                    a blocker. */
+        }
+        item designReview : DesignReviewEvidenceReceipt[0..1] {
+            doc /* Present for inspectDesignReview when the adapter can
+                   attest the selected inventory or an observed read failure.
+                   Only entry-owned and explicitly reached model facts belong
+                   in the inventory. Inability to attest the inventory or an
+                   invalid expectation declaration supplies the execution
+                   blocker and omits this receipt. */
         }
         item diagnostics : ModelDiagnostics[0..1];
         item scenarioPreparation : ScenarioPreparation[0..1];

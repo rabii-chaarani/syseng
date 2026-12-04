@@ -165,6 +165,39 @@ only links with the matching `matchedModel`, `matchedFeatureKey` and verified
 graph evidence. It retains established model context and reports missing
 links alongside it.
 
+### Standalone design review evidence
+
+For UC07, the gateway resolves the authenticated engineer's model selection
+and binds `inspectDesignReview` to the verified project, immutable snapshot,
+canonical entry, operation and outstanding exchange. ModelAdapter returns its
+independently verified entry in `designReview`, and the outer result carries
+the verified scope and exchange. Accept one matching response for the
+outstanding request. Reject mismatched or late responses, including responses
+for a different entry in the same snapshot. The resolution call declares
+`inspectDesignReview`, and its response carries one outcome. A successful
+resolution supplies `bound`. An observed selected-model read failure after the
+provider verifies scope supplies `readFailure` with that scope and its reason.
+Invalid selection, correlation, authority or provider configuration supplies
+the execution `blocker`. The gateway forwards only a matching `readFailure`
+as `designReviewReadFailure` to the existing UC07 read blocker path.
+
+ModelAdapter reads the selected entry and the source files required to resolve
+its references. It attributes facts to the entry and explicitly reached
+elements from those files. It verifies applicable concerns, requirements and
+constraints and the design and criterion endpoints of each supported directed
+link. Supported relationship evidence includes `Dependency` and positive
+`SatisfyRequirementUsage` with verified endpoints.
+
+Each selected root can directly own one `ReviewExpectations` usage and must be
+its sole annotation target. Both lists contain literal strings or explicit
+empty collections. Duplicate declarations are invalid. An absent declaration
+supplies no declared expectations. A
+readable empty entry can supply empty material. An invalid declaration,
+unverified inventory or mismatched exchange follows the existing execution
+error path. An observed selected-model read failure follows the existing read
+blocker path. The workflow compares the established material with the
+supported expectations and retains material when an expected fact is absent.
+
 ### UC08 scenario preparation and execution
 
 For UC08, the gateway forwards the admitted `modelKey` to ModelAdapter on

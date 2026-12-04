@@ -20,6 +20,11 @@ package SysengWorkflowDispatchInterface {
             doc /* Model entry and scope resolved for this call and caller.
                    Absent when unavailable or unnecessary. */
         }
+        item designReviewReadFailure : ModelSelectionReadFailure[0..1] {
+            doc /* Matching observed read failure returned by the provider
+                   for UC07 selection under the authenticated engineer's
+                   scope. Present only when a bound selection is absent. */
+        }
         item repositoryEvidenceScope : EvidenceScope[0..1] {
             doc /* Repository scope independently resolved for this call and
                    caller. Absent when unavailable or unnecessary. */
