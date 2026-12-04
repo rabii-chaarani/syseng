@@ -5,6 +5,7 @@ package SysengWorkflowDispatchInterface {
     private import SysengModelEvidenceInterface::*;
     private import SysengRepositoryEvidenceInterface::*;
     private import SysengRecordsInterface::*;
+    private import SysengUC09TraceSelectionInterface::TraceRepositoryGraphSelection;
     private import SysengUC10Evidence::VerificationTarget;
     private import SysengVerificationExecutionInterface::RunnerObservation;
 
@@ -28,6 +29,11 @@ package SysengWorkflowDispatchInterface {
         item repositoryEvidenceScope : EvidenceScope[0..1] {
             doc /* Repository scope independently resolved for this call and
                    caller. Absent when unavailable or unnecessary. */
+        }
+        item traceRepositoryGraph : TraceRepositoryGraphSelection[0..1] {
+            doc /* For UC09, the independent graph resolution receipt for
+                   repositoryEvidenceScope. It carries a nonempty generation
+                   or explicitly records verified unavailability. */
         }
     }
 

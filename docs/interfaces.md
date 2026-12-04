@@ -239,12 +239,125 @@ types and records observed action identities, state changes and outputs in
 order, preserving repetitions. Qualification checks both stops between
 runner observation boundaries and interruption within an outstanding command.
 
+### UC09 exact endpoints and correspondences
+
+The engineer submits the endpoint kind and selection with the model entry
+and repository selection on the existing `syseng trace` call. The gateway
+records the admitted call under the authenticated engineer and forwards its
+submitted selections on the existing model and repository resolution
+exchanges. ModelAdapter resolves the selected model snapshot and entry to a
+verified immutable snapshot and canonical entry. RepositoryAdapter resolves
+the submitted repository key to an immutable snapshot. With `bindTraceGraph`
+enabled, it independently establishes the graph generation for that snapshot
+when available. The graph receipt carries either the nonempty generation or
+`unavailable = true` with the generation absent.
+
+The gateway correlates each resolution with the exact outstanding call by
+its authenticated adapter and operation, invocation and request IDs, and
+expected response variant. It accepts a resolved scope only for the
+admitted project and requires a nonempty immutable snapshot, a nonempty
+canonical model entry for model resolution, and a well-formed graph receipt
+for repository resolution. A submitted key or entry can be an alias. The
+gateway adopts the independently resolved values from the accepted replies
+and binds them to the existing `WorkflowDispatch` for this invocation.
+
+Each subsequent evidence exchange records the authenticated caller and project, actual
+invocation and operation, expected provider and response variant, and
+applicable request fields. The typed `TraceEvidenceBinding` carries the exact
+endpoint kind and submitted selection, adopted model entry and immutable
+model and repository scopes, and graph receipt. A provider independently
+checks the applicable observed pins and echoes the exact binding. The
+gateway also matches the outer scope and `EvidenceExchange`, the original
+resolved endpoint when supplied, and the exact proposed action IDs on a
+verification reply. Each UC09 exchange, including selection resolution,
+requires the one typed response variant for the outstanding operation and
+provider. The gateway chooses the acceptance check from the recorded
+request. It checks the call's required typed inputs before forwarding.
+Other variants and generic payload fields must be absent from UC09
+evidence responses. A repository lookup for an available graph returns
+its independently observed, nonempty generation in the outer
+`RepositoryEvidenceResult.graphGeneration`. The gateway requires an exact
+match even for an authoritative empty result. A lookup with an explicit
+unavailable graph receipt returns no outer generation. The gateway accepts
+one well-formed matching response while the request is outstanding.
+Wrong envelopes, absent or unexpected variants, unauthorized or unverified
+scopes, contradictory evidence, transport failure, cancellation, duplicate
+and late delivery use the existing execution error path. The gateway
+consumes an accepted response once. Rejected or canceled exchanges yield no
+evidence. A closed exchange cannot change the retained reply.
+
+ModelAdapter handles `resolveTraceAction` for `actionEndpoint`.
+RepositoryAdapter handles UC09 `traceSelection` for `functionEndpoint`.
+Each returns the exact canonical identities it independently established from
+the bound source for that kind and selection. Count distinct identities.
+Complete enumeration of one identity proves uniqueness. Alternatively, a
+direct uniqueness proof names the sole distinct established identity.
+A supplied proof that conflicts with established identities invalidates
+the response, including when enumeration is complete.
+Complete empty results and two or more distinct matches lead to clarification.
+Incomplete evidence without uniqueness also leads to clarification, even
+when it contains a single established candidate. Under a verified unavailable
+graph receipt, a selected function lookup supplies only empty, incomplete
+evidence without a uniqueness or outside-scope proof and projects to the
+existing clarification reply. ModelAdapter can still establish a selected
+action from its bound entry.
+
+Once selection is unique, `traceLinks` asks RepositoryAdapter for directed
+function-to-action candidates for that exact endpoint. A selected model action
+has already been independently established by ModelAdapter in the exact
+bound entry. RepositoryAdapter verifies the corresponding functions and
+their action-to-function bindings at the immutable repository revision and
+graph generation. For a selected repository function, RepositoryAdapter
+independently establishes its exact identity and supplies the proposed
+action identities in its directed pairs. `verifyTraceActions` asks
+ModelAdapter to verify each proposed action in the exact bound model entry.
+Its reply can supply only a subset of the exact requested action identities.
+Both directions require independent evidence of the function, action and
+directed relation under the invocation's pins. Code Evidence admits a
+`RealisationEvidence` link only after those checks and retains qualifying
+links when other counterpart facts are unavailable. A correctly bound
+response with no qualifying links yields the existing trace gap. A link
+lookup for a verified unavailable graph supplies an empty set and projects
+to that same gap for a resolved action.
+
+Only affirmative evidence of the exact resolved endpoint's non-participation
+in the applicable pinned trace scope qualifies as `TraceOutsideScopeProof`.
+It identifies the endpoint and the owning provider's canonical scope
+evidence. A missing or unverified relation supplies no affirmative
+evidence. Code Evidence sets `knownOutside` only from accepted proof for
+that unique endpoint. A gap without such proof has an absent
+`outsideScopeFor`. A qualifying in-scope relation and an affirmative
+outside proof for the same pinned endpoint are contradictory.
+
+Code Evidence projects accepted evidence into the existing lifecycle. A
+proven unique endpoint supplies one `TraceEndpoint` to reach
+`AssessResolvedTrace`. Established ambiguity supplies distinct matches.
+Unresolved selection without established ambiguity supplies an empty match
+set. Each valid modeled outcome produces and retains one reply. A
+clarification followed by a corrected selection starts a fresh invocation.
+UC09 uses the dedicated evidence variants on the existing provider port
+pairs. [Selection and graph contracts](../model/architecture/interfaces/UC09_trace_selection.sysml) ·
+[Directed correspondence contracts](../model/architecture/interfaces/UC09_trace_correspondence.sysml) ·
+[Resolution acceptance](../model/architecture/interfaces/UC09_trace_resolution_receipts.sysml) ·
+[Repository receipt acceptance](../model/architecture/interfaces/UC09_trace_repository_receipts.sysml) ·
+[Model receipt acceptance](../model/architecture/interfaces/UC09_trace_model_receipts.sysml)
+
+The Stage 9 example named `outOfScope` selects `function` and expects
+counterparts. The focused UC09 workflow and lifecycle traces exercise a
+resolved outside endpoint and a separate unknown-scope gap. Provider
+qualification still needs affirmative and unknown-scope controls through the
+actual authenticated evidence exchange. [Stage 9 examples](../tests/model/verification/UC09/Stage9_UC09_modeled_fixtures.sysml)
+
+### Shared provider exchanges
+
 | Port | Exchange and evidence owner |
 |---|---|
 | `ProjectRecordsPort` | The broker selects authenticated project records and requests commits. Policy reads carry the matched attempt and return stored workflow policy for its operation. The store owns the commit receipt, including any save blocker. Planning commits the request and candidate together. |
 | `ModelEvidencePort` | OpenSysML loads, checks or exercises the pinned model. The adapter returns resolved evidence, exact draft fingerprint where applicable, diagnostics, observations or a blocker. |
-| `RepositoryEvidencePort` | The provider binds the project, immutable snapshot and matching graph generation to its evidence. An unavailable or mismatched scope is a gap. |
+| `RepositoryEvidencePort` | The provider binds the project, immutable snapshot and matching graph generation to its evidence. Generic operations can report unavailable or stale evidence as a gap. UC09 uses its typed acceptance rules above. |
 | `VerificationExecutionPort` | The gateway supplies the resolved case, linked functions, registered check and intended build. The isolated runner supplies launch and termination evidence, observations and the actual tested build. Model Review and Execution evaluates those observations against the case criteria. |
+
+### Follow-on effects
 
 Follow-on effects require their own authorized path.
 

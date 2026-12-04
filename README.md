@@ -237,6 +237,8 @@ passed. All 57 requirements retain their design and verification links. The
 verification controls for launch refusal and malformed results, regenerated Go
 bindings and native runner qualification remain open.
 
+Under the engineer’s standing approval for reviewed use-case revisions, UC09 Stage 7 R3 defines typed endpoint and correspondence evidence on the existing ports. Initial resolver responses establish canonical model and repository scopes. Later evidence checks match the established scopes, operation, response type and observed graph generation. The reviewed whole-model SHA-256 is `5c4965c3120fe772f253d7c8d9549881dc85734c3eec36acb4a30c81ba901bc5` and the reviewed patch SHA-256 is `69714b09e9da2c3543b667430ab00540b5a1c442910f75addf1f282f56fb2db6`. All 104 native controls passed. Whole-model validation reported 96,298 self-checks and 1,118 imports with zero findings. Scratch Go regeneration passed 59 of 60 modeled cases. Concrete provider binding and native verification remain open.
+
 Stage 8 qualification requires independent evidence of the actual call route
 and role, outage reports, and denied effects across enabled project routes on
 each client profile for both approved targets. It also covers UC02 reconnect
