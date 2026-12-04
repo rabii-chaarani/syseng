@@ -9,6 +9,8 @@ package SysengModelEvidenceInterface {
     private import SysengUC07ReviewEvidenceInterface::DesignReviewEvidenceReceipt;
     private import SysengUC08Exercise::*;
     private import SysengUC08ScenarioEvidence::*;
+    private import SysengUC09TraceSelectionInterface::*;
+    private import SysengUC09TraceCorrespondenceInterface::*;
 
     enum def ModelEvidenceOperation {
         doc /* Operations of the pinned model provider. */
@@ -19,6 +21,8 @@ package SysengModelEvidenceInterface {
         enum inspectFeatures;
         enum inspectDesignReview;
         enum prepareExercise;
+        enum resolveTraceAction;
+        enum verifyTraceActions;
     }
 
     item def ModelSelectionResolutionCall {
@@ -72,6 +76,12 @@ package SysengModelEvidenceInterface {
             doc /* The feature selection for inspectFeatures. Return every
                    supported match so the workflow can detect ambiguity. */
         }
+        item traceSelection : TraceEvidenceBinding[0..1] {
+            doc /* Required for resolveTraceAction with actionEndpoint. */
+        }
+        item traceActions : TraceActionVerificationCall[0..1] {
+            doc /* Required for verifyTraceActions with functionEndpoint. */
+        }
     }
 
     item def ModelEvidenceResult {
@@ -113,6 +123,12 @@ package SysengModelEvidenceInterface {
                    blocker records the cause of a refusal or interruption. */
         }
         item observations : RunObservations[0..1];
+        item traceSelection : TraceEndpointLookupResult[0..1] {
+            doc /* The resolveTraceAction response for the current exchange. */
+        }
+        item traceActions : TraceActionVerificationResult[0..1] {
+            doc /* The verifyTraceActions response for the current exchange. */
+        }
         attribute blocker : String[0..1];
     }
 

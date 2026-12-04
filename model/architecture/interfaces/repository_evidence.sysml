@@ -7,6 +7,8 @@ package SysengRepositoryEvidenceInterface {
     private import SysengWorkflowContracts::BoundModelSelection;
     private import SysengUC06Evidence::FeatureEvidence;
     private import SysengUC09TraceEvidence::RealisationEvidence;
+    private import SysengUC09TraceSelectionInterface::*;
+    private import SysengUC09TraceCorrespondenceInterface::*;
     private import SysengUC11Evidence::ChangeEvidence;
     private import SysengUC12Evidence::RepositoryEvidence;
     private import SysengUC13Evidence::EditEvidence;
@@ -18,6 +20,10 @@ package SysengRepositoryEvidenceInterface {
         item exchange : EvidenceExchange;
         item caller : AuthenticatedCaller;
         attribute snapshotKey : String;
+        attribute bindTraceGraph : Boolean[0..1] {
+            doc /* True for UC09. Resolve the graph generation independently
+                   for the verified repository snapshot before evidence lookup. */
+        }
     }
 
     item def RepositorySelectionResolutionResult {
@@ -25,6 +31,10 @@ package SysengRepositoryEvidenceInterface {
                scope, or a blocker for the requested selection. */
         item exchange : EvidenceExchange;
         item scope : EvidenceScope[0..1];
+        item traceGraph : TraceRepositoryGraphSelection[0..1] {
+            doc /* Required with a verified scope when bindTraceGraph is
+                   true. A blocker omits the verified scope and receipt. */
+        }
         attribute blocker : String[0..1];
     }
 
@@ -39,11 +49,22 @@ package SysengRepositoryEvidenceInterface {
             doc /* For UC06, the independently resolved model entry whose
                    feature evidence the requested implementation links concern. */
         }
+        item traceSelection : TraceEvidenceBinding[0..1] {
+            doc /* For UC09 only. Establishes the selected function identity
+                   with functionEndpoint and the bound graph generation. */
+        }
+        item traceLinks : TraceRepositoryLinkCall[0..1] {
+            doc /* For UC09 only. Looks up candidate correspondences of a
+                   proven unique function or action with the bound graph. */
+        }
     }
 
     item def RepositoryEvidenceResult {
-        doc /* The observed snapshot and graph generation with the supported
-               evidence for the operation. Stale evidence is a reported gap. */
+        doc /* The observed snapshot and graph generation with supported
+               evidence for the operation. Generic operations can report
+               stale evidence as a gap. UC09 rejects a wrong envelope.
+               A current UC09 receipt describes unavailable facts within
+               its expected typed result. */
         item scope : EvidenceScope;
         item exchange : EvidenceExchange[0..1];
         item matchedModel : BoundModelSelection[0..1] {
@@ -54,13 +75,26 @@ package SysengRepositoryEvidenceInterface {
             doc /* For UC06, the canonical selected feature identity for the
                    independently established action-to-function links. */
         }
-        attribute graphGeneration : String[0..1];
+        attribute graphGeneration : String[0..1] {
+            doc /* On a UC09 function or link lookup, the actual observed
+                   nonempty generation must match the independent pin even
+                   when the result is empty. When the verified receipt
+                   explicitly says unavailable, this observation and all
+                   graph facts are absent. */
+        }
         item features : FeatureEvidence[*];
         item links : RealisationEvidence[*];
         item change : ChangeEvidence[0..1];
         item dependencies : RepositoryEvidence[0..1];
         item editTargets : EditEvidence[*];
         item examination : Examination[0..1];
+        item traceSelection : TraceEndpointLookupResult[0..1] {
+            doc /* The UC09 function lookup response for the current exchange. */
+        }
+        item traceLinks : TraceRepositoryLinkResult[0..1] {
+            doc /* The UC09 candidate correspondence response for the
+                   current exchange. */
+        }
         attribute gaps : String[*];
     }
 
