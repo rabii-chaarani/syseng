@@ -224,6 +224,22 @@ exchange identity controls passed. The generated Go overlay compiled the
 repository and six focused Go packages passed. Provider implementation and
 native qualification evidence remain open.
 
+Under the engineer’s standing approval for reviewed use-case revisions, UC12
+Stage 7 R3 adds the opt-in typed change evidence exchange on the existing
+Code Evidence and Operation Gateway ports. The approved whole-model SHA-256
+is `881c134df3ab7ee83c33ccd0ba2e1dbeaf4087488bd602064f604b36b9e497c1` and the
+reviewed patch SHA-256 is
+`07197e0a60480a975005f79572d46c16d34d82e06bf2c73e22752480ec541293`.
+The existing assessment operation retains its contract. The enriched operation
+binds comparison replies to the admitted base and head, reports unreachable
+introduced relations, and retains independently supported paths.
+[Interface catalog](docs/interfaces.md)
+
+The 68 focused controls, independent replay, workflow and lifecycle traces,
+interface checker and document queries passed. Whole-model validation reported
+96,340 self-checks and 1,117 imports with zero findings across 234 SysML files.
+Go generation, the default binding audit and native qualification remain open.
+
 Stage 8 qualification requires independent evidence of the actual call route
 and role, outage reports, and denied effects across enabled project routes on
 each client profile for both approved targets. It also covers UC02 reconnect

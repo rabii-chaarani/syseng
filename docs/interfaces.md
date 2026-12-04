@@ -28,6 +28,7 @@ reply. The operation names are the candidate wire mapping for this draft.
 | UC10 | CLI | `syseng verify` | `SysengEngineerTraceInterfaces::VerifyLinkedBehaviour` | `SysengEngineerTraceInterfaces::LinkedVerificationReply` | [R-UC10-01–03](../model/requirements/UC10_requirements.sysml) · [VC-UC10-01–03](../model/verification/UC10_verification.sysml) |
 | UC11 | MCP | `syseng_select_tests` | `SysengChangeInterfaces::SelectTests` | `SysengChangeInterfaces::TestSelectionReply` | [R-UC11-01–02](../model/requirements/UC11_requirements.sysml) · [VC-UC11-01–02](../model/verification/UC11_verification.sysml) |
 | UC12 | MCP | `syseng_assess_impact` | `SysengChangeInterfaces::AssessChangeImpact` | `SysengChangeInterfaces::ChangeImpactReply` | [R-UC12-01–02](../model/requirements/UC12_requirements.sysml) · [VC-UC12-01–02](../model/verification/UC12_verification.sysml) |
+| UC12 | MCP | `syseng_assess_impact_with_evidence` | `SysengUC12Interface::AssessChangeImpactWithEvidenceCall` | `SysengUC12Interface::ChangeImpactEvidenceReply` | [R-UC12-01–02](../model/requirements/UC12_requirements.sysml) · [VC-UC12-01–02](../model/verification/UC12_verification.sysml) |
 | UC13 | MCP | `syseng_locate_edit_targets` | `SysengChangeInterfaces::LocateEditTargets` | `SysengChangeInterfaces::EditLocationReply` | [R-UC13-01–02](../model/requirements/UC13_requirements.sysml) · [VC-UC13-01–02](../model/verification/UC13_verification.sysml) |
 | UC14 | MCP | `syseng_examine_codebase` | `SysengUC14Interface::ExamineCodebase` | `SysengUC14Interface::ExaminationReply` | [R-UC14-01–03](../model/requirements/UC14_requirements.sysml) · [VC-UC14-01–03](../model/verification/UC14_verification.sysml) |
 | UC14 | MCP | `syseng_validate_drafts` | `SysengUC14Interface::ValidateDrafts` | `SysengUC14Interface::DraftValidationReply` | [R-UC14-04](../model/requirements/UC14_requirements.sysml) · [VC-UC14-04](../model/verification/UC14_verification.sysml) |
@@ -164,6 +165,67 @@ against the bound repository scope and graph generation. Code Evidence accepts
 only links with the matching `matchedModel`, `matchedFeatureKey` and verified
 graph evidence. It retains established model context and reports missing
 links alongside it.
+
+For UC12, `syseng_assess_impact_with_evidence` selects the enriched Code
+Evidence lifecycle through the existing Agent MCP and Operation Gateway
+ports. The gateway independently matches the authenticated attempt and
+binds each repository selection to the caller's project and immutable
+revision or worktree manifest. The legacy `syseng_assess_impact` operation
+continues to select its existing workflow and schema.
+
+Use `kind: proposed` with an optional `proposal`, or `kind: completed` with
+an optional `completedBase`. Supplying the other mode's field is an input
+validation error. Preserve the requested `targets` in the assessment,
+including unresolved targets. A missing mode-specific field yields a named
+change-evidence gap. With `proposed`, the repository is the selected snapshot.
+With `completed`, it is the observed resulting snapshot.
+
+Code Evidence validates proposed premises against the selected snapshot
+before normalizing them. A removal or replacement must uniquely identify an
+existing relation. An added identity must be new unless a replacement
+explicitly supersedes the same identity. Both endpoints must resolve in the
+effective element set, including explicitly introduced elements. Element
+introductions must identify new elements and removals must identify
+existing elements. Keep repeated facts through qualification. Duplicate or
+conflicting facts, unexplained identity collisions and unresolved endpoints
+leave named gaps. Include only qualified
+facts in `appliedProposal` and attribute them to the supplied proposal.
+The interface accepts structured premises and derives no graph facts from
+descriptive text.
+
+For a completed change the gateway resolves the base separately using the
+same authenticated project. Both immutable identities are required before
+comparison dispatch and completion. The existing `RepositoryEvidencePort` carries
+the snapshot lookup and the separate typed comparison. Every resolution,
+lookup and comparison has its own `EvidenceExchange` bound to the active
+invocation, exact outstanding request, actual provider and applicable
+scopes. The snapshot lookup and comparison accept only their corresponding
+typed results. A comparison response must echo both admitted scopes before
+it can close the exchange, including when it names a gap and carries no
+delta. Accept each matching response once. A present delta requires
+independently verified graph generations for both scopes. The comparison's
+head generation must agree with the admitted snapshot evidence. A verified comparison can establish an empty delta. The provider
+returns observed changed elements and relations for this comparison and
+leaves the UC11 `change` result unused. Use observed changes to establish
+direct effects, including endpoints of supported observed removals. An
+introduced relation can support a downstream path when its origin is an
+established direct effect or is reachable from one. Name each introduced
+relation whose origin remains unreachable. Check reachability on the same
+verified head used for downstream assessment, with disputed relationships
+and edges incident to removed elements withheld.
+
+Keep unavailable, stale, mismatched and disputed evidence visible as named
+gaps. Exclude disputed relationships before deriving direct effects or
+downstream paths, including when a removal would otherwise establish a
+direct effect at either endpoint. Exclude witnesses that depend on a
+contested supersession or touch a qualified removed element. The
+qualified removal withholds incident edges even without a separate
+dispute. Retain independently supported effects and paths even when the separate
+comparison fails. Only a verified presentation of
+the retained assessment can release the reply. It includes named change
+evidence, target and dependency gaps, and the scope and premise attribution
+applicable to the result. Clarification starts a new invocation and new
+provider exchanges.
 
 | Port | Exchange and evidence owner |
 |---|---|
