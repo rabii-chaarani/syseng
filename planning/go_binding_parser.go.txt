@@ -1,0 +1,60 @@
+package main
+
+import (
+	"bytes"
+	"encoding/json"
+	"fmt"
+	"go/ast"
+	"go/format"
+	"go/parser"
+	"go/token"
+	"os"
+)
+
+func main() {
+	var paths []string
+	if err := json.Unmarshal([]byte(os.Getenv("SYSENG_GO_SOURCES")), &paths); err != nil {
+		panic(err)
+	}
+	result := map[string]map[string][]string{}
+	fset := token.NewFileSet()
+	for _, path := range paths {
+		file, err := parser.ParseFile(fset, path, nil, 0)
+		if err != nil {
+			panic(err)
+		}
+		declarations := map[string][]string{}
+		for _, declaration := range file.Decls {
+			method, ok := declaration.(*ast.FuncDecl)
+			if !ok {
+				continue
+			}
+			name := method.Name.Name
+			if method.Recv != nil && len(method.Recv.List) == 1 {
+				var receiver bytes.Buffer
+				if err := format.Node(&receiver, fset, method.Recv.List[0].Type); err != nil {
+					panic(err)
+				}
+				name = "(" + receiver.String() + ")." + name
+			}
+			nodes := []string{}
+			ast.Inspect(method.Body, func(node ast.Node) bool {
+				switch node.(type) {
+				case *ast.AssignStmt, *ast.CallExpr, *ast.IndexExpr, *ast.SelectorExpr:
+					var source bytes.Buffer
+					if err := format.Node(&source, fset, node); err != nil {
+						panic(err)
+					}
+					nodes = append(nodes, source.String())
+				}
+				return true
+			})
+			declarations[name] = nodes
+		}
+		result[path] = declarations
+	}
+	if err := json.NewEncoder(os.Stdout).Encode(result); err != nil {
+		fmt.Fprintln(os.Stderr, err)
+		os.Exit(1)
+	}
+}
