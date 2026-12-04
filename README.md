@@ -60,6 +60,8 @@ On 30 November 2026, the engineer confirmed final approval of all twelve Stage 5
 
 - On 30 November 2026 the coordinating chat, acting under engineer delegation, approved the modeled [UC08 Stage 5.2 lifecycle, revision A](model/behaviour/state_machines/UC08_lifecycle.sysml) after reviewing the [lifecycle diagram](docs/diagrams/UC08_lifecycle.md) and independently running the [focused lifecycle traces](tests/model/check_uc08_lifecycle.py). Tested state-machine SHA-256 `d44d57f8e6d698e6a4b1cd942eea31edcf66f96354c407188251078b082f0e48`, MCI 43. Eight instances and a missing-record fault injection passed. The coordinating chat is tracking the shared final import audit. The repository-wide traceability audit exited 1 on implementation traceability; all 57 requirements have design and verification links.
 
+- On 4 December 2026 (Australia/Darwin), the engineer approved the exact [UC08 Stage 5.1 launch-order amendment](model/behaviour/workflows/UC08/UC08_workflow.sysml) (patch SHA-256 `cb29394acd0679c910fab631c794009e184707f36f763536c666f6d05a8ecbf0`). The four preflight checks remain in order. A reason-only reply requires a refused launch or confirmation that execution never began. A confirmed start returns an observation record, including an empty record if execution stops before the first observation. The existing Stage 5.2 lifecycle already distinguishes these replies. Updating the malformed-reply test expectation requires separate verification approval.
+
 ## Stage 6 architecture
 
 The engineer approved revision A and authorized extending the authenticated
@@ -233,6 +235,23 @@ or unused imports. All 228 model files scored below 50 with MCI extension
 0.63.0. The document queries and interface checks passed, and all 57
 requirements retain design and verification links. Go regeneration and native
 provider qualification remain open.
+
+The engineer approved the UC08 Stage 7 scenario evidence amendment at
+whole-model SHA-256
+`ff31d006b9810e9b5aa45a236aae949e5383c612ecc995c7912780e1029be7c8`
+and reviewed interface patch SHA-256
+`95ea4e2c8fb32c069a87f0d0592a07716f52145b1d8290d0213d643550266ef2`.
+The gateway binds the authenticated scenario selection, exact ordered inputs
+and a one-use preparation to the authorized execution. The provider reports
+verified launch and terminal evidence for that invocation.
+[Stage 7 interface catalog](docs/interfaces.md)
+
+OpenSysML evaluated 93,546 self-checks with zero violations or unevaluated
+checks. The import audit covered 1,066 imports with zero duplicate or unused
+imports. Document queries, interface checks and four typed evidence controls
+passed. All 57 requirements retain their design and verification links. The
+verification controls for launch refusal and malformed results, regenerated Go
+bindings and native runner qualification remain open.
 
 Stage 8 qualification requires independent evidence of the actual call route
 and role, outage reports, and denied effects across enabled project routes on

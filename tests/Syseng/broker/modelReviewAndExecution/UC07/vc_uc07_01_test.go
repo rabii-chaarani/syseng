@@ -98,68 +98,71 @@ var modelExpressions = map[string]modelvalue.Expr{
 	"SysengUC08Workflow__ExerciseScenarioWorkflow___4025_pguard":                                                             modelExpr723,
 	"SysengUC08Workflow__ExerciseScenarioWorkflow___4033_pguard":                                                             modelExpr726,
 	"SysengUC08Workflow__ExerciseScenarioWorkflow___4041_pguard":                                                             modelExpr729,
-	"SysengUC08Workflow__ExerciseScenarioWorkflow___409_pguard":                                                              modelExpr732,
-	"SysengUC08Workflow__ExerciseScenarioWorkflow__checkInputs__scenario_pvalue":                                             modelExpr735,
-	"SysengUC08Workflow__ExerciseScenarioWorkflow__checkInputs__selection_pvalue":                                            modelExpr737,
-	"SysengUC08Workflow__ExerciseScenarioWorkflow__checkStartBehaviour__scenario_pvalue":                                     modelExpr738,
-	"SysengUC08Workflow__ExerciseScenarioWorkflow__checkStartBehaviour__selection_pvalue":                                    modelExpr740,
-	"SysengUC08Workflow__ExerciseScenarioWorkflow__readModel__selection_pvalue":                                              modelExpr741,
-	"SysengUC08Workflow__ExerciseScenarioWorkflow__reportInterruption___400_pvalue":                                          modelExpr742,
-	"SysengUC08Workflow__ExerciseScenarioWorkflow__reportInterruption___401_pvalue":                                          modelExpr744,
-	"SysengUC08Workflow__ExerciseScenarioWorkflow__reportMissingBehaviour___400_pvalue":                                      modelExpr746,
-	"SysengUC08Workflow__ExerciseScenarioWorkflow__reportMissingInput___400_pvalue":                                          modelExpr748,
-	"SysengUC08Workflow__ExerciseScenarioWorkflow__reportSelection___400_pvalue":                                             modelExpr750,
-	"SysengUC08Workflow__ExerciseScenarioWorkflow__reportUnreadable___400_pvalue":                                            modelExpr752,
-	"SysengUC08Workflow__ExerciseScenarioWorkflow__resolveSelection__selection_pvalue":                                       modelExpr754,
-	"SysengUC08Workflow__ExerciseScenarioWorkflow__returnCompleted___400_pvalue":                                             modelExpr755,
-	"SysengUC08Workflow__ExerciseScenarioWorkflow__runScenario__scenario_pvalue":                                             modelExpr757,
-	"SysengUC08Workflow__ExerciseScenarioWorkflow__runScenario__selection_pvalue":                                            modelExpr759,
-	"SysengUC10Assessment__AssessExecution__assess___402_pvalue":                                                             modelExpr760,
-	"SysengUC10Assessment__AssessExecution__assess___403_pvalue":                                                             modelExpr762,
-	"SysengUC10Assessment__AssessExecution__assess__execution_pvalue":                                                        modelExpr764,
-	"SysengUC10Assessment__AssessExecution__assess__selectedCriteria_pvalue":                                                 modelExpr765,
-	"SysengUC10Assessment__AssessExecution__collect___400_pvalue":                                                            modelExpr766,
-	"SysengUC10Execution__ExecuteSelectedCheck___408_pguard":                                                                 modelExpr768,
-	"SysengUC10Execution__ExecuteSelectedCheck__evaluate__criteria_pvalue":                                                   modelExpr771,
-	"SysengUC10Execution__ExecuteSelectedCheck__evaluate__runner_pvalue":                                                     modelExpr773,
-	"SysengUC10Execution__ExecuteSelectedCheck__finish___400_pvalue":                                                         modelExpr774,
-	"SysengUC10Execution__ExecuteSelectedCheck__reportNoStart___400_pvalue":                                                  modelExpr776,
-	"SysengUC10Execution__ExecuteSelectedCheck__report__determination_pvalue":                                                modelExpr789,
-	"SysengUC10Execution__ExecuteSelectedCheck__report__ended_pvalue":                                                        modelExpr791,
-	"SysengUC10Execution__ExecuteSelectedCheck__report__priorObservations_pvalue":                                            modelExpr793,
-	"SysengUC10Execution__ExecuteSelectedCheck__report__reason_pvalue":                                                       modelExpr797,
-	"SysengUC10Execution__ExecuteSelectedCheck__report__target_pvalue":                                                       modelExpr799,
-	"SysengUC10Execution__ExecuteSelectedCheck__startCheck__buildId_pvalue":                                                  modelExpr800,
-	"SysengUC10Execution__ExecuteSelectedCheck__startCheck__checkId_pvalue":                                                  modelExpr802,
-	"SysengUC10Execution__ExecuteSelectedCheck__startCheck__functions_pvalue":                                                modelExpr804,
-	"SysengUC10Lifecycle__VerificationAttemptLifecycle__concludeInconclusive_pguard":                                         modelExpr806,
-	"SysengUC10Lifecycle__VerificationAttemptLifecycle__fail_pguard":                                                         modelExpr813,
-	"SysengUC10Lifecycle__VerificationAttemptLifecycle__pass_pguard":                                                         modelExpr820,
-	"SysengUC10Lifecycle__VerificationAttemptLifecycle__verifying___400__evaluate__retainReply___400_pvalue":                 modelExpr827,
-	"SysengUC10Lifecycle__VerificationAttemptLifecycle__verifying___400__evaluate__run__resolutions_pvalue":                  modelExpr829,
-	"SysengUC10Lifecycle__VerificationAttemptLifecycle__verifying___400__evaluate__run__runner_pvalue":                       modelExpr831,
-	"SysengUC10Lifecycle__VerificationAttemptLifecycle__verifying___400__evaluate__run__selectedBehaviour_pvalue":            modelExpr833,
-	"SysengUC10Lifecycle__VerificationAttemptLifecycle__verifying___400__evaluate__run__selectedCase_pvalue":                 modelExpr835,
-	"SysengUC10Report__ReportEndedExecution___4010_pguard":                                                                   modelExpr837,
-	"SysengUC10Report__ReportEndedExecution___4016_pguard":                                                                   modelExpr846,
-	"SysengUC10Report__ReportEndedExecution__reportAttribution___400_pvalue":                                                 modelExpr849,
-	"SysengUC10Report__ReportEndedExecution__reportConclusive___400_pvalue":                                                  modelExpr860,
-	"SysengUC10Report__ReportEndedExecution__reportInsufficient___400_pvalue":                                                modelExpr869,
-	"SysengUC10Resolution__ResolveSelection___4012_pguard":                                                                   modelExpr875,
-	"SysengUC10Resolution__ResolveSelection___4020_pguard":                                                                   modelExpr879,
-	"SysengUC10Resolution__ResolveSelection__acceptTarget___400_pvalue":                                                      modelExpr882,
-	"SysengUC10Resolution__ResolveSelection__reportMissing___400_pvalue":                                                     modelExpr883,
-	"SysengUC10Resolution__ResolveSelection__reportUnresolved___400_pvalue":                                                  modelExpr888,
-	"SysengUC10Resolution__ResolveSelection__resolve___400_pvalue":                                                           modelExpr892,
-	"SysengUC10Workflow__VerifyLinkedBehaviourWorkflow___4011_pguard":                                                        modelExpr904,
-	"SysengUC10Workflow__VerifyLinkedBehaviourWorkflow__execute__prior_pvalue":                                               modelExpr907,
-	"SysengUC10Workflow__VerifyLinkedBehaviourWorkflow__execute__runner_pvalue":                                              modelExpr910,
-	"SysengUC10Workflow__VerifyLinkedBehaviourWorkflow__execute__target_pvalue":                                              modelExpr911,
-	"SysengUC10Workflow__VerifyLinkedBehaviourWorkflow__identify__behaviour_pvalue":                                          modelExpr914,
-	"SysengUC10Workflow__VerifyLinkedBehaviourWorkflow__identify__caseId_pvalue":                                             modelExpr915,
-	"SysengUC10Workflow__VerifyLinkedBehaviourWorkflow__identify__resolutions_pvalue":                                        modelExpr916,
-	"SysengUC10Workflow__VerifyLinkedBehaviourWorkflow__returnFailure___400_pvalue":                                          modelExpr917,
-	"SysengUC10Workflow__VerifyLinkedBehaviourWorkflow__returnReply___400_pvalue":                                            modelExpr919,
+	"SysengUC08Workflow__ExerciseScenarioWorkflow___4042_pguard":                                                             modelExpr737,
+	"SysengUC08Workflow__ExerciseScenarioWorkflow___4043_pguard":                                                             modelExpr745,
+	"SysengUC08Workflow__ExerciseScenarioWorkflow___409_pguard":                                                              modelExpr754,
+	"SysengUC08Workflow__ExerciseScenarioWorkflow__checkInputs__scenario_pvalue":                                             modelExpr757,
+	"SysengUC08Workflow__ExerciseScenarioWorkflow__checkInputs__selection_pvalue":                                            modelExpr759,
+	"SysengUC08Workflow__ExerciseScenarioWorkflow__checkStartBehaviour__scenario_pvalue":                                     modelExpr760,
+	"SysengUC08Workflow__ExerciseScenarioWorkflow__checkStartBehaviour__selection_pvalue":                                    modelExpr762,
+	"SysengUC08Workflow__ExerciseScenarioWorkflow__readModel__selection_pvalue":                                              modelExpr763,
+	"SysengUC08Workflow__ExerciseScenarioWorkflow__reportInterruption___400_pvalue":                                          modelExpr764,
+	"SysengUC08Workflow__ExerciseScenarioWorkflow__reportInterruption___401_pvalue":                                          modelExpr766,
+	"SysengUC08Workflow__ExerciseScenarioWorkflow__reportLaunchFailure___400_pvalue":                                         modelExpr768,
+	"SysengUC08Workflow__ExerciseScenarioWorkflow__reportMissingBehaviour___400_pvalue":                                      modelExpr770,
+	"SysengUC08Workflow__ExerciseScenarioWorkflow__reportMissingInput___400_pvalue":                                          modelExpr772,
+	"SysengUC08Workflow__ExerciseScenarioWorkflow__reportSelection___400_pvalue":                                             modelExpr774,
+	"SysengUC08Workflow__ExerciseScenarioWorkflow__reportUnreadable___400_pvalue":                                            modelExpr776,
+	"SysengUC08Workflow__ExerciseScenarioWorkflow__resolveSelection__selection_pvalue":                                       modelExpr778,
+	"SysengUC08Workflow__ExerciseScenarioWorkflow__returnCompleted___400_pvalue":                                             modelExpr779,
+	"SysengUC08Workflow__ExerciseScenarioWorkflow__runScenario__scenario_pvalue":                                             modelExpr781,
+	"SysengUC08Workflow__ExerciseScenarioWorkflow__runScenario__selection_pvalue":                                            modelExpr783,
+	"SysengUC10Assessment__AssessExecution__assess___402_pvalue":                                                             modelExpr784,
+	"SysengUC10Assessment__AssessExecution__assess___403_pvalue":                                                             modelExpr786,
+	"SysengUC10Assessment__AssessExecution__assess__execution_pvalue":                                                        modelExpr788,
+	"SysengUC10Assessment__AssessExecution__assess__selectedCriteria_pvalue":                                                 modelExpr789,
+	"SysengUC10Assessment__AssessExecution__collect___400_pvalue":                                                            modelExpr790,
+	"SysengUC10Execution__ExecuteSelectedCheck___408_pguard":                                                                 modelExpr792,
+	"SysengUC10Execution__ExecuteSelectedCheck__evaluate__criteria_pvalue":                                                   modelExpr795,
+	"SysengUC10Execution__ExecuteSelectedCheck__evaluate__runner_pvalue":                                                     modelExpr797,
+	"SysengUC10Execution__ExecuteSelectedCheck__finish___400_pvalue":                                                         modelExpr798,
+	"SysengUC10Execution__ExecuteSelectedCheck__reportNoStart___400_pvalue":                                                  modelExpr800,
+	"SysengUC10Execution__ExecuteSelectedCheck__report__determination_pvalue":                                                modelExpr813,
+	"SysengUC10Execution__ExecuteSelectedCheck__report__ended_pvalue":                                                        modelExpr815,
+	"SysengUC10Execution__ExecuteSelectedCheck__report__priorObservations_pvalue":                                            modelExpr817,
+	"SysengUC10Execution__ExecuteSelectedCheck__report__reason_pvalue":                                                       modelExpr821,
+	"SysengUC10Execution__ExecuteSelectedCheck__report__target_pvalue":                                                       modelExpr823,
+	"SysengUC10Execution__ExecuteSelectedCheck__startCheck__buildId_pvalue":                                                  modelExpr824,
+	"SysengUC10Execution__ExecuteSelectedCheck__startCheck__checkId_pvalue":                                                  modelExpr826,
+	"SysengUC10Execution__ExecuteSelectedCheck__startCheck__functions_pvalue":                                                modelExpr828,
+	"SysengUC10Lifecycle__VerificationAttemptLifecycle__concludeInconclusive_pguard":                                         modelExpr830,
+	"SysengUC10Lifecycle__VerificationAttemptLifecycle__fail_pguard":                                                         modelExpr837,
+	"SysengUC10Lifecycle__VerificationAttemptLifecycle__pass_pguard":                                                         modelExpr844,
+	"SysengUC10Lifecycle__VerificationAttemptLifecycle__verifying___400__evaluate__retainReply___400_pvalue":                 modelExpr851,
+	"SysengUC10Lifecycle__VerificationAttemptLifecycle__verifying___400__evaluate__run__resolutions_pvalue":                  modelExpr853,
+	"SysengUC10Lifecycle__VerificationAttemptLifecycle__verifying___400__evaluate__run__runner_pvalue":                       modelExpr855,
+	"SysengUC10Lifecycle__VerificationAttemptLifecycle__verifying___400__evaluate__run__selectedBehaviour_pvalue":            modelExpr857,
+	"SysengUC10Lifecycle__VerificationAttemptLifecycle__verifying___400__evaluate__run__selectedCase_pvalue":                 modelExpr859,
+	"SysengUC10Report__ReportEndedExecution___4010_pguard":                                                                   modelExpr861,
+	"SysengUC10Report__ReportEndedExecution___4016_pguard":                                                                   modelExpr870,
+	"SysengUC10Report__ReportEndedExecution__reportAttribution___400_pvalue":                                                 modelExpr873,
+	"SysengUC10Report__ReportEndedExecution__reportConclusive___400_pvalue":                                                  modelExpr884,
+	"SysengUC10Report__ReportEndedExecution__reportInsufficient___400_pvalue":                                                modelExpr893,
+	"SysengUC10Resolution__ResolveSelection___4012_pguard":                                                                   modelExpr899,
+	"SysengUC10Resolution__ResolveSelection___4020_pguard":                                                                   modelExpr903,
+	"SysengUC10Resolution__ResolveSelection__acceptTarget___400_pvalue":                                                      modelExpr906,
+	"SysengUC10Resolution__ResolveSelection__reportMissing___400_pvalue":                                                     modelExpr907,
+	"SysengUC10Resolution__ResolveSelection__reportUnresolved___400_pvalue":                                                  modelExpr912,
+	"SysengUC10Resolution__ResolveSelection__resolve___400_pvalue":                                                           modelExpr916,
+	"SysengUC10Workflow__VerifyLinkedBehaviourWorkflow___4011_pguard":                                                        modelExpr928,
+	"SysengUC10Workflow__VerifyLinkedBehaviourWorkflow__execute__prior_pvalue":                                               modelExpr931,
+	"SysengUC10Workflow__VerifyLinkedBehaviourWorkflow__execute__runner_pvalue":                                              modelExpr934,
+	"SysengUC10Workflow__VerifyLinkedBehaviourWorkflow__execute__target_pvalue":                                              modelExpr935,
+	"SysengUC10Workflow__VerifyLinkedBehaviourWorkflow__identify__behaviour_pvalue":                                          modelExpr938,
+	"SysengUC10Workflow__VerifyLinkedBehaviourWorkflow__identify__caseId_pvalue":                                             modelExpr939,
+	"SysengUC10Workflow__VerifyLinkedBehaviourWorkflow__identify__resolutions_pvalue":                                        modelExpr940,
+	"SysengUC10Workflow__VerifyLinkedBehaviourWorkflow__returnFailure___400_pvalue":                                          modelExpr941,
+	"SysengUC10Workflow__VerifyLinkedBehaviourWorkflow__returnReply___400_pvalue":                                            modelExpr943,
 }
 
 func modelExpr2(scope modelvalue.Scope) (modelvalue.Value, error) {
@@ -3098,116 +3101,116 @@ func modelExpr726(scope modelvalue.Scope) (modelvalue.Value, error) {
 	return modelvalue.Apply(scope, "isEmpty", modelExpr727)
 }
 
-func modelExpr731(scope modelvalue.Scope) (modelvalue.Value, error) {
+func modelExpr732(scope modelvalue.Scope) (modelvalue.Value, error) {
 	return modelvalue.Read(scope, "runScenario")
+}
+
+func modelExpr731(scope modelvalue.Scope) (modelvalue.Value, error) {
+	return modelvalue.Project(scope, "observed", modelExpr732)
 }
 
 func modelExpr730(scope modelvalue.Scope) (modelvalue.Value, error) {
-	return modelvalue.Project(scope, "stopCause", modelExpr731)
-}
-
-func modelExpr729(scope modelvalue.Scope) (modelvalue.Value, error) {
-	return modelvalue.Apply(scope, "isEmpty", modelExpr730)
-}
-
-func modelExpr734(scope modelvalue.Scope) (modelvalue.Value, error) {
-	return modelvalue.Read(scope, "readModel")
-}
-
-func modelExpr733(scope modelvalue.Scope) (modelvalue.Value, error) {
-	return modelvalue.Project(scope, "blocker", modelExpr734)
-}
-
-func modelExpr732(scope modelvalue.Scope) (modelvalue.Value, error) {
-	return modelvalue.Apply(scope, "isEmpty", modelExpr733)
+	return modelvalue.Apply(scope, "isEmpty", modelExpr731)
 }
 
 func modelExpr736(scope modelvalue.Scope) (modelvalue.Value, error) {
-	return modelvalue.Read(scope, "resolveSelection")
+	return modelvalue.Read(scope, "runScenario")
 }
 
 func modelExpr735(scope modelvalue.Scope) (modelvalue.Value, error) {
-	return modelvalue.Project(scope, "resolvedScenario", modelExpr736)
+	return modelvalue.Project(scope, "stopCause", modelExpr736)
 }
 
-func modelExpr737(scope modelvalue.Scope) (modelvalue.Value, error) {
-	return modelvalue.Read(scope, "request")
+func modelExpr734(scope modelvalue.Scope) (modelvalue.Value, error) {
+	return modelvalue.Apply(scope, "isEmpty", modelExpr735)
 }
 
-func modelExpr739(scope modelvalue.Scope) (modelvalue.Value, error) {
-	return modelvalue.Read(scope, "resolveSelection")
+func modelExpr733(scope modelvalue.Scope) (modelvalue.Value, error) {
+	return modelvalue.Apply(scope, "not", modelExpr734)
 }
 
-func modelExpr738(scope modelvalue.Scope) (modelvalue.Value, error) {
-	return modelvalue.Project(scope, "resolvedScenario", modelExpr739)
-}
-
-func modelExpr740(scope modelvalue.Scope) (modelvalue.Value, error) {
-	return modelvalue.Read(scope, "request")
+func modelExpr729(scope modelvalue.Scope) (modelvalue.Value, error) {
+	return modelvalue.Apply(scope, "and", modelExpr730, modelExpr733)
 }
 
 func modelExpr741(scope modelvalue.Scope) (modelvalue.Value, error) {
-	return modelvalue.Read(scope, "request")
-}
-
-func modelExpr743(scope modelvalue.Scope) (modelvalue.Value, error) {
 	return modelvalue.Read(scope, "runScenario")
 }
 
-func modelExpr742(scope modelvalue.Scope) (modelvalue.Value, error) {
-	return modelvalue.Project(scope, "stopCause", modelExpr743)
+func modelExpr740(scope modelvalue.Scope) (modelvalue.Value, error) {
+	return modelvalue.Project(scope, "observed", modelExpr741)
 }
 
-func modelExpr745(scope modelvalue.Scope) (modelvalue.Value, error) {
-	return modelvalue.Read(scope, "runScenario")
+func modelExpr739(scope modelvalue.Scope) (modelvalue.Value, error) {
+	return modelvalue.Apply(scope, "isEmpty", modelExpr740)
+}
+
+func modelExpr738(scope modelvalue.Scope) (modelvalue.Value, error) {
+	return modelvalue.Apply(scope, "not", modelExpr739)
 }
 
 func modelExpr744(scope modelvalue.Scope) (modelvalue.Value, error) {
-	return modelvalue.Project(scope, "observed", modelExpr745)
-}
-
-func modelExpr747(scope modelvalue.Scope) (modelvalue.Value, error) {
-	return modelvalue.Read(scope, "checkStartBehaviour")
-}
-
-func modelExpr746(scope modelvalue.Scope) (modelvalue.Value, error) {
-	return modelvalue.Project(scope, "blocker", modelExpr747)
-}
-
-func modelExpr749(scope modelvalue.Scope) (modelvalue.Value, error) {
-	return modelvalue.Read(scope, "checkInputs")
-}
-
-func modelExpr748(scope modelvalue.Scope) (modelvalue.Value, error) {
-	return modelvalue.Project(scope, "blocker", modelExpr749)
-}
-
-func modelExpr751(scope modelvalue.Scope) (modelvalue.Value, error) {
-	return modelvalue.Read(scope, "resolveSelection")
-}
-
-func modelExpr750(scope modelvalue.Scope) (modelvalue.Value, error) {
-	return modelvalue.Project(scope, "blocker", modelExpr751)
-}
-
-func modelExpr753(scope modelvalue.Scope) (modelvalue.Value, error) {
-	return modelvalue.Read(scope, "readModel")
-}
-
-func modelExpr752(scope modelvalue.Scope) (modelvalue.Value, error) {
-	return modelvalue.Project(scope, "blocker", modelExpr753)
-}
-
-func modelExpr754(scope modelvalue.Scope) (modelvalue.Value, error) {
-	return modelvalue.Read(scope, "request")
-}
-
-func modelExpr756(scope modelvalue.Scope) (modelvalue.Value, error) {
 	return modelvalue.Read(scope, "runScenario")
 }
 
+func modelExpr743(scope modelvalue.Scope) (modelvalue.Value, error) {
+	return modelvalue.Project(scope, "stopCause", modelExpr744)
+}
+
+func modelExpr742(scope modelvalue.Scope) (modelvalue.Value, error) {
+	return modelvalue.Apply(scope, "isEmpty", modelExpr743)
+}
+
+func modelExpr737(scope modelvalue.Scope) (modelvalue.Value, error) {
+	return modelvalue.Apply(scope, "and", modelExpr738, modelExpr742)
+}
+
+func modelExpr749(scope modelvalue.Scope) (modelvalue.Value, error) {
+	return modelvalue.Read(scope, "runScenario")
+}
+
+func modelExpr748(scope modelvalue.Scope) (modelvalue.Value, error) {
+	return modelvalue.Project(scope, "observed", modelExpr749)
+}
+
+func modelExpr747(scope modelvalue.Scope) (modelvalue.Value, error) {
+	return modelvalue.Apply(scope, "isEmpty", modelExpr748)
+}
+
+func modelExpr746(scope modelvalue.Scope) (modelvalue.Value, error) {
+	return modelvalue.Apply(scope, "not", modelExpr747)
+}
+
+func modelExpr753(scope modelvalue.Scope) (modelvalue.Value, error) {
+	return modelvalue.Read(scope, "runScenario")
+}
+
+func modelExpr752(scope modelvalue.Scope) (modelvalue.Value, error) {
+	return modelvalue.Project(scope, "stopCause", modelExpr753)
+}
+
+func modelExpr751(scope modelvalue.Scope) (modelvalue.Value, error) {
+	return modelvalue.Apply(scope, "isEmpty", modelExpr752)
+}
+
+func modelExpr750(scope modelvalue.Scope) (modelvalue.Value, error) {
+	return modelvalue.Apply(scope, "not", modelExpr751)
+}
+
+func modelExpr745(scope modelvalue.Scope) (modelvalue.Value, error) {
+	return modelvalue.Apply(scope, "and", modelExpr746, modelExpr750)
+}
+
+func modelExpr756(scope modelvalue.Scope) (modelvalue.Value, error) {
+	return modelvalue.Read(scope, "readModel")
+}
+
 func modelExpr755(scope modelvalue.Scope) (modelvalue.Value, error) {
-	return modelvalue.Project(scope, "observed", modelExpr756)
+	return modelvalue.Project(scope, "blocker", modelExpr756)
+}
+
+func modelExpr754(scope modelvalue.Scope) (modelvalue.Value, error) {
+	return modelvalue.Apply(scope, "isEmpty", modelExpr755)
 }
 
 func modelExpr758(scope modelvalue.Scope) (modelvalue.Value, error) {
@@ -3223,655 +3226,751 @@ func modelExpr759(scope modelvalue.Scope) (modelvalue.Value, error) {
 }
 
 func modelExpr761(scope modelvalue.Scope) (modelvalue.Value, error) {
-	return modelvalue.Read(scope, "runner")
+	return modelvalue.Read(scope, "resolveSelection")
 }
 
 func modelExpr760(scope modelvalue.Scope) (modelvalue.Value, error) {
-	return modelvalue.Project(scope, "determination", modelExpr761)
-}
-
-func modelExpr763(scope modelvalue.Scope) (modelvalue.Value, error) {
-	return modelvalue.Read(scope, "runner")
+	return modelvalue.Project(scope, "resolvedScenario", modelExpr761)
 }
 
 func modelExpr762(scope modelvalue.Scope) (modelvalue.Value, error) {
-	return modelvalue.Project(scope, "reason", modelExpr763)
+	return modelvalue.Read(scope, "request")
 }
 
-func modelExpr764(scope modelvalue.Scope) (modelvalue.Value, error) {
-	return modelvalue.Read(scope, "ended")
+func modelExpr763(scope modelvalue.Scope) (modelvalue.Value, error) {
+	return modelvalue.Read(scope, "request")
 }
 
 func modelExpr765(scope modelvalue.Scope) (modelvalue.Value, error) {
-	return modelvalue.Read(scope, "criteria")
+	return modelvalue.Read(scope, "runScenario")
+}
+
+func modelExpr764(scope modelvalue.Scope) (modelvalue.Value, error) {
+	return modelvalue.Project(scope, "stopCause", modelExpr765)
 }
 
 func modelExpr767(scope modelvalue.Scope) (modelvalue.Value, error) {
-	return modelvalue.Read(scope, "runner")
+	return modelvalue.Read(scope, "runScenario")
 }
 
 func modelExpr766(scope modelvalue.Scope) (modelvalue.Value, error) {
-	return modelvalue.Project(scope, "ended", modelExpr767)
-}
-
-func modelExpr770(scope modelvalue.Scope) (modelvalue.Value, error) {
-	return modelvalue.Read(scope, "runner")
+	return modelvalue.Project(scope, "observed", modelExpr767)
 }
 
 func modelExpr769(scope modelvalue.Scope) (modelvalue.Value, error) {
-	return modelvalue.Project(scope, "launchCause", modelExpr770)
+	return modelvalue.Read(scope, "runScenario")
 }
 
 func modelExpr768(scope modelvalue.Scope) (modelvalue.Value, error) {
-	return modelvalue.Apply(scope, "notEmpty", modelExpr769)
-}
-
-func modelExpr772(scope modelvalue.Scope) (modelvalue.Value, error) {
-	return modelvalue.Read(scope, "target")
+	return modelvalue.Project(scope, "stopCause", modelExpr769)
 }
 
 func modelExpr771(scope modelvalue.Scope) (modelvalue.Value, error) {
-	return modelvalue.Project(scope, "criteria", modelExpr772)
+	return modelvalue.Read(scope, "checkStartBehaviour")
+}
+
+func modelExpr770(scope modelvalue.Scope) (modelvalue.Value, error) {
+	return modelvalue.Project(scope, "blocker", modelExpr771)
 }
 
 func modelExpr773(scope modelvalue.Scope) (modelvalue.Value, error) {
-	return modelvalue.Read(scope, "runner")
+	return modelvalue.Read(scope, "checkInputs")
+}
+
+func modelExpr772(scope modelvalue.Scope) (modelvalue.Value, error) {
+	return modelvalue.Project(scope, "blocker", modelExpr773)
 }
 
 func modelExpr775(scope modelvalue.Scope) (modelvalue.Value, error) {
-	return modelvalue.Read(scope, "report")
+	return modelvalue.Read(scope, "resolveSelection")
 }
 
 func modelExpr774(scope modelvalue.Scope) (modelvalue.Value, error) {
-	return modelvalue.Project(scope, "reply", modelExpr775)
-}
-
-func modelExpr778(scope modelvalue.Scope) (modelvalue.Value, error) {
-	return "inconclusive", nil
-}
-
-func modelExpr779(scope modelvalue.Scope) (modelvalue.Value, error) {
-	return modelvalue.Read(scope, "available")
-}
-
-func modelExpr780(scope modelvalue.Scope) (modelvalue.Value, error) {
-	return modelvalue.Read(scope, "reason")
-}
-
-func modelExpr781(scope modelvalue.Scope) (modelvalue.Value, error) {
-	return nil, nil
-}
-
-func modelExpr782(scope modelvalue.Scope) (modelvalue.Value, error) {
-	return nil, nil
+	return modelvalue.Project(scope, "blocker", modelExpr775)
 }
 
 func modelExpr777(scope modelvalue.Scope) (modelvalue.Value, error) {
-	return modelvalue.Construct(scope, "SysengUC10Evidence::VerificationReply", []modelvalue.Binding{{Name: "verdict", Expr: modelExpr778}, {Name: "observations", Expr: modelExpr779}, {Name: "cause", Expr: modelExpr780}, {Name: "modelRevision", Expr: modelExpr781}, {Name: "testedBuild", Expr: modelExpr782}}, []modelvalue.Binding{})
-}
-
-func modelCalc5(scope modelvalue.Scope, args []modelvalue.Binding) (modelvalue.Value, error) {
-	return modelvalue.Calculate(scope, args, []modelvalue.Binding{}, modelExpr777)
-}
-
-func modelExpr784(scope modelvalue.Scope) (modelvalue.Value, error) {
-	return modelvalue.Read(scope, "runner")
-}
-
-func modelExpr783(scope modelvalue.Scope) (modelvalue.Value, error) {
-	return modelvalue.Project(scope, "launchCause", modelExpr784)
-}
-
-func modelExpr786(scope modelvalue.Scope) (modelvalue.Value, error) {
-	return modelvalue.Read(scope, "prior")
-}
-
-func modelExpr788(scope modelvalue.Scope) (modelvalue.Value, error) {
-	return modelvalue.Read(scope, "runner")
-}
-
-func modelExpr787(scope modelvalue.Scope) (modelvalue.Value, error) {
-	return modelvalue.Project(scope, "launchObservations", modelExpr788)
-}
-
-func modelExpr785(scope modelvalue.Scope) (modelvalue.Value, error) {
-	return modelvalue.Apply(scope, ",", modelExpr786, modelExpr787)
+	return modelvalue.Read(scope, "readModel")
 }
 
 func modelExpr776(scope modelvalue.Scope) (modelvalue.Value, error) {
-	return modelCalc5(scope, []modelvalue.Binding{{Name: "reason", Expr: modelExpr783}, {Name: "available", Expr: modelExpr785}})
+	return modelvalue.Project(scope, "blocker", modelExpr777)
 }
 
-func modelExpr790(scope modelvalue.Scope) (modelvalue.Value, error) {
-	return modelvalue.Read(scope, "evaluate")
+func modelExpr778(scope modelvalue.Scope) (modelvalue.Value, error) {
+	return modelvalue.Read(scope, "request")
 }
 
-func modelExpr789(scope modelvalue.Scope) (modelvalue.Value, error) {
-	return modelvalue.Project(scope, "determination", modelExpr790)
+func modelExpr780(scope modelvalue.Scope) (modelvalue.Value, error) {
+	return modelvalue.Read(scope, "runScenario")
 }
 
-func modelExpr792(scope modelvalue.Scope) (modelvalue.Value, error) {
-	return modelvalue.Read(scope, "evaluate")
+func modelExpr779(scope modelvalue.Scope) (modelvalue.Value, error) {
+	return modelvalue.Project(scope, "observed", modelExpr780)
 }
 
-func modelExpr791(scope modelvalue.Scope) (modelvalue.Value, error) {
-	return modelvalue.Project(scope, "ended", modelExpr792)
+func modelExpr782(scope modelvalue.Scope) (modelvalue.Value, error) {
+	return modelvalue.Read(scope, "resolveSelection")
 }
 
-func modelExpr794(scope modelvalue.Scope) (modelvalue.Value, error) {
-	return modelvalue.Read(scope, "prior")
+func modelExpr781(scope modelvalue.Scope) (modelvalue.Value, error) {
+	return modelvalue.Project(scope, "resolvedScenario", modelExpr782)
 }
 
-func modelExpr796(scope modelvalue.Scope) (modelvalue.Value, error) {
+func modelExpr783(scope modelvalue.Scope) (modelvalue.Value, error) {
+	return modelvalue.Read(scope, "request")
+}
+
+func modelExpr785(scope modelvalue.Scope) (modelvalue.Value, error) {
 	return modelvalue.Read(scope, "runner")
 }
 
-func modelExpr795(scope modelvalue.Scope) (modelvalue.Value, error) {
-	return modelvalue.Project(scope, "launchObservations", modelExpr796)
+func modelExpr784(scope modelvalue.Scope) (modelvalue.Value, error) {
+	return modelvalue.Project(scope, "determination", modelExpr785)
+}
+
+func modelExpr787(scope modelvalue.Scope) (modelvalue.Value, error) {
+	return modelvalue.Read(scope, "runner")
+}
+
+func modelExpr786(scope modelvalue.Scope) (modelvalue.Value, error) {
+	return modelvalue.Project(scope, "reason", modelExpr787)
+}
+
+func modelExpr788(scope modelvalue.Scope) (modelvalue.Value, error) {
+	return modelvalue.Read(scope, "ended")
+}
+
+func modelExpr789(scope modelvalue.Scope) (modelvalue.Value, error) {
+	return modelvalue.Read(scope, "criteria")
+}
+
+func modelExpr791(scope modelvalue.Scope) (modelvalue.Value, error) {
+	return modelvalue.Read(scope, "runner")
+}
+
+func modelExpr790(scope modelvalue.Scope) (modelvalue.Value, error) {
+	return modelvalue.Project(scope, "ended", modelExpr791)
+}
+
+func modelExpr794(scope modelvalue.Scope) (modelvalue.Value, error) {
+	return modelvalue.Read(scope, "runner")
 }
 
 func modelExpr793(scope modelvalue.Scope) (modelvalue.Value, error) {
-	return modelvalue.Apply(scope, ",", modelExpr794, modelExpr795)
+	return modelvalue.Project(scope, "launchCause", modelExpr794)
 }
 
-func modelExpr798(scope modelvalue.Scope) (modelvalue.Value, error) {
-	return modelvalue.Read(scope, "evaluate")
+func modelExpr792(scope modelvalue.Scope) (modelvalue.Value, error) {
+	return modelvalue.Apply(scope, "notEmpty", modelExpr793)
+}
+
+func modelExpr796(scope modelvalue.Scope) (modelvalue.Value, error) {
+	return modelvalue.Read(scope, "target")
+}
+
+func modelExpr795(scope modelvalue.Scope) (modelvalue.Value, error) {
+	return modelvalue.Project(scope, "criteria", modelExpr796)
 }
 
 func modelExpr797(scope modelvalue.Scope) (modelvalue.Value, error) {
-	return modelvalue.Project(scope, "reason", modelExpr798)
+	return modelvalue.Read(scope, "runner")
 }
 
 func modelExpr799(scope modelvalue.Scope) (modelvalue.Value, error) {
-	return modelvalue.Read(scope, "target")
+	return modelvalue.Read(scope, "report")
 }
 
-func modelExpr801(scope modelvalue.Scope) (modelvalue.Value, error) {
-	return modelvalue.Read(scope, "target")
-}
-
-func modelExpr800(scope modelvalue.Scope) (modelvalue.Value, error) {
-	return modelvalue.Project(scope, "buildId", modelExpr801)
-}
-
-func modelExpr803(scope modelvalue.Scope) (modelvalue.Value, error) {
-	return modelvalue.Read(scope, "target")
+func modelExpr798(scope modelvalue.Scope) (modelvalue.Value, error) {
+	return modelvalue.Project(scope, "reply", modelExpr799)
 }
 
 func modelExpr802(scope modelvalue.Scope) (modelvalue.Value, error) {
-	return modelvalue.Project(scope, "checkId", modelExpr803)
+	return "inconclusive", nil
 }
 
-func modelExpr805(scope modelvalue.Scope) (modelvalue.Value, error) {
-	return modelvalue.Read(scope, "target")
+func modelExpr803(scope modelvalue.Scope) (modelvalue.Value, error) {
+	return modelvalue.Read(scope, "available")
 }
 
 func modelExpr804(scope modelvalue.Scope) (modelvalue.Value, error) {
-	return modelvalue.Project(scope, "functions", modelExpr805)
-}
-
-func modelExpr808(scope modelvalue.Scope) (modelvalue.Value, error) {
-	return modelvalue.Read(scope, "reply")
-}
-
-func modelExpr807(scope modelvalue.Scope) (modelvalue.Value, error) {
-	return modelvalue.Apply(scope, "notEmpty", modelExpr808)
-}
-
-func modelExpr811(scope modelvalue.Scope) (modelvalue.Value, error) {
-	return modelvalue.Read(scope, "reply")
-}
-
-func modelExpr810(scope modelvalue.Scope) (modelvalue.Value, error) {
-	return modelvalue.Project(scope, "verdict", modelExpr811)
-}
-
-func modelExpr812(scope modelvalue.Scope) (modelvalue.Value, error) {
-	return "inconclusive", nil
-}
-
-func modelExpr809(scope modelvalue.Scope) (modelvalue.Value, error) {
-	return modelvalue.Apply(scope, "==", modelExpr810, modelExpr812)
-}
-
-func modelExpr806(scope modelvalue.Scope) (modelvalue.Value, error) {
-	return modelvalue.Apply(scope, "and", modelExpr807, modelExpr809)
-}
-
-func modelExpr815(scope modelvalue.Scope) (modelvalue.Value, error) {
-	return modelvalue.Read(scope, "reply")
-}
-
-func modelExpr814(scope modelvalue.Scope) (modelvalue.Value, error) {
-	return modelvalue.Apply(scope, "notEmpty", modelExpr815)
-}
-
-func modelExpr818(scope modelvalue.Scope) (modelvalue.Value, error) {
-	return modelvalue.Read(scope, "reply")
-}
-
-func modelExpr817(scope modelvalue.Scope) (modelvalue.Value, error) {
-	return modelvalue.Project(scope, "verdict", modelExpr818)
-}
-
-func modelExpr819(scope modelvalue.Scope) (modelvalue.Value, error) {
-	return "failed", nil
-}
-
-func modelExpr816(scope modelvalue.Scope) (modelvalue.Value, error) {
-	return modelvalue.Apply(scope, "==", modelExpr817, modelExpr819)
-}
-
-func modelExpr813(scope modelvalue.Scope) (modelvalue.Value, error) {
-	return modelvalue.Apply(scope, "and", modelExpr814, modelExpr816)
-}
-
-func modelExpr822(scope modelvalue.Scope) (modelvalue.Value, error) {
-	return modelvalue.Read(scope, "reply")
-}
-
-func modelExpr821(scope modelvalue.Scope) (modelvalue.Value, error) {
-	return modelvalue.Apply(scope, "notEmpty", modelExpr822)
-}
-
-func modelExpr825(scope modelvalue.Scope) (modelvalue.Value, error) {
-	return modelvalue.Read(scope, "reply")
-}
-
-func modelExpr824(scope modelvalue.Scope) (modelvalue.Value, error) {
-	return modelvalue.Project(scope, "verdict", modelExpr825)
-}
-
-func modelExpr826(scope modelvalue.Scope) (modelvalue.Value, error) {
-	return "passed", nil
-}
-
-func modelExpr823(scope modelvalue.Scope) (modelvalue.Value, error) {
-	return modelvalue.Apply(scope, "==", modelExpr824, modelExpr826)
-}
-
-func modelExpr820(scope modelvalue.Scope) (modelvalue.Value, error) {
-	return modelvalue.Apply(scope, "and", modelExpr821, modelExpr823)
-}
-
-func modelExpr828(scope modelvalue.Scope) (modelvalue.Value, error) {
-	return modelvalue.Read(scope, "run")
-}
-
-func modelExpr827(scope modelvalue.Scope) (modelvalue.Value, error) {
-	return modelvalue.Project(scope, "reply", modelExpr828)
-}
-
-func modelExpr830(scope modelvalue.Scope) (modelvalue.Value, error) {
-	return modelvalue.Read(scope, "invocation")
-}
-
-func modelExpr829(scope modelvalue.Scope) (modelvalue.Value, error) {
-	return modelvalue.Project(scope, "resolutions", modelExpr830)
-}
-
-func modelExpr832(scope modelvalue.Scope) (modelvalue.Value, error) {
-	return modelvalue.Read(scope, "invocation")
-}
-
-func modelExpr831(scope modelvalue.Scope) (modelvalue.Value, error) {
-	return modelvalue.Project(scope, "runner", modelExpr832)
-}
-
-func modelExpr834(scope modelvalue.Scope) (modelvalue.Value, error) {
-	return modelvalue.Read(scope, "invocation")
-}
-
-func modelExpr833(scope modelvalue.Scope) (modelvalue.Value, error) {
-	return modelvalue.Project(scope, "behaviour", modelExpr834)
-}
-
-func modelExpr836(scope modelvalue.Scope) (modelvalue.Value, error) {
-	return modelvalue.Read(scope, "invocation")
-}
-
-func modelExpr835(scope modelvalue.Scope) (modelvalue.Value, error) {
-	return modelvalue.Project(scope, "caseId", modelExpr836)
-}
-
-func modelExpr840(scope modelvalue.Scope) (modelvalue.Value, error) {
-	return modelvalue.Read(scope, "ended")
-}
-
-func modelExpr839(scope modelvalue.Scope) (modelvalue.Value, error) {
-	return modelvalue.Project(scope, "actualBuild", modelExpr840)
-}
-
-func modelExpr838(scope modelvalue.Scope) (modelvalue.Value, error) {
-	return modelvalue.Apply(scope, "isEmpty", modelExpr839)
-}
-
-func modelExpr843(scope modelvalue.Scope) (modelvalue.Value, error) {
-	return modelvalue.Read(scope, "ended")
-}
-
-func modelExpr842(scope modelvalue.Scope) (modelvalue.Value, error) {
-	return modelvalue.Project(scope, "actualBuild", modelExpr843)
-}
-
-func modelExpr845(scope modelvalue.Scope) (modelvalue.Value, error) {
-	return modelvalue.Read(scope, "target")
-}
-
-func modelExpr844(scope modelvalue.Scope) (modelvalue.Value, error) {
-	return modelvalue.Project(scope, "buildId", modelExpr845)
-}
-
-func modelExpr841(scope modelvalue.Scope) (modelvalue.Value, error) {
-	return modelvalue.Apply(scope, "!=", modelExpr842, modelExpr844)
-}
-
-func modelExpr837(scope modelvalue.Scope) (modelvalue.Value, error) {
-	return modelvalue.Apply(scope, "or", modelExpr838, modelExpr841)
-}
-
-func modelExpr847(scope modelvalue.Scope) (modelvalue.Value, error) {
-	return modelvalue.Read(scope, "determination")
-}
-
-func modelExpr848(scope modelvalue.Scope) (modelvalue.Value, error) {
-	return "inconclusive", nil
-}
-
-func modelExpr846(scope modelvalue.Scope) (modelvalue.Value, error) {
-	return modelvalue.Apply(scope, "==", modelExpr847, modelExpr848)
-}
-
-func modelExpr853(scope modelvalue.Scope) (modelvalue.Value, error) {
-	return modelvalue.Read(scope, "ended")
-}
-
-func modelExpr852(scope modelvalue.Scope) (modelvalue.Value, error) {
-	return modelvalue.Project(scope, "actualBuild", modelExpr853)
-}
-
-func modelExpr851(scope modelvalue.Scope) (modelvalue.Value, error) {
-	return modelvalue.Apply(scope, "isEmpty", modelExpr852)
-}
-
-func modelExpr854(scope modelvalue.Scope) (modelvalue.Value, error) {
-	return "tested build unavailable", nil
-}
-
-func modelExpr855(scope modelvalue.Scope) (modelvalue.Value, error) {
-	return "tested build differs from selected build", nil
-}
-
-func modelExpr850(scope modelvalue.Scope) (modelvalue.Value, error) {
-	return modelvalue.Apply(scope, "if", modelExpr851, modelExpr854, modelExpr855)
-}
-
-func modelExpr857(scope modelvalue.Scope) (modelvalue.Value, error) {
-	return modelvalue.Read(scope, "priorObservations")
-}
-
-func modelExpr859(scope modelvalue.Scope) (modelvalue.Value, error) {
-	return modelvalue.Read(scope, "ended")
-}
-
-func modelExpr858(scope modelvalue.Scope) (modelvalue.Value, error) {
-	return modelvalue.Project(scope, "observations", modelExpr859)
-}
-
-func modelExpr856(scope modelvalue.Scope) (modelvalue.Value, error) {
-	return modelvalue.Apply(scope, ",", modelExpr857, modelExpr858)
-}
-
-func modelExpr849(scope modelvalue.Scope) (modelvalue.Value, error) {
-	return modelCalc5(scope, []modelvalue.Binding{{Name: "reason", Expr: modelExpr850}, {Name: "available", Expr: modelExpr856}})
-}
-
-func modelExpr861(scope modelvalue.Scope) (modelvalue.Value, error) {
-	return modelvalue.Read(scope, "determination")
-}
-
-func modelExpr863(scope modelvalue.Scope) (modelvalue.Value, error) {
-	return modelvalue.Read(scope, "ended")
-}
-
-func modelExpr862(scope modelvalue.Scope) (modelvalue.Value, error) {
-	return modelvalue.Project(scope, "observations", modelExpr863)
-}
-
-func modelExpr864(scope modelvalue.Scope) (modelvalue.Value, error) {
-	return nil, nil
-}
-
-func modelExpr866(scope modelvalue.Scope) (modelvalue.Value, error) {
-	return modelvalue.Read(scope, "target")
-}
-
-func modelExpr865(scope modelvalue.Scope) (modelvalue.Value, error) {
-	return modelvalue.Project(scope, "modelRevision", modelExpr866)
-}
-
-func modelExpr868(scope modelvalue.Scope) (modelvalue.Value, error) {
-	return modelvalue.Read(scope, "ended")
-}
-
-func modelExpr867(scope modelvalue.Scope) (modelvalue.Value, error) {
-	return modelvalue.Project(scope, "actualBuild", modelExpr868)
-}
-
-func modelExpr860(scope modelvalue.Scope) (modelvalue.Value, error) {
-	return modelvalue.Construct(scope, "SysengUC10Evidence::VerificationReply", []modelvalue.Binding{{Name: "verdict", Expr: modelExpr861}, {Name: "observations", Expr: modelExpr862}, {Name: "cause", Expr: modelExpr864}, {Name: "modelRevision", Expr: modelExpr865}, {Name: "testedBuild", Expr: modelExpr867}}, []modelvalue.Binding{})
-}
-
-func modelExpr870(scope modelvalue.Scope) (modelvalue.Value, error) {
 	return modelvalue.Read(scope, "reason")
 }
 
-func modelExpr872(scope modelvalue.Scope) (modelvalue.Value, error) {
-	return modelvalue.Read(scope, "priorObservations")
+func modelExpr805(scope modelvalue.Scope) (modelvalue.Value, error) {
+	return nil, nil
 }
 
-func modelExpr874(scope modelvalue.Scope) (modelvalue.Value, error) {
+func modelExpr806(scope modelvalue.Scope) (modelvalue.Value, error) {
+	return nil, nil
+}
+
+func modelExpr801(scope modelvalue.Scope) (modelvalue.Value, error) {
+	return modelvalue.Construct(scope, "SysengUC10Evidence::VerificationReply", []modelvalue.Binding{{Name: "verdict", Expr: modelExpr802}, {Name: "observations", Expr: modelExpr803}, {Name: "cause", Expr: modelExpr804}, {Name: "modelRevision", Expr: modelExpr805}, {Name: "testedBuild", Expr: modelExpr806}}, []modelvalue.Binding{})
+}
+
+func modelCalc5(scope modelvalue.Scope, args []modelvalue.Binding) (modelvalue.Value, error) {
+	return modelvalue.Calculate(scope, args, []modelvalue.Binding{}, modelExpr801)
+}
+
+func modelExpr808(scope modelvalue.Scope) (modelvalue.Value, error) {
+	return modelvalue.Read(scope, "runner")
+}
+
+func modelExpr807(scope modelvalue.Scope) (modelvalue.Value, error) {
+	return modelvalue.Project(scope, "launchCause", modelExpr808)
+}
+
+func modelExpr810(scope modelvalue.Scope) (modelvalue.Value, error) {
+	return modelvalue.Read(scope, "prior")
+}
+
+func modelExpr812(scope modelvalue.Scope) (modelvalue.Value, error) {
+	return modelvalue.Read(scope, "runner")
+}
+
+func modelExpr811(scope modelvalue.Scope) (modelvalue.Value, error) {
+	return modelvalue.Project(scope, "launchObservations", modelExpr812)
+}
+
+func modelExpr809(scope modelvalue.Scope) (modelvalue.Value, error) {
+	return modelvalue.Apply(scope, ",", modelExpr810, modelExpr811)
+}
+
+func modelExpr800(scope modelvalue.Scope) (modelvalue.Value, error) {
+	return modelCalc5(scope, []modelvalue.Binding{{Name: "reason", Expr: modelExpr807}, {Name: "available", Expr: modelExpr809}})
+}
+
+func modelExpr814(scope modelvalue.Scope) (modelvalue.Value, error) {
+	return modelvalue.Read(scope, "evaluate")
+}
+
+func modelExpr813(scope modelvalue.Scope) (modelvalue.Value, error) {
+	return modelvalue.Project(scope, "determination", modelExpr814)
+}
+
+func modelExpr816(scope modelvalue.Scope) (modelvalue.Value, error) {
+	return modelvalue.Read(scope, "evaluate")
+}
+
+func modelExpr815(scope modelvalue.Scope) (modelvalue.Value, error) {
+	return modelvalue.Project(scope, "ended", modelExpr816)
+}
+
+func modelExpr818(scope modelvalue.Scope) (modelvalue.Value, error) {
+	return modelvalue.Read(scope, "prior")
+}
+
+func modelExpr820(scope modelvalue.Scope) (modelvalue.Value, error) {
+	return modelvalue.Read(scope, "runner")
+}
+
+func modelExpr819(scope modelvalue.Scope) (modelvalue.Value, error) {
+	return modelvalue.Project(scope, "launchObservations", modelExpr820)
+}
+
+func modelExpr817(scope modelvalue.Scope) (modelvalue.Value, error) {
+	return modelvalue.Apply(scope, ",", modelExpr818, modelExpr819)
+}
+
+func modelExpr822(scope modelvalue.Scope) (modelvalue.Value, error) {
+	return modelvalue.Read(scope, "evaluate")
+}
+
+func modelExpr821(scope modelvalue.Scope) (modelvalue.Value, error) {
+	return modelvalue.Project(scope, "reason", modelExpr822)
+}
+
+func modelExpr823(scope modelvalue.Scope) (modelvalue.Value, error) {
+	return modelvalue.Read(scope, "target")
+}
+
+func modelExpr825(scope modelvalue.Scope) (modelvalue.Value, error) {
+	return modelvalue.Read(scope, "target")
+}
+
+func modelExpr824(scope modelvalue.Scope) (modelvalue.Value, error) {
+	return modelvalue.Project(scope, "buildId", modelExpr825)
+}
+
+func modelExpr827(scope modelvalue.Scope) (modelvalue.Value, error) {
+	return modelvalue.Read(scope, "target")
+}
+
+func modelExpr826(scope modelvalue.Scope) (modelvalue.Value, error) {
+	return modelvalue.Project(scope, "checkId", modelExpr827)
+}
+
+func modelExpr829(scope modelvalue.Scope) (modelvalue.Value, error) {
+	return modelvalue.Read(scope, "target")
+}
+
+func modelExpr828(scope modelvalue.Scope) (modelvalue.Value, error) {
+	return modelvalue.Project(scope, "functions", modelExpr829)
+}
+
+func modelExpr832(scope modelvalue.Scope) (modelvalue.Value, error) {
+	return modelvalue.Read(scope, "reply")
+}
+
+func modelExpr831(scope modelvalue.Scope) (modelvalue.Value, error) {
+	return modelvalue.Apply(scope, "notEmpty", modelExpr832)
+}
+
+func modelExpr835(scope modelvalue.Scope) (modelvalue.Value, error) {
+	return modelvalue.Read(scope, "reply")
+}
+
+func modelExpr834(scope modelvalue.Scope) (modelvalue.Value, error) {
+	return modelvalue.Project(scope, "verdict", modelExpr835)
+}
+
+func modelExpr836(scope modelvalue.Scope) (modelvalue.Value, error) {
+	return "inconclusive", nil
+}
+
+func modelExpr833(scope modelvalue.Scope) (modelvalue.Value, error) {
+	return modelvalue.Apply(scope, "==", modelExpr834, modelExpr836)
+}
+
+func modelExpr830(scope modelvalue.Scope) (modelvalue.Value, error) {
+	return modelvalue.Apply(scope, "and", modelExpr831, modelExpr833)
+}
+
+func modelExpr839(scope modelvalue.Scope) (modelvalue.Value, error) {
+	return modelvalue.Read(scope, "reply")
+}
+
+func modelExpr838(scope modelvalue.Scope) (modelvalue.Value, error) {
+	return modelvalue.Apply(scope, "notEmpty", modelExpr839)
+}
+
+func modelExpr842(scope modelvalue.Scope) (modelvalue.Value, error) {
+	return modelvalue.Read(scope, "reply")
+}
+
+func modelExpr841(scope modelvalue.Scope) (modelvalue.Value, error) {
+	return modelvalue.Project(scope, "verdict", modelExpr842)
+}
+
+func modelExpr843(scope modelvalue.Scope) (modelvalue.Value, error) {
+	return "failed", nil
+}
+
+func modelExpr840(scope modelvalue.Scope) (modelvalue.Value, error) {
+	return modelvalue.Apply(scope, "==", modelExpr841, modelExpr843)
+}
+
+func modelExpr837(scope modelvalue.Scope) (modelvalue.Value, error) {
+	return modelvalue.Apply(scope, "and", modelExpr838, modelExpr840)
+}
+
+func modelExpr846(scope modelvalue.Scope) (modelvalue.Value, error) {
+	return modelvalue.Read(scope, "reply")
+}
+
+func modelExpr845(scope modelvalue.Scope) (modelvalue.Value, error) {
+	return modelvalue.Apply(scope, "notEmpty", modelExpr846)
+}
+
+func modelExpr849(scope modelvalue.Scope) (modelvalue.Value, error) {
+	return modelvalue.Read(scope, "reply")
+}
+
+func modelExpr848(scope modelvalue.Scope) (modelvalue.Value, error) {
+	return modelvalue.Project(scope, "verdict", modelExpr849)
+}
+
+func modelExpr850(scope modelvalue.Scope) (modelvalue.Value, error) {
+	return "passed", nil
+}
+
+func modelExpr847(scope modelvalue.Scope) (modelvalue.Value, error) {
+	return modelvalue.Apply(scope, "==", modelExpr848, modelExpr850)
+}
+
+func modelExpr844(scope modelvalue.Scope) (modelvalue.Value, error) {
+	return modelvalue.Apply(scope, "and", modelExpr845, modelExpr847)
+}
+
+func modelExpr852(scope modelvalue.Scope) (modelvalue.Value, error) {
+	return modelvalue.Read(scope, "run")
+}
+
+func modelExpr851(scope modelvalue.Scope) (modelvalue.Value, error) {
+	return modelvalue.Project(scope, "reply", modelExpr852)
+}
+
+func modelExpr854(scope modelvalue.Scope) (modelvalue.Value, error) {
+	return modelvalue.Read(scope, "invocation")
+}
+
+func modelExpr853(scope modelvalue.Scope) (modelvalue.Value, error) {
+	return modelvalue.Project(scope, "resolutions", modelExpr854)
+}
+
+func modelExpr856(scope modelvalue.Scope) (modelvalue.Value, error) {
+	return modelvalue.Read(scope, "invocation")
+}
+
+func modelExpr855(scope modelvalue.Scope) (modelvalue.Value, error) {
+	return modelvalue.Project(scope, "runner", modelExpr856)
+}
+
+func modelExpr858(scope modelvalue.Scope) (modelvalue.Value, error) {
+	return modelvalue.Read(scope, "invocation")
+}
+
+func modelExpr857(scope modelvalue.Scope) (modelvalue.Value, error) {
+	return modelvalue.Project(scope, "behaviour", modelExpr858)
+}
+
+func modelExpr860(scope modelvalue.Scope) (modelvalue.Value, error) {
+	return modelvalue.Read(scope, "invocation")
+}
+
+func modelExpr859(scope modelvalue.Scope) (modelvalue.Value, error) {
+	return modelvalue.Project(scope, "caseId", modelExpr860)
+}
+
+func modelExpr864(scope modelvalue.Scope) (modelvalue.Value, error) {
 	return modelvalue.Read(scope, "ended")
 }
 
-func modelExpr873(scope modelvalue.Scope) (modelvalue.Value, error) {
-	return modelvalue.Project(scope, "observations", modelExpr874)
+func modelExpr863(scope modelvalue.Scope) (modelvalue.Value, error) {
+	return modelvalue.Project(scope, "actualBuild", modelExpr864)
 }
 
-func modelExpr871(scope modelvalue.Scope) (modelvalue.Value, error) {
-	return modelvalue.Apply(scope, ",", modelExpr872, modelExpr873)
+func modelExpr862(scope modelvalue.Scope) (modelvalue.Value, error) {
+	return modelvalue.Apply(scope, "isEmpty", modelExpr863)
+}
+
+func modelExpr867(scope modelvalue.Scope) (modelvalue.Value, error) {
+	return modelvalue.Read(scope, "ended")
+}
+
+func modelExpr866(scope modelvalue.Scope) (modelvalue.Value, error) {
+	return modelvalue.Project(scope, "actualBuild", modelExpr867)
 }
 
 func modelExpr869(scope modelvalue.Scope) (modelvalue.Value, error) {
-	return modelCalc5(scope, []modelvalue.Binding{{Name: "reason", Expr: modelExpr870}, {Name: "available", Expr: modelExpr871}})
+	return modelvalue.Read(scope, "target")
+}
+
+func modelExpr868(scope modelvalue.Scope) (modelvalue.Value, error) {
+	return modelvalue.Project(scope, "buildId", modelExpr869)
+}
+
+func modelExpr865(scope modelvalue.Scope) (modelvalue.Value, error) {
+	return modelvalue.Apply(scope, "!=", modelExpr866, modelExpr868)
+}
+
+func modelExpr861(scope modelvalue.Scope) (modelvalue.Value, error) {
+	return modelvalue.Apply(scope, "or", modelExpr862, modelExpr865)
+}
+
+func modelExpr871(scope modelvalue.Scope) (modelvalue.Value, error) {
+	return modelvalue.Read(scope, "determination")
+}
+
+func modelExpr872(scope modelvalue.Scope) (modelvalue.Value, error) {
+	return "inconclusive", nil
+}
+
+func modelExpr870(scope modelvalue.Scope) (modelvalue.Value, error) {
+	return modelvalue.Apply(scope, "==", modelExpr871, modelExpr872)
 }
 
 func modelExpr877(scope modelvalue.Scope) (modelvalue.Value, error) {
-	return modelvalue.Read(scope, "matches")
+	return modelvalue.Read(scope, "ended")
 }
 
 func modelExpr876(scope modelvalue.Scope) (modelvalue.Value, error) {
-	return modelvalue.Apply(scope, "size", modelExpr877)
-}
-
-func modelExpr878(scope modelvalue.Scope) (modelvalue.Value, error) {
-	return int64(1), nil
+	return modelvalue.Project(scope, "actualBuild", modelExpr877)
 }
 
 func modelExpr875(scope modelvalue.Scope) (modelvalue.Value, error) {
-	return modelvalue.Apply(scope, "!=", modelExpr876, modelExpr878)
+	return modelvalue.Apply(scope, "isEmpty", modelExpr876)
 }
 
-func modelExpr881(scope modelvalue.Scope) (modelvalue.Value, error) {
-	return modelvalue.Read(scope, "matches")
-}
-
-func modelExpr880(scope modelvalue.Scope) (modelvalue.Value, error) {
-	return modelvalue.Project(scope, "target", modelExpr881)
+func modelExpr878(scope modelvalue.Scope) (modelvalue.Value, error) {
+	return "tested build unavailable", nil
 }
 
 func modelExpr879(scope modelvalue.Scope) (modelvalue.Value, error) {
-	return modelvalue.Apply(scope, "isEmpty", modelExpr880)
+	return "tested build differs from selected build", nil
+}
+
+func modelExpr874(scope modelvalue.Scope) (modelvalue.Value, error) {
+	return modelvalue.Apply(scope, "if", modelExpr875, modelExpr878, modelExpr879)
+}
+
+func modelExpr881(scope modelvalue.Scope) (modelvalue.Value, error) {
+	return modelvalue.Read(scope, "priorObservations")
+}
+
+func modelExpr883(scope modelvalue.Scope) (modelvalue.Value, error) {
+	return modelvalue.Read(scope, "ended")
 }
 
 func modelExpr882(scope modelvalue.Scope) (modelvalue.Value, error) {
-	return modelvalue.Read(scope, "matches")
+	return modelvalue.Project(scope, "observations", modelExpr883)
+}
+
+func modelExpr880(scope modelvalue.Scope) (modelvalue.Value, error) {
+	return modelvalue.Apply(scope, ",", modelExpr881, modelExpr882)
+}
+
+func modelExpr873(scope modelvalue.Scope) (modelvalue.Value, error) {
+	return modelCalc5(scope, []modelvalue.Binding{{Name: "reason", Expr: modelExpr874}, {Name: "available", Expr: modelExpr880}})
 }
 
 func modelExpr885(scope modelvalue.Scope) (modelvalue.Value, error) {
-	return modelvalue.Read(scope, "matches")
-}
-
-func modelExpr884(scope modelvalue.Scope) (modelvalue.Value, error) {
-	return modelvalue.Project(scope, "cause", modelExpr885)
+	return modelvalue.Read(scope, "determination")
 }
 
 func modelExpr887(scope modelvalue.Scope) (modelvalue.Value, error) {
-	return modelvalue.Read(scope, "matches")
+	return modelvalue.Read(scope, "ended")
 }
 
 func modelExpr886(scope modelvalue.Scope) (modelvalue.Value, error) {
 	return modelvalue.Project(scope, "observations", modelExpr887)
 }
 
-func modelExpr883(scope modelvalue.Scope) (modelvalue.Value, error) {
-	return modelCalc5(scope, []modelvalue.Binding{{Name: "reason", Expr: modelExpr884}, {Name: "available", Expr: modelExpr886}})
-}
-
-func modelExpr889(scope modelvalue.Scope) (modelvalue.Value, error) {
-	return "selection does not resolve uniquely", nil
-}
-
-func modelExpr891(scope modelvalue.Scope) (modelvalue.Value, error) {
-	return modelvalue.Read(scope, "matches")
+func modelExpr888(scope modelvalue.Scope) (modelvalue.Value, error) {
+	return nil, nil
 }
 
 func modelExpr890(scope modelvalue.Scope) (modelvalue.Value, error) {
-	return modelvalue.Project(scope, "observations", modelExpr891)
+	return modelvalue.Read(scope, "target")
 }
 
-func modelExpr888(scope modelvalue.Scope) (modelvalue.Value, error) {
-	return modelCalc5(scope, []modelvalue.Binding{{Name: "reason", Expr: modelExpr889}, {Name: "available", Expr: modelExpr890}})
-}
-
-func modelExpr893(scope modelvalue.Scope) (modelvalue.Value, error) {
-	return modelvalue.Read(scope, "resolutions")
-}
-
-func modelExpr898(scope modelvalue.Scope) (modelvalue.Value, error) {
-	return modelvalue.Read(scope, "candidate")
-}
-
-func modelExpr897(scope modelvalue.Scope) (modelvalue.Value, error) {
-	return modelvalue.Project(scope, "behaviour", modelExpr898)
-}
-
-func modelExpr899(scope modelvalue.Scope) (modelvalue.Value, error) {
-	return modelvalue.Read(scope, "behaviour")
-}
-
-func modelExpr896(scope modelvalue.Scope) (modelvalue.Value, error) {
-	return modelvalue.Apply(scope, "==", modelExpr897, modelExpr899)
-}
-
-func modelExpr902(scope modelvalue.Scope) (modelvalue.Value, error) {
-	return modelvalue.Read(scope, "candidate")
-}
-
-func modelExpr901(scope modelvalue.Scope) (modelvalue.Value, error) {
-	return modelvalue.Project(scope, "caseId", modelExpr902)
-}
-
-func modelExpr903(scope modelvalue.Scope) (modelvalue.Value, error) {
-	return modelvalue.Read(scope, "caseId")
-}
-
-func modelExpr900(scope modelvalue.Scope) (modelvalue.Value, error) {
-	return modelvalue.Apply(scope, "==", modelExpr901, modelExpr903)
-}
-
-func modelExpr895(scope modelvalue.Scope) (modelvalue.Value, error) {
-	return modelvalue.Apply(scope, "and", modelExpr896, modelExpr900)
-}
-
-func modelExpr894(scope modelvalue.Scope) (modelvalue.Value, error) {
-	return modelExpr895(scope)
+func modelExpr889(scope modelvalue.Scope) (modelvalue.Value, error) {
+	return modelvalue.Project(scope, "modelRevision", modelExpr890)
 }
 
 func modelExpr892(scope modelvalue.Scope) (modelvalue.Value, error) {
-	return modelvalue.Collect(scope, "select", "candidate", modelExpr893, modelExpr894)
+	return modelvalue.Read(scope, "ended")
 }
 
-func modelExpr906(scope modelvalue.Scope) (modelvalue.Value, error) {
-	return modelvalue.Read(scope, "identify")
+func modelExpr891(scope modelvalue.Scope) (modelvalue.Value, error) {
+	return modelvalue.Project(scope, "actualBuild", modelExpr892)
+}
+
+func modelExpr884(scope modelvalue.Scope) (modelvalue.Value, error) {
+	return modelvalue.Construct(scope, "SysengUC10Evidence::VerificationReply", []modelvalue.Binding{{Name: "verdict", Expr: modelExpr885}, {Name: "observations", Expr: modelExpr886}, {Name: "cause", Expr: modelExpr888}, {Name: "modelRevision", Expr: modelExpr889}, {Name: "testedBuild", Expr: modelExpr891}}, []modelvalue.Binding{})
+}
+
+func modelExpr894(scope modelvalue.Scope) (modelvalue.Value, error) {
+	return modelvalue.Read(scope, "reason")
+}
+
+func modelExpr896(scope modelvalue.Scope) (modelvalue.Value, error) {
+	return modelvalue.Read(scope, "priorObservations")
+}
+
+func modelExpr898(scope modelvalue.Scope) (modelvalue.Value, error) {
+	return modelvalue.Read(scope, "ended")
+}
+
+func modelExpr897(scope modelvalue.Scope) (modelvalue.Value, error) {
+	return modelvalue.Project(scope, "observations", modelExpr898)
+}
+
+func modelExpr895(scope modelvalue.Scope) (modelvalue.Value, error) {
+	return modelvalue.Apply(scope, ",", modelExpr896, modelExpr897)
+}
+
+func modelExpr893(scope modelvalue.Scope) (modelvalue.Value, error) {
+	return modelCalc5(scope, []modelvalue.Binding{{Name: "reason", Expr: modelExpr894}, {Name: "available", Expr: modelExpr895}})
+}
+
+func modelExpr901(scope modelvalue.Scope) (modelvalue.Value, error) {
+	return modelvalue.Read(scope, "matches")
+}
+
+func modelExpr900(scope modelvalue.Scope) (modelvalue.Value, error) {
+	return modelvalue.Apply(scope, "size", modelExpr901)
+}
+
+func modelExpr902(scope modelvalue.Scope) (modelvalue.Value, error) {
+	return int64(1), nil
+}
+
+func modelExpr899(scope modelvalue.Scope) (modelvalue.Value, error) {
+	return modelvalue.Apply(scope, "!=", modelExpr900, modelExpr902)
 }
 
 func modelExpr905(scope modelvalue.Scope) (modelvalue.Value, error) {
-	return modelvalue.Project(scope, "failure", modelExpr906)
+	return modelvalue.Read(scope, "matches")
 }
 
 func modelExpr904(scope modelvalue.Scope) (modelvalue.Value, error) {
-	return modelvalue.Apply(scope, "notEmpty", modelExpr905)
+	return modelvalue.Project(scope, "target", modelExpr905)
+}
+
+func modelExpr903(scope modelvalue.Scope) (modelvalue.Value, error) {
+	return modelvalue.Apply(scope, "isEmpty", modelExpr904)
+}
+
+func modelExpr906(scope modelvalue.Scope) (modelvalue.Value, error) {
+	return modelvalue.Read(scope, "matches")
 }
 
 func modelExpr909(scope modelvalue.Scope) (modelvalue.Value, error) {
-	return modelvalue.Read(scope, "identify")
+	return modelvalue.Read(scope, "matches")
 }
 
 func modelExpr908(scope modelvalue.Scope) (modelvalue.Value, error) {
-	return modelvalue.Project(scope, "selected", modelExpr909)
-}
-
-func modelExpr907(scope modelvalue.Scope) (modelvalue.Value, error) {
-	return modelvalue.Project(scope, "observations", modelExpr908)
-}
-
-func modelExpr910(scope modelvalue.Scope) (modelvalue.Value, error) {
-	return modelvalue.Read(scope, "runner")
-}
-
-func modelExpr913(scope modelvalue.Scope) (modelvalue.Value, error) {
-	return modelvalue.Read(scope, "identify")
-}
-
-func modelExpr912(scope modelvalue.Scope) (modelvalue.Value, error) {
-	return modelvalue.Project(scope, "selected", modelExpr913)
+	return modelvalue.Project(scope, "cause", modelExpr909)
 }
 
 func modelExpr911(scope modelvalue.Scope) (modelvalue.Value, error) {
-	return modelvalue.Project(scope, "target", modelExpr912)
+	return modelvalue.Read(scope, "matches")
 }
 
-func modelExpr914(scope modelvalue.Scope) (modelvalue.Value, error) {
-	return modelvalue.Read(scope, "selectedBehaviour")
+func modelExpr910(scope modelvalue.Scope) (modelvalue.Value, error) {
+	return modelvalue.Project(scope, "observations", modelExpr911)
+}
+
+func modelExpr907(scope modelvalue.Scope) (modelvalue.Value, error) {
+	return modelCalc5(scope, []modelvalue.Binding{{Name: "reason", Expr: modelExpr908}, {Name: "available", Expr: modelExpr910}})
+}
+
+func modelExpr913(scope modelvalue.Scope) (modelvalue.Value, error) {
+	return "selection does not resolve uniquely", nil
 }
 
 func modelExpr915(scope modelvalue.Scope) (modelvalue.Value, error) {
-	return modelvalue.Read(scope, "selectedCase")
+	return modelvalue.Read(scope, "matches")
 }
 
-func modelExpr916(scope modelvalue.Scope) (modelvalue.Value, error) {
-	return modelvalue.Read(scope, "resolutions")
+func modelExpr914(scope modelvalue.Scope) (modelvalue.Value, error) {
+	return modelvalue.Project(scope, "observations", modelExpr915)
 }
 
-func modelExpr918(scope modelvalue.Scope) (modelvalue.Value, error) {
-	return modelvalue.Read(scope, "identify")
+func modelExpr912(scope modelvalue.Scope) (modelvalue.Value, error) {
+	return modelCalc5(scope, []modelvalue.Binding{{Name: "reason", Expr: modelExpr913}, {Name: "available", Expr: modelExpr914}})
 }
 
 func modelExpr917(scope modelvalue.Scope) (modelvalue.Value, error) {
-	return modelvalue.Project(scope, "failure", modelExpr918)
+	return modelvalue.Read(scope, "resolutions")
+}
+
+func modelExpr922(scope modelvalue.Scope) (modelvalue.Value, error) {
+	return modelvalue.Read(scope, "candidate")
+}
+
+func modelExpr921(scope modelvalue.Scope) (modelvalue.Value, error) {
+	return modelvalue.Project(scope, "behaviour", modelExpr922)
+}
+
+func modelExpr923(scope modelvalue.Scope) (modelvalue.Value, error) {
+	return modelvalue.Read(scope, "behaviour")
 }
 
 func modelExpr920(scope modelvalue.Scope) (modelvalue.Value, error) {
-	return modelvalue.Read(scope, "execute")
+	return modelvalue.Apply(scope, "==", modelExpr921, modelExpr923)
+}
+
+func modelExpr926(scope modelvalue.Scope) (modelvalue.Value, error) {
+	return modelvalue.Read(scope, "candidate")
+}
+
+func modelExpr925(scope modelvalue.Scope) (modelvalue.Value, error) {
+	return modelvalue.Project(scope, "caseId", modelExpr926)
+}
+
+func modelExpr927(scope modelvalue.Scope) (modelvalue.Value, error) {
+	return modelvalue.Read(scope, "caseId")
+}
+
+func modelExpr924(scope modelvalue.Scope) (modelvalue.Value, error) {
+	return modelvalue.Apply(scope, "==", modelExpr925, modelExpr927)
 }
 
 func modelExpr919(scope modelvalue.Scope) (modelvalue.Value, error) {
-	return modelvalue.Project(scope, "reply", modelExpr920)
+	return modelvalue.Apply(scope, "and", modelExpr920, modelExpr924)
+}
+
+func modelExpr918(scope modelvalue.Scope) (modelvalue.Value, error) {
+	return modelExpr919(scope)
+}
+
+func modelExpr916(scope modelvalue.Scope) (modelvalue.Value, error) {
+	return modelvalue.Collect(scope, "select", "candidate", modelExpr917, modelExpr918)
+}
+
+func modelExpr930(scope modelvalue.Scope) (modelvalue.Value, error) {
+	return modelvalue.Read(scope, "identify")
+}
+
+func modelExpr929(scope modelvalue.Scope) (modelvalue.Value, error) {
+	return modelvalue.Project(scope, "failure", modelExpr930)
+}
+
+func modelExpr928(scope modelvalue.Scope) (modelvalue.Value, error) {
+	return modelvalue.Apply(scope, "notEmpty", modelExpr929)
+}
+
+func modelExpr933(scope modelvalue.Scope) (modelvalue.Value, error) {
+	return modelvalue.Read(scope, "identify")
+}
+
+func modelExpr932(scope modelvalue.Scope) (modelvalue.Value, error) {
+	return modelvalue.Project(scope, "selected", modelExpr933)
+}
+
+func modelExpr931(scope modelvalue.Scope) (modelvalue.Value, error) {
+	return modelvalue.Project(scope, "observations", modelExpr932)
+}
+
+func modelExpr934(scope modelvalue.Scope) (modelvalue.Value, error) {
+	return modelvalue.Read(scope, "runner")
+}
+
+func modelExpr937(scope modelvalue.Scope) (modelvalue.Value, error) {
+	return modelvalue.Read(scope, "identify")
+}
+
+func modelExpr936(scope modelvalue.Scope) (modelvalue.Value, error) {
+	return modelvalue.Project(scope, "selected", modelExpr937)
+}
+
+func modelExpr935(scope modelvalue.Scope) (modelvalue.Value, error) {
+	return modelvalue.Project(scope, "target", modelExpr936)
+}
+
+func modelExpr938(scope modelvalue.Scope) (modelvalue.Value, error) {
+	return modelvalue.Read(scope, "selectedBehaviour")
+}
+
+func modelExpr939(scope modelvalue.Scope) (modelvalue.Value, error) {
+	return modelvalue.Read(scope, "selectedCase")
+}
+
+func modelExpr940(scope modelvalue.Scope) (modelvalue.Value, error) {
+	return modelvalue.Read(scope, "resolutions")
+}
+
+func modelExpr942(scope modelvalue.Scope) (modelvalue.Value, error) {
+	return modelvalue.Read(scope, "identify")
+}
+
+func modelExpr941(scope modelvalue.Scope) (modelvalue.Value, error) {
+	return modelvalue.Project(scope, "failure", modelExpr942)
+}
+
+func modelExpr944(scope modelvalue.Scope) (modelvalue.Value, error) {
+	return modelvalue.Read(scope, "execute")
+}
+
+func modelExpr943(scope modelvalue.Scope) (modelvalue.Value, error) {
+	return modelvalue.Project(scope, "reply", modelExpr944)
 }
 
 func verificationProgram() (*modelruntime.Program, error) {
-	return modelruntime.Load("{\"actions\": {\"SysengUC01Simulation::ExecuteSimulation\": {\"edges\": [{\"source\": 0, \"target\": 1}, {\"source\": 1, \"target\": 2}], \"finals\": [2], \"initial\": 0, \"kind\": \"actionDef\", \"name\": \"SysengUC01Simulation::ExecuteSimulation\", \"nodes\": [{\"footprint\": {}, \"id\": 0, \"kind\": \"start\", \"name\": \"start\"}, {\"body\": [{\"kind\": \"assign\", \"name\": \"runEvidence\", \"scope\": \"SysengUC01Simulation::ExecuteSimulation::runScenario\", \"value\": {\"id\": \"SysengUC01Simulation__ExecuteSimulation__runScenario___400_pvalue\"}}, {\"condition\": {\"id\": \"SysengUC01Simulation__ExecuteSimulation__runScenario___401_pcondition\"}, \"else\": {\"scope\": \"model/behaviour/workflows/UC01/simulations/UC01_simulation.sysml#1723+770\", \"statements\": [{\"condition\": {\"id\": \"SysengUC01Simulation__ExecuteSimulation__runScenario___401___401___400_pcondition\"}, \"else\": {\"scope\": \"model/behaviour/workflows/UC01/simulations/UC01_simulation.sysml#1947+546\", \"statements\": [{\"condition\": {\"id\": \"SysengUC01Simulation__ExecuteSimulation__runScenario___401___401___400___401___400_pcondition\"}, \"else\": {\"scope\": \"model/behaviour/workflows/UC01/simulations/UC01_simulation.sysml#2182+311\", \"statements\": [{\"condition\": {\"id\": \"SysengUC01Simulation__ExecuteSimulation__runScenario___401___401___400___401___400___401___400_pcondition\"}, \"kind\": \"if\", \"scope\": \"model/behaviour/workflows/UC01/simulations/UC01_simulation.sysml#2182+311\", \"then\": {\"scope\": \"model/behaviour/workflows/UC01/simulations/UC01_simulation.sysml#2304+189\", \"statements\": [{\"chain\": {\"base\": {\"id\": \"SysengUC01Simulation__ExecuteSimulation__runScenario___401___401___400___401___400___401___400___400___400_ptarget_pa0\"}, \"text\": \"runEvidence.outcome\"}, \"kind\": \"assign\", \"name\": \"outcome\", \"scope\": \"model/behaviour/workflows/UC01/simulations/UC01_simulation.sysml#2304+189\", \"value\": {\"id\": \"SysengUC01Simulation__ExecuteSimulation__runScenario___401___401___400___401___400___401___400___400___400_pvalue\"}}, {\"chain\": {\"base\": {\"id\": \"SysengUC01Simulation__ExecuteSimulation__runScenario___401___401___400___401___400___401___400___400___401_ptarget_pa0\"}, \"text\": \"runEvidence.reason\"}, \"kind\": \"assign\", \"name\": \"reason\", \"scope\": \"model/behaviour/workflows/UC01/simulations/UC01_simulation.sysml#2304+189\", \"value\": {\"id\": \"SysengUC01Simulation__ExecuteSimulation__runScenario___401___401___400___401___400___401___400___400___401_pvalue\"}}]}}]}, \"kind\": \"if\", \"scope\": \"model/behaviour/workflows/UC01/simulations/UC01_simulation.sysml#1947+546\", \"then\": {\"scope\": \"model/behaviour/workflows/UC01/simulations/UC01_simulation.sysml#2012+169\", \"statements\": [{\"chain\": {\"base\": {\"id\": \"SysengUC01Simulation__ExecuteSimulation__runScenario___401___401___400___401___400___400___400_ptarget_pa0\"}, \"text\": \"runEvidence.outcome\"}, \"kind\": \"assign\", \"name\": \"outcome\", \"scope\": \"model/behaviour/workflows/UC01/simulations/UC01_simulation.sysml#2012+169\", \"value\": {\"id\": \"SysengUC01Simulation__ExecuteSimulation__runScenario___401___401___400___401___400___400___400_pvalue\"}}, {\"chain\": {\"base\": {\"id\": \"SysengUC01Simulation__ExecuteSimulation__runScenario___401___401___400___401___400___400___401_ptarget_pa0\"}, \"text\": \"runEvidence.reason\"}, \"kind\": \"assign\", \"name\": \"reason\", \"scope\": \"model/behaviour/workflows/UC01/simulations/UC01_simulation.sysml#2012+169\", \"value\": {\"id\": \"SysengUC01Simulation__ExecuteSimulation__runScenario___401___401___400___401___400___400___401_pvalue\"}}]}}]}, \"kind\": \"if\", \"scope\": \"model/behaviour/workflows/UC01/simulations/UC01_simulation.sysml#1723+770\", \"then\": {\"scope\": \"model/behaviour/workflows/UC01/simulations/UC01_simulation.sysml#1785+161\", \"statements\": [{\"chain\": {\"base\": {\"id\": \"SysengUC01Simulation__ExecuteSimulation__runScenario___401___401___400___400___400_ptarget_pa0\"}, \"text\": \"runEvidence.outcome\"}, \"kind\": \"assign\", \"name\": \"outcome\", \"scope\": \"model/behaviour/workflows/UC01/simulations/UC01_simulation.sysml#1785+161\", \"value\": {\"id\": \"SysengUC01Simulation__ExecuteSimulation__runScenario___401___401___400___400___400_pvalue\"}}, {\"chain\": {\"base\": {\"id\": \"SysengUC01Simulation__ExecuteSimulation__runScenario___401___401___400___400___401_ptarget_pa0\"}, \"text\": \"runEvidence.reason\"}, \"kind\": \"assign\", \"name\": \"reason\", \"scope\": \"model/behaviour/workflows/UC01/simulations/UC01_simulation.sysml#1785+161\", \"value\": {\"id\": \"SysengUC01Simulation__ExecuteSimulation__runScenario___401___401___400___400___401_pvalue\"}}]}}]}, \"kind\": \"if\", \"scope\": \"SysengUC01Simulation::ExecuteSimulation::runScenario\", \"then\": {\"scope\": \"model/behaviour/workflows/UC01/simulations/UC01_simulation.sysml#1545+177\", \"statements\": [{\"chain\": {\"base\": {\"id\": \"SysengUC01Simulation__ExecuteSimulation__runScenario___401___400___400_ptarget_pa0\"}, \"text\": \"runEvidence.outcome\"}, \"kind\": \"assign\", \"name\": \"outcome\", \"scope\": \"model/behaviour/workflows/UC01/simulations/UC01_simulation.sysml#1545+177\", \"value\": {\"id\": \"SysengUC01Simulation__ExecuteSimulation__runScenario___401___400___400_pvalue\"}}, {\"chain\": {\"base\": {\"id\": \"SysengUC01Simulation__ExecuteSimulation__runScenario___401___400___401_ptarget_pa0\"}, \"text\": \"runEvidence.reason\"}, \"kind\": \"assign\", \"name\": \"reason\", \"scope\": \"model/behaviour/workflows/UC01/simulations/UC01_simulation.sysml#1545+177\", \"value\": {\"id\": \"SysengUC01Simulation__ExecuteSimulation__runScenario___401___400___401_pvalue\"}}]}}], \"footprint\": {\"dynamic\": true, \"reads\": [{\"name\": \"accepted\", \"symbol\": \"SysengUC01Drafts::UC01Outcome::accepted\"}, {\"name\": \"blocked\", \"symbol\": \"SysengUC01Drafts::UC01Outcome::blocked\"}, {\"name\": \"completed\", \"symbol\": \"SysengUC01Simulation::UC01ExecutionState::completed\"}, {\"name\": \"disposition\", \"symbol\": \"SysengUC01Simulation::UC01AgreedScenario::disposition\"}, {\"name\": \"expectedBehaviourObserved\", \"symbol\": \"SysengUC01Simulation::UC01AgreedScenario::expectedBehaviourObserved\"}, {\"name\": \"failed\", \"symbol\": \"SysengUC01Drafts::UC01Outcome::failed\"}, {\"name\": \"observedRevision\", \"symbol\": \"SysengUC01Simulation::UC01AgreedScenario::observedRevision\"}, {\"name\": \"requested\", \"symbol\": \"SysengUC01Simulation::ExecuteSimulation::requested\"}, {\"name\": \"runEvidence\", \"symbol\": \"SysengUC01Simulation::ExecuteSimulation::runEvidence\"}, {\"name\": \"targetRevision\", \"symbol\": \"SysengUC01Simulation::ExecuteSimulation::targetRevision\"}, {\"name\": \"timedOut\", \"symbol\": \"SysengUC01Drafts::UC01Outcome::timedOut\"}, {\"name\": \"timedOut\", \"symbol\": \"SysengUC01Simulation::UC01ExecutionState::timedOut\"}, {\"name\": \"unavailable\", \"symbol\": \"SysengUC01Drafts::UC01Outcome::unavailable\"}, {\"name\": \"unavailable\", \"symbol\": \"SysengUC01Simulation::UC01ExecutionState::unavailable\"}], \"writes\": [{\"name\": \"outcome\", \"symbol\": \"SysengUC01Simulation::UC01SimulationEvidence::outcome\"}, {\"name\": \"reason\", \"symbol\": \"SysengUC01Simulation::UC01SimulationEvidence::reason\"}, {\"name\": \"runEvidence\", \"symbol\": \"SysengUC01Simulation::ExecuteSimulation::runEvidence\"}]}, \"id\": 1, \"kind\": \"action usage\", \"name\": \"runScenario\", \"scope\": \"SysengUC01Simulation::ExecuteSimulation::runScenario\"}, {\"footprint\": {}, \"id\": 2, \"kind\": \"end\", \"name\": \"done\"}], \"parameters\": [{\"direction\": \"in\", \"name\": \"requested\", \"scope\": \"SysengUC01Simulation::ExecuteSimulation\", \"types\": [\"SysengUC01Simulation::UC01AgreedScenario\"]}, {\"direction\": \"in\", \"name\": \"targetRevision\", \"scope\": \"SysengUC01Simulation::ExecuteSimulation\", \"types\": [\"SysengUC01Drafts::UC01RevisionBinding\"]}, {\"direction\": \"out\", \"name\": \"runEvidence\", \"scope\": \"SysengUC01Simulation::ExecuteSimulation\", \"types\": [\"SysengUC01Simulation::UC01SimulationEvidence\"]}], \"scope\": \"SysengUC01Simulation::ExecuteSimulation\"}, \"SysengUC01Simulation::RunEarlySimulation\": {\"attributes\": [{\"name\": \"requester\", \"types\": [\"SysengUC01Drafts::UC01Actor\"], \"value\": {\"id\": \"SysengUC01Simulation__RunEarlySimulation__requester_pvalue\"}}], \"edges\": [{\"source\": 0, \"target\": 1}, {\"source\": 1, \"target\": 2}, {\"source\": 3, \"target\": 5}, {\"source\": 4, \"target\": 3}, {\"guard\": {\"id\": \"SysengUC01Simulation__RunEarlySimulation___4014_pguard\"}, \"source\": 5, \"target\": 0}, {\"else\": true, \"source\": 5, \"target\": 2}], \"finals\": [2], \"initial\": 4, \"kind\": \"actionDef\", \"name\": \"SysengUC01Simulation::RunEarlySimulation\", \"nodes\": [{\"features\": [{\"direction\": \"in\", \"name\": \"requested\", \"scope\": \"SysengUC01Simulation::RunEarlySimulation::executeRequestedSimulation\", \"types\": [\"SysengUC01Simulation::UC01AgreedScenario\"], \"value\": {\"id\": \"SysengUC01Simulation__RunEarlySimulation__executeRequestedSimulation__requested_pvalue\"}}, {\"direction\": \"in\", \"name\": \"targetRevision\", \"scope\": \"SysengUC01Simulation::RunEarlySimulation::executeRequestedSimulation\", \"types\": [\"SysengUC01Drafts::UC01RevisionBinding\"], \"value\": {\"id\": \"SysengUC01Simulation__RunEarlySimulation__executeRequestedSimulation__targetRevision_pvalue\"}}], \"footprint\": {\"dynamic\": true, \"reads\": [{\"name\": \"currentRevision\", \"symbol\": \"SysengUC01Simulation::RunEarlySimulation::currentRevision\"}, {\"name\": \"scenario\", \"symbol\": \"SysengUC01Simulation::RunEarlySimulation::scenario\"}], \"writes\": [{\"local\": true, \"name\": \"requested\", \"symbol\": \"SysengUC01Simulation::RunEarlySimulation::executeRequestedSimulation::requested\"}, {\"name\": \"runEvidence\"}, {\"local\": true, \"name\": \"runEvidence\", \"symbol\": \"SysengUC01Simulation::ExecuteSimulation::runEvidence\"}, {\"local\": true, \"name\": \"targetRevision\", \"symbol\": \"SysengUC01Simulation::RunEarlySimulation::executeRequestedSimulation::targetRevision\"}]}, \"id\": 0, \"kind\": \"action usage\", \"name\": \"executeRequestedSimulation\", \"performs\": [\"SysengUC01Simulation::ExecuteSimulation\"], \"scope\": \"SysengUC01Simulation::RunEarlySimulation::executeRequestedSimulation\"}, {\"body\": [{\"kind\": \"assign\", \"name\": \"earlyEvidence\", \"scope\": \"SysengUC01Simulation::RunEarlySimulation::reportScenario\", \"value\": {\"id\": \"SysengUC01Simulation__RunEarlySimulation__reportScenario___400_pvalue\"}}], \"footprint\": {\"reads\": [{\"name\": \"executeRequestedSimulation\", \"symbol\": \"SysengUC01Simulation::RunEarlySimulation::executeRequestedSimulation\"}, {\"name\": \"runEvidence\", \"symbol\": \"SysengUC01Simulation::ExecuteSimulation::runEvidence\"}, {\"local\": true, \"name\": \"runEvidence\", \"symbol\": \"SysengUC01Simulation::ExecuteSimulation::runEvidence\"}], \"writes\": [{\"name\": \"earlyEvidence\", \"symbol\": \"SysengUC01Simulation::RunEarlySimulation::earlyEvidence\"}]}, \"id\": 1, \"kind\": \"action usage\", \"name\": \"reportScenario\", \"scope\": \"SysengUC01Simulation::RunEarlySimulation::reportScenario\"}, {\"footprint\": {}, \"id\": 2, \"kind\": \"end\", \"name\": \"done\"}, {\"body\": [{\"kind\": \"assign\", \"name\": \"earlyEvidence\", \"scope\": \"SysengUC01Simulation::RunEarlySimulation::clearPrevious\", \"value\": {\"id\": \"SysengUC01Simulation__RunEarlySimulation__clearPrevious___400_pvalue\"}}], \"footprint\": {\"writes\": [{\"name\": \"earlyEvidence\", \"symbol\": \"SysengUC01Simulation::RunEarlySimulation::earlyEvidence\"}]}, \"id\": 3, \"kind\": \"action usage\", \"name\": \"clearPrevious\", \"scope\": \"SysengUC01Simulation::RunEarlySimulation::clearPrevious\"}, {\"footprint\": {}, \"id\": 4, \"kind\": \"start\", \"name\": \"start\"}, {\"footprint\": {\"reads\": [{\"name\": \"engineer\", \"symbol\": \"SysengUC01Drafts::UC01Actor::engineer\"}, {\"name\": \"requester\", \"symbol\": \"SysengUC01Simulation::RunEarlySimulation::requester\"}]}, \"id\": 5, \"kind\": \"decision\", \"name\": \"requestRoute\"}], \"parameters\": [{\"direction\": \"in\", \"name\": \"requester\", \"optional\": true, \"scope\": \"SysengUC01Simulation::RunEarlySimulation\", \"types\": [\"SysengUC01Drafts::UC01Actor\"], \"value\": {\"id\": \"SysengUC01Simulation__RunEarlySimulation__requester_pvalue\"}}, {\"direction\": \"in\", \"name\": \"scenario\", \"scope\": \"SysengUC01Simulation::RunEarlySimulation\", \"types\": [\"SysengUC01Simulation::UC01AgreedScenario\"]}, {\"direction\": \"in\", \"name\": \"currentRevision\", \"scope\": \"SysengUC01Simulation::RunEarlySimulation\", \"types\": [\"SysengUC01Drafts::UC01RevisionBinding\"]}, {\"direction\": \"out\", \"name\": \"earlyEvidence\", \"optional\": true, \"scope\": \"SysengUC01Simulation::RunEarlySimulation\", \"types\": [\"SysengUC01Simulation::UC01SimulationEvidence\"], \"value\": {\"id\": \"SysengUC01Simulation__RunEarlySimulation__earlyEvidence_pvalue\"}}], \"scope\": \"SysengUC01Simulation::RunEarlySimulation\"}, \"SysengUC03Admission::IdentifyComponent\": {\"attributes\": [{\"name\": \"selection\", \"types\": [\"ScalarValues::String\"]}, {\"name\": \"matches\", \"optional\": true, \"types\": [\"SysengUC03Structure::ComponentEvidence\"]}], \"edges\": [{\"source\": 0, \"target\": 1}, {\"source\": 1, \"target\": 2}, {\"guard\": {\"id\": \"SysengUC03Admission__IdentifyComponent___4011_pguard\"}, \"source\": 2, \"target\": 5}, {\"else\": true, \"source\": 2, \"target\": 3}, {\"source\": 3, \"target\": 4}, {\"source\": 5, \"target\": 6}, {\"guard\": {\"id\": \"SysengUC03Admission__IdentifyComponent___4019_pguard\"}, \"source\": 6, \"target\": 9}, {\"else\": true, \"source\": 6, \"target\": 7}, {\"source\": 7, \"target\": 8}, {\"source\": 9, \"target\": 10}], \"finals\": [4, 8, 10], \"initial\": 0, \"kind\": \"actionDef\", \"name\": \"SysengUC03Admission::IdentifyComponent\", \"nodes\": [{\"footprint\": {}, \"id\": 0, \"kind\": \"start\", \"name\": \"start\"}, {\"footprint\": {}, \"id\": 1, \"kind\": \"action usage\", \"name\": \"checkReadability\", \"scope\": \"SysengUC03Admission::IdentifyComponent::checkReadability\"}, {\"footprint\": {\"reads\": [{\"name\": \"readable\"}, {\"name\": \"submittedModel\", \"symbol\": \"SysengUC03Admission::IdentifyComponent::submittedModel\"}]}, \"id\": 2, \"kind\": \"decision\", \"name\": \"modelRoute\"}, {\"body\": [{\"kind\": \"assign\", \"name\": \"failure\", \"scope\": \"SysengUC03Admission::IdentifyComponent::reportUnreadable\", \"value\": {\"id\": \"SysengUC03Admission__IdentifyComponent__reportUnreadable___400_pvalue\"}}], \"footprint\": {\"dynamic\": true, \"writes\": [{\"name\": \"failure\", \"symbol\": \"SysengUC03Admission::IdentifyComponent::failure\"}]}, \"id\": 3, \"kind\": \"action usage\", \"name\": \"reportUnreadable\", \"scope\": \"SysengUC03Admission::IdentifyComponent::reportUnreadable\"}, {\"footprint\": {}, \"id\": 4, \"kind\": \"end\", \"name\": \"done\"}, {\"body\": [{\"kind\": \"assign\", \"name\": \"matches\", \"scope\": \"SysengUC03Admission::IdentifyComponent::resolveSelection\", \"value\": {\"id\": \"SysengUC03Admission__IdentifyComponent__resolveSelection___400_pvalue\"}}], \"footprint\": {\"reads\": [{\"name\": \"candidate\"}, {\"name\": \"components\"}, {\"name\": \"selection\", \"symbol\": \"SysengUC03Admission::IdentifyComponent::selection\"}, {\"name\": \"selectionKey\"}, {\"name\": \"submittedModel\", \"symbol\": \"SysengUC03Admission::IdentifyComponent::submittedModel\"}], \"writes\": [{\"name\": \"matches\", \"symbol\": \"SysengUC03Admission::IdentifyComponent::matches\"}]}, \"id\": 5, \"kind\": \"action usage\", \"name\": \"resolveSelection\", \"scope\": \"SysengUC03Admission::IdentifyComponent::resolveSelection\"}, {\"footprint\": {\"reads\": [{\"name\": \"matches\", \"symbol\": \"SysengUC03Admission::IdentifyComponent::matches\"}]}, \"id\": 6, \"kind\": \"decision\", \"name\": \"selectionRoute\"}, {\"body\": [{\"kind\": \"assign\", \"name\": \"failure\", \"scope\": \"SysengUC03Admission::IdentifyComponent::reportSelection\", \"value\": {\"id\": \"SysengUC03Admission__IdentifyComponent__reportSelection___400_pvalue\"}}], \"footprint\": {\"dynamic\": true, \"reads\": [{\"name\": \"matches\", \"symbol\": \"SysengUC03Admission::IdentifyComponent::matches\"}, {\"name\": \"selection\", \"symbol\": \"SysengUC03Admission::IdentifyComponent::selection\"}], \"writes\": [{\"name\": \"failure\", \"symbol\": \"SysengUC03Admission::IdentifyComponent::failure\"}]}, \"id\": 7, \"kind\": \"action usage\", \"name\": \"reportSelection\", \"scope\": \"SysengUC03Admission::IdentifyComponent::reportSelection\"}, {\"footprint\": {}, \"id\": 8, \"kind\": \"end\", \"name\": \"done\"}, {\"body\": [{\"kind\": \"assign\", \"name\": \"component\", \"scope\": \"SysengUC03Admission::IdentifyComponent::acceptSelection\", \"value\": {\"id\": \"SysengUC03Admission__IdentifyComponent__acceptSelection___400_pvalue\"}}], \"footprint\": {\"reads\": [{\"name\": \"matches\", \"symbol\": \"SysengUC03Admission::IdentifyComponent::matches\"}], \"writes\": [{\"name\": \"component\", \"symbol\": \"SysengUC03Admission::IdentifyComponent::component\"}]}, \"id\": 9, \"kind\": \"action usage\", \"name\": \"acceptSelection\", \"scope\": \"SysengUC03Admission::IdentifyComponent::acceptSelection\"}, {\"footprint\": {}, \"id\": 10, \"kind\": \"end\", \"name\": \"done\"}], \"parameters\": [{\"direction\": \"in\", \"name\": \"submittedModel\", \"scope\": \"SysengUC03Admission::IdentifyComponent\", \"types\": [\"SysengUC03Structure::SubmittedModel\"]}, {\"direction\": \"in\", \"name\": \"selection\", \"scope\": \"SysengUC03Admission::IdentifyComponent\", \"types\": [\"ScalarValues::String\"]}, {\"direction\": \"out\", \"name\": \"component\", \"optional\": true, \"scope\": \"SysengUC03Admission::IdentifyComponent\", \"types\": [\"SysengUC03Structure::ComponentEvidence\"]}, {\"direction\": \"out\", \"name\": \"failure\", \"optional\": true, \"scope\": \"SysengUC03Admission::IdentifyComponent\", \"types\": [\"SysengUC03Structure::GenerationFailure\"]}], \"scope\": \"SysengUC03Admission::IdentifyComponent\"}, \"SysengUC03Assessment::AssessComponent\": {\"attributes\": [{\"name\": \"purpose\", \"types\": [\"SysengUC03Structure::StructureUse\"]}, {\"name\": \"unresolved\", \"optional\": true, \"types\": [\"ScalarValues::String\"]}], \"edges\": [{\"source\": 0, \"target\": 1}, {\"source\": 1, \"target\": 2}, {\"guard\": {\"id\": \"SysengUC03Assessment__AssessComponent___4011_pguard\"}, \"source\": 2, \"target\": 5}, {\"else\": true, \"source\": 2, \"target\": 3}, {\"source\": 3, \"target\": 4}, {\"source\": 5, \"target\": 6}], \"finals\": [4, 6], \"initial\": 0, \"kind\": \"actionDef\", \"name\": \"SysengUC03Assessment::AssessComponent\", \"nodes\": [{\"footprint\": {}, \"id\": 0, \"kind\": \"start\", \"name\": \"start\"}, {\"body\": [{\"kind\": \"assign\", \"name\": \"unresolved\", \"scope\": \"SysengUC03Assessment::AssessComponent::checkMemberships\", \"value\": {\"id\": \"SysengUC03Assessment__AssessComponent__checkMemberships___400_pvalue\"}}], \"footprint\": {\"reads\": [{\"name\": \"component\", \"symbol\": \"SysengUC03Assessment::AssessComponent::component\"}], \"writes\": [{\"name\": \"unresolved\", \"symbol\": \"SysengUC03Assessment::AssessComponent::unresolved\"}]}, \"id\": 1, \"kind\": \"action usage\", \"name\": \"checkMemberships\", \"scope\": \"SysengUC03Assessment::AssessComponent::checkMemberships\"}, {\"footprint\": {\"reads\": [{\"name\": \"unresolved\", \"symbol\": \"SysengUC03Assessment::AssessComponent::unresolved\"}]}, \"id\": 2, \"kind\": \"decision\", \"name\": \"categoryRoute\"}, {\"body\": [{\"kind\": \"assign\", \"name\": \"failure\", \"scope\": \"SysengUC03Assessment::AssessComponent::reportCategories\", \"value\": {\"id\": \"SysengUC03Assessment__AssessComponent__reportCategories___400_pvalue\"}}], \"footprint\": {\"dynamic\": true, \"reads\": [{\"name\": \"unresolved\", \"symbol\": \"SysengUC03Assessment::AssessComponent::unresolved\"}], \"writes\": [{\"name\": \"failure\", \"symbol\": \"SysengUC03Assessment::AssessComponent::failure\"}]}, \"id\": 3, \"kind\": \"action usage\", \"name\": \"reportCategories\", \"scope\": \"SysengUC03Assessment::AssessComponent::reportCategories\"}, {\"footprint\": {}, \"id\": 4, \"kind\": \"end\", \"name\": \"done\"}, {\"body\": [{\"kind\": \"assign\", \"name\": \"structure\", \"scope\": \"SysengUC03Assessment::AssessComponent::returnStructure\", \"value\": {\"id\": \"SysengUC03Assessment__AssessComponent__returnStructure___400_pvalue\"}}], \"footprint\": {\"dynamic\": true, \"reads\": [{\"name\": \"component\", \"symbol\": \"SysengUC03Assessment::AssessComponent::component\"}, {\"name\": \"dependencies\"}, {\"name\": \"entries\"}, {\"name\": \"folders\"}, {\"name\": \"interfaces\"}, {\"name\": \"internalParts\"}, {\"name\": \"modules\"}, {\"name\": \"purpose\", \"symbol\": \"SysengUC03Assessment::AssessComponent::purpose\"}], \"writes\": [{\"name\": \"structure\", \"symbol\": \"SysengUC03Assessment::AssessComponent::structure\"}]}, \"id\": 5, \"kind\": \"action usage\", \"name\": \"returnStructure\", \"scope\": \"SysengUC03Assessment::AssessComponent::returnStructure\"}, {\"footprint\": {}, \"id\": 6, \"kind\": \"end\", \"name\": \"done\"}], \"parameters\": [{\"direction\": \"in\", \"name\": \"component\", \"scope\": \"SysengUC03Assessment::AssessComponent\", \"types\": [\"SysengUC03Structure::ComponentEvidence\"]}, {\"direction\": \"in\", \"name\": \"purpose\", \"scope\": \"SysengUC03Assessment::AssessComponent\", \"types\": [\"SysengUC03Structure::StructureUse\"]}, {\"direction\": \"out\", \"name\": \"structure\", \"optional\": true, \"scope\": \"SysengUC03Assessment::AssessComponent\", \"types\": [\"SysengUC03Structure::ComponentStructure\"]}, {\"direction\": \"out\", \"name\": \"failure\", \"optional\": true, \"scope\": \"SysengUC03Assessment::AssessComponent\", \"types\": [\"SysengUC03Structure::GenerationFailure\"]}], \"scope\": \"SysengUC03Assessment::AssessComponent\"}, \"SysengUC03VerificationObservation::ObserveSubmission\": {\"edges\": [{\"source\": 0, \"target\": 1}, {\"source\": 1, \"target\": 2}, {\"source\": 2, \"target\": 3}, {\"source\": 3, \"target\": 4}], \"finals\": [4], \"initial\": 0, \"kind\": \"actionDef\", \"name\": \"SysengUC03VerificationObservation::ObserveSubmission\", \"nodes\": [{\"footprint\": {}, \"id\": 0, \"kind\": \"start\", \"name\": \"start\"}, {\"footprint\": {}, \"id\": 1, \"kind\": \"action usage\", \"name\": \"beginScope\", \"scope\": \"SysengUC03VerificationObservation::ObserveSubmission::beginScope\"}, {\"features\": [{\"direction\": \"in\", \"name\": \"modelInput\", \"scope\": \"SysengUC03VerificationObservation::ObserveSubmission::exercise\", \"types\": [\"SysengUC03Structure::SubmittedModel\"], \"value\": {\"id\": \"SysengUC03VerificationObservation__ObserveSubmission__exercise__modelInput_pvalue\"}}, {\"direction\": \"in\", \"name\": \"selectionKey\", \"scope\": \"SysengUC03VerificationObservation::ObserveSubmission::exercise\", \"types\": [\"ScalarValues::String\"], \"value\": {\"id\": \"SysengUC03VerificationObservation__ObserveSubmission__exercise__selectionKey_pvalue\"}}, {\"direction\": \"in\", \"name\": \"intendedUse\", \"scope\": \"SysengUC03VerificationObservation::ObserveSubmission::exercise\", \"types\": [\"SysengUC03Structure::StructureUse\"], \"value\": {\"id\": \"SysengUC03VerificationObservation__ObserveSubmission__exercise__intendedUse_pvalue\"}}], \"footprint\": {\"dynamic\": true, \"reads\": [{\"name\": \"example\", \"symbol\": \"SysengUC03VerificationObservation::ObserveSubmission::example\"}, {\"name\": \"intendedUse\"}, {\"name\": \"modelInput\"}, {\"name\": \"selectionKey\"}], \"writes\": [{\"local\": true, \"name\": \"intendedUse\", \"symbol\": \"SysengUC03VerificationObservation::ObserveSubmission::exercise::intendedUse\"}, {\"local\": true, \"name\": \"modelInput\", \"symbol\": \"SysengUC03VerificationObservation::ObserveSubmission::exercise::modelInput\"}, {\"local\": true, \"name\": \"selectionKey\", \"symbol\": \"SysengUC03VerificationObservation::ObserveSubmission::exercise::selectionKey\"}]}, \"id\": 2, \"kind\": \"action usage\", \"name\": \"exercise\", \"performs\": [\"SysengUC03Workflow::GenerateComponentStructureWorkflow\"], \"scope\": \"SysengUC03VerificationObservation::ObserveSubmission::exercise\"}, {\"body\": [{\"kind\": \"assign\", \"name\": \"observedReply\", \"scope\": \"SysengUC03VerificationObservation::ObserveSubmission::endScope\", \"value\": {\"id\": \"SysengUC03VerificationObservation__ObserveSubmission__endScope___400_pvalue\"}}], \"footprint\": {\"dynamic\": true, \"reads\": [{\"name\": \"dependencies\"}, {\"name\": \"example\", \"symbol\": \"SysengUC03VerificationObservation::ObserveSubmission::example\"}, {\"name\": \"exercise\", \"symbol\": \"SysengUC03VerificationObservation::ObserveSubmission::exercise\"}, {\"name\": \"failure\"}, {\"name\": \"folders\"}, {\"name\": \"intendedUse\"}, {\"name\": \"intendedUse\"}, {\"name\": \"interfaces\"}, {\"name\": \"internalParts\"}, {\"name\": \"modules\"}, {\"name\": \"reason\"}, {\"name\": \"structure\"}, {\"name\": \"unresolvedCategories\"}, {\"name\": \"unresolvedSelection\"}], \"writes\": [{\"name\": \"observedReply\", \"symbol\": \"SysengUC03VerificationObservation::ObserveSubmission::observedReply\"}]}, \"id\": 3, \"kind\": \"action usage\", \"name\": \"endScope\", \"scope\": \"SysengUC03VerificationObservation::ObserveSubmission::endScope\"}, {\"footprint\": {}, \"id\": 4, \"kind\": \"end\", \"name\": \"done\"}], \"parameters\": [{\"direction\": \"in\", \"name\": \"example\", \"scope\": \"SysengUC03VerificationObservation::ObserveSubmission\", \"types\": [\"SysengUC03VerificationExamples::VerificationExample\"]}, {\"direction\": \"out\", \"name\": \"observedReply\", \"scope\": \"SysengUC03VerificationObservation::ObserveSubmission\", \"types\": [\"SysengUC03VerificationExamples::ReplyObservation\"]}], \"scope\": \"SysengUC03VerificationObservation::ObserveSubmission\"}, \"SysengUC03Workflow::GenerateComponentStructureWorkflow\": {\"attributes\": [{\"name\": \"selectionKey\", \"types\": [\"ScalarValues::String\"]}, {\"name\": \"intendedUse\", \"types\": [\"SysengUC03Structure::StructureUse\"]}], \"edges\": [{\"source\": 0, \"target\": 1}, {\"source\": 1, \"target\": 2}, {\"guard\": {\"id\": \"SysengUC03Workflow__GenerateComponentStructureWorkflow___4011_pguard\"}, \"source\": 2, \"target\": 5}, {\"else\": true, \"source\": 2, \"target\": 3}, {\"source\": 3, \"target\": 4}, {\"source\": 5, \"target\": 6}, {\"source\": 6, \"target\": 7}], \"finals\": [4, 7], \"initial\": 0, \"kind\": \"actionDef\", \"name\": \"SysengUC03Workflow::GenerateComponentStructureWorkflow\", \"nodes\": [{\"footprint\": {}, \"id\": 0, \"kind\": \"start\", \"name\": \"start\"}, {\"features\": [{\"direction\": \"in\", \"name\": \"submittedModel\", \"scope\": \"SysengUC03Workflow::GenerateComponentStructureWorkflow::identify\", \"types\": [\"SysengUC03Structure::SubmittedModel\"], \"value\": {\"id\": \"SysengUC03Workflow__GenerateComponentStructureWorkflow__identify__submittedModel_pvalue\"}}, {\"direction\": \"in\", \"name\": \"selection\", \"scope\": \"SysengUC03Workflow::GenerateComponentStructureWorkflow::identify\", \"types\": [\"ScalarValues::String\"], \"value\": {\"id\": \"SysengUC03Workflow__GenerateComponentStructureWorkflow__identify__selection_pvalue\"}}], \"footprint\": {\"dynamic\": true, \"reads\": [{\"name\": \"modelInput\", \"symbol\": \"SysengUC03Workflow::GenerateComponentStructureWorkflow::modelInput\"}, {\"name\": \"selectionKey\", \"symbol\": \"SysengUC03Workflow::GenerateComponentStructureWorkflow::selectionKey\"}], \"writes\": [{\"local\": true, \"name\": \"selection\", \"symbol\": \"SysengUC03Workflow::GenerateComponentStructureWorkflow::identify::selection\"}, {\"local\": true, \"name\": \"submittedModel\", \"symbol\": \"SysengUC03Workflow::GenerateComponentStructureWorkflow::identify::submittedModel\"}]}, \"id\": 1, \"kind\": \"action usage\", \"name\": \"identify\", \"performs\": [\"SysengUC03Admission::IdentifyComponent\"], \"scope\": \"SysengUC03Workflow::GenerateComponentStructureWorkflow::identify\"}, {\"footprint\": {\"reads\": [{\"name\": \"component\"}, {\"name\": \"identify\", \"symbol\": \"SysengUC03Workflow::GenerateComponentStructureWorkflow::identify\"}]}, \"id\": 2, \"kind\": \"decision\", \"name\": \"admissionRoute\"}, {\"body\": [{\"kind\": \"assign\", \"name\": \"failure\", \"scope\": \"SysengUC03Workflow::GenerateComponentStructureWorkflow::returnFailure\", \"value\": {\"id\": \"SysengUC03Workflow__GenerateComponentStructureWorkflow__returnFailure___400_pvalue\"}}], \"footprint\": {\"reads\": [{\"name\": \"failure\"}, {\"name\": \"identify\", \"symbol\": \"SysengUC03Workflow::GenerateComponentStructureWorkflow::identify\"}], \"writes\": [{\"name\": \"failure\", \"symbol\": \"SysengUC03Workflow::GenerateComponentStructureWorkflow::failure\"}]}, \"id\": 3, \"kind\": \"action usage\", \"name\": \"returnFailure\", \"scope\": \"SysengUC03Workflow::GenerateComponentStructureWorkflow::returnFailure\"}, {\"footprint\": {}, \"id\": 4, \"kind\": \"end\", \"name\": \"done\"}, {\"features\": [{\"direction\": \"in\", \"name\": \"component\", \"scope\": \"SysengUC03Workflow::GenerateComponentStructureWorkflow::assessCategories\", \"types\": [\"SysengUC03Structure::ComponentEvidence\"], \"value\": {\"id\": \"SysengUC03Workflow__GenerateComponentStructureWorkflow__assessCategories__component_pvalue\"}}, {\"direction\": \"in\", \"name\": \"purpose\", \"scope\": \"SysengUC03Workflow::GenerateComponentStructureWorkflow::assessCategories\", \"types\": [\"SysengUC03Structure::StructureUse\"], \"value\": {\"id\": \"SysengUC03Workflow__GenerateComponentStructureWorkflow__assessCategories__purpose_pvalue\"}}], \"footprint\": {\"dynamic\": true, \"reads\": [{\"name\": \"component\"}, {\"name\": \"identify\", \"symbol\": \"SysengUC03Workflow::GenerateComponentStructureWorkflow::identify\"}, {\"name\": \"intendedUse\", \"symbol\": \"SysengUC03Workflow::GenerateComponentStructureWorkflow::intendedUse\"}], \"writes\": [{\"local\": true, \"name\": \"component\", \"symbol\": \"SysengUC03Workflow::GenerateComponentStructureWorkflow::assessCategories::component\"}, {\"local\": true, \"name\": \"purpose\", \"symbol\": \"SysengUC03Workflow::GenerateComponentStructureWorkflow::assessCategories::purpose\"}]}, \"id\": 5, \"kind\": \"action usage\", \"name\": \"assessCategories\", \"performs\": [\"SysengUC03Assessment::AssessComponent\"], \"scope\": \"SysengUC03Workflow::GenerateComponentStructureWorkflow::assessCategories\"}, {\"body\": [{\"kind\": \"assign\", \"name\": \"structure\", \"scope\": \"SysengUC03Workflow::GenerateComponentStructureWorkflow::reply\", \"value\": {\"id\": \"SysengUC03Workflow__GenerateComponentStructureWorkflow__reply___400_pvalue\"}}, {\"kind\": \"assign\", \"name\": \"failure\", \"scope\": \"SysengUC03Workflow::GenerateComponentStructureWorkflow::reply\", \"value\": {\"id\": \"SysengUC03Workflow__GenerateComponentStructureWorkflow__reply___401_pvalue\"}}], \"footprint\": {\"reads\": [{\"name\": \"assessCategories\", \"symbol\": \"SysengUC03Workflow::GenerateComponentStructureWorkflow::assessCategories\"}, {\"name\": \"failure\"}, {\"name\": \"structure\"}], \"writes\": [{\"name\": \"failure\", \"symbol\": \"SysengUC03Workflow::GenerateComponentStructureWorkflow::failure\"}, {\"name\": \"structure\", \"symbol\": \"SysengUC03Workflow::GenerateComponentStructureWorkflow::structure\"}]}, \"id\": 6, \"kind\": \"action usage\", \"name\": \"reply\", \"scope\": \"SysengUC03Workflow::GenerateComponentStructureWorkflow::reply\"}, {\"footprint\": {}, \"id\": 7, \"kind\": \"end\", \"name\": \"done\"}], \"parameters\": [{\"direction\": \"in\", \"name\": \"modelInput\", \"scope\": \"SysengUC03Workflow::GenerateComponentStructureWorkflow\", \"types\": [\"SysengUC03Structure::SubmittedModel\"]}, {\"direction\": \"in\", \"name\": \"selectionKey\", \"scope\": \"SysengUC03Workflow::GenerateComponentStructureWorkflow\", \"types\": [\"ScalarValues::String\"]}, {\"direction\": \"in\", \"name\": \"intendedUse\", \"scope\": \"SysengUC03Workflow::GenerateComponentStructureWorkflow\", \"types\": [\"SysengUC03Structure::StructureUse\"]}, {\"direction\": \"out\", \"name\": \"structure\", \"optional\": true, \"scope\": \"SysengUC03Workflow::GenerateComponentStructureWorkflow\", \"types\": [\"SysengUC03Structure::ComponentStructure\"]}, {\"direction\": \"out\", \"name\": \"failure\", \"optional\": true, \"scope\": \"SysengUC03Workflow::GenerateComponentStructureWorkflow\", \"types\": [\"SysengUC03Structure::GenerationFailure\"]}], \"scope\": \"SysengUC03Workflow::GenerateComponentStructureWorkflow\"}, \"SysengUC07VerificationExecutionCases::CheckDesignReviewBlockersAndGaps\": {\"attributes\": [], \"edges\": [{\"source\": 0, \"target\": 1}, {\"source\": 1, \"target\": 2}, {\"source\": 2, \"target\": 3}, {\"source\": 3, \"target\": 4}], \"finals\": [4], \"initial\": 0, \"kind\": \"actionDef\", \"name\": \"SysengUC07VerificationExecutionCases::CheckDesignReviewBlockersAndGaps\", \"nodes\": [{\"id\": 0, \"kind\": \"start\", \"name\": \"start\"}, {\"id\": 1, \"kind\": \"action usage\", \"name\": \"beginScope\", \"scope\": \"SysengUC07VerificationExecution::ExerciseWorkflow::beginScope\"}, {\"features\": [{\"direction\": \"in\", \"name\": \"selected\", \"types\": [\"SysengUC07Workflow::SelectedModelEvidence\"], \"value\": {\"id\": \"SysengUC07VerificationExecution__ExerciseWorkflow__exercise__selected_pvalue\"}}], \"id\": 2, \"kind\": \"action usage\", \"name\": \"exercise\", \"performs\": [\"SysengUC07Workflow::ReviewExistingDesignWorkflow\"], \"scope\": \"SysengUC07VerificationExecution::ExerciseWorkflow::exercise\"}, {\"body\": [{\"kind\": \"assign\", \"name\": \"observedReply\", \"value\": {\"id\": \"SysengUC07VerificationExecution__ExerciseWorkflow__endScope___400_pvalue\"}}, {\"kind\": \"assign\", \"name\": \"observedMaterial\", \"value\": {\"id\": \"SysengUC07VerificationExecution__ExerciseWorkflow__endScope___401_pvalue\"}}, {\"kind\": \"assign\", \"name\": \"observedBlocker\", \"value\": {\"id\": \"SysengUC07VerificationExecution__ExerciseWorkflow__endScope___402_pvalue\"}}, {\"kind\": \"assign\", \"name\": \"observedDesignGaps\", \"value\": {\"id\": \"SysengUC07VerificationExecution__ExerciseWorkflow__endScope___403_pvalue\"}}, {\"kind\": \"assign\", \"name\": \"captureComplete\", \"value\": {\"id\": \"SysengUC07VerificationExecution__ExerciseWorkflow__endScope___404_pvalue\"}}], \"id\": 3, \"kind\": \"action usage\", \"name\": \"endScope\", \"scope\": \"SysengUC07VerificationExecution::ExerciseWorkflow::endScope\"}, {\"id\": 4, \"kind\": \"end\", \"name\": \"done\"}], \"parameters\": [{\"direction\": \"in\", \"name\": \"example\", \"types\": [\"SysengUC07VerificationExamples::VerificationExample\"]}, {\"direction\": \"out\", \"name\": \"observedReply\", \"types\": [\"SysengUC07VerificationExamples::ReplyObservation\"]}, {\"direction\": \"out\", \"name\": \"observedMaterial\", \"types\": [\"ScalarValues::Boolean\"]}, {\"direction\": \"out\", \"many\": true, \"name\": \"observedBlocker\", \"optional\": true, \"types\": [\"ScalarValues::String\"]}, {\"direction\": \"out\", \"many\": true, \"name\": \"observedDesignGaps\", \"optional\": true, \"types\": [\"ScalarValues::String\"]}, {\"direction\": \"out\", \"name\": \"captureComplete\", \"types\": [\"ScalarValues::Boolean\"]}, {\"direction\": \"out\", \"name\": \"verdict\", \"types\": [\"VerificationCases::VerdictKind\"], \"value\": {\"id\": \"SysengUC07VerificationExecution__ExerciseWorkflow__verdict_pvalue\"}}], \"scope\": \"SysengUC07VerificationExecutionCases::CheckDesignReviewBlockersAndGaps\"}, \"SysengUC07VerificationExecutionCases::CheckStandaloneDesignReviewMaterial\": {\"attributes\": [], \"edges\": [{\"source\": 0, \"target\": 1}, {\"source\": 1, \"target\": 2}, {\"source\": 2, \"target\": 3}, {\"source\": 3, \"target\": 4}], \"finals\": [4], \"initial\": 0, \"kind\": \"actionDef\", \"name\": \"SysengUC07VerificationExecutionCases::CheckStandaloneDesignReviewMaterial\", \"nodes\": [{\"id\": 0, \"kind\": \"start\", \"name\": \"start\"}, {\"id\": 1, \"kind\": \"action usage\", \"name\": \"beginScope\", \"scope\": \"SysengUC07VerificationExecution::ExerciseWorkflow::beginScope\"}, {\"features\": [{\"direction\": \"in\", \"name\": \"selected\", \"types\": [\"SysengUC07Workflow::SelectedModelEvidence\"], \"value\": {\"id\": \"SysengUC07VerificationExecution__ExerciseWorkflow__exercise__selected_pvalue\"}}], \"id\": 2, \"kind\": \"action usage\", \"name\": \"exercise\", \"performs\": [\"SysengUC07Workflow::ReviewExistingDesignWorkflow\"], \"scope\": \"SysengUC07VerificationExecution::ExerciseWorkflow::exercise\"}, {\"body\": [{\"kind\": \"assign\", \"name\": \"observedReply\", \"value\": {\"id\": \"SysengUC07VerificationExecution__ExerciseWorkflow__endScope___400_pvalue\"}}, {\"kind\": \"assign\", \"name\": \"observedMaterial\", \"value\": {\"id\": \"SysengUC07VerificationExecution__ExerciseWorkflow__endScope___401_pvalue\"}}, {\"kind\": \"assign\", \"name\": \"observedBlocker\", \"value\": {\"id\": \"SysengUC07VerificationExecution__ExerciseWorkflow__endScope___402_pvalue\"}}, {\"kind\": \"assign\", \"name\": \"observedDesignGaps\", \"value\": {\"id\": \"SysengUC07VerificationExecution__ExerciseWorkflow__endScope___403_pvalue\"}}, {\"kind\": \"assign\", \"name\": \"captureComplete\", \"value\": {\"id\": \"SysengUC07VerificationExecution__ExerciseWorkflow__endScope___404_pvalue\"}}], \"id\": 3, \"kind\": \"action usage\", \"name\": \"endScope\", \"scope\": \"SysengUC07VerificationExecution::ExerciseWorkflow::endScope\"}, {\"id\": 4, \"kind\": \"end\", \"name\": \"done\"}], \"parameters\": [{\"direction\": \"in\", \"name\": \"example\", \"types\": [\"SysengUC07VerificationExamples::VerificationExample\"]}, {\"direction\": \"out\", \"name\": \"observedReply\", \"types\": [\"SysengUC07VerificationExamples::ReplyObservation\"]}, {\"direction\": \"out\", \"name\": \"observedMaterial\", \"types\": [\"ScalarValues::Boolean\"]}, {\"direction\": \"out\", \"many\": true, \"name\": \"observedBlocker\", \"optional\": true, \"types\": [\"ScalarValues::String\"]}, {\"direction\": \"out\", \"many\": true, \"name\": \"observedDesignGaps\", \"optional\": true, \"types\": [\"ScalarValues::String\"]}, {\"direction\": \"out\", \"name\": \"captureComplete\", \"types\": [\"ScalarValues::Boolean\"]}, {\"direction\": \"out\", \"name\": \"verdict\", \"types\": [\"VerificationCases::VerdictKind\"], \"value\": {\"id\": \"SysengUC07VerificationExecution__ExerciseWorkflow__verdict_pvalue\"}}], \"scope\": \"SysengUC07VerificationExecutionCases::CheckStandaloneDesignReviewMaterial\"}, \"SysengUC07Workflow::ReviewExistingDesignWorkflow\": {\"attributes\": [{\"name\": \"missingDesign\", \"types\": [\"ScalarValues::String\"]}, {\"name\": \"missingLinks\", \"types\": [\"ScalarValues::String\"]}, {\"name\": \"blocker\", \"types\": [\"ScalarValues::String\"]}], \"edges\": [{\"source\": 0, \"target\": 1}, {\"source\": 1, \"target\": 2}, {\"guard\": {\"id\": \"SysengUC07Workflow__ReviewExistingDesignWorkflow___4011_pguard\"}, \"source\": 2, \"target\": 3}, {\"else\": true, \"source\": 2, \"target\": 5}, {\"source\": 3, \"target\": 4}, {\"source\": 5, \"target\": 6}, {\"source\": 6, \"target\": 7}, {\"source\": 7, \"target\": 8}], \"finals\": [4, 8], \"initial\": 0, \"kind\": \"actionDef\", \"name\": \"SysengUC07Workflow::ReviewExistingDesignWorkflow\", \"nodes\": [{\"footprint\": {}, \"id\": 0, \"kind\": \"start\", \"name\": \"start\"}, {\"footprint\": {}, \"id\": 1, \"kind\": \"action usage\", \"name\": \"readSelection\", \"scope\": \"SysengUC07Workflow::ReviewExistingDesignWorkflow::readSelection\"}, {\"footprint\": {\"reads\": [{\"name\": \"readBlocker\", \"symbol\": \"SysengUC07Workflow::SelectedModelEvidence::readBlocker\"}, {\"name\": \"selected\", \"symbol\": \"SysengUC07Workflow::ReviewExistingDesignWorkflow::selected\"}]}, \"id\": 2, \"kind\": \"decision\", \"name\": \"readRoute\"}, {\"body\": [{\"kind\": \"assign\", \"name\": \"blocker\", \"scope\": \"SysengUC07Workflow::ReviewExistingDesignWorkflow::reportBlocker\", \"value\": {\"id\": \"SysengUC07Workflow__ReviewExistingDesignWorkflow__reportBlocker___400_pvalue\"}}], \"footprint\": {\"reads\": [{\"name\": \"readBlocker\", \"symbol\": \"SysengUC07Workflow::SelectedModelEvidence::readBlocker\"}, {\"name\": \"selected\", \"symbol\": \"SysengUC07Workflow::ReviewExistingDesignWorkflow::selected\"}], \"writes\": [{\"name\": \"blocker\", \"symbol\": \"SysengUC07Workflow::ReviewExistingDesignWorkflow::blocker\"}]}, \"id\": 3, \"kind\": \"action usage\", \"name\": \"reportBlocker\", \"scope\": \"SysengUC07Workflow::ReviewExistingDesignWorkflow::reportBlocker\"}, {\"footprint\": {}, \"id\": 4, \"kind\": \"end\", \"name\": \"done\"}, {\"body\": [{\"kind\": \"assign\", \"name\": \"material\", \"scope\": \"SysengUC07Workflow::ReviewExistingDesignWorkflow::resolveMaterial\", \"value\": {\"id\": \"SysengUC07Workflow__ReviewExistingDesignWorkflow__resolveMaterial___400_pvalue\"}}], \"footprint\": {\"reads\": [{\"name\": \"resolved\", \"symbol\": \"SysengUC07Workflow::SelectedModelEvidence::resolved\"}, {\"name\": \"selected\", \"symbol\": \"SysengUC07Workflow::ReviewExistingDesignWorkflow::selected\"}], \"writes\": [{\"name\": \"material\", \"symbol\": \"SysengUC07Workflow::ReviewExistingDesignWorkflow::material\"}]}, \"id\": 5, \"kind\": \"action usage\", \"name\": \"resolveMaterial\", \"scope\": \"SysengUC07Workflow::ReviewExistingDesignWorkflow::resolveMaterial\"}, {\"body\": [{\"kind\": \"assign\", \"name\": \"missingDesign\", \"scope\": \"SysengUC07Workflow::ReviewExistingDesignWorkflow::identifyGaps\", \"value\": {\"id\": \"SysengUC07Workflow__ReviewExistingDesignWorkflow__identifyGaps___400_pvalue\"}}, {\"kind\": \"assign\", \"name\": \"missingLinks\", \"scope\": \"SysengUC07Workflow::ReviewExistingDesignWorkflow::identifyGaps\", \"value\": {\"id\": \"SysengUC07Workflow__ReviewExistingDesignWorkflow__identifyGaps___401_pvalue\"}}], \"footprint\": {\"dynamic\": true, \"reads\": [{\"name\": \"architecture\", \"symbol\": \"SysengUC07Workflow::ReviewMaterial::architecture\"}, {\"name\": \"establishedLinks\", \"symbol\": \"SysengUC07Workflow::ReviewMaterial::establishedLinks\"}, {\"name\": \"expectedDesign\", \"symbol\": \"SysengUC07Workflow::SelectedModelEvidence::expectedDesign\"}, {\"name\": \"expectedLinks\", \"symbol\": \"SysengUC07Workflow::SelectedModelEvidence::expectedLinks\"}, {\"name\": \"interfaces\", \"symbol\": \"SysengUC07Workflow::ReviewMaterial::interfaces\"}, {\"name\": \"material\", \"symbol\": \"SysengUC07Workflow::ReviewExistingDesignWorkflow::material\"}, {\"name\": \"selected\", \"symbol\": \"SysengUC07Workflow::ReviewExistingDesignWorkflow::selected\"}], \"writes\": [{\"name\": \"missingDesign\", \"symbol\": \"SysengUC07Workflow::ReviewExistingDesignWorkflow::missingDesign\"}, {\"name\": \"missingLinks\", \"symbol\": \"SysengUC07Workflow::ReviewExistingDesignWorkflow::missingLinks\"}]}, \"id\": 6, \"kind\": \"action usage\", \"name\": \"identifyGaps\", \"scope\": \"SysengUC07Workflow::ReviewExistingDesignWorkflow::identifyGaps\"}, {\"footprint\": {}, \"id\": 7, \"kind\": \"action usage\", \"name\": \"presentReview\", \"scope\": \"SysengUC07Workflow::ReviewExistingDesignWorkflow::presentReview\"}, {\"footprint\": {}, \"id\": 8, \"kind\": \"end\", \"name\": \"done\"}], \"parameters\": [{\"direction\": \"in\", \"name\": \"selected\", \"scope\": \"SysengUC07Workflow::ReviewExistingDesignWorkflow\", \"types\": [\"SysengUC07Workflow::SelectedModelEvidence\"]}, {\"direction\": \"out\", \"name\": \"material\", \"optional\": true, \"scope\": \"SysengUC07Workflow::ReviewExistingDesignWorkflow\", \"types\": [\"SysengUC07Workflow::ReviewMaterial\"]}, {\"direction\": \"out\", \"name\": \"missingDesign\", \"optional\": true, \"scope\": \"SysengUC07Workflow::ReviewExistingDesignWorkflow\", \"types\": [\"ScalarValues::String\"]}, {\"direction\": \"out\", \"name\": \"missingLinks\", \"optional\": true, \"scope\": \"SysengUC07Workflow::ReviewExistingDesignWorkflow\", \"types\": [\"ScalarValues::String\"]}, {\"direction\": \"out\", \"name\": \"blocker\", \"optional\": true, \"scope\": \"SysengUC07Workflow::ReviewExistingDesignWorkflow\", \"types\": [\"ScalarValues::String\"]}], \"scope\": \"SysengUC07Workflow::ReviewExistingDesignWorkflow\"}, \"SysengUC08Exercise::CheckExercisePrerequisite\": {\"attributes\": [{\"name\": \"blocker\", \"types\": [\"ScalarValues::String\"]}], \"kind\": \"actionDef\", \"name\": \"SysengUC08Exercise::CheckExercisePrerequisite\", \"nodes\": null, \"parameters\": [{\"direction\": \"in\", \"name\": \"selection\", \"scope\": \"SysengUC08Exercise::CheckExercisePrerequisite\", \"types\": [\"SysengUC08Exercise::ScenarioRequest\"]}, {\"direction\": \"out\", \"name\": \"blocker\", \"optional\": true, \"scope\": \"SysengUC08Exercise::CheckExercisePrerequisite\", \"types\": [\"ScalarValues::String\"]}], \"scope\": \"SysengUC08Exercise::CheckExercisePrerequisite\"}, \"SysengUC08Exercise::CheckScenarioStart\": {\"attributes\": [{\"name\": \"scenario\", \"types\": [\"ScalarValues::String\"]}, {\"name\": \"blocker\", \"types\": [\"ScalarValues::String\"]}], \"kind\": \"actionDef\", \"name\": \"SysengUC08Exercise::CheckScenarioStart\", \"nodes\": null, \"parameters\": [{\"direction\": \"in\", \"name\": \"selection\", \"scope\": \"SysengUC08Exercise::CheckScenarioStart\", \"types\": [\"SysengUC08Exercise::ScenarioRequest\"]}, {\"direction\": \"in\", \"name\": \"scenario\", \"scope\": \"SysengUC08Exercise::CheckScenarioStart\", \"types\": [\"ScalarValues::String\"]}, {\"direction\": \"out\", \"name\": \"blocker\", \"optional\": true, \"scope\": \"SysengUC08Exercise::CheckScenarioStart\", \"types\": [\"ScalarValues::String\"]}], \"scope\": \"SysengUC08Exercise::CheckScenarioStart\"}, \"SysengUC08Exercise::ExecuteScenario\": {\"attributes\": [{\"name\": \"scenario\", \"types\": [\"ScalarValues::String\"]}, {\"name\": \"stopCause\", \"types\": [\"ScalarValues::String\"]}], \"kind\": \"actionDef\", \"name\": \"SysengUC08Exercise::ExecuteScenario\", \"nodes\": null, \"parameters\": [{\"direction\": \"in\", \"name\": \"selection\", \"scope\": \"SysengUC08Exercise::ExecuteScenario\", \"types\": [\"SysengUC08Exercise::ScenarioRequest\"]}, {\"direction\": \"in\", \"name\": \"scenario\", \"scope\": \"SysengUC08Exercise::ExecuteScenario\", \"types\": [\"ScalarValues::String\"]}, {\"direction\": \"out\", \"name\": \"observed\", \"scope\": \"SysengUC08Exercise::ExecuteScenario\", \"types\": [\"SysengUC08Exercise::RunObservations\"]}, {\"direction\": \"out\", \"name\": \"stopCause\", \"optional\": true, \"scope\": \"SysengUC08Exercise::ExecuteScenario\", \"types\": [\"ScalarValues::String\"]}], \"scope\": \"SysengUC08Exercise::ExecuteScenario\"}, \"SysengUC08Exercise::ResolveScenario\": {\"attributes\": [{\"name\": \"blocker\", \"types\": [\"ScalarValues::String\"]}, {\"name\": \"resolvedScenario\", \"types\": [\"ScalarValues::String\"]}], \"kind\": \"actionDef\", \"name\": \"SysengUC08Exercise::ResolveScenario\", \"nodes\": null, \"parameters\": [{\"direction\": \"in\", \"name\": \"selection\", \"scope\": \"SysengUC08Exercise::ResolveScenario\", \"types\": [\"SysengUC08Exercise::ScenarioRequest\"]}, {\"direction\": \"out\", \"name\": \"blocker\", \"optional\": true, \"scope\": \"SysengUC08Exercise::ResolveScenario\", \"types\": [\"ScalarValues::String\"]}, {\"direction\": \"out\", \"name\": \"resolvedScenario\", \"optional\": true, \"scope\": \"SysengUC08Exercise::ResolveScenario\", \"types\": [\"ScalarValues::String\"]}], \"scope\": \"SysengUC08Exercise::ResolveScenario\"}, \"SysengUC08Workflow::ExerciseScenarioWorkflow\": {\"attributes\": [{\"name\": \"reason\", \"types\": [\"ScalarValues::String\"]}], \"edges\": [{\"source\": 0, \"target\": 1}, {\"source\": 1, \"target\": 2}, {\"guard\": {\"id\": \"SysengUC08Workflow__ExerciseScenarioWorkflow___409_pguard\"}, \"source\": 2, \"target\": 5}, {\"else\": true, \"source\": 2, \"target\": 3}, {\"source\": 3, \"target\": 4}, {\"source\": 5, \"target\": 6}, {\"guard\": {\"id\": \"SysengUC08Workflow__ExerciseScenarioWorkflow___4017_pguard\"}, \"source\": 6, \"target\": 9}, {\"else\": true, \"source\": 6, \"target\": 7}, {\"source\": 7, \"target\": 8}, {\"source\": 9, \"target\": 10}, {\"guard\": {\"id\": \"SysengUC08Workflow__ExerciseScenarioWorkflow___4025_pguard\"}, \"source\": 10, \"target\": 13}, {\"else\": true, \"source\": 10, \"target\": 11}, {\"source\": 11, \"target\": 12}, {\"source\": 13, \"target\": 14}, {\"guard\": {\"id\": \"SysengUC08Workflow__ExerciseScenarioWorkflow___4033_pguard\"}, \"source\": 14, \"target\": 17}, {\"else\": true, \"source\": 14, \"target\": 15}, {\"source\": 15, \"target\": 16}, {\"source\": 17, \"target\": 18}, {\"guard\": {\"id\": \"SysengUC08Workflow__ExerciseScenarioWorkflow___4041_pguard\"}, \"source\": 18, \"target\": 19}, {\"else\": true, \"source\": 18, \"target\": 21}, {\"source\": 19, \"target\": 20}, {\"source\": 21, \"target\": 22}], \"finals\": [4, 8, 12, 16, 20, 22], \"initial\": 0, \"kind\": \"actionDef\", \"name\": \"SysengUC08Workflow::ExerciseScenarioWorkflow\", \"nodes\": [{\"footprint\": {}, \"id\": 0, \"kind\": \"start\", \"name\": \"start\"}, {\"features\": [{\"direction\": \"in\", \"name\": \"selection\", \"scope\": \"SysengUC08Workflow::ExerciseScenarioWorkflow::readModel\", \"types\": [\"SysengUC08Exercise::ScenarioRequest\"], \"value\": {\"id\": \"SysengUC08Workflow__ExerciseScenarioWorkflow__readModel__selection_pvalue\"}}], \"footprint\": {\"dynamic\": true, \"reads\": [{\"name\": \"request\", \"symbol\": \"SysengUC08Workflow::ExerciseScenarioWorkflow::request\"}], \"writes\": [{\"local\": true, \"name\": \"selection\", \"symbol\": \"SysengUC08Workflow::ExerciseScenarioWorkflow::readModel::selection\"}]}, \"id\": 1, \"kind\": \"action usage\", \"name\": \"readModel\", \"performs\": [\"SysengUC08Exercise::CheckExercisePrerequisite\"], \"scope\": \"SysengUC08Workflow::ExerciseScenarioWorkflow::readModel\"}, {\"footprint\": {\"reads\": [{\"name\": \"blocker\"}, {\"name\": \"readModel\", \"symbol\": \"SysengUC08Workflow::ExerciseScenarioWorkflow::readModel\"}]}, \"id\": 2, \"kind\": \"decision\", \"name\": \"readRoute\"}, {\"body\": [{\"kind\": \"assign\", \"name\": \"reason\", \"scope\": \"SysengUC08Workflow::ExerciseScenarioWorkflow::reportUnreadable\", \"value\": {\"id\": \"SysengUC08Workflow__ExerciseScenarioWorkflow__reportUnreadable___400_pvalue\"}}], \"footprint\": {\"reads\": [{\"name\": \"blocker\"}, {\"name\": \"readModel\", \"symbol\": \"SysengUC08Workflow::ExerciseScenarioWorkflow::readModel\"}], \"writes\": [{\"name\": \"reason\", \"symbol\": \"SysengUC08Workflow::ExerciseScenarioWorkflow::reason\"}]}, \"id\": 3, \"kind\": \"action usage\", \"name\": \"reportUnreadable\", \"scope\": \"SysengUC08Workflow::ExerciseScenarioWorkflow::reportUnreadable\"}, {\"footprint\": {}, \"id\": 4, \"kind\": \"end\", \"name\": \"done\"}, {\"features\": [{\"direction\": \"in\", \"name\": \"selection\", \"scope\": \"SysengUC08Workflow::ExerciseScenarioWorkflow::resolveSelection\", \"types\": [\"SysengUC08Exercise::ScenarioRequest\"], \"value\": {\"id\": \"SysengUC08Workflow__ExerciseScenarioWorkflow__resolveSelection__selection_pvalue\"}}], \"footprint\": {\"dynamic\": true, \"reads\": [{\"name\": \"request\", \"symbol\": \"SysengUC08Workflow::ExerciseScenarioWorkflow::request\"}], \"writes\": [{\"local\": true, \"name\": \"selection\", \"symbol\": \"SysengUC08Workflow::ExerciseScenarioWorkflow::resolveSelection::selection\"}]}, \"id\": 5, \"kind\": \"action usage\", \"name\": \"resolveSelection\", \"performs\": [\"SysengUC08Exercise::ResolveScenario\"], \"scope\": \"SysengUC08Workflow::ExerciseScenarioWorkflow::resolveSelection\"}, {\"footprint\": {\"reads\": [{\"name\": \"blocker\"}, {\"name\": \"resolveSelection\", \"symbol\": \"SysengUC08Workflow::ExerciseScenarioWorkflow::resolveSelection\"}]}, \"id\": 6, \"kind\": \"decision\", \"name\": \"selectionRoute\"}, {\"body\": [{\"kind\": \"assign\", \"name\": \"reason\", \"scope\": \"SysengUC08Workflow::ExerciseScenarioWorkflow::reportSelection\", \"value\": {\"id\": \"SysengUC08Workflow__ExerciseScenarioWorkflow__reportSelection___400_pvalue\"}}], \"footprint\": {\"reads\": [{\"name\": \"blocker\"}, {\"name\": \"resolveSelection\", \"symbol\": \"SysengUC08Workflow::ExerciseScenarioWorkflow::resolveSelection\"}], \"writes\": [{\"name\": \"reason\", \"symbol\": \"SysengUC08Workflow::ExerciseScenarioWorkflow::reason\"}]}, \"id\": 7, \"kind\": \"action usage\", \"name\": \"reportSelection\", \"scope\": \"SysengUC08Workflow::ExerciseScenarioWorkflow::reportSelection\"}, {\"footprint\": {}, \"id\": 8, \"kind\": \"end\", \"name\": \"done\"}, {\"features\": [{\"direction\": \"in\", \"name\": \"selection\", \"scope\": \"SysengUC08Workflow::ExerciseScenarioWorkflow::checkInputs\", \"types\": [\"SysengUC08Exercise::ScenarioRequest\"], \"value\": {\"id\": \"SysengUC08Workflow__ExerciseScenarioWorkflow__checkInputs__selection_pvalue\"}}, {\"direction\": \"in\", \"name\": \"scenario\", \"scope\": \"SysengUC08Workflow::ExerciseScenarioWorkflow::checkInputs\", \"types\": [\"ScalarValues::String\"], \"value\": {\"id\": \"SysengUC08Workflow__ExerciseScenarioWorkflow__checkInputs__scenario_pvalue\"}}], \"footprint\": {\"dynamic\": true, \"reads\": [{\"name\": \"request\", \"symbol\": \"SysengUC08Workflow::ExerciseScenarioWorkflow::request\"}, {\"name\": \"resolveSelection\", \"symbol\": \"SysengUC08Workflow::ExerciseScenarioWorkflow::resolveSelection\"}, {\"name\": \"resolvedScenario\"}], \"writes\": [{\"local\": true, \"name\": \"scenario\", \"symbol\": \"SysengUC08Workflow::ExerciseScenarioWorkflow::checkInputs::scenario\"}, {\"local\": true, \"name\": \"selection\", \"symbol\": \"SysengUC08Workflow::ExerciseScenarioWorkflow::checkInputs::selection\"}]}, \"id\": 9, \"kind\": \"action usage\", \"name\": \"checkInputs\", \"performs\": [\"SysengUC08Exercise::CheckScenarioStart\"], \"scope\": \"SysengUC08Workflow::ExerciseScenarioWorkflow::checkInputs\"}, {\"footprint\": {\"reads\": [{\"name\": \"blocker\"}, {\"name\": \"checkInputs\", \"symbol\": \"SysengUC08Workflow::ExerciseScenarioWorkflow::checkInputs\"}]}, \"id\": 10, \"kind\": \"decision\", \"name\": \"inputRoute\"}, {\"body\": [{\"kind\": \"assign\", \"name\": \"reason\", \"scope\": \"SysengUC08Workflow::ExerciseScenarioWorkflow::reportMissingInput\", \"value\": {\"id\": \"SysengUC08Workflow__ExerciseScenarioWorkflow__reportMissingInput___400_pvalue\"}}], \"footprint\": {\"reads\": [{\"name\": \"blocker\"}, {\"name\": \"checkInputs\", \"symbol\": \"SysengUC08Workflow::ExerciseScenarioWorkflow::checkInputs\"}], \"writes\": [{\"name\": \"reason\", \"symbol\": \"SysengUC08Workflow::ExerciseScenarioWorkflow::reason\"}]}, \"id\": 11, \"kind\": \"action usage\", \"name\": \"reportMissingInput\", \"scope\": \"SysengUC08Workflow::ExerciseScenarioWorkflow::reportMissingInput\"}, {\"footprint\": {}, \"id\": 12, \"kind\": \"end\", \"name\": \"done\"}, {\"features\": [{\"direction\": \"in\", \"name\": \"selection\", \"scope\": \"SysengUC08Workflow::ExerciseScenarioWorkflow::checkStartBehaviour\", \"types\": [\"SysengUC08Exercise::ScenarioRequest\"], \"value\": {\"id\": \"SysengUC08Workflow__ExerciseScenarioWorkflow__checkStartBehaviour__selection_pvalue\"}}, {\"direction\": \"in\", \"name\": \"scenario\", \"scope\": \"SysengUC08Workflow::ExerciseScenarioWorkflow::checkStartBehaviour\", \"types\": [\"ScalarValues::String\"], \"value\": {\"id\": \"SysengUC08Workflow__ExerciseScenarioWorkflow__checkStartBehaviour__scenario_pvalue\"}}], \"footprint\": {\"dynamic\": true, \"reads\": [{\"name\": \"request\", \"symbol\": \"SysengUC08Workflow::ExerciseScenarioWorkflow::request\"}, {\"name\": \"resolveSelection\", \"symbol\": \"SysengUC08Workflow::ExerciseScenarioWorkflow::resolveSelection\"}, {\"name\": \"resolvedScenario\"}], \"writes\": [{\"local\": true, \"name\": \"scenario\", \"symbol\": \"SysengUC08Workflow::ExerciseScenarioWorkflow::checkStartBehaviour::scenario\"}, {\"local\": true, \"name\": \"selection\", \"symbol\": \"SysengUC08Workflow::ExerciseScenarioWorkflow::checkStartBehaviour::selection\"}]}, \"id\": 13, \"kind\": \"action usage\", \"name\": \"checkStartBehaviour\", \"performs\": [\"SysengUC08Exercise::CheckScenarioStart\"], \"scope\": \"SysengUC08Workflow::ExerciseScenarioWorkflow::checkStartBehaviour\"}, {\"footprint\": {\"reads\": [{\"name\": \"blocker\"}, {\"name\": \"checkStartBehaviour\", \"symbol\": \"SysengUC08Workflow::ExerciseScenarioWorkflow::checkStartBehaviour\"}]}, \"id\": 14, \"kind\": \"decision\", \"name\": \"behaviourRoute\"}, {\"body\": [{\"kind\": \"assign\", \"name\": \"reason\", \"scope\": \"SysengUC08Workflow::ExerciseScenarioWorkflow::reportMissingBehaviour\", \"value\": {\"id\": \"SysengUC08Workflow__ExerciseScenarioWorkflow__reportMissingBehaviour___400_pvalue\"}}], \"footprint\": {\"reads\": [{\"name\": \"blocker\"}, {\"name\": \"checkStartBehaviour\", \"symbol\": \"SysengUC08Workflow::ExerciseScenarioWorkflow::checkStartBehaviour\"}], \"writes\": [{\"name\": \"reason\", \"symbol\": \"SysengUC08Workflow::ExerciseScenarioWorkflow::reason\"}]}, \"id\": 15, \"kind\": \"action usage\", \"name\": \"reportMissingBehaviour\", \"scope\": \"SysengUC08Workflow::ExerciseScenarioWorkflow::reportMissingBehaviour\"}, {\"footprint\": {}, \"id\": 16, \"kind\": \"end\", \"name\": \"done\"}, {\"features\": [{\"direction\": \"in\", \"name\": \"selection\", \"scope\": \"SysengUC08Workflow::ExerciseScenarioWorkflow::runScenario\", \"types\": [\"SysengUC08Exercise::ScenarioRequest\"], \"value\": {\"id\": \"SysengUC08Workflow__ExerciseScenarioWorkflow__runScenario__selection_pvalue\"}}, {\"direction\": \"in\", \"name\": \"scenario\", \"scope\": \"SysengUC08Workflow::ExerciseScenarioWorkflow::runScenario\", \"types\": [\"ScalarValues::String\"], \"value\": {\"id\": \"SysengUC08Workflow__ExerciseScenarioWorkflow__runScenario__scenario_pvalue\"}}], \"footprint\": {\"dynamic\": true, \"reads\": [{\"name\": \"request\", \"symbol\": \"SysengUC08Workflow::ExerciseScenarioWorkflow::request\"}, {\"name\": \"resolveSelection\", \"symbol\": \"SysengUC08Workflow::ExerciseScenarioWorkflow::resolveSelection\"}, {\"name\": \"resolvedScenario\"}], \"writes\": [{\"local\": true, \"name\": \"scenario\", \"symbol\": \"SysengUC08Workflow::ExerciseScenarioWorkflow::runScenario::scenario\"}, {\"local\": true, \"name\": \"selection\", \"symbol\": \"SysengUC08Workflow::ExerciseScenarioWorkflow::runScenario::selection\"}]}, \"id\": 17, \"kind\": \"action usage\", \"name\": \"runScenario\", \"performs\": [\"SysengUC08Exercise::ExecuteScenario\"], \"scope\": \"SysengUC08Workflow::ExerciseScenarioWorkflow::runScenario\"}, {\"footprint\": {\"reads\": [{\"name\": \"runScenario\", \"symbol\": \"SysengUC08Workflow::ExerciseScenarioWorkflow::runScenario\"}, {\"name\": \"stopCause\"}]}, \"id\": 18, \"kind\": \"decision\", \"name\": \"runRoute\"}, {\"body\": [{\"kind\": \"assign\", \"name\": \"observations\", \"scope\": \"SysengUC08Workflow::ExerciseScenarioWorkflow::returnCompleted\", \"value\": {\"id\": \"SysengUC08Workflow__ExerciseScenarioWorkflow__returnCompleted___400_pvalue\"}}], \"footprint\": {\"reads\": [{\"name\": \"observed\"}, {\"name\": \"runScenario\", \"symbol\": \"SysengUC08Workflow::ExerciseScenarioWorkflow::runScenario\"}], \"writes\": [{\"name\": \"observations\", \"symbol\": \"SysengUC08Workflow::ExerciseScenarioWorkflow::observations\"}]}, \"id\": 19, \"kind\": \"action usage\", \"name\": \"returnCompleted\", \"scope\": \"SysengUC08Workflow::ExerciseScenarioWorkflow::returnCompleted\"}, {\"footprint\": {}, \"id\": 20, \"kind\": \"end\", \"name\": \"done\"}, {\"body\": [{\"kind\": \"assign\", \"name\": \"reason\", \"scope\": \"SysengUC08Workflow::ExerciseScenarioWorkflow::reportInterruption\", \"value\": {\"id\": \"SysengUC08Workflow__ExerciseScenarioWorkflow__reportInterruption___400_pvalue\"}}, {\"kind\": \"assign\", \"name\": \"observations\", \"scope\": \"SysengUC08Workflow::ExerciseScenarioWorkflow::reportInterruption\", \"value\": {\"id\": \"SysengUC08Workflow__ExerciseScenarioWorkflow__reportInterruption___401_pvalue\"}}], \"footprint\": {\"reads\": [{\"name\": \"observed\"}, {\"name\": \"runScenario\", \"symbol\": \"SysengUC08Workflow::ExerciseScenarioWorkflow::runScenario\"}, {\"name\": \"stopCause\"}], \"writes\": [{\"name\": \"observations\", \"symbol\": \"SysengUC08Workflow::ExerciseScenarioWorkflow::observations\"}, {\"name\": \"reason\", \"symbol\": \"SysengUC08Workflow::ExerciseScenarioWorkflow::reason\"}]}, \"id\": 21, \"kind\": \"action usage\", \"name\": \"reportInterruption\", \"scope\": \"SysengUC08Workflow::ExerciseScenarioWorkflow::reportInterruption\"}, {\"footprint\": {}, \"id\": 22, \"kind\": \"end\", \"name\": \"done\"}], \"parameters\": [{\"direction\": \"in\", \"name\": \"request\", \"scope\": \"SysengUC08Workflow::ExerciseScenarioWorkflow\", \"types\": [\"SysengUC08Exercise::ScenarioRequest\"]}, {\"direction\": \"out\", \"name\": \"reason\", \"optional\": true, \"scope\": \"SysengUC08Workflow::ExerciseScenarioWorkflow\", \"types\": [\"ScalarValues::String\"]}, {\"direction\": \"out\", \"name\": \"observations\", \"optional\": true, \"scope\": \"SysengUC08Workflow::ExerciseScenarioWorkflow\", \"types\": [\"SysengUC08Exercise::RunObservations\"]}], \"scope\": \"SysengUC08Workflow::ExerciseScenarioWorkflow\"}, \"SysengUC10Assessment::AssessExecution\": {\"attributes\": [{\"name\": \"criteria\", \"types\": [\"ScalarValues::String\"]}, {\"name\": \"determination\", \"types\": [\"SysengUC10Evidence::VerificationVerdict\"]}, {\"name\": \"reason\", \"types\": [\"ScalarValues::String\"]}], \"edges\": [{\"source\": 0, \"target\": 1}, {\"source\": 1, \"target\": 2}, {\"source\": 2, \"target\": 3}], \"finals\": [3], \"initial\": 0, \"kind\": \"actionDef\", \"name\": \"SysengUC10Assessment::AssessExecution\", \"nodes\": [{\"footprint\": {}, \"id\": 0, \"kind\": \"start\", \"name\": \"start\"}, {\"body\": [{\"kind\": \"assign\", \"name\": \"ended\", \"scope\": \"SysengUC10Assessment::AssessExecution::collect\", \"value\": {\"id\": \"SysengUC10Assessment__AssessExecution__collect___400_pvalue\"}}], \"footprint\": {\"reads\": [{\"name\": \"ended\"}, {\"name\": \"runner\", \"symbol\": \"SysengUC10Assessment::AssessExecution::runner\"}], \"writes\": [{\"name\": \"ended\", \"symbol\": \"SysengUC10Assessment::AssessExecution::ended\"}]}, \"id\": 1, \"kind\": \"action usage\", \"name\": \"collect\", \"scope\": \"SysengUC10Assessment::AssessExecution::collect\"}, {\"body\": [{\"kind\": \"assign\", \"name\": \"determination\", \"scope\": \"SysengUC10Assessment::AssessExecution::assess\", \"value\": {\"id\": \"SysengUC10Assessment__AssessExecution__assess___402_pvalue\"}}, {\"kind\": \"assign\", \"name\": \"reason\", \"scope\": \"SysengUC10Assessment::AssessExecution::assess\", \"value\": {\"id\": \"SysengUC10Assessment__AssessExecution__assess___403_pvalue\"}}], \"features\": [{\"direction\": \"in\", \"name\": \"selectedCriteria\", \"scope\": \"SysengUC10Assessment::AssessExecution::assess\", \"types\": [\"ScalarValues::String\"], \"value\": {\"id\": \"SysengUC10Assessment__AssessExecution__assess__selectedCriteria_pvalue\"}}, {\"direction\": \"in\", \"name\": \"execution\", \"scope\": \"SysengUC10Assessment::AssessExecution::assess\", \"types\": [\"SysengUC10Evidence::EndedExecution\"], \"value\": {\"id\": \"SysengUC10Assessment__AssessExecution__assess__execution_pvalue\"}}], \"footprint\": {\"reads\": [{\"name\": \"criteria\", \"symbol\": \"SysengUC10Assessment::AssessExecution::criteria\"}, {\"name\": \"determination\"}, {\"name\": \"ended\", \"symbol\": \"SysengUC10Assessment::AssessExecution::ended\"}, {\"name\": \"reason\"}, {\"name\": \"runner\", \"symbol\": \"SysengUC10Assessment::AssessExecution::runner\"}], \"writes\": [{\"name\": \"determination\", \"symbol\": \"SysengUC10Assessment::AssessExecution::determination\"}, {\"local\": true, \"name\": \"execution\", \"symbol\": \"SysengUC10Assessment::AssessExecution::assess::execution\"}, {\"name\": \"reason\", \"symbol\": \"SysengUC10Assessment::AssessExecution::reason\"}, {\"local\": true, \"name\": \"selectedCriteria\", \"symbol\": \"SysengUC10Assessment::AssessExecution::assess::selectedCriteria\"}]}, \"id\": 2, \"kind\": \"action usage\", \"name\": \"assess\", \"scope\": \"SysengUC10Assessment::AssessExecution::assess\"}, {\"footprint\": {}, \"id\": 3, \"kind\": \"end\", \"name\": \"done\"}], \"parameters\": [{\"direction\": \"in\", \"name\": \"criteria\", \"scope\": \"SysengUC10Assessment::AssessExecution\", \"types\": [\"ScalarValues::String\"]}, {\"direction\": \"in\", \"name\": \"runner\", \"scope\": \"SysengUC10Assessment::AssessExecution\", \"types\": [\"SysengUC10Attempt::RunnerEvidence\"]}, {\"direction\": \"out\", \"name\": \"ended\", \"scope\": \"SysengUC10Assessment::AssessExecution\", \"types\": [\"SysengUC10Evidence::EndedExecution\"]}, {\"direction\": \"out\", \"name\": \"determination\", \"scope\": \"SysengUC10Assessment::AssessExecution\", \"types\": [\"SysengUC10Evidence::VerificationVerdict\"]}, {\"direction\": \"out\", \"name\": \"reason\", \"optional\": true, \"scope\": \"SysengUC10Assessment::AssessExecution\", \"types\": [\"ScalarValues::String\"]}], \"scope\": \"SysengUC10Assessment::AssessExecution\"}, \"SysengUC10Execution::ExecuteSelectedCheck\": {\"attributes\": [{\"name\": \"prior\", \"types\": [\"ScalarValues::String\"]}], \"edges\": [{\"source\": 0, \"target\": 1}, {\"guard\": {\"id\": \"SysengUC10Execution__ExecuteSelectedCheck___408_pguard\"}, \"source\": 1, \"target\": 2}, {\"else\": true, \"source\": 1, \"target\": 4}, {\"source\": 2, \"target\": 3}, {\"source\": 4, \"target\": 5}, {\"source\": 5, \"target\": 6}, {\"source\": 6, \"target\": 7}, {\"source\": 7, \"target\": 8}], \"finals\": [3, 8], \"initial\": 0, \"kind\": \"actionDef\", \"name\": \"SysengUC10Execution::ExecuteSelectedCheck\", \"nodes\": [{\"footprint\": {}, \"id\": 0, \"kind\": \"start\", \"name\": \"start\"}, {\"footprint\": {\"reads\": [{\"name\": \"launchCause\"}, {\"name\": \"runner\", \"symbol\": \"SysengUC10Execution::ExecuteSelectedCheck::runner\"}]}, \"id\": 1, \"kind\": \"decision\", \"name\": \"launch\"}, {\"body\": [{\"kind\": \"assign\", \"name\": \"reply\", \"scope\": \"SysengUC10Execution::ExecuteSelectedCheck::reportNoStart\", \"value\": {\"id\": \"SysengUC10Execution__ExecuteSelectedCheck__reportNoStart___400_pvalue\"}}], \"footprint\": {\"reads\": [{\"name\": \"launchCause\"}, {\"name\": \"launchObservations\"}, {\"name\": \"prior\", \"symbol\": \"SysengUC10Execution::ExecuteSelectedCheck::prior\"}, {\"name\": \"runner\", \"symbol\": \"SysengUC10Execution::ExecuteSelectedCheck::runner\"}], \"writes\": [{\"name\": \"reply\", \"symbol\": \"SysengUC10Execution::ExecuteSelectedCheck::reply\"}]}, \"id\": 2, \"kind\": \"action usage\", \"name\": \"reportNoStart\", \"scope\": \"SysengUC10Execution::ExecuteSelectedCheck::reportNoStart\"}, {\"footprint\": {}, \"id\": 3, \"kind\": \"end\", \"name\": \"done\"}, {\"features\": [{\"direction\": \"in\", \"name\": \"checkId\", \"scope\": \"SysengUC10Execution::ExecuteSelectedCheck::startCheck\", \"types\": [\"ScalarValues::String\"], \"value\": {\"id\": \"SysengUC10Execution__ExecuteSelectedCheck__startCheck__checkId_pvalue\"}}, {\"direction\": \"in\", \"name\": \"functions\", \"scope\": \"SysengUC10Execution::ExecuteSelectedCheck::startCheck\", \"types\": [\"ScalarValues::String\"], \"value\": {\"id\": \"SysengUC10Execution__ExecuteSelectedCheck__startCheck__functions_pvalue\"}}, {\"direction\": \"in\", \"name\": \"buildId\", \"scope\": \"SysengUC10Execution::ExecuteSelectedCheck::startCheck\", \"types\": [\"ScalarValues::String\"], \"value\": {\"id\": \"SysengUC10Execution__ExecuteSelectedCheck__startCheck__buildId_pvalue\"}}], \"footprint\": {\"reads\": [{\"name\": \"buildId\"}, {\"name\": \"checkId\"}, {\"name\": \"functions\"}, {\"name\": \"target\", \"symbol\": \"SysengUC10Execution::ExecuteSelectedCheck::target\"}], \"writes\": [{\"local\": true, \"name\": \"buildId\", \"symbol\": \"SysengUC10Execution::ExecuteSelectedCheck::startCheck::buildId\"}, {\"local\": true, \"name\": \"checkId\", \"symbol\": \"SysengUC10Execution::ExecuteSelectedCheck::startCheck::checkId\"}, {\"local\": true, \"name\": \"functions\", \"symbol\": \"SysengUC10Execution::ExecuteSelectedCheck::startCheck::functions\"}]}, \"id\": 4, \"kind\": \"action usage\", \"name\": \"startCheck\", \"scope\": \"SysengUC10Execution::ExecuteSelectedCheck::startCheck\"}, {\"features\": [{\"direction\": \"in\", \"name\": \"criteria\", \"scope\": \"SysengUC10Execution::ExecuteSelectedCheck::evaluate\", \"types\": [\"ScalarValues::String\"], \"value\": {\"id\": \"SysengUC10Execution__ExecuteSelectedCheck__evaluate__criteria_pvalue\"}}, {\"direction\": \"in\", \"name\": \"runner\", \"scope\": \"SysengUC10Execution::ExecuteSelectedCheck::evaluate\", \"types\": [\"SysengUC10Attempt::RunnerEvidence\"], \"value\": {\"id\": \"SysengUC10Execution__ExecuteSelectedCheck__evaluate__runner_pvalue\"}}], \"footprint\": {\"dynamic\": true, \"reads\": [{\"name\": \"criteria\"}, {\"name\": \"runner\", \"symbol\": \"SysengUC10Execution::ExecuteSelectedCheck::runner\"}, {\"name\": \"target\", \"symbol\": \"SysengUC10Execution::ExecuteSelectedCheck::target\"}], \"writes\": [{\"local\": true, \"name\": \"criteria\", \"symbol\": \"SysengUC10Execution::ExecuteSelectedCheck::evaluate::criteria\"}, {\"local\": true, \"name\": \"runner\", \"symbol\": \"SysengUC10Execution::ExecuteSelectedCheck::evaluate::runner\"}]}, \"id\": 5, \"kind\": \"action usage\", \"name\": \"evaluate\", \"performs\": [\"SysengUC10Assessment::AssessExecution\"], \"scope\": \"SysengUC10Execution::ExecuteSelectedCheck::evaluate\"}, {\"features\": [{\"direction\": \"in\", \"name\": \"target\", \"scope\": \"SysengUC10Execution::ExecuteSelectedCheck::report\", \"types\": [\"SysengUC10Evidence::VerificationTarget\"], \"value\": {\"id\": \"SysengUC10Execution__ExecuteSelectedCheck__report__target_pvalue\"}}, {\"direction\": \"in\", \"name\": \"ended\", \"scope\": \"SysengUC10Execution::ExecuteSelectedCheck::report\", \"types\": [\"SysengUC10Evidence::EndedExecution\"], \"value\": {\"id\": \"SysengUC10Execution__ExecuteSelectedCheck__report__ended_pvalue\"}}, {\"direction\": \"in\", \"name\": \"determination\", \"scope\": \"SysengUC10Execution::ExecuteSelectedCheck::report\", \"types\": [\"SysengUC10Evidence::VerificationVerdict\"], \"value\": {\"id\": \"SysengUC10Execution__ExecuteSelectedCheck__report__determination_pvalue\"}}, {\"direction\": \"in\", \"name\": \"reason\", \"scope\": \"SysengUC10Execution::ExecuteSelectedCheck::report\", \"types\": [\"ScalarValues::String\"], \"value\": {\"id\": \"SysengUC10Execution__ExecuteSelectedCheck__report__reason_pvalue\"}}, {\"direction\": \"in\", \"name\": \"priorObservations\", \"scope\": \"SysengUC10Execution::ExecuteSelectedCheck::report\", \"types\": [\"ScalarValues::String\"], \"value\": {\"id\": \"SysengUC10Execution__ExecuteSelectedCheck__report__priorObservations_pvalue\"}}], \"footprint\": {\"dynamic\": true, \"reads\": [{\"name\": \"determination\"}, {\"name\": \"ended\"}, {\"name\": \"evaluate\", \"symbol\": \"SysengUC10Execution::ExecuteSelectedCheck::evaluate\"}, {\"name\": \"launchObservations\"}, {\"name\": \"prior\", \"symbol\": \"SysengUC10Execution::ExecuteSelectedCheck::prior\"}, {\"name\": \"reason\"}, {\"name\": \"runner\", \"symbol\": \"SysengUC10Execution::ExecuteSelectedCheck::runner\"}, {\"name\": \"target\", \"symbol\": \"SysengUC10Execution::ExecuteSelectedCheck::target\"}], \"writes\": [{\"local\": true, \"name\": \"determination\", \"symbol\": \"SysengUC10Execution::ExecuteSelectedCheck::report::determination\"}, {\"local\": true, \"name\": \"ended\", \"symbol\": \"SysengUC10Execution::ExecuteSelectedCheck::report::ended\"}, {\"local\": true, \"name\": \"priorObservations\", \"symbol\": \"SysengUC10Execution::ExecuteSelectedCheck::report::priorObservations\"}, {\"local\": true, \"name\": \"reason\", \"symbol\": \"SysengUC10Execution::ExecuteSelectedCheck::report::reason\"}, {\"local\": true, \"name\": \"target\", \"symbol\": \"SysengUC10Execution::ExecuteSelectedCheck::report::target\"}]}, \"id\": 6, \"kind\": \"action usage\", \"name\": \"report\", \"performs\": [\"SysengUC10Report::ReportEndedExecution\"], \"scope\": \"SysengUC10Execution::ExecuteSelectedCheck::report\"}, {\"body\": [{\"kind\": \"assign\", \"name\": \"reply\", \"scope\": \"SysengUC10Execution::ExecuteSelectedCheck::finish\", \"value\": {\"id\": \"SysengUC10Execution__ExecuteSelectedCheck__finish___400_pvalue\"}}], \"footprint\": {\"reads\": [{\"name\": \"reply\"}, {\"name\": \"report\", \"symbol\": \"SysengUC10Execution::ExecuteSelectedCheck::report\"}], \"writes\": [{\"name\": \"reply\", \"symbol\": \"SysengUC10Execution::ExecuteSelectedCheck::reply\"}]}, \"id\": 7, \"kind\": \"action usage\", \"name\": \"finish\", \"scope\": \"SysengUC10Execution::ExecuteSelectedCheck::finish\"}, {\"footprint\": {}, \"id\": 8, \"kind\": \"end\", \"name\": \"done\"}], \"parameters\": [{\"direction\": \"in\", \"name\": \"target\", \"scope\": \"SysengUC10Execution::ExecuteSelectedCheck\", \"types\": [\"SysengUC10Evidence::VerificationTarget\"]}, {\"direction\": \"in\", \"name\": \"runner\", \"scope\": \"SysengUC10Execution::ExecuteSelectedCheck\", \"types\": [\"SysengUC10Attempt::RunnerEvidence\"]}, {\"direction\": \"in\", \"name\": \"prior\", \"optional\": true, \"scope\": \"SysengUC10Execution::ExecuteSelectedCheck\", \"types\": [\"ScalarValues::String\"]}, {\"direction\": \"out\", \"name\": \"reply\", \"scope\": \"SysengUC10Execution::ExecuteSelectedCheck\", \"types\": [\"SysengUC10Evidence::VerificationReply\"]}], \"scope\": \"SysengUC10Execution::ExecuteSelectedCheck\"}, \"SysengUC10Report::ReportEndedExecution\": {\"attributes\": [{\"name\": \"determination\", \"types\": [\"SysengUC10Evidence::VerificationVerdict\"]}, {\"name\": \"reason\", \"types\": [\"ScalarValues::String\"]}, {\"name\": \"priorObservations\", \"types\": [\"ScalarValues::String\"]}], \"edges\": [{\"source\": 0, \"target\": 1}, {\"guard\": {\"id\": \"SysengUC10Report__ReportEndedExecution___4010_pguard\"}, \"source\": 1, \"target\": 2}, {\"else\": true, \"source\": 1, \"target\": 4}, {\"source\": 2, \"target\": 3}, {\"guard\": {\"id\": \"SysengUC10Report__ReportEndedExecution___4016_pguard\"}, \"source\": 4, \"target\": 5}, {\"else\": true, \"source\": 4, \"target\": 7}, {\"source\": 5, \"target\": 6}, {\"source\": 7, \"target\": 8}], \"finals\": [3, 6, 8], \"initial\": 0, \"kind\": \"actionDef\", \"name\": \"SysengUC10Report::ReportEndedExecution\", \"nodes\": [{\"footprint\": {}, \"id\": 0, \"kind\": \"start\", \"name\": \"start\"}, {\"footprint\": {\"reads\": [{\"name\": \"actualBuild\"}, {\"name\": \"buildId\"}, {\"name\": \"ended\", \"symbol\": \"SysengUC10Report::ReportEndedExecution::ended\"}, {\"name\": \"target\", \"symbol\": \"SysengUC10Report::ReportEndedExecution::target\"}]}, \"id\": 1, \"kind\": \"decision\", \"name\": \"attribution\"}, {\"body\": [{\"kind\": \"assign\", \"name\": \"reply\", \"scope\": \"SysengUC10Report::ReportEndedExecution::reportAttribution\", \"value\": {\"id\": \"SysengUC10Report__ReportEndedExecution__reportAttribution___400_pvalue\"}}], \"footprint\": {\"reads\": [{\"name\": \"actualBuild\"}, {\"name\": \"ended\", \"symbol\": \"SysengUC10Report::ReportEndedExecution::ended\"}, {\"name\": \"observations\"}, {\"name\": \"priorObservations\", \"symbol\": \"SysengUC10Report::ReportEndedExecution::priorObservations\"}], \"writes\": [{\"name\": \"reply\", \"symbol\": \"SysengUC10Report::ReportEndedExecution::reply\"}]}, \"id\": 2, \"kind\": \"action usage\", \"name\": \"reportAttribution\", \"scope\": \"SysengUC10Report::ReportEndedExecution::reportAttribution\"}, {\"footprint\": {}, \"id\": 3, \"kind\": \"end\", \"name\": \"done\"}, {\"footprint\": {\"reads\": [{\"name\": \"determination\", \"symbol\": \"SysengUC10Report::ReportEndedExecution::determination\"}, {\"name\": \"inconclusive\", \"symbol\": \"SysengUC10Evidence::VerificationVerdict::inconclusive\"}]}, \"id\": 4, \"kind\": \"decision\", \"name\": \"criterionResult\"}, {\"body\": [{\"kind\": \"assign\", \"name\": \"reply\", \"scope\": \"SysengUC10Report::ReportEndedExecution::reportInsufficient\", \"value\": {\"id\": \"SysengUC10Report__ReportEndedExecution__reportInsufficient___400_pvalue\"}}], \"footprint\": {\"reads\": [{\"name\": \"ended\", \"symbol\": \"SysengUC10Report::ReportEndedExecution::ended\"}, {\"name\": \"observations\"}, {\"name\": \"priorObservations\", \"symbol\": \"SysengUC10Report::ReportEndedExecution::priorObservations\"}, {\"name\": \"reason\", \"symbol\": \"SysengUC10Report::ReportEndedExecution::reason\"}], \"writes\": [{\"name\": \"reply\", \"symbol\": \"SysengUC10Report::ReportEndedExecution::reply\"}]}, \"id\": 5, \"kind\": \"action usage\", \"name\": \"reportInsufficient\", \"scope\": \"SysengUC10Report::ReportEndedExecution::reportInsufficient\"}, {\"footprint\": {}, \"id\": 6, \"kind\": \"end\", \"name\": \"done\"}, {\"body\": [{\"kind\": \"assign\", \"name\": \"reply\", \"scope\": \"SysengUC10Report::ReportEndedExecution::reportConclusive\", \"value\": {\"id\": \"SysengUC10Report__ReportEndedExecution__reportConclusive___400_pvalue\"}}], \"footprint\": {\"dynamic\": true, \"reads\": [{\"name\": \"actualBuild\"}, {\"name\": \"determination\", \"symbol\": \"SysengUC10Report::ReportEndedExecution::determination\"}, {\"name\": \"ended\", \"symbol\": \"SysengUC10Report::ReportEndedExecution::ended\"}, {\"name\": \"modelRevision\"}, {\"name\": \"observations\"}, {\"name\": \"target\", \"symbol\": \"SysengUC10Report::ReportEndedExecution::target\"}], \"writes\": [{\"name\": \"reply\", \"symbol\": \"SysengUC10Report::ReportEndedExecution::reply\"}]}, \"id\": 7, \"kind\": \"action usage\", \"name\": \"reportConclusive\", \"scope\": \"SysengUC10Report::ReportEndedExecution::reportConclusive\"}, {\"footprint\": {}, \"id\": 8, \"kind\": \"end\", \"name\": \"done\"}], \"parameters\": [{\"direction\": \"in\", \"name\": \"target\", \"scope\": \"SysengUC10Report::ReportEndedExecution\", \"types\": [\"SysengUC10Evidence::VerificationTarget\"]}, {\"direction\": \"in\", \"name\": \"ended\", \"scope\": \"SysengUC10Report::ReportEndedExecution\", \"types\": [\"SysengUC10Evidence::EndedExecution\"]}, {\"direction\": \"in\", \"name\": \"determination\", \"scope\": \"SysengUC10Report::ReportEndedExecution\", \"types\": [\"SysengUC10Evidence::VerificationVerdict\"]}, {\"direction\": \"in\", \"name\": \"reason\", \"optional\": true, \"scope\": \"SysengUC10Report::ReportEndedExecution\", \"types\": [\"ScalarValues::String\"]}, {\"direction\": \"in\", \"name\": \"priorObservations\", \"optional\": true, \"scope\": \"SysengUC10Report::ReportEndedExecution\", \"types\": [\"ScalarValues::String\"]}, {\"direction\": \"out\", \"name\": \"reply\", \"scope\": \"SysengUC10Report::ReportEndedExecution\", \"types\": [\"SysengUC10Evidence::VerificationReply\"]}], \"scope\": \"SysengUC10Report::ReportEndedExecution\"}, \"SysengUC10Resolution::ResolveSelection\": {\"attributes\": [{\"name\": \"behaviour\", \"types\": [\"ScalarValues::String\"]}, {\"name\": \"caseId\", \"types\": [\"ScalarValues::String\"]}, {\"name\": \"matches\", \"optional\": true, \"types\": [\"SysengUC10Attempt::ResolutionEvidence\"]}], \"edges\": [{\"source\": 0, \"target\": 1}, {\"source\": 1, \"target\": 2}, {\"guard\": {\"id\": \"SysengUC10Resolution__ResolveSelection___4012_pguard\"}, \"source\": 2, \"target\": 3}, {\"else\": true, \"source\": 2, \"target\": 5}, {\"source\": 3, \"target\": 4}, {\"source\": 5, \"target\": 6}, {\"guard\": {\"id\": \"SysengUC10Resolution__ResolveSelection___4020_pguard\"}, \"source\": 6, \"target\": 7}, {\"else\": true, \"source\": 6, \"target\": 9}, {\"source\": 7, \"target\": 8}, {\"source\": 9, \"target\": 10}], \"finals\": [4, 8, 10], \"initial\": 0, \"kind\": \"actionDef\", \"name\": \"SysengUC10Resolution::ResolveSelection\", \"nodes\": [{\"footprint\": {}, \"id\": 0, \"kind\": \"start\", \"name\": \"start\"}, {\"body\": [{\"kind\": \"assign\", \"name\": \"matches\", \"scope\": \"SysengUC10Resolution::ResolveSelection::resolve\", \"value\": {\"id\": \"SysengUC10Resolution__ResolveSelection__resolve___400_pvalue\"}}], \"footprint\": {\"reads\": [{\"name\": \"behaviour\"}, {\"name\": \"behaviour\", \"symbol\": \"SysengUC10Resolution::ResolveSelection::behaviour\"}, {\"name\": \"candidate\"}, {\"name\": \"caseId\"}, {\"name\": \"caseId\", \"symbol\": \"SysengUC10Resolution::ResolveSelection::caseId\"}, {\"name\": \"resolutions\", \"symbol\": \"SysengUC10Resolution::ResolveSelection::resolutions\"}], \"writes\": [{\"name\": \"matches\", \"symbol\": \"SysengUC10Resolution::ResolveSelection::matches\"}]}, \"id\": 1, \"kind\": \"action usage\", \"name\": \"resolve\", \"scope\": \"SysengUC10Resolution::ResolveSelection::resolve\"}, {\"footprint\": {\"reads\": [{\"name\": \"matches\", \"symbol\": \"SysengUC10Resolution::ResolveSelection::matches\"}]}, \"id\": 2, \"kind\": \"decision\", \"name\": \"countRoute\"}, {\"body\": [{\"kind\": \"assign\", \"name\": \"failure\", \"scope\": \"SysengUC10Resolution::ResolveSelection::reportUnresolved\", \"value\": {\"id\": \"SysengUC10Resolution__ResolveSelection__reportUnresolved___400_pvalue\"}}], \"footprint\": {\"reads\": [{\"name\": \"matches\", \"symbol\": \"SysengUC10Resolution::ResolveSelection::matches\"}, {\"name\": \"observations\"}], \"writes\": [{\"name\": \"failure\", \"symbol\": \"SysengUC10Resolution::ResolveSelection::failure\"}]}, \"id\": 3, \"kind\": \"action usage\", \"name\": \"reportUnresolved\", \"scope\": \"SysengUC10Resolution::ResolveSelection::reportUnresolved\"}, {\"footprint\": {}, \"id\": 4, \"kind\": \"end\", \"name\": \"done\"}, {\"footprint\": {}, \"id\": 5, \"kind\": \"action usage\", \"name\": \"inspectTarget\", \"scope\": \"SysengUC10Resolution::ResolveSelection::inspectTarget\"}, {\"footprint\": {\"reads\": [{\"name\": \"matches\", \"symbol\": \"SysengUC10Resolution::ResolveSelection::matches\"}, {\"name\": \"target\"}]}, \"id\": 6, \"kind\": \"decision\", \"name\": \"availability\"}, {\"body\": [{\"kind\": \"assign\", \"name\": \"failure\", \"scope\": \"SysengUC10Resolution::ResolveSelection::reportMissing\", \"value\": {\"id\": \"SysengUC10Resolution__ResolveSelection__reportMissing___400_pvalue\"}}], \"footprint\": {\"reads\": [{\"name\": \"cause\"}, {\"name\": \"matches\", \"symbol\": \"SysengUC10Resolution::ResolveSelection::matches\"}, {\"name\": \"observations\"}], \"writes\": [{\"name\": \"failure\", \"symbol\": \"SysengUC10Resolution::ResolveSelection::failure\"}]}, \"id\": 7, \"kind\": \"action usage\", \"name\": \"reportMissing\", \"scope\": \"SysengUC10Resolution::ResolveSelection::reportMissing\"}, {\"footprint\": {}, \"id\": 8, \"kind\": \"end\", \"name\": \"done\"}, {\"body\": [{\"kind\": \"assign\", \"name\": \"selected\", \"scope\": \"SysengUC10Resolution::ResolveSelection::acceptTarget\", \"value\": {\"id\": \"SysengUC10Resolution__ResolveSelection__acceptTarget___400_pvalue\"}}], \"footprint\": {\"reads\": [{\"name\": \"matches\", \"symbol\": \"SysengUC10Resolution::ResolveSelection::matches\"}], \"writes\": [{\"name\": \"selected\", \"symbol\": \"SysengUC10Resolution::ResolveSelection::selected\"}]}, \"id\": 9, \"kind\": \"action usage\", \"name\": \"acceptTarget\", \"scope\": \"SysengUC10Resolution::ResolveSelection::acceptTarget\"}, {\"footprint\": {}, \"id\": 10, \"kind\": \"end\", \"name\": \"done\"}], \"parameters\": [{\"direction\": \"in\", \"name\": \"behaviour\", \"scope\": \"SysengUC10Resolution::ResolveSelection\", \"types\": [\"ScalarValues::String\"]}, {\"direction\": \"in\", \"name\": \"caseId\", \"scope\": \"SysengUC10Resolution::ResolveSelection\", \"types\": [\"ScalarValues::String\"]}, {\"direction\": \"in\", \"name\": \"resolutions\", \"scope\": \"SysengUC10Resolution::ResolveSelection\", \"types\": [\"SysengUC10Attempt::ResolutionEvidence\"]}, {\"direction\": \"out\", \"name\": \"selected\", \"optional\": true, \"scope\": \"SysengUC10Resolution::ResolveSelection\", \"types\": [\"SysengUC10Attempt::ResolutionEvidence\"]}, {\"direction\": \"out\", \"name\": \"failure\", \"optional\": true, \"scope\": \"SysengUC10Resolution::ResolveSelection\", \"types\": [\"SysengUC10Evidence::VerificationReply\"]}], \"scope\": \"SysengUC10Resolution::ResolveSelection\"}, \"SysengUC10Workflow::VerifyLinkedBehaviourWorkflow\": {\"attributes\": [{\"name\": \"selectedBehaviour\", \"types\": [\"ScalarValues::String\"]}, {\"name\": \"selectedCase\", \"types\": [\"ScalarValues::String\"]}], \"edges\": [{\"source\": 0, \"target\": 1}, {\"source\": 1, \"target\": 2}, {\"guard\": {\"id\": \"SysengUC10Workflow__VerifyLinkedBehaviourWorkflow___4011_pguard\"}, \"source\": 2, \"target\": 3}, {\"else\": true, \"source\": 2, \"target\": 5}, {\"source\": 3, \"target\": 4}, {\"source\": 5, \"target\": 6}, {\"source\": 6, \"target\": 7}], \"finals\": [4, 7], \"initial\": 0, \"kind\": \"actionDef\", \"name\": \"SysengUC10Workflow::VerifyLinkedBehaviourWorkflow\", \"nodes\": [{\"footprint\": {}, \"id\": 0, \"kind\": \"start\", \"name\": \"start\"}, {\"features\": [{\"direction\": \"in\", \"name\": \"behaviour\", \"scope\": \"SysengUC10Workflow::VerifyLinkedBehaviourWorkflow::identify\", \"types\": [\"ScalarValues::String\"], \"value\": {\"id\": \"SysengUC10Workflow__VerifyLinkedBehaviourWorkflow__identify__behaviour_pvalue\"}}, {\"direction\": \"in\", \"name\": \"caseId\", \"scope\": \"SysengUC10Workflow::VerifyLinkedBehaviourWorkflow::identify\", \"types\": [\"ScalarValues::String\"], \"value\": {\"id\": \"SysengUC10Workflow__VerifyLinkedBehaviourWorkflow__identify__caseId_pvalue\"}}, {\"direction\": \"in\", \"name\": \"resolutions\", \"scope\": \"SysengUC10Workflow::VerifyLinkedBehaviourWorkflow::identify\", \"types\": [\"SysengUC10Attempt::ResolutionEvidence\"], \"value\": {\"id\": \"SysengUC10Workflow__VerifyLinkedBehaviourWorkflow__identify__resolutions_pvalue\"}}], \"footprint\": {\"dynamic\": true, \"reads\": [{\"name\": \"resolutions\", \"symbol\": \"SysengUC10Workflow::VerifyLinkedBehaviourWorkflow::resolutions\"}, {\"name\": \"selectedBehaviour\", \"symbol\": \"SysengUC10Workflow::VerifyLinkedBehaviourWorkflow::selectedBehaviour\"}, {\"name\": \"selectedCase\", \"symbol\": \"SysengUC10Workflow::VerifyLinkedBehaviourWorkflow::selectedCase\"}], \"writes\": [{\"local\": true, \"name\": \"behaviour\", \"symbol\": \"SysengUC10Workflow::VerifyLinkedBehaviourWorkflow::identify::behaviour\"}, {\"local\": true, \"name\": \"caseId\", \"symbol\": \"SysengUC10Workflow::VerifyLinkedBehaviourWorkflow::identify::caseId\"}, {\"local\": true, \"name\": \"resolutions\", \"symbol\": \"SysengUC10Workflow::VerifyLinkedBehaviourWorkflow::identify::resolutions\"}]}, \"id\": 1, \"kind\": \"action usage\", \"name\": \"identify\", \"performs\": [\"SysengUC10Resolution::ResolveSelection\"], \"scope\": \"SysengUC10Workflow::VerifyLinkedBehaviourWorkflow::identify\"}, {\"footprint\": {\"reads\": [{\"name\": \"failure\"}, {\"name\": \"identify\", \"symbol\": \"SysengUC10Workflow::VerifyLinkedBehaviourWorkflow::identify\"}]}, \"id\": 2, \"kind\": \"decision\", \"name\": \"resolution\"}, {\"body\": [{\"kind\": \"assign\", \"name\": \"reply\", \"scope\": \"SysengUC10Workflow::VerifyLinkedBehaviourWorkflow::returnFailure\", \"value\": {\"id\": \"SysengUC10Workflow__VerifyLinkedBehaviourWorkflow__returnFailure___400_pvalue\"}}], \"footprint\": {\"reads\": [{\"name\": \"failure\"}, {\"name\": \"identify\", \"symbol\": \"SysengUC10Workflow::VerifyLinkedBehaviourWorkflow::identify\"}], \"writes\": [{\"name\": \"reply\", \"symbol\": \"SysengUC10Workflow::VerifyLinkedBehaviourWorkflow::reply\"}]}, \"id\": 3, \"kind\": \"action usage\", \"name\": \"returnFailure\", \"scope\": \"SysengUC10Workflow::VerifyLinkedBehaviourWorkflow::returnFailure\"}, {\"footprint\": {}, \"id\": 4, \"kind\": \"end\", \"name\": \"done\"}, {\"features\": [{\"direction\": \"in\", \"name\": \"target\", \"scope\": \"SysengUC10Workflow::VerifyLinkedBehaviourWorkflow::execute\", \"types\": [\"SysengUC10Evidence::VerificationTarget\"], \"value\": {\"id\": \"SysengUC10Workflow__VerifyLinkedBehaviourWorkflow__execute__target_pvalue\"}}, {\"direction\": \"in\", \"name\": \"runner\", \"scope\": \"SysengUC10Workflow::VerifyLinkedBehaviourWorkflow::execute\", \"types\": [\"SysengUC10Attempt::RunnerEvidence\"], \"value\": {\"id\": \"SysengUC10Workflow__VerifyLinkedBehaviourWorkflow__execute__runner_pvalue\"}}, {\"direction\": \"in\", \"name\": \"prior\", \"scope\": \"SysengUC10Workflow::VerifyLinkedBehaviourWorkflow::execute\", \"types\": [\"ScalarValues::String\"], \"value\": {\"id\": \"SysengUC10Workflow__VerifyLinkedBehaviourWorkflow__execute__prior_pvalue\"}}], \"footprint\": {\"dynamic\": true, \"reads\": [{\"name\": \"identify\", \"symbol\": \"SysengUC10Workflow::VerifyLinkedBehaviourWorkflow::identify\"}, {\"name\": \"observations\"}, {\"name\": \"runner\", \"symbol\": \"SysengUC10Workflow::VerifyLinkedBehaviourWorkflow::runner\"}, {\"name\": \"selected\"}, {\"name\": \"target\"}], \"writes\": [{\"local\": true, \"name\": \"prior\", \"symbol\": \"SysengUC10Workflow::VerifyLinkedBehaviourWorkflow::execute::prior\"}, {\"local\": true, \"name\": \"runner\", \"symbol\": \"SysengUC10Workflow::VerifyLinkedBehaviourWorkflow::execute::runner\"}, {\"local\": true, \"name\": \"target\", \"symbol\": \"SysengUC10Workflow::VerifyLinkedBehaviourWorkflow::execute::target\"}]}, \"id\": 5, \"kind\": \"action usage\", \"name\": \"execute\", \"performs\": [\"SysengUC10Execution::ExecuteSelectedCheck\"], \"scope\": \"SysengUC10Workflow::VerifyLinkedBehaviourWorkflow::execute\"}, {\"body\": [{\"kind\": \"assign\", \"name\": \"reply\", \"scope\": \"SysengUC10Workflow::VerifyLinkedBehaviourWorkflow::returnReply\", \"value\": {\"id\": \"SysengUC10Workflow__VerifyLinkedBehaviourWorkflow__returnReply___400_pvalue\"}}], \"footprint\": {\"reads\": [{\"name\": \"execute\", \"symbol\": \"SysengUC10Workflow::VerifyLinkedBehaviourWorkflow::execute\"}, {\"name\": \"reply\"}], \"writes\": [{\"name\": \"reply\", \"symbol\": \"SysengUC10Workflow::VerifyLinkedBehaviourWorkflow::reply\"}]}, \"id\": 6, \"kind\": \"action usage\", \"name\": \"returnReply\", \"scope\": \"SysengUC10Workflow::VerifyLinkedBehaviourWorkflow::returnReply\"}, {\"footprint\": {}, \"id\": 7, \"kind\": \"end\", \"name\": \"done\"}], \"parameters\": [{\"direction\": \"in\", \"name\": \"selectedBehaviour\", \"scope\": \"SysengUC10Workflow::VerifyLinkedBehaviourWorkflow\", \"types\": [\"ScalarValues::String\"]}, {\"direction\": \"in\", \"name\": \"selectedCase\", \"scope\": \"SysengUC10Workflow::VerifyLinkedBehaviourWorkflow\", \"types\": [\"ScalarValues::String\"]}, {\"direction\": \"in\", \"name\": \"resolutions\", \"scope\": \"SysengUC10Workflow::VerifyLinkedBehaviourWorkflow\", \"types\": [\"SysengUC10Attempt::ResolutionEvidence\"]}, {\"direction\": \"in\", \"name\": \"runner\", \"scope\": \"SysengUC10Workflow::VerifyLinkedBehaviourWorkflow\", \"types\": [\"SysengUC10Attempt::RunnerEvidence\"]}, {\"direction\": \"out\", \"name\": \"reply\", \"scope\": \"SysengUC10Workflow::VerifyLinkedBehaviourWorkflow\", \"types\": [\"SysengUC10Evidence::VerificationReply\"]}], \"scope\": \"SysengUC10Workflow::VerifyLinkedBehaviourWorkflow\"}}, \"aliases\": {}, \"enumerations\": [\"SysengDesktopDeployment::BrokerTransport\", \"SysengDesktopDeployment::WorkerCleanup\", \"SysengDesktopQualification::QualificationVerdict\", \"SysengEngineerReviewInterfaces::ScenarioOutcome\", \"SysengModelEvidenceInterface::ModelEvidenceOperation\", \"SysengPlanningTypes::PlanningOutcome\", \"SysengUC01Checks::UC01CheckKind\", \"SysengUC01Checks::UC01ValidationState\", \"SysengUC01Drafts::UC01Actor\", \"SysengUC01Drafts::UC01Decision\", \"SysengUC01Drafts::UC01ModelPart\", \"SysengUC01Drafts::UC01Outcome\", \"SysengUC01Feedback::UC01FeedbackKind\", \"SysengUC01Simulation::UC01ExecutionState\", \"SysengUC02Attempt::CallRoute\", \"SysengUC03Structure::StructureUse\", \"SysengUC09TraceEvidence::EndpointKind\", \"SysengUC10Evidence::VerificationVerdict\", \"SysengWorkflowContracts::CallerRole\", \"SysengWorkflowDispatchInterface::EffectKind\"], \"machines\": {\"SysengModelReviewAndExecution::ModelReviewAndExecution::designReviewInvocation::lifecycle\": {\"attributes\": [{\"name\": \"boundSelection\", \"scope\": \"SysengUC07Lifecycle::ReviewInvocation\", \"types\": [\"SysengUC07Workflow::SelectedModelEvidence\"]}, {\"name\": \"reply\", \"optional\": true, \"scope\": \"SysengUC07Lifecycle::ReviewInvocation\", \"types\": [\"SysengUC07Lifecycle::CompletedReview\"]}], \"entryTransitions\": [{\"scope\": \"SysengUC07Lifecycle::ReviewInvocation\", \"target\": 1}], \"initial\": 1, \"kind\": \"stateUsage\", \"machine\": 0, \"name\": \"SysengModelReviewAndExecution::ModelReviewAndExecution::designReviewInvocation::lifecycle\", \"scope\": \"SysengModelReviewAndExecution::ModelReviewAndExecution::designReviewInvocation::lifecycle\", \"transitions\": [{\"bodyScope\": \"SysengUC07Lifecycle::ReviewInvocation::present\", \"guard\": {\"id\": \"SysengUC07Lifecycle__ReviewInvocation__present_pguard\"}, \"name\": \"present\", \"scope\": \"SysengUC07Lifecycle::ReviewInvocation\", \"source\": 1, \"target\": 2}, {\"bodyScope\": \"SysengUC07Lifecycle::ReviewInvocation::blockReview\", \"guard\": {\"id\": \"SysengUC07Lifecycle__ReviewInvocation__blockReview_pguard\"}, \"name\": \"blockReview\", \"scope\": \"SysengUC07Lifecycle::ReviewInvocation\", \"source\": 1, \"target\": 3}], \"vertices\": [{\"id\": 0, \"kind\": \"state\", \"name\": \"lifecycle\", \"scope\": \"SysengModelReviewAndExecution::ModelReviewAndExecution::designReviewInvocation::lifecycle\"}, {\"entry\": [{\"body\": [{\"body\": {\"graph\": {\"edges\": [{\"source\": 0, \"target\": 1}, {\"source\": 1, \"target\": 2}, {\"source\": 2, \"target\": 3}], \"finals\": [3], \"initial\": 0, \"kind\": \"\", \"name\": \"\", \"nodes\": [{\"footprint\": {}, \"id\": 0, \"kind\": \"start\", \"name\": \"start\"}, {\"features\": [{\"direction\": \"in\", \"name\": \"selected\", \"scope\": \"SysengUC07Lifecycle::ReviewInvocation::reviewing::evaluate::run\", \"types\": [\"SysengUC07Workflow::SelectedModelEvidence\"], \"value\": {\"id\": \"SysengUC07Lifecycle__ReviewInvocation__reviewing___400__evaluate__run__selected_pvalue\"}}], \"footprint\": {\"dynamic\": true, \"reads\": [{\"name\": \"boundSelection\", \"symbol\": \"SysengUC07Lifecycle::ReviewInvocation::boundSelection\"}], \"writes\": [{\"local\": true, \"name\": \"selected\", \"symbol\": \"SysengUC07Lifecycle::ReviewInvocation::reviewing::evaluate::run::selected\"}]}, \"id\": 1, \"kind\": \"action usage\", \"name\": \"run\", \"performs\": [\"SysengUC07Workflow::ReviewExistingDesignWorkflow\"], \"scope\": \"SysengUC07Lifecycle::ReviewInvocation::reviewing::evaluate::run\"}, {\"body\": [{\"kind\": \"assign\", \"name\": \"reply\", \"scope\": \"SysengUC07Lifecycle::ReviewInvocation::reviewing::evaluate::retainReply\", \"value\": {\"id\": \"SysengUC07Lifecycle__ReviewInvocation__reviewing___400__evaluate__retainReply___400_pvalue\"}}], \"footprint\": {\"dynamic\": true, \"reads\": [{\"name\": \"blocker\"}, {\"name\": \"material\"}, {\"name\": \"missingDesign\"}, {\"name\": \"missingLinks\"}, {\"name\": \"run\", \"symbol\": \"SysengUC07Lifecycle::ReviewInvocation::reviewing::evaluate::run\"}], \"writes\": [{\"name\": \"reply\", \"symbol\": \"SysengUC07Lifecycle::ReviewInvocation::reply\"}]}, \"id\": 2, \"kind\": \"action usage\", \"name\": \"retainReply\", \"scope\": \"SysengUC07Lifecycle::ReviewInvocation::reviewing::evaluate::retainReply\"}, {\"footprint\": {}, \"id\": 3, \"kind\": \"end\", \"name\": \"done\"}], \"scope\": \"SysengUC07Lifecycle::ReviewInvocation::reviewing::evaluate\"}, \"own\": true, \"scope\": \"SysengUC07Lifecycle::ReviewInvocation::reviewing::evaluate\", \"stated\": true, \"statements\": []}, \"kind\": \"block\", \"scope\": \"SysengUC07Lifecycle::ReviewInvocation::reviewing::evaluate\"}], \"name\": \"evaluate\", \"nodes\": [\"run\", \"retainReply\"], \"owner\": 1, \"scope\": \"SysengUC07Lifecycle::ReviewInvocation::reviewing\"}], \"id\": 1, \"kind\": \"state\", \"name\": \"reviewing\", \"scope\": \"SysengUC07Lifecycle::ReviewInvocation::reviewing\"}, {\"id\": 2, \"kind\": \"state\", \"name\": \"reviewPresented\", \"scope\": \"SysengUC07Lifecycle::ReviewInvocation::reviewPresented\"}, {\"id\": 3, \"kind\": \"state\", \"name\": \"blockerReported\", \"scope\": \"SysengUC07Lifecycle::ReviewInvocation::blockerReported\"}]}, \"SysengModelReviewAndExecution::ModelReviewAndExecution::linkedVerificationAttempt::lifecycle\": {\"attributes\": [{\"name\": \"invocation\", \"scope\": \"SysengUC10Lifecycle::VerificationAttemptLifecycle\", \"types\": [\"SysengUC10Lifecycle::VerificationInvocation\"]}, {\"name\": \"reply\", \"optional\": true, \"scope\": \"SysengUC10Lifecycle::VerificationAttemptLifecycle\", \"types\": [\"SysengUC10Evidence::VerificationReply\"]}], \"entryTransitions\": [{\"scope\": \"SysengUC10Lifecycle::VerificationAttemptLifecycle\", \"target\": 1}], \"initial\": 1, \"kind\": \"stateUsage\", \"machine\": 0, \"name\": \"SysengModelReviewAndExecution::ModelReviewAndExecution::linkedVerificationAttempt::lifecycle\", \"scope\": \"SysengModelReviewAndExecution::ModelReviewAndExecution::linkedVerificationAttempt::lifecycle\", \"transitions\": [{\"bodyScope\": \"SysengUC10Lifecycle::VerificationAttemptLifecycle::pass\", \"guard\": {\"id\": \"SysengUC10Lifecycle__VerificationAttemptLifecycle__pass_pguard\"}, \"name\": \"pass\", \"scope\": \"SysengUC10Lifecycle::VerificationAttemptLifecycle\", \"source\": 1, \"target\": 2}, {\"bodyScope\": \"SysengUC10Lifecycle::VerificationAttemptLifecycle::fail\", \"guard\": {\"id\": \"SysengUC10Lifecycle__VerificationAttemptLifecycle__fail_pguard\"}, \"name\": \"fail\", \"scope\": \"SysengUC10Lifecycle::VerificationAttemptLifecycle\", \"source\": 1, \"target\": 3}, {\"bodyScope\": \"SysengUC10Lifecycle::VerificationAttemptLifecycle::concludeInconclusive\", \"guard\": {\"id\": \"SysengUC10Lifecycle__VerificationAttemptLifecycle__concludeInconclusive_pguard\"}, \"name\": \"concludeInconclusive\", \"scope\": \"SysengUC10Lifecycle::VerificationAttemptLifecycle\", \"source\": 1, \"target\": 4}], \"vertices\": [{\"id\": 0, \"kind\": \"state\", \"name\": \"lifecycle\", \"scope\": \"SysengModelReviewAndExecution::ModelReviewAndExecution::linkedVerificationAttempt::lifecycle\"}, {\"do\": [{\"body\": [{\"body\": {\"graph\": {\"edges\": [{\"source\": 0, \"target\": 1}, {\"source\": 1, \"target\": 2}, {\"source\": 2, \"target\": 3}], \"finals\": [3], \"initial\": 0, \"kind\": \"\", \"name\": \"\", \"nodes\": [{\"footprint\": {}, \"id\": 0, \"kind\": \"start\", \"name\": \"start\"}, {\"features\": [{\"direction\": \"in\", \"name\": \"selectedBehaviour\", \"scope\": \"SysengUC10Lifecycle::VerificationAttemptLifecycle::verifying::evaluate::run\", \"types\": [\"ScalarValues::String\"], \"value\": {\"id\": \"SysengUC10Lifecycle__VerificationAttemptLifecycle__verifying___400__evaluate__run__selectedBehaviour_pvalue\"}}, {\"direction\": \"in\", \"name\": \"selectedCase\", \"scope\": \"SysengUC10Lifecycle::VerificationAttemptLifecycle::verifying::evaluate::run\", \"types\": [\"ScalarValues::String\"], \"value\": {\"id\": \"SysengUC10Lifecycle__VerificationAttemptLifecycle__verifying___400__evaluate__run__selectedCase_pvalue\"}}, {\"direction\": \"in\", \"name\": \"resolutions\", \"scope\": \"SysengUC10Lifecycle::VerificationAttemptLifecycle::verifying::evaluate::run\", \"types\": [\"SysengUC10Attempt::ResolutionEvidence\"], \"value\": {\"id\": \"SysengUC10Lifecycle__VerificationAttemptLifecycle__verifying___400__evaluate__run__resolutions_pvalue\"}}, {\"direction\": \"in\", \"name\": \"runner\", \"scope\": \"SysengUC10Lifecycle::VerificationAttemptLifecycle::verifying::evaluate::run\", \"types\": [\"SysengUC10Attempt::RunnerEvidence\"], \"value\": {\"id\": \"SysengUC10Lifecycle__VerificationAttemptLifecycle__verifying___400__evaluate__run__runner_pvalue\"}}], \"footprint\": {\"dynamic\": true, \"reads\": [{\"name\": \"behaviour\", \"symbol\": \"SysengUC10Lifecycle::VerificationInvocation::behaviour\"}, {\"name\": \"caseId\", \"symbol\": \"SysengUC10Lifecycle::VerificationInvocation::caseId\"}, {\"name\": \"invocation\", \"symbol\": \"SysengUC10Lifecycle::VerificationAttemptLifecycle::invocation\"}, {\"name\": \"resolutions\", \"symbol\": \"SysengUC10Lifecycle::VerificationInvocation::resolutions\"}, {\"name\": \"runner\", \"symbol\": \"SysengUC10Lifecycle::VerificationInvocation::runner\"}], \"writes\": [{\"local\": true, \"name\": \"resolutions\", \"symbol\": \"SysengUC10Lifecycle::VerificationAttemptLifecycle::verifying::evaluate::run::resolutions\"}, {\"local\": true, \"name\": \"runner\", \"symbol\": \"SysengUC10Lifecycle::VerificationAttemptLifecycle::verifying::evaluate::run::runner\"}, {\"local\": true, \"name\": \"selectedBehaviour\", \"symbol\": \"SysengUC10Lifecycle::VerificationAttemptLifecycle::verifying::evaluate::run::selectedBehaviour\"}, {\"local\": true, \"name\": \"selectedCase\", \"symbol\": \"SysengUC10Lifecycle::VerificationAttemptLifecycle::verifying::evaluate::run::selectedCase\"}]}, \"id\": 1, \"kind\": \"action usage\", \"name\": \"run\", \"performs\": [\"SysengUC10Workflow::VerifyLinkedBehaviourWorkflow\"], \"scope\": \"SysengUC10Lifecycle::VerificationAttemptLifecycle::verifying::evaluate::run\"}, {\"body\": [{\"kind\": \"assign\", \"name\": \"reply\", \"scope\": \"SysengUC10Lifecycle::VerificationAttemptLifecycle::verifying::evaluate::retainReply\", \"value\": {\"id\": \"SysengUC10Lifecycle__VerificationAttemptLifecycle__verifying___400__evaluate__retainReply___400_pvalue\"}}], \"footprint\": {\"reads\": [{\"name\": \"reply\"}, {\"name\": \"run\", \"symbol\": \"SysengUC10Lifecycle::VerificationAttemptLifecycle::verifying::evaluate::run\"}], \"writes\": [{\"name\": \"reply\", \"symbol\": \"SysengUC10Lifecycle::VerificationAttemptLifecycle::reply\"}]}, \"id\": 2, \"kind\": \"action usage\", \"name\": \"retainReply\", \"scope\": \"SysengUC10Lifecycle::VerificationAttemptLifecycle::verifying::evaluate::retainReply\"}, {\"footprint\": {}, \"id\": 3, \"kind\": \"end\", \"name\": \"done\"}], \"scope\": \"SysengUC10Lifecycle::VerificationAttemptLifecycle::verifying::evaluate\"}, \"own\": true, \"scope\": \"SysengUC10Lifecycle::VerificationAttemptLifecycle::verifying::evaluate\", \"stated\": true, \"statements\": []}, \"kind\": \"block\", \"scope\": \"SysengUC10Lifecycle::VerificationAttemptLifecycle::verifying::evaluate\"}], \"name\": \"evaluate\", \"nodes\": [\"run\", \"retainReply\"], \"owner\": 1, \"scope\": \"SysengUC10Lifecycle::VerificationAttemptLifecycle::verifying\"}], \"id\": 1, \"kind\": \"state\", \"name\": \"verifying\", \"scope\": \"SysengUC10Lifecycle::VerificationAttemptLifecycle::verifying\"}, {\"id\": 2, \"kind\": \"state\", \"name\": \"passed\", \"scope\": \"SysengUC10Lifecycle::VerificationAttemptLifecycle::passed\"}, {\"id\": 3, \"kind\": \"state\", \"name\": \"failed\", \"scope\": \"SysengUC10Lifecycle::VerificationAttemptLifecycle::failed\"}, {\"id\": 4, \"kind\": \"state\", \"name\": \"inconclusive\", \"scope\": \"SysengUC10Lifecycle::VerificationAttemptLifecycle::inconclusive\"}]}, \"SysengModelReviewAndExecution::ModelReviewAndExecution::scenarioExerciseInvocation::lifecycle\": {\"attributes\": [{\"name\": \"submitted\", \"scope\": \"SysengUC08Lifecycle::ExerciseInvocationLifecycle\", \"types\": [\"SysengUC08Exercise::ScenarioRequest\"]}, {\"name\": \"reply\", \"optional\": true, \"scope\": \"SysengUC08Lifecycle::ExerciseInvocationLifecycle\", \"types\": [\"SysengUC08Lifecycle::ExerciseResult\"]}], \"entryTransitions\": [{\"scope\": \"SysengUC08Lifecycle::ExerciseInvocationLifecycle\", \"target\": 1}], \"initial\": 1, \"kind\": \"stateUsage\", \"machine\": 0, \"name\": \"SysengModelReviewAndExecution::ModelReviewAndExecution::scenarioExerciseInvocation::lifecycle\", \"scope\": \"SysengModelReviewAndExecution::ModelReviewAndExecution::scenarioExerciseInvocation::lifecycle\", \"transitions\": [{\"bodyScope\": \"SysengUC08Lifecycle::ExerciseInvocationLifecycle::rejectStart\", \"guard\": {\"id\": \"SysengUC08Lifecycle__ExerciseInvocationLifecycle__rejectStart_pguard\"}, \"name\": \"rejectStart\", \"scope\": \"SysengUC08Lifecycle::ExerciseInvocationLifecycle\", \"source\": 1, \"target\": 2}, {\"bodyScope\": \"SysengUC08Lifecycle::ExerciseInvocationLifecycle::finishExercise\", \"guard\": {\"id\": \"SysengUC08Lifecycle__ExerciseInvocationLifecycle__finishExercise_pguard\"}, \"name\": \"finishExercise\", \"scope\": \"SysengUC08Lifecycle::ExerciseInvocationLifecycle\", \"source\": 1, \"target\": 3}, {\"bodyScope\": \"SysengUC08Lifecycle::ExerciseInvocationLifecycle::interruptExercise\", \"guard\": {\"id\": \"SysengUC08Lifecycle__ExerciseInvocationLifecycle__interruptExercise_pguard\"}, \"name\": \"interruptExercise\", \"scope\": \"SysengUC08Lifecycle::ExerciseInvocationLifecycle\", \"source\": 1, \"target\": 4}], \"vertices\": [{\"id\": 0, \"kind\": \"state\", \"name\": \"lifecycle\", \"scope\": \"SysengModelReviewAndExecution::ModelReviewAndExecution::scenarioExerciseInvocation::lifecycle\"}, {\"do\": [{\"body\": [{\"body\": {\"graph\": {\"edges\": [{\"source\": 0, \"target\": 1}, {\"source\": 1, \"target\": 2}, {\"source\": 2, \"target\": 3}], \"finals\": [3], \"initial\": 0, \"kind\": \"\", \"name\": \"\", \"nodes\": [{\"footprint\": {}, \"id\": 0, \"kind\": \"start\", \"name\": \"start\"}, {\"features\": [{\"direction\": \"in\", \"name\": \"request\", \"scope\": \"SysengUC08Lifecycle::ExerciseInvocationLifecycle::evaluating::evaluate::run\", \"types\": [\"SysengUC08Exercise::ScenarioRequest\"], \"value\": {\"id\": \"SysengUC08Lifecycle__ExerciseInvocationLifecycle__evaluating___400__evaluate__run__request_pvalue\"}}], \"footprint\": {\"dynamic\": true, \"reads\": [{\"name\": \"submitted\", \"symbol\": \"SysengUC08Lifecycle::ExerciseInvocationLifecycle::submitted\"}], \"writes\": [{\"local\": true, \"name\": \"request\", \"symbol\": \"SysengUC08Lifecycle::ExerciseInvocationLifecycle::evaluating::evaluate::run::request\"}]}, \"id\": 1, \"kind\": \"action usage\", \"name\": \"run\", \"performs\": [\"SysengUC08Workflow::ExerciseScenarioWorkflow\"], \"scope\": \"SysengUC08Lifecycle::ExerciseInvocationLifecycle::evaluating::evaluate::run\"}, {\"body\": [{\"kind\": \"assign\", \"name\": \"reply\", \"scope\": \"SysengUC08Lifecycle::ExerciseInvocationLifecycle::evaluating::evaluate::retainReply\", \"value\": {\"id\": \"SysengUC08Lifecycle__ExerciseInvocationLifecycle__evaluating___400__evaluate__retainReply___400_pvalue\"}}], \"footprint\": {\"dynamic\": true, \"reads\": [{\"name\": \"observations\"}, {\"name\": \"reason\"}, {\"name\": \"run\", \"symbol\": \"SysengUC08Lifecycle::ExerciseInvocationLifecycle::evaluating::evaluate::run\"}], \"writes\": [{\"name\": \"reply\", \"symbol\": \"SysengUC08Lifecycle::ExerciseInvocationLifecycle::reply\"}]}, \"id\": 2, \"kind\": \"action usage\", \"name\": \"retainReply\", \"scope\": \"SysengUC08Lifecycle::ExerciseInvocationLifecycle::evaluating::evaluate::retainReply\"}, {\"footprint\": {}, \"id\": 3, \"kind\": \"end\", \"name\": \"done\"}], \"scope\": \"SysengUC08Lifecycle::ExerciseInvocationLifecycle::evaluating::evaluate\"}, \"own\": true, \"scope\": \"SysengUC08Lifecycle::ExerciseInvocationLifecycle::evaluating::evaluate\", \"stated\": true, \"statements\": []}, \"kind\": \"block\", \"scope\": \"SysengUC08Lifecycle::ExerciseInvocationLifecycle::evaluating::evaluate\"}], \"name\": \"evaluate\", \"nodes\": [\"run\", \"retainReply\"], \"owner\": 1, \"scope\": \"SysengUC08Lifecycle::ExerciseInvocationLifecycle::evaluating\"}], \"id\": 1, \"kind\": \"state\", \"name\": \"evaluating\", \"scope\": \"SysengUC08Lifecycle::ExerciseInvocationLifecycle::evaluating\"}, {\"id\": 2, \"kind\": \"state\", \"name\": \"blockedBeforeStart\", \"scope\": \"SysengUC08Lifecycle::ExerciseInvocationLifecycle::blockedBeforeStart\"}, {\"id\": 3, \"kind\": \"state\", \"name\": \"completed\", \"scope\": \"SysengUC08Lifecycle::ExerciseInvocationLifecycle::completed\"}, {\"id\": 4, \"kind\": \"state\", \"name\": \"interrupted\", \"scope\": \"SysengUC08Lifecycle::ExerciseInvocationLifecycle::interrupted\"}]}}, \"providers\": [\"SysengUC08Exercise::CheckExercisePrerequisite\", \"SysengUC08Exercise::CheckScenarioStart\", \"SysengUC08Exercise::ExecuteScenario\", \"SysengUC08Exercise::ResolveScenario\"], \"supertypes\": {\"SysengArtifactInterfaces::ComponentStructureReply\": [\"SysengWorkflowContracts::WorkflowReply\"], \"SysengArtifactInterfaces::GenerateComponentStructure\": [\"SysengWorkflowContracts::AgentCall\"], \"SysengArtifactInterfaces::GenerateScaffold\": [\"SysengWorkflowContracts::AgentCall\"], \"SysengArtifactInterfaces::GenerateSource\": [\"SysengWorkflowContracts::AgentCall\"], \"SysengArtifactInterfaces::ScaffoldReply\": [\"SysengWorkflowContracts::WorkflowReply\"], \"SysengArtifactInterfaces::SourceGenerationReply\": [\"SysengWorkflowContracts::WorkflowReply\", \"SysengUC05Evidence::GenerationReply\"], \"SysengChangeInterfaces::AssessChangeImpact\": [\"SysengWorkflowContracts::AgentCall\"], \"SysengChangeInterfaces::ChangeImpactReply\": [\"SysengWorkflowContracts::WorkflowReply\", \"SysengUC12Assessment::ImpactReport\"], \"SysengChangeInterfaces::EditLocationReply\": [\"SysengWorkflowContracts::WorkflowReply\", \"SysengUC13Lifecycle::EditTargetReply\"], \"SysengChangeInterfaces::LocateEditTargets\": [\"SysengWorkflowContracts::AgentCall\"], \"SysengChangeInterfaces::SelectTests\": [\"SysengWorkflowContracts::AgentCall\"], \"SysengChangeInterfaces::TestSelectionReply\": [\"SysengWorkflowContracts::WorkflowReply\", \"SysengUC11Reply::SelectionReply\"], \"SysengDesktopDeployment::MacOSAppleSilicon\": [\"SysengDesktopDeployment::DesktopDeployment\"], \"SysengDesktopDeployment::WindowsX64\": [\"SysengDesktopDeployment::DesktopDeployment\"], \"SysengEngineerReviewInterfaces::DesignReviewReply\": [\"SysengWorkflowContracts::WorkflowReply\", \"SysengUC07Lifecycle::CompletedReview\"], \"SysengEngineerReviewInterfaces::ExerciseScenario\": [\"SysengWorkflowContracts::EngineerCall\", \"SysengUC08Exercise::ScenarioRequest\"], \"SysengEngineerReviewInterfaces::InvestigateFeature\": [\"SysengWorkflowContracts::EngineerCall\", \"SysengUC06Evidence::InvestigationRequest\"], \"SysengEngineerReviewInterfaces::InvestigationReply\": [\"SysengWorkflowContracts::WorkflowReply\"], \"SysengEngineerReviewInterfaces::ReviewDesign\": [\"SysengWorkflowContracts::EngineerCall\"], \"SysengEngineerReviewInterfaces::ScenarioExerciseReply\": [\"SysengWorkflowContracts::WorkflowReply\", \"SysengUC08Lifecycle::ExerciseResult\"], \"SysengEngineerTraceInterfaces::CorrespondenceReply\": [\"SysengWorkflowContracts::WorkflowReply\", \"SysengUC09TraceEvidence::TraceReply\"], \"SysengEngineerTraceInterfaces::LinkedVerificationReply\": [\"SysengWorkflowContracts::WorkflowReply\", \"SysengUC10Evidence::VerificationReply\"], \"SysengEngineerTraceInterfaces::TraceCorrespondences\": [\"SysengWorkflowContracts::EngineerCall\"], \"SysengEngineerTraceInterfaces::VerifyLinkedBehaviour\": [\"SysengWorkflowContracts::EngineerCall\"], \"SysengPlanningTypes::NewPlanningCall\": [\"SysengPlanningTypes::PlanningCall\"], \"SysengPlanningTypes::PlanningFollowUp\": [\"SysengPlanningTypes::PlanningCall\"], \"SysengPlanningTypes::ResolvedPlanningModel\": [\"SysengModelTypes::ResolvedSysMLModel\"], \"SysengPlanningTypes::ResolvedPlanningRule\": [\"SysengPlanningTypes::ConfiguredPlanningRule\"], \"SysengUC01Interface::DesignCall\": [\"SysengWorkflowContracts::AgentCall\"], \"SysengUC01Interface::DesignReply\": [\"SysengWorkflowContracts::WorkflowReply\", \"SysengUC01Orchestration::UC01DesignResult\"], \"SysengUC01ReviewInterface::DecideReviewOffer\": [\"SysengUC01ReviewInterface::ReviewCommand\"], \"SysengUC01ReviewInterface::ReadReviewOffer\": [\"SysengUC01ReviewInterface::ReviewCommand\"], \"SysengUC01ReviewInterface::ReopenApprovedStage\": [\"SysengUC01ReviewInterface::ReviewCommand\"], \"SysengUC02Attempt::RequestEvidence\": [\"SysengPlanningTypes::PlanningRecord\"], \"SysengUC02CorrectionVerificationExecution::PlanningVerificationSubject\": [\"SysengUC02Execution::PlanningExercise\"], \"SysengUC02Dispatch::ContinuePlanning\": [\"SysengPlanningTypes::PlanningFollowUp\", \"SysengUC02Dispatch::DispatchedCall\"], \"SysengUC02Dispatch::DispatchedCall\": [\"SysengPlanningTypes::PlanningCall\"], \"SysengUC02Dispatch::StartPlanning\": [\"SysengPlanningTypes::NewPlanningCall\", \"SysengUC02Dispatch::DispatchedCall\"], \"SysengUC02Execution::PlanningExercise\": [\"SysengSystem::Syseng\"], \"SysengUC02Interface::ConfigurePlanningRules\": [\"SysengWorkflowContracts::EngineerCall\"], \"SysengUC02Interface::ContinuePlanning\": [\"SysengWorkflowContracts::AgentCall\", \"SysengWorkflowContracts::EngineerCall\", \"SysengPlanningTypes::PlanningFollowUp\"], \"SysengUC02Interface::PlanningReply\": [\"SysengWorkflowContracts::WorkflowReply\"], \"SysengUC02Interface::PlanningRuleReply\": [\"SysengWorkflowContracts::WorkflowReply\"], \"SysengUC02Interface::StartPlanning\": [\"SysengWorkflowContracts::AgentCall\", \"SysengWorkflowContracts::EngineerCall\", \"SysengPlanningTypes::NewPlanningCall\"], \"SysengUC14Interface::DraftValidationReply\": [\"SysengWorkflowContracts::WorkflowReply\"], \"SysengUC14Interface::ExaminationReply\": [\"SysengWorkflowContracts::WorkflowReply\"], \"SysengUC14Interface::ExamineCodebase\": [\"SysengWorkflowContracts::AgentCall\"], \"SysengUC14Interface::ValidateDrafts\": [\"SysengWorkflowContracts::AgentCall\"], \"SysengWorkflowContracts::AgentCall\": [\"SysengWorkflowContracts::WorkflowCall\"], \"SysengWorkflowContracts::EngineerCall\": [\"SysengWorkflowContracts::WorkflowCall\"], \"SysengWorkflowContracts::ModelSelection\": [\"SysengWorkflowContracts::SnapshotSelection\"]}}", modelExpressions)
+	return modelruntime.Load("{\"actions\": {\"SysengUC01Simulation::ExecuteSimulation\": {\"edges\": [{\"source\": 0, \"target\": 1}, {\"source\": 1, \"target\": 2}], \"finals\": [2], \"initial\": 0, \"kind\": \"actionDef\", \"name\": \"SysengUC01Simulation::ExecuteSimulation\", \"nodes\": [{\"footprint\": {}, \"id\": 0, \"kind\": \"start\", \"name\": \"start\"}, {\"body\": [{\"kind\": \"assign\", \"name\": \"runEvidence\", \"scope\": \"SysengUC01Simulation::ExecuteSimulation::runScenario\", \"value\": {\"id\": \"SysengUC01Simulation__ExecuteSimulation__runScenario___400_pvalue\"}}, {\"condition\": {\"id\": \"SysengUC01Simulation__ExecuteSimulation__runScenario___401_pcondition\"}, \"else\": {\"scope\": \"model/behaviour/workflows/UC01/simulations/UC01_simulation.sysml#1723+770\", \"statements\": [{\"condition\": {\"id\": \"SysengUC01Simulation__ExecuteSimulation__runScenario___401___401___400_pcondition\"}, \"else\": {\"scope\": \"model/behaviour/workflows/UC01/simulations/UC01_simulation.sysml#1947+546\", \"statements\": [{\"condition\": {\"id\": \"SysengUC01Simulation__ExecuteSimulation__runScenario___401___401___400___401___400_pcondition\"}, \"else\": {\"scope\": \"model/behaviour/workflows/UC01/simulations/UC01_simulation.sysml#2182+311\", \"statements\": [{\"condition\": {\"id\": \"SysengUC01Simulation__ExecuteSimulation__runScenario___401___401___400___401___400___401___400_pcondition\"}, \"kind\": \"if\", \"scope\": \"model/behaviour/workflows/UC01/simulations/UC01_simulation.sysml#2182+311\", \"then\": {\"scope\": \"model/behaviour/workflows/UC01/simulations/UC01_simulation.sysml#2304+189\", \"statements\": [{\"chain\": {\"base\": {\"id\": \"SysengUC01Simulation__ExecuteSimulation__runScenario___401___401___400___401___400___401___400___400___400_ptarget_pa0\"}, \"text\": \"runEvidence.outcome\"}, \"kind\": \"assign\", \"name\": \"outcome\", \"scope\": \"model/behaviour/workflows/UC01/simulations/UC01_simulation.sysml#2304+189\", \"value\": {\"id\": \"SysengUC01Simulation__ExecuteSimulation__runScenario___401___401___400___401___400___401___400___400___400_pvalue\"}}, {\"chain\": {\"base\": {\"id\": \"SysengUC01Simulation__ExecuteSimulation__runScenario___401___401___400___401___400___401___400___400___401_ptarget_pa0\"}, \"text\": \"runEvidence.reason\"}, \"kind\": \"assign\", \"name\": \"reason\", \"scope\": \"model/behaviour/workflows/UC01/simulations/UC01_simulation.sysml#2304+189\", \"value\": {\"id\": \"SysengUC01Simulation__ExecuteSimulation__runScenario___401___401___400___401___400___401___400___400___401_pvalue\"}}]}}]}, \"kind\": \"if\", \"scope\": \"model/behaviour/workflows/UC01/simulations/UC01_simulation.sysml#1947+546\", \"then\": {\"scope\": \"model/behaviour/workflows/UC01/simulations/UC01_simulation.sysml#2012+169\", \"statements\": [{\"chain\": {\"base\": {\"id\": \"SysengUC01Simulation__ExecuteSimulation__runScenario___401___401___400___401___400___400___400_ptarget_pa0\"}, \"text\": \"runEvidence.outcome\"}, \"kind\": \"assign\", \"name\": \"outcome\", \"scope\": \"model/behaviour/workflows/UC01/simulations/UC01_simulation.sysml#2012+169\", \"value\": {\"id\": \"SysengUC01Simulation__ExecuteSimulation__runScenario___401___401___400___401___400___400___400_pvalue\"}}, {\"chain\": {\"base\": {\"id\": \"SysengUC01Simulation__ExecuteSimulation__runScenario___401___401___400___401___400___400___401_ptarget_pa0\"}, \"text\": \"runEvidence.reason\"}, \"kind\": \"assign\", \"name\": \"reason\", \"scope\": \"model/behaviour/workflows/UC01/simulations/UC01_simulation.sysml#2012+169\", \"value\": {\"id\": \"SysengUC01Simulation__ExecuteSimulation__runScenario___401___401___400___401___400___400___401_pvalue\"}}]}}]}, \"kind\": \"if\", \"scope\": \"model/behaviour/workflows/UC01/simulations/UC01_simulation.sysml#1723+770\", \"then\": {\"scope\": \"model/behaviour/workflows/UC01/simulations/UC01_simulation.sysml#1785+161\", \"statements\": [{\"chain\": {\"base\": {\"id\": \"SysengUC01Simulation__ExecuteSimulation__runScenario___401___401___400___400___400_ptarget_pa0\"}, \"text\": \"runEvidence.outcome\"}, \"kind\": \"assign\", \"name\": \"outcome\", \"scope\": \"model/behaviour/workflows/UC01/simulations/UC01_simulation.sysml#1785+161\", \"value\": {\"id\": \"SysengUC01Simulation__ExecuteSimulation__runScenario___401___401___400___400___400_pvalue\"}}, {\"chain\": {\"base\": {\"id\": \"SysengUC01Simulation__ExecuteSimulation__runScenario___401___401___400___400___401_ptarget_pa0\"}, \"text\": \"runEvidence.reason\"}, \"kind\": \"assign\", \"name\": \"reason\", \"scope\": \"model/behaviour/workflows/UC01/simulations/UC01_simulation.sysml#1785+161\", \"value\": {\"id\": \"SysengUC01Simulation__ExecuteSimulation__runScenario___401___401___400___400___401_pvalue\"}}]}}]}, \"kind\": \"if\", \"scope\": \"SysengUC01Simulation::ExecuteSimulation::runScenario\", \"then\": {\"scope\": \"model/behaviour/workflows/UC01/simulations/UC01_simulation.sysml#1545+177\", \"statements\": [{\"chain\": {\"base\": {\"id\": \"SysengUC01Simulation__ExecuteSimulation__runScenario___401___400___400_ptarget_pa0\"}, \"text\": \"runEvidence.outcome\"}, \"kind\": \"assign\", \"name\": \"outcome\", \"scope\": \"model/behaviour/workflows/UC01/simulations/UC01_simulation.sysml#1545+177\", \"value\": {\"id\": \"SysengUC01Simulation__ExecuteSimulation__runScenario___401___400___400_pvalue\"}}, {\"chain\": {\"base\": {\"id\": \"SysengUC01Simulation__ExecuteSimulation__runScenario___401___400___401_ptarget_pa0\"}, \"text\": \"runEvidence.reason\"}, \"kind\": \"assign\", \"name\": \"reason\", \"scope\": \"model/behaviour/workflows/UC01/simulations/UC01_simulation.sysml#1545+177\", \"value\": {\"id\": \"SysengUC01Simulation__ExecuteSimulation__runScenario___401___400___401_pvalue\"}}]}}], \"footprint\": {\"dynamic\": true, \"reads\": [{\"name\": \"accepted\", \"symbol\": \"SysengUC01Drafts::UC01Outcome::accepted\"}, {\"name\": \"blocked\", \"symbol\": \"SysengUC01Drafts::UC01Outcome::blocked\"}, {\"name\": \"completed\", \"symbol\": \"SysengUC01Simulation::UC01ExecutionState::completed\"}, {\"name\": \"disposition\", \"symbol\": \"SysengUC01Simulation::UC01AgreedScenario::disposition\"}, {\"name\": \"expectedBehaviourObserved\", \"symbol\": \"SysengUC01Simulation::UC01AgreedScenario::expectedBehaviourObserved\"}, {\"name\": \"failed\", \"symbol\": \"SysengUC01Drafts::UC01Outcome::failed\"}, {\"name\": \"observedRevision\", \"symbol\": \"SysengUC01Simulation::UC01AgreedScenario::observedRevision\"}, {\"name\": \"requested\", \"symbol\": \"SysengUC01Simulation::ExecuteSimulation::requested\"}, {\"name\": \"runEvidence\", \"symbol\": \"SysengUC01Simulation::ExecuteSimulation::runEvidence\"}, {\"name\": \"targetRevision\", \"symbol\": \"SysengUC01Simulation::ExecuteSimulation::targetRevision\"}, {\"name\": \"timedOut\", \"symbol\": \"SysengUC01Drafts::UC01Outcome::timedOut\"}, {\"name\": \"timedOut\", \"symbol\": \"SysengUC01Simulation::UC01ExecutionState::timedOut\"}, {\"name\": \"unavailable\", \"symbol\": \"SysengUC01Drafts::UC01Outcome::unavailable\"}, {\"name\": \"unavailable\", \"symbol\": \"SysengUC01Simulation::UC01ExecutionState::unavailable\"}], \"writes\": [{\"name\": \"outcome\", \"symbol\": \"SysengUC01Simulation::UC01SimulationEvidence::outcome\"}, {\"name\": \"reason\", \"symbol\": \"SysengUC01Simulation::UC01SimulationEvidence::reason\"}, {\"name\": \"runEvidence\", \"symbol\": \"SysengUC01Simulation::ExecuteSimulation::runEvidence\"}]}, \"id\": 1, \"kind\": \"action usage\", \"name\": \"runScenario\", \"scope\": \"SysengUC01Simulation::ExecuteSimulation::runScenario\"}, {\"footprint\": {}, \"id\": 2, \"kind\": \"end\", \"name\": \"done\"}], \"parameters\": [{\"direction\": \"in\", \"name\": \"requested\", \"scope\": \"SysengUC01Simulation::ExecuteSimulation\", \"types\": [\"SysengUC01Simulation::UC01AgreedScenario\"]}, {\"direction\": \"in\", \"name\": \"targetRevision\", \"scope\": \"SysengUC01Simulation::ExecuteSimulation\", \"types\": [\"SysengUC01Drafts::UC01RevisionBinding\"]}, {\"direction\": \"out\", \"name\": \"runEvidence\", \"scope\": \"SysengUC01Simulation::ExecuteSimulation\", \"types\": [\"SysengUC01Simulation::UC01SimulationEvidence\"]}], \"scope\": \"SysengUC01Simulation::ExecuteSimulation\"}, \"SysengUC01Simulation::RunEarlySimulation\": {\"attributes\": [{\"name\": \"requester\", \"types\": [\"SysengUC01Drafts::UC01Actor\"], \"value\": {\"id\": \"SysengUC01Simulation__RunEarlySimulation__requester_pvalue\"}}], \"edges\": [{\"source\": 0, \"target\": 1}, {\"source\": 1, \"target\": 2}, {\"source\": 3, \"target\": 5}, {\"source\": 4, \"target\": 3}, {\"guard\": {\"id\": \"SysengUC01Simulation__RunEarlySimulation___4014_pguard\"}, \"source\": 5, \"target\": 0}, {\"else\": true, \"source\": 5, \"target\": 2}], \"finals\": [2], \"initial\": 4, \"kind\": \"actionDef\", \"name\": \"SysengUC01Simulation::RunEarlySimulation\", \"nodes\": [{\"features\": [{\"direction\": \"in\", \"name\": \"requested\", \"scope\": \"SysengUC01Simulation::RunEarlySimulation::executeRequestedSimulation\", \"types\": [\"SysengUC01Simulation::UC01AgreedScenario\"], \"value\": {\"id\": \"SysengUC01Simulation__RunEarlySimulation__executeRequestedSimulation__requested_pvalue\"}}, {\"direction\": \"in\", \"name\": \"targetRevision\", \"scope\": \"SysengUC01Simulation::RunEarlySimulation::executeRequestedSimulation\", \"types\": [\"SysengUC01Drafts::UC01RevisionBinding\"], \"value\": {\"id\": \"SysengUC01Simulation__RunEarlySimulation__executeRequestedSimulation__targetRevision_pvalue\"}}], \"footprint\": {\"dynamic\": true, \"reads\": [{\"name\": \"currentRevision\", \"symbol\": \"SysengUC01Simulation::RunEarlySimulation::currentRevision\"}, {\"name\": \"scenario\", \"symbol\": \"SysengUC01Simulation::RunEarlySimulation::scenario\"}], \"writes\": [{\"local\": true, \"name\": \"requested\", \"symbol\": \"SysengUC01Simulation::RunEarlySimulation::executeRequestedSimulation::requested\"}, {\"name\": \"runEvidence\"}, {\"local\": true, \"name\": \"runEvidence\", \"symbol\": \"SysengUC01Simulation::ExecuteSimulation::runEvidence\"}, {\"local\": true, \"name\": \"targetRevision\", \"symbol\": \"SysengUC01Simulation::RunEarlySimulation::executeRequestedSimulation::targetRevision\"}]}, \"id\": 0, \"kind\": \"action usage\", \"name\": \"executeRequestedSimulation\", \"performs\": [\"SysengUC01Simulation::ExecuteSimulation\"], \"scope\": \"SysengUC01Simulation::RunEarlySimulation::executeRequestedSimulation\"}, {\"body\": [{\"kind\": \"assign\", \"name\": \"earlyEvidence\", \"scope\": \"SysengUC01Simulation::RunEarlySimulation::reportScenario\", \"value\": {\"id\": \"SysengUC01Simulation__RunEarlySimulation__reportScenario___400_pvalue\"}}], \"footprint\": {\"reads\": [{\"name\": \"executeRequestedSimulation\", \"symbol\": \"SysengUC01Simulation::RunEarlySimulation::executeRequestedSimulation\"}, {\"name\": \"runEvidence\", \"symbol\": \"SysengUC01Simulation::ExecuteSimulation::runEvidence\"}, {\"local\": true, \"name\": \"runEvidence\", \"symbol\": \"SysengUC01Simulation::ExecuteSimulation::runEvidence\"}], \"writes\": [{\"name\": \"earlyEvidence\", \"symbol\": \"SysengUC01Simulation::RunEarlySimulation::earlyEvidence\"}]}, \"id\": 1, \"kind\": \"action usage\", \"name\": \"reportScenario\", \"scope\": \"SysengUC01Simulation::RunEarlySimulation::reportScenario\"}, {\"footprint\": {}, \"id\": 2, \"kind\": \"end\", \"name\": \"done\"}, {\"body\": [{\"kind\": \"assign\", \"name\": \"earlyEvidence\", \"scope\": \"SysengUC01Simulation::RunEarlySimulation::clearPrevious\", \"value\": {\"id\": \"SysengUC01Simulation__RunEarlySimulation__clearPrevious___400_pvalue\"}}], \"footprint\": {\"writes\": [{\"name\": \"earlyEvidence\", \"symbol\": \"SysengUC01Simulation::RunEarlySimulation::earlyEvidence\"}]}, \"id\": 3, \"kind\": \"action usage\", \"name\": \"clearPrevious\", \"scope\": \"SysengUC01Simulation::RunEarlySimulation::clearPrevious\"}, {\"footprint\": {}, \"id\": 4, \"kind\": \"start\", \"name\": \"start\"}, {\"footprint\": {\"reads\": [{\"name\": \"engineer\", \"symbol\": \"SysengUC01Drafts::UC01Actor::engineer\"}, {\"name\": \"requester\", \"symbol\": \"SysengUC01Simulation::RunEarlySimulation::requester\"}]}, \"id\": 5, \"kind\": \"decision\", \"name\": \"requestRoute\"}], \"parameters\": [{\"direction\": \"in\", \"name\": \"requester\", \"optional\": true, \"scope\": \"SysengUC01Simulation::RunEarlySimulation\", \"types\": [\"SysengUC01Drafts::UC01Actor\"], \"value\": {\"id\": \"SysengUC01Simulation__RunEarlySimulation__requester_pvalue\"}}, {\"direction\": \"in\", \"name\": \"scenario\", \"scope\": \"SysengUC01Simulation::RunEarlySimulation\", \"types\": [\"SysengUC01Simulation::UC01AgreedScenario\"]}, {\"direction\": \"in\", \"name\": \"currentRevision\", \"scope\": \"SysengUC01Simulation::RunEarlySimulation\", \"types\": [\"SysengUC01Drafts::UC01RevisionBinding\"]}, {\"direction\": \"out\", \"name\": \"earlyEvidence\", \"optional\": true, \"scope\": \"SysengUC01Simulation::RunEarlySimulation\", \"types\": [\"SysengUC01Simulation::UC01SimulationEvidence\"], \"value\": {\"id\": \"SysengUC01Simulation__RunEarlySimulation__earlyEvidence_pvalue\"}}], \"scope\": \"SysengUC01Simulation::RunEarlySimulation\"}, \"SysengUC03Admission::IdentifyComponent\": {\"attributes\": [{\"name\": \"selection\", \"types\": [\"ScalarValues::String\"]}, {\"name\": \"matches\", \"optional\": true, \"types\": [\"SysengUC03Structure::ComponentEvidence\"]}], \"edges\": [{\"source\": 0, \"target\": 1}, {\"source\": 1, \"target\": 2}, {\"guard\": {\"id\": \"SysengUC03Admission__IdentifyComponent___4011_pguard\"}, \"source\": 2, \"target\": 5}, {\"else\": true, \"source\": 2, \"target\": 3}, {\"source\": 3, \"target\": 4}, {\"source\": 5, \"target\": 6}, {\"guard\": {\"id\": \"SysengUC03Admission__IdentifyComponent___4019_pguard\"}, \"source\": 6, \"target\": 9}, {\"else\": true, \"source\": 6, \"target\": 7}, {\"source\": 7, \"target\": 8}, {\"source\": 9, \"target\": 10}], \"finals\": [4, 8, 10], \"initial\": 0, \"kind\": \"actionDef\", \"name\": \"SysengUC03Admission::IdentifyComponent\", \"nodes\": [{\"footprint\": {}, \"id\": 0, \"kind\": \"start\", \"name\": \"start\"}, {\"footprint\": {}, \"id\": 1, \"kind\": \"action usage\", \"name\": \"checkReadability\", \"scope\": \"SysengUC03Admission::IdentifyComponent::checkReadability\"}, {\"footprint\": {\"reads\": [{\"name\": \"readable\"}, {\"name\": \"submittedModel\", \"symbol\": \"SysengUC03Admission::IdentifyComponent::submittedModel\"}]}, \"id\": 2, \"kind\": \"decision\", \"name\": \"modelRoute\"}, {\"body\": [{\"kind\": \"assign\", \"name\": \"failure\", \"scope\": \"SysengUC03Admission::IdentifyComponent::reportUnreadable\", \"value\": {\"id\": \"SysengUC03Admission__IdentifyComponent__reportUnreadable___400_pvalue\"}}], \"footprint\": {\"dynamic\": true, \"writes\": [{\"name\": \"failure\", \"symbol\": \"SysengUC03Admission::IdentifyComponent::failure\"}]}, \"id\": 3, \"kind\": \"action usage\", \"name\": \"reportUnreadable\", \"scope\": \"SysengUC03Admission::IdentifyComponent::reportUnreadable\"}, {\"footprint\": {}, \"id\": 4, \"kind\": \"end\", \"name\": \"done\"}, {\"body\": [{\"kind\": \"assign\", \"name\": \"matches\", \"scope\": \"SysengUC03Admission::IdentifyComponent::resolveSelection\", \"value\": {\"id\": \"SysengUC03Admission__IdentifyComponent__resolveSelection___400_pvalue\"}}], \"footprint\": {\"reads\": [{\"name\": \"candidate\"}, {\"name\": \"components\"}, {\"name\": \"selection\", \"symbol\": \"SysengUC03Admission::IdentifyComponent::selection\"}, {\"name\": \"selectionKey\"}, {\"name\": \"submittedModel\", \"symbol\": \"SysengUC03Admission::IdentifyComponent::submittedModel\"}], \"writes\": [{\"name\": \"matches\", \"symbol\": \"SysengUC03Admission::IdentifyComponent::matches\"}]}, \"id\": 5, \"kind\": \"action usage\", \"name\": \"resolveSelection\", \"scope\": \"SysengUC03Admission::IdentifyComponent::resolveSelection\"}, {\"footprint\": {\"reads\": [{\"name\": \"matches\", \"symbol\": \"SysengUC03Admission::IdentifyComponent::matches\"}]}, \"id\": 6, \"kind\": \"decision\", \"name\": \"selectionRoute\"}, {\"body\": [{\"kind\": \"assign\", \"name\": \"failure\", \"scope\": \"SysengUC03Admission::IdentifyComponent::reportSelection\", \"value\": {\"id\": \"SysengUC03Admission__IdentifyComponent__reportSelection___400_pvalue\"}}], \"footprint\": {\"dynamic\": true, \"reads\": [{\"name\": \"matches\", \"symbol\": \"SysengUC03Admission::IdentifyComponent::matches\"}, {\"name\": \"selection\", \"symbol\": \"SysengUC03Admission::IdentifyComponent::selection\"}], \"writes\": [{\"name\": \"failure\", \"symbol\": \"SysengUC03Admission::IdentifyComponent::failure\"}]}, \"id\": 7, \"kind\": \"action usage\", \"name\": \"reportSelection\", \"scope\": \"SysengUC03Admission::IdentifyComponent::reportSelection\"}, {\"footprint\": {}, \"id\": 8, \"kind\": \"end\", \"name\": \"done\"}, {\"body\": [{\"kind\": \"assign\", \"name\": \"component\", \"scope\": \"SysengUC03Admission::IdentifyComponent::acceptSelection\", \"value\": {\"id\": \"SysengUC03Admission__IdentifyComponent__acceptSelection___400_pvalue\"}}], \"footprint\": {\"reads\": [{\"name\": \"matches\", \"symbol\": \"SysengUC03Admission::IdentifyComponent::matches\"}], \"writes\": [{\"name\": \"component\", \"symbol\": \"SysengUC03Admission::IdentifyComponent::component\"}]}, \"id\": 9, \"kind\": \"action usage\", \"name\": \"acceptSelection\", \"scope\": \"SysengUC03Admission::IdentifyComponent::acceptSelection\"}, {\"footprint\": {}, \"id\": 10, \"kind\": \"end\", \"name\": \"done\"}], \"parameters\": [{\"direction\": \"in\", \"name\": \"submittedModel\", \"scope\": \"SysengUC03Admission::IdentifyComponent\", \"types\": [\"SysengUC03Structure::SubmittedModel\"]}, {\"direction\": \"in\", \"name\": \"selection\", \"scope\": \"SysengUC03Admission::IdentifyComponent\", \"types\": [\"ScalarValues::String\"]}, {\"direction\": \"out\", \"name\": \"component\", \"optional\": true, \"scope\": \"SysengUC03Admission::IdentifyComponent\", \"types\": [\"SysengUC03Structure::ComponentEvidence\"]}, {\"direction\": \"out\", \"name\": \"failure\", \"optional\": true, \"scope\": \"SysengUC03Admission::IdentifyComponent\", \"types\": [\"SysengUC03Structure::GenerationFailure\"]}], \"scope\": \"SysengUC03Admission::IdentifyComponent\"}, \"SysengUC03Assessment::AssessComponent\": {\"attributes\": [{\"name\": \"purpose\", \"types\": [\"SysengUC03Structure::StructureUse\"]}, {\"name\": \"unresolved\", \"optional\": true, \"types\": [\"ScalarValues::String\"]}], \"edges\": [{\"source\": 0, \"target\": 1}, {\"source\": 1, \"target\": 2}, {\"guard\": {\"id\": \"SysengUC03Assessment__AssessComponent___4011_pguard\"}, \"source\": 2, \"target\": 5}, {\"else\": true, \"source\": 2, \"target\": 3}, {\"source\": 3, \"target\": 4}, {\"source\": 5, \"target\": 6}], \"finals\": [4, 6], \"initial\": 0, \"kind\": \"actionDef\", \"name\": \"SysengUC03Assessment::AssessComponent\", \"nodes\": [{\"footprint\": {}, \"id\": 0, \"kind\": \"start\", \"name\": \"start\"}, {\"body\": [{\"kind\": \"assign\", \"name\": \"unresolved\", \"scope\": \"SysengUC03Assessment::AssessComponent::checkMemberships\", \"value\": {\"id\": \"SysengUC03Assessment__AssessComponent__checkMemberships___400_pvalue\"}}], \"footprint\": {\"reads\": [{\"name\": \"component\", \"symbol\": \"SysengUC03Assessment::AssessComponent::component\"}], \"writes\": [{\"name\": \"unresolved\", \"symbol\": \"SysengUC03Assessment::AssessComponent::unresolved\"}]}, \"id\": 1, \"kind\": \"action usage\", \"name\": \"checkMemberships\", \"scope\": \"SysengUC03Assessment::AssessComponent::checkMemberships\"}, {\"footprint\": {\"reads\": [{\"name\": \"unresolved\", \"symbol\": \"SysengUC03Assessment::AssessComponent::unresolved\"}]}, \"id\": 2, \"kind\": \"decision\", \"name\": \"categoryRoute\"}, {\"body\": [{\"kind\": \"assign\", \"name\": \"failure\", \"scope\": \"SysengUC03Assessment::AssessComponent::reportCategories\", \"value\": {\"id\": \"SysengUC03Assessment__AssessComponent__reportCategories___400_pvalue\"}}], \"footprint\": {\"dynamic\": true, \"reads\": [{\"name\": \"unresolved\", \"symbol\": \"SysengUC03Assessment::AssessComponent::unresolved\"}], \"writes\": [{\"name\": \"failure\", \"symbol\": \"SysengUC03Assessment::AssessComponent::failure\"}]}, \"id\": 3, \"kind\": \"action usage\", \"name\": \"reportCategories\", \"scope\": \"SysengUC03Assessment::AssessComponent::reportCategories\"}, {\"footprint\": {}, \"id\": 4, \"kind\": \"end\", \"name\": \"done\"}, {\"body\": [{\"kind\": \"assign\", \"name\": \"structure\", \"scope\": \"SysengUC03Assessment::AssessComponent::returnStructure\", \"value\": {\"id\": \"SysengUC03Assessment__AssessComponent__returnStructure___400_pvalue\"}}], \"footprint\": {\"dynamic\": true, \"reads\": [{\"name\": \"component\", \"symbol\": \"SysengUC03Assessment::AssessComponent::component\"}, {\"name\": \"dependencies\"}, {\"name\": \"entries\"}, {\"name\": \"folders\"}, {\"name\": \"interfaces\"}, {\"name\": \"internalParts\"}, {\"name\": \"modules\"}, {\"name\": \"purpose\", \"symbol\": \"SysengUC03Assessment::AssessComponent::purpose\"}], \"writes\": [{\"name\": \"structure\", \"symbol\": \"SysengUC03Assessment::AssessComponent::structure\"}]}, \"id\": 5, \"kind\": \"action usage\", \"name\": \"returnStructure\", \"scope\": \"SysengUC03Assessment::AssessComponent::returnStructure\"}, {\"footprint\": {}, \"id\": 6, \"kind\": \"end\", \"name\": \"done\"}], \"parameters\": [{\"direction\": \"in\", \"name\": \"component\", \"scope\": \"SysengUC03Assessment::AssessComponent\", \"types\": [\"SysengUC03Structure::ComponentEvidence\"]}, {\"direction\": \"in\", \"name\": \"purpose\", \"scope\": \"SysengUC03Assessment::AssessComponent\", \"types\": [\"SysengUC03Structure::StructureUse\"]}, {\"direction\": \"out\", \"name\": \"structure\", \"optional\": true, \"scope\": \"SysengUC03Assessment::AssessComponent\", \"types\": [\"SysengUC03Structure::ComponentStructure\"]}, {\"direction\": \"out\", \"name\": \"failure\", \"optional\": true, \"scope\": \"SysengUC03Assessment::AssessComponent\", \"types\": [\"SysengUC03Structure::GenerationFailure\"]}], \"scope\": \"SysengUC03Assessment::AssessComponent\"}, \"SysengUC03VerificationObservation::ObserveSubmission\": {\"edges\": [{\"source\": 0, \"target\": 1}, {\"source\": 1, \"target\": 2}, {\"source\": 2, \"target\": 3}, {\"source\": 3, \"target\": 4}], \"finals\": [4], \"initial\": 0, \"kind\": \"actionDef\", \"name\": \"SysengUC03VerificationObservation::ObserveSubmission\", \"nodes\": [{\"footprint\": {}, \"id\": 0, \"kind\": \"start\", \"name\": \"start\"}, {\"footprint\": {}, \"id\": 1, \"kind\": \"action usage\", \"name\": \"beginScope\", \"scope\": \"SysengUC03VerificationObservation::ObserveSubmission::beginScope\"}, {\"features\": [{\"direction\": \"in\", \"name\": \"modelInput\", \"scope\": \"SysengUC03VerificationObservation::ObserveSubmission::exercise\", \"types\": [\"SysengUC03Structure::SubmittedModel\"], \"value\": {\"id\": \"SysengUC03VerificationObservation__ObserveSubmission__exercise__modelInput_pvalue\"}}, {\"direction\": \"in\", \"name\": \"selectionKey\", \"scope\": \"SysengUC03VerificationObservation::ObserveSubmission::exercise\", \"types\": [\"ScalarValues::String\"], \"value\": {\"id\": \"SysengUC03VerificationObservation__ObserveSubmission__exercise__selectionKey_pvalue\"}}, {\"direction\": \"in\", \"name\": \"intendedUse\", \"scope\": \"SysengUC03VerificationObservation::ObserveSubmission::exercise\", \"types\": [\"SysengUC03Structure::StructureUse\"], \"value\": {\"id\": \"SysengUC03VerificationObservation__ObserveSubmission__exercise__intendedUse_pvalue\"}}], \"footprint\": {\"dynamic\": true, \"reads\": [{\"name\": \"example\", \"symbol\": \"SysengUC03VerificationObservation::ObserveSubmission::example\"}, {\"name\": \"intendedUse\"}, {\"name\": \"modelInput\"}, {\"name\": \"selectionKey\"}], \"writes\": [{\"local\": true, \"name\": \"intendedUse\", \"symbol\": \"SysengUC03VerificationObservation::ObserveSubmission::exercise::intendedUse\"}, {\"local\": true, \"name\": \"modelInput\", \"symbol\": \"SysengUC03VerificationObservation::ObserveSubmission::exercise::modelInput\"}, {\"local\": true, \"name\": \"selectionKey\", \"symbol\": \"SysengUC03VerificationObservation::ObserveSubmission::exercise::selectionKey\"}]}, \"id\": 2, \"kind\": \"action usage\", \"name\": \"exercise\", \"performs\": [\"SysengUC03Workflow::GenerateComponentStructureWorkflow\"], \"scope\": \"SysengUC03VerificationObservation::ObserveSubmission::exercise\"}, {\"body\": [{\"kind\": \"assign\", \"name\": \"observedReply\", \"scope\": \"SysengUC03VerificationObservation::ObserveSubmission::endScope\", \"value\": {\"id\": \"SysengUC03VerificationObservation__ObserveSubmission__endScope___400_pvalue\"}}], \"footprint\": {\"dynamic\": true, \"reads\": [{\"name\": \"dependencies\"}, {\"name\": \"example\", \"symbol\": \"SysengUC03VerificationObservation::ObserveSubmission::example\"}, {\"name\": \"exercise\", \"symbol\": \"SysengUC03VerificationObservation::ObserveSubmission::exercise\"}, {\"name\": \"failure\"}, {\"name\": \"folders\"}, {\"name\": \"intendedUse\"}, {\"name\": \"intendedUse\"}, {\"name\": \"interfaces\"}, {\"name\": \"internalParts\"}, {\"name\": \"modules\"}, {\"name\": \"reason\"}, {\"name\": \"structure\"}, {\"name\": \"unresolvedCategories\"}, {\"name\": \"unresolvedSelection\"}], \"writes\": [{\"name\": \"observedReply\", \"symbol\": \"SysengUC03VerificationObservation::ObserveSubmission::observedReply\"}]}, \"id\": 3, \"kind\": \"action usage\", \"name\": \"endScope\", \"scope\": \"SysengUC03VerificationObservation::ObserveSubmission::endScope\"}, {\"footprint\": {}, \"id\": 4, \"kind\": \"end\", \"name\": \"done\"}], \"parameters\": [{\"direction\": \"in\", \"name\": \"example\", \"scope\": \"SysengUC03VerificationObservation::ObserveSubmission\", \"types\": [\"SysengUC03VerificationExamples::VerificationExample\"]}, {\"direction\": \"out\", \"name\": \"observedReply\", \"scope\": \"SysengUC03VerificationObservation::ObserveSubmission\", \"types\": [\"SysengUC03VerificationExamples::ReplyObservation\"]}], \"scope\": \"SysengUC03VerificationObservation::ObserveSubmission\"}, \"SysengUC03Workflow::GenerateComponentStructureWorkflow\": {\"attributes\": [{\"name\": \"selectionKey\", \"types\": [\"ScalarValues::String\"]}, {\"name\": \"intendedUse\", \"types\": [\"SysengUC03Structure::StructureUse\"]}], \"edges\": [{\"source\": 0, \"target\": 1}, {\"source\": 1, \"target\": 2}, {\"guard\": {\"id\": \"SysengUC03Workflow__GenerateComponentStructureWorkflow___4011_pguard\"}, \"source\": 2, \"target\": 5}, {\"else\": true, \"source\": 2, \"target\": 3}, {\"source\": 3, \"target\": 4}, {\"source\": 5, \"target\": 6}, {\"source\": 6, \"target\": 7}], \"finals\": [4, 7], \"initial\": 0, \"kind\": \"actionDef\", \"name\": \"SysengUC03Workflow::GenerateComponentStructureWorkflow\", \"nodes\": [{\"footprint\": {}, \"id\": 0, \"kind\": \"start\", \"name\": \"start\"}, {\"features\": [{\"direction\": \"in\", \"name\": \"submittedModel\", \"scope\": \"SysengUC03Workflow::GenerateComponentStructureWorkflow::identify\", \"types\": [\"SysengUC03Structure::SubmittedModel\"], \"value\": {\"id\": \"SysengUC03Workflow__GenerateComponentStructureWorkflow__identify__submittedModel_pvalue\"}}, {\"direction\": \"in\", \"name\": \"selection\", \"scope\": \"SysengUC03Workflow::GenerateComponentStructureWorkflow::identify\", \"types\": [\"ScalarValues::String\"], \"value\": {\"id\": \"SysengUC03Workflow__GenerateComponentStructureWorkflow__identify__selection_pvalue\"}}], \"footprint\": {\"dynamic\": true, \"reads\": [{\"name\": \"modelInput\", \"symbol\": \"SysengUC03Workflow::GenerateComponentStructureWorkflow::modelInput\"}, {\"name\": \"selectionKey\", \"symbol\": \"SysengUC03Workflow::GenerateComponentStructureWorkflow::selectionKey\"}], \"writes\": [{\"local\": true, \"name\": \"selection\", \"symbol\": \"SysengUC03Workflow::GenerateComponentStructureWorkflow::identify::selection\"}, {\"local\": true, \"name\": \"submittedModel\", \"symbol\": \"SysengUC03Workflow::GenerateComponentStructureWorkflow::identify::submittedModel\"}]}, \"id\": 1, \"kind\": \"action usage\", \"name\": \"identify\", \"performs\": [\"SysengUC03Admission::IdentifyComponent\"], \"scope\": \"SysengUC03Workflow::GenerateComponentStructureWorkflow::identify\"}, {\"footprint\": {\"reads\": [{\"name\": \"component\"}, {\"name\": \"identify\", \"symbol\": \"SysengUC03Workflow::GenerateComponentStructureWorkflow::identify\"}]}, \"id\": 2, \"kind\": \"decision\", \"name\": \"admissionRoute\"}, {\"body\": [{\"kind\": \"assign\", \"name\": \"failure\", \"scope\": \"SysengUC03Workflow::GenerateComponentStructureWorkflow::returnFailure\", \"value\": {\"id\": \"SysengUC03Workflow__GenerateComponentStructureWorkflow__returnFailure___400_pvalue\"}}], \"footprint\": {\"reads\": [{\"name\": \"failure\"}, {\"name\": \"identify\", \"symbol\": \"SysengUC03Workflow::GenerateComponentStructureWorkflow::identify\"}], \"writes\": [{\"name\": \"failure\", \"symbol\": \"SysengUC03Workflow::GenerateComponentStructureWorkflow::failure\"}]}, \"id\": 3, \"kind\": \"action usage\", \"name\": \"returnFailure\", \"scope\": \"SysengUC03Workflow::GenerateComponentStructureWorkflow::returnFailure\"}, {\"footprint\": {}, \"id\": 4, \"kind\": \"end\", \"name\": \"done\"}, {\"features\": [{\"direction\": \"in\", \"name\": \"component\", \"scope\": \"SysengUC03Workflow::GenerateComponentStructureWorkflow::assessCategories\", \"types\": [\"SysengUC03Structure::ComponentEvidence\"], \"value\": {\"id\": \"SysengUC03Workflow__GenerateComponentStructureWorkflow__assessCategories__component_pvalue\"}}, {\"direction\": \"in\", \"name\": \"purpose\", \"scope\": \"SysengUC03Workflow::GenerateComponentStructureWorkflow::assessCategories\", \"types\": [\"SysengUC03Structure::StructureUse\"], \"value\": {\"id\": \"SysengUC03Workflow__GenerateComponentStructureWorkflow__assessCategories__purpose_pvalue\"}}], \"footprint\": {\"dynamic\": true, \"reads\": [{\"name\": \"component\"}, {\"name\": \"identify\", \"symbol\": \"SysengUC03Workflow::GenerateComponentStructureWorkflow::identify\"}, {\"name\": \"intendedUse\", \"symbol\": \"SysengUC03Workflow::GenerateComponentStructureWorkflow::intendedUse\"}], \"writes\": [{\"local\": true, \"name\": \"component\", \"symbol\": \"SysengUC03Workflow::GenerateComponentStructureWorkflow::assessCategories::component\"}, {\"local\": true, \"name\": \"purpose\", \"symbol\": \"SysengUC03Workflow::GenerateComponentStructureWorkflow::assessCategories::purpose\"}]}, \"id\": 5, \"kind\": \"action usage\", \"name\": \"assessCategories\", \"performs\": [\"SysengUC03Assessment::AssessComponent\"], \"scope\": \"SysengUC03Workflow::GenerateComponentStructureWorkflow::assessCategories\"}, {\"body\": [{\"kind\": \"assign\", \"name\": \"structure\", \"scope\": \"SysengUC03Workflow::GenerateComponentStructureWorkflow::reply\", \"value\": {\"id\": \"SysengUC03Workflow__GenerateComponentStructureWorkflow__reply___400_pvalue\"}}, {\"kind\": \"assign\", \"name\": \"failure\", \"scope\": \"SysengUC03Workflow::GenerateComponentStructureWorkflow::reply\", \"value\": {\"id\": \"SysengUC03Workflow__GenerateComponentStructureWorkflow__reply___401_pvalue\"}}], \"footprint\": {\"reads\": [{\"name\": \"assessCategories\", \"symbol\": \"SysengUC03Workflow::GenerateComponentStructureWorkflow::assessCategories\"}, {\"name\": \"failure\"}, {\"name\": \"structure\"}], \"writes\": [{\"name\": \"failure\", \"symbol\": \"SysengUC03Workflow::GenerateComponentStructureWorkflow::failure\"}, {\"name\": \"structure\", \"symbol\": \"SysengUC03Workflow::GenerateComponentStructureWorkflow::structure\"}]}, \"id\": 6, \"kind\": \"action usage\", \"name\": \"reply\", \"scope\": \"SysengUC03Workflow::GenerateComponentStructureWorkflow::reply\"}, {\"footprint\": {}, \"id\": 7, \"kind\": \"end\", \"name\": \"done\"}], \"parameters\": [{\"direction\": \"in\", \"name\": \"modelInput\", \"scope\": \"SysengUC03Workflow::GenerateComponentStructureWorkflow\", \"types\": [\"SysengUC03Structure::SubmittedModel\"]}, {\"direction\": \"in\", \"name\": \"selectionKey\", \"scope\": \"SysengUC03Workflow::GenerateComponentStructureWorkflow\", \"types\": [\"ScalarValues::String\"]}, {\"direction\": \"in\", \"name\": \"intendedUse\", \"scope\": \"SysengUC03Workflow::GenerateComponentStructureWorkflow\", \"types\": [\"SysengUC03Structure::StructureUse\"]}, {\"direction\": \"out\", \"name\": \"structure\", \"optional\": true, \"scope\": \"SysengUC03Workflow::GenerateComponentStructureWorkflow\", \"types\": [\"SysengUC03Structure::ComponentStructure\"]}, {\"direction\": \"out\", \"name\": \"failure\", \"optional\": true, \"scope\": \"SysengUC03Workflow::GenerateComponentStructureWorkflow\", \"types\": [\"SysengUC03Structure::GenerationFailure\"]}], \"scope\": \"SysengUC03Workflow::GenerateComponentStructureWorkflow\"}, \"SysengUC07VerificationExecutionCases::CheckDesignReviewBlockersAndGaps\": {\"attributes\": [], \"edges\": [{\"source\": 0, \"target\": 1}, {\"source\": 1, \"target\": 2}, {\"source\": 2, \"target\": 3}, {\"source\": 3, \"target\": 4}], \"finals\": [4], \"initial\": 0, \"kind\": \"actionDef\", \"name\": \"SysengUC07VerificationExecutionCases::CheckDesignReviewBlockersAndGaps\", \"nodes\": [{\"id\": 0, \"kind\": \"start\", \"name\": \"start\"}, {\"id\": 1, \"kind\": \"action usage\", \"name\": \"beginScope\", \"scope\": \"SysengUC07VerificationExecution::ExerciseWorkflow::beginScope\"}, {\"features\": [{\"direction\": \"in\", \"name\": \"selected\", \"types\": [\"SysengUC07Workflow::SelectedModelEvidence\"], \"value\": {\"id\": \"SysengUC07VerificationExecution__ExerciseWorkflow__exercise__selected_pvalue\"}}], \"id\": 2, \"kind\": \"action usage\", \"name\": \"exercise\", \"performs\": [\"SysengUC07Workflow::ReviewExistingDesignWorkflow\"], \"scope\": \"SysengUC07VerificationExecution::ExerciseWorkflow::exercise\"}, {\"body\": [{\"kind\": \"assign\", \"name\": \"observedReply\", \"value\": {\"id\": \"SysengUC07VerificationExecution__ExerciseWorkflow__endScope___400_pvalue\"}}, {\"kind\": \"assign\", \"name\": \"observedMaterial\", \"value\": {\"id\": \"SysengUC07VerificationExecution__ExerciseWorkflow__endScope___401_pvalue\"}}, {\"kind\": \"assign\", \"name\": \"observedBlocker\", \"value\": {\"id\": \"SysengUC07VerificationExecution__ExerciseWorkflow__endScope___402_pvalue\"}}, {\"kind\": \"assign\", \"name\": \"observedDesignGaps\", \"value\": {\"id\": \"SysengUC07VerificationExecution__ExerciseWorkflow__endScope___403_pvalue\"}}, {\"kind\": \"assign\", \"name\": \"captureComplete\", \"value\": {\"id\": \"SysengUC07VerificationExecution__ExerciseWorkflow__endScope___404_pvalue\"}}], \"id\": 3, \"kind\": \"action usage\", \"name\": \"endScope\", \"scope\": \"SysengUC07VerificationExecution::ExerciseWorkflow::endScope\"}, {\"id\": 4, \"kind\": \"end\", \"name\": \"done\"}], \"parameters\": [{\"direction\": \"in\", \"name\": \"example\", \"types\": [\"SysengUC07VerificationExamples::VerificationExample\"]}, {\"direction\": \"out\", \"name\": \"observedReply\", \"types\": [\"SysengUC07VerificationExamples::ReplyObservation\"]}, {\"direction\": \"out\", \"name\": \"observedMaterial\", \"types\": [\"ScalarValues::Boolean\"]}, {\"direction\": \"out\", \"many\": true, \"name\": \"observedBlocker\", \"optional\": true, \"types\": [\"ScalarValues::String\"]}, {\"direction\": \"out\", \"many\": true, \"name\": \"observedDesignGaps\", \"optional\": true, \"types\": [\"ScalarValues::String\"]}, {\"direction\": \"out\", \"name\": \"captureComplete\", \"types\": [\"ScalarValues::Boolean\"]}, {\"direction\": \"out\", \"name\": \"verdict\", \"types\": [\"VerificationCases::VerdictKind\"], \"value\": {\"id\": \"SysengUC07VerificationExecution__ExerciseWorkflow__verdict_pvalue\"}}], \"scope\": \"SysengUC07VerificationExecutionCases::CheckDesignReviewBlockersAndGaps\"}, \"SysengUC07VerificationExecutionCases::CheckStandaloneDesignReviewMaterial\": {\"attributes\": [], \"edges\": [{\"source\": 0, \"target\": 1}, {\"source\": 1, \"target\": 2}, {\"source\": 2, \"target\": 3}, {\"source\": 3, \"target\": 4}], \"finals\": [4], \"initial\": 0, \"kind\": \"actionDef\", \"name\": \"SysengUC07VerificationExecutionCases::CheckStandaloneDesignReviewMaterial\", \"nodes\": [{\"id\": 0, \"kind\": \"start\", \"name\": \"start\"}, {\"id\": 1, \"kind\": \"action usage\", \"name\": \"beginScope\", \"scope\": \"SysengUC07VerificationExecution::ExerciseWorkflow::beginScope\"}, {\"features\": [{\"direction\": \"in\", \"name\": \"selected\", \"types\": [\"SysengUC07Workflow::SelectedModelEvidence\"], \"value\": {\"id\": \"SysengUC07VerificationExecution__ExerciseWorkflow__exercise__selected_pvalue\"}}], \"id\": 2, \"kind\": \"action usage\", \"name\": \"exercise\", \"performs\": [\"SysengUC07Workflow::ReviewExistingDesignWorkflow\"], \"scope\": \"SysengUC07VerificationExecution::ExerciseWorkflow::exercise\"}, {\"body\": [{\"kind\": \"assign\", \"name\": \"observedReply\", \"value\": {\"id\": \"SysengUC07VerificationExecution__ExerciseWorkflow__endScope___400_pvalue\"}}, {\"kind\": \"assign\", \"name\": \"observedMaterial\", \"value\": {\"id\": \"SysengUC07VerificationExecution__ExerciseWorkflow__endScope___401_pvalue\"}}, {\"kind\": \"assign\", \"name\": \"observedBlocker\", \"value\": {\"id\": \"SysengUC07VerificationExecution__ExerciseWorkflow__endScope___402_pvalue\"}}, {\"kind\": \"assign\", \"name\": \"observedDesignGaps\", \"value\": {\"id\": \"SysengUC07VerificationExecution__ExerciseWorkflow__endScope___403_pvalue\"}}, {\"kind\": \"assign\", \"name\": \"captureComplete\", \"value\": {\"id\": \"SysengUC07VerificationExecution__ExerciseWorkflow__endScope___404_pvalue\"}}], \"id\": 3, \"kind\": \"action usage\", \"name\": \"endScope\", \"scope\": \"SysengUC07VerificationExecution::ExerciseWorkflow::endScope\"}, {\"id\": 4, \"kind\": \"end\", \"name\": \"done\"}], \"parameters\": [{\"direction\": \"in\", \"name\": \"example\", \"types\": [\"SysengUC07VerificationExamples::VerificationExample\"]}, {\"direction\": \"out\", \"name\": \"observedReply\", \"types\": [\"SysengUC07VerificationExamples::ReplyObservation\"]}, {\"direction\": \"out\", \"name\": \"observedMaterial\", \"types\": [\"ScalarValues::Boolean\"]}, {\"direction\": \"out\", \"many\": true, \"name\": \"observedBlocker\", \"optional\": true, \"types\": [\"ScalarValues::String\"]}, {\"direction\": \"out\", \"many\": true, \"name\": \"observedDesignGaps\", \"optional\": true, \"types\": [\"ScalarValues::String\"]}, {\"direction\": \"out\", \"name\": \"captureComplete\", \"types\": [\"ScalarValues::Boolean\"]}, {\"direction\": \"out\", \"name\": \"verdict\", \"types\": [\"VerificationCases::VerdictKind\"], \"value\": {\"id\": \"SysengUC07VerificationExecution__ExerciseWorkflow__verdict_pvalue\"}}], \"scope\": \"SysengUC07VerificationExecutionCases::CheckStandaloneDesignReviewMaterial\"}, \"SysengUC07Workflow::ReviewExistingDesignWorkflow\": {\"attributes\": [{\"name\": \"missingDesign\", \"types\": [\"ScalarValues::String\"]}, {\"name\": \"missingLinks\", \"types\": [\"ScalarValues::String\"]}, {\"name\": \"blocker\", \"types\": [\"ScalarValues::String\"]}], \"edges\": [{\"source\": 0, \"target\": 1}, {\"source\": 1, \"target\": 2}, {\"guard\": {\"id\": \"SysengUC07Workflow__ReviewExistingDesignWorkflow___4011_pguard\"}, \"source\": 2, \"target\": 3}, {\"else\": true, \"source\": 2, \"target\": 5}, {\"source\": 3, \"target\": 4}, {\"source\": 5, \"target\": 6}, {\"source\": 6, \"target\": 7}, {\"source\": 7, \"target\": 8}], \"finals\": [4, 8], \"initial\": 0, \"kind\": \"actionDef\", \"name\": \"SysengUC07Workflow::ReviewExistingDesignWorkflow\", \"nodes\": [{\"footprint\": {}, \"id\": 0, \"kind\": \"start\", \"name\": \"start\"}, {\"footprint\": {}, \"id\": 1, \"kind\": \"action usage\", \"name\": \"readSelection\", \"scope\": \"SysengUC07Workflow::ReviewExistingDesignWorkflow::readSelection\"}, {\"footprint\": {\"reads\": [{\"name\": \"readBlocker\", \"symbol\": \"SysengUC07Workflow::SelectedModelEvidence::readBlocker\"}, {\"name\": \"selected\", \"symbol\": \"SysengUC07Workflow::ReviewExistingDesignWorkflow::selected\"}]}, \"id\": 2, \"kind\": \"decision\", \"name\": \"readRoute\"}, {\"body\": [{\"kind\": \"assign\", \"name\": \"blocker\", \"scope\": \"SysengUC07Workflow::ReviewExistingDesignWorkflow::reportBlocker\", \"value\": {\"id\": \"SysengUC07Workflow__ReviewExistingDesignWorkflow__reportBlocker___400_pvalue\"}}], \"footprint\": {\"reads\": [{\"name\": \"readBlocker\", \"symbol\": \"SysengUC07Workflow::SelectedModelEvidence::readBlocker\"}, {\"name\": \"selected\", \"symbol\": \"SysengUC07Workflow::ReviewExistingDesignWorkflow::selected\"}], \"writes\": [{\"name\": \"blocker\", \"symbol\": \"SysengUC07Workflow::ReviewExistingDesignWorkflow::blocker\"}]}, \"id\": 3, \"kind\": \"action usage\", \"name\": \"reportBlocker\", \"scope\": \"SysengUC07Workflow::ReviewExistingDesignWorkflow::reportBlocker\"}, {\"footprint\": {}, \"id\": 4, \"kind\": \"end\", \"name\": \"done\"}, {\"body\": [{\"kind\": \"assign\", \"name\": \"material\", \"scope\": \"SysengUC07Workflow::ReviewExistingDesignWorkflow::resolveMaterial\", \"value\": {\"id\": \"SysengUC07Workflow__ReviewExistingDesignWorkflow__resolveMaterial___400_pvalue\"}}], \"footprint\": {\"reads\": [{\"name\": \"resolved\", \"symbol\": \"SysengUC07Workflow::SelectedModelEvidence::resolved\"}, {\"name\": \"selected\", \"symbol\": \"SysengUC07Workflow::ReviewExistingDesignWorkflow::selected\"}], \"writes\": [{\"name\": \"material\", \"symbol\": \"SysengUC07Workflow::ReviewExistingDesignWorkflow::material\"}]}, \"id\": 5, \"kind\": \"action usage\", \"name\": \"resolveMaterial\", \"scope\": \"SysengUC07Workflow::ReviewExistingDesignWorkflow::resolveMaterial\"}, {\"body\": [{\"kind\": \"assign\", \"name\": \"missingDesign\", \"scope\": \"SysengUC07Workflow::ReviewExistingDesignWorkflow::identifyGaps\", \"value\": {\"id\": \"SysengUC07Workflow__ReviewExistingDesignWorkflow__identifyGaps___400_pvalue\"}}, {\"kind\": \"assign\", \"name\": \"missingLinks\", \"scope\": \"SysengUC07Workflow::ReviewExistingDesignWorkflow::identifyGaps\", \"value\": {\"id\": \"SysengUC07Workflow__ReviewExistingDesignWorkflow__identifyGaps___401_pvalue\"}}], \"footprint\": {\"dynamic\": true, \"reads\": [{\"name\": \"architecture\", \"symbol\": \"SysengUC07Workflow::ReviewMaterial::architecture\"}, {\"name\": \"establishedLinks\", \"symbol\": \"SysengUC07Workflow::ReviewMaterial::establishedLinks\"}, {\"name\": \"expectedDesign\", \"symbol\": \"SysengUC07Workflow::SelectedModelEvidence::expectedDesign\"}, {\"name\": \"expectedLinks\", \"symbol\": \"SysengUC07Workflow::SelectedModelEvidence::expectedLinks\"}, {\"name\": \"interfaces\", \"symbol\": \"SysengUC07Workflow::ReviewMaterial::interfaces\"}, {\"name\": \"material\", \"symbol\": \"SysengUC07Workflow::ReviewExistingDesignWorkflow::material\"}, {\"name\": \"selected\", \"symbol\": \"SysengUC07Workflow::ReviewExistingDesignWorkflow::selected\"}], \"writes\": [{\"name\": \"missingDesign\", \"symbol\": \"SysengUC07Workflow::ReviewExistingDesignWorkflow::missingDesign\"}, {\"name\": \"missingLinks\", \"symbol\": \"SysengUC07Workflow::ReviewExistingDesignWorkflow::missingLinks\"}]}, \"id\": 6, \"kind\": \"action usage\", \"name\": \"identifyGaps\", \"scope\": \"SysengUC07Workflow::ReviewExistingDesignWorkflow::identifyGaps\"}, {\"footprint\": {}, \"id\": 7, \"kind\": \"action usage\", \"name\": \"presentReview\", \"scope\": \"SysengUC07Workflow::ReviewExistingDesignWorkflow::presentReview\"}, {\"footprint\": {}, \"id\": 8, \"kind\": \"end\", \"name\": \"done\"}], \"parameters\": [{\"direction\": \"in\", \"name\": \"selected\", \"scope\": \"SysengUC07Workflow::ReviewExistingDesignWorkflow\", \"types\": [\"SysengUC07Workflow::SelectedModelEvidence\"]}, {\"direction\": \"out\", \"name\": \"material\", \"optional\": true, \"scope\": \"SysengUC07Workflow::ReviewExistingDesignWorkflow\", \"types\": [\"SysengUC07Workflow::ReviewMaterial\"]}, {\"direction\": \"out\", \"name\": \"missingDesign\", \"optional\": true, \"scope\": \"SysengUC07Workflow::ReviewExistingDesignWorkflow\", \"types\": [\"ScalarValues::String\"]}, {\"direction\": \"out\", \"name\": \"missingLinks\", \"optional\": true, \"scope\": \"SysengUC07Workflow::ReviewExistingDesignWorkflow\", \"types\": [\"ScalarValues::String\"]}, {\"direction\": \"out\", \"name\": \"blocker\", \"optional\": true, \"scope\": \"SysengUC07Workflow::ReviewExistingDesignWorkflow\", \"types\": [\"ScalarValues::String\"]}], \"scope\": \"SysengUC07Workflow::ReviewExistingDesignWorkflow\"}, \"SysengUC08Exercise::CheckExercisePrerequisite\": {\"attributes\": [{\"name\": \"blocker\", \"types\": [\"ScalarValues::String\"]}], \"kind\": \"actionDef\", \"name\": \"SysengUC08Exercise::CheckExercisePrerequisite\", \"nodes\": null, \"parameters\": [{\"direction\": \"in\", \"name\": \"selection\", \"scope\": \"SysengUC08Exercise::CheckExercisePrerequisite\", \"types\": [\"SysengUC08Exercise::ScenarioRequest\"]}, {\"direction\": \"out\", \"name\": \"blocker\", \"optional\": true, \"scope\": \"SysengUC08Exercise::CheckExercisePrerequisite\", \"types\": [\"ScalarValues::String\"]}], \"scope\": \"SysengUC08Exercise::CheckExercisePrerequisite\"}, \"SysengUC08Exercise::CheckScenarioStart\": {\"attributes\": [{\"name\": \"scenario\", \"types\": [\"ScalarValues::String\"]}, {\"name\": \"blocker\", \"types\": [\"ScalarValues::String\"]}], \"kind\": \"actionDef\", \"name\": \"SysengUC08Exercise::CheckScenarioStart\", \"nodes\": null, \"parameters\": [{\"direction\": \"in\", \"name\": \"selection\", \"scope\": \"SysengUC08Exercise::CheckScenarioStart\", \"types\": [\"SysengUC08Exercise::ScenarioRequest\"]}, {\"direction\": \"in\", \"name\": \"scenario\", \"scope\": \"SysengUC08Exercise::CheckScenarioStart\", \"types\": [\"ScalarValues::String\"]}, {\"direction\": \"out\", \"name\": \"blocker\", \"optional\": true, \"scope\": \"SysengUC08Exercise::CheckScenarioStart\", \"types\": [\"ScalarValues::String\"]}], \"scope\": \"SysengUC08Exercise::CheckScenarioStart\"}, \"SysengUC08Exercise::ExecuteScenario\": {\"attributes\": [{\"name\": \"scenario\", \"types\": [\"ScalarValues::String\"]}, {\"name\": \"stopCause\", \"types\": [\"ScalarValues::String\"]}], \"kind\": \"actionDef\", \"name\": \"SysengUC08Exercise::ExecuteScenario\", \"nodes\": null, \"parameters\": [{\"direction\": \"in\", \"name\": \"selection\", \"scope\": \"SysengUC08Exercise::ExecuteScenario\", \"types\": [\"SysengUC08Exercise::ScenarioRequest\"]}, {\"direction\": \"in\", \"name\": \"scenario\", \"scope\": \"SysengUC08Exercise::ExecuteScenario\", \"types\": [\"ScalarValues::String\"]}, {\"direction\": \"out\", \"name\": \"observed\", \"optional\": true, \"scope\": \"SysengUC08Exercise::ExecuteScenario\", \"types\": [\"SysengUC08Exercise::RunObservations\"]}, {\"direction\": \"out\", \"name\": \"stopCause\", \"optional\": true, \"scope\": \"SysengUC08Exercise::ExecuteScenario\", \"types\": [\"ScalarValues::String\"]}], \"scope\": \"SysengUC08Exercise::ExecuteScenario\"}, \"SysengUC08Exercise::ResolveScenario\": {\"attributes\": [{\"name\": \"blocker\", \"types\": [\"ScalarValues::String\"]}, {\"name\": \"resolvedScenario\", \"types\": [\"ScalarValues::String\"]}], \"kind\": \"actionDef\", \"name\": \"SysengUC08Exercise::ResolveScenario\", \"nodes\": null, \"parameters\": [{\"direction\": \"in\", \"name\": \"selection\", \"scope\": \"SysengUC08Exercise::ResolveScenario\", \"types\": [\"SysengUC08Exercise::ScenarioRequest\"]}, {\"direction\": \"out\", \"name\": \"blocker\", \"optional\": true, \"scope\": \"SysengUC08Exercise::ResolveScenario\", \"types\": [\"ScalarValues::String\"]}, {\"direction\": \"out\", \"name\": \"resolvedScenario\", \"optional\": true, \"scope\": \"SysengUC08Exercise::ResolveScenario\", \"types\": [\"ScalarValues::String\"]}], \"scope\": \"SysengUC08Exercise::ResolveScenario\"}, \"SysengUC08Workflow::ExerciseScenarioWorkflow\": {\"attributes\": [{\"name\": \"reason\", \"types\": [\"ScalarValues::String\"]}], \"edges\": [{\"source\": 0, \"target\": 1}, {\"source\": 1, \"target\": 2}, {\"guard\": {\"id\": \"SysengUC08Workflow__ExerciseScenarioWorkflow___409_pguard\"}, \"source\": 2, \"target\": 5}, {\"else\": true, \"source\": 2, \"target\": 3}, {\"source\": 3, \"target\": 4}, {\"source\": 5, \"target\": 6}, {\"guard\": {\"id\": \"SysengUC08Workflow__ExerciseScenarioWorkflow___4017_pguard\"}, \"source\": 6, \"target\": 9}, {\"else\": true, \"source\": 6, \"target\": 7}, {\"source\": 7, \"target\": 8}, {\"source\": 9, \"target\": 10}, {\"guard\": {\"id\": \"SysengUC08Workflow__ExerciseScenarioWorkflow___4025_pguard\"}, \"source\": 10, \"target\": 13}, {\"else\": true, \"source\": 10, \"target\": 11}, {\"source\": 11, \"target\": 12}, {\"source\": 13, \"target\": 14}, {\"guard\": {\"id\": \"SysengUC08Workflow__ExerciseScenarioWorkflow___4033_pguard\"}, \"source\": 14, \"target\": 17}, {\"else\": true, \"source\": 14, \"target\": 15}, {\"source\": 15, \"target\": 16}, {\"source\": 17, \"target\": 18}, {\"guard\": {\"id\": \"SysengUC08Workflow__ExerciseScenarioWorkflow___4041_pguard\"}, \"source\": 18, \"target\": 19}, {\"guard\": {\"id\": \"SysengUC08Workflow__ExerciseScenarioWorkflow___4042_pguard\"}, \"source\": 18, \"target\": 21}, {\"guard\": {\"id\": \"SysengUC08Workflow__ExerciseScenarioWorkflow___4043_pguard\"}, \"source\": 18, \"target\": 23}, {\"source\": 19, \"target\": 20}, {\"source\": 21, \"target\": 22}, {\"source\": 23, \"target\": 24}], \"finals\": [4, 8, 12, 16, 20, 22, 24], \"initial\": 0, \"kind\": \"actionDef\", \"name\": \"SysengUC08Workflow::ExerciseScenarioWorkflow\", \"nodes\": [{\"footprint\": {}, \"id\": 0, \"kind\": \"start\", \"name\": \"start\"}, {\"features\": [{\"direction\": \"in\", \"name\": \"selection\", \"scope\": \"SysengUC08Workflow::ExerciseScenarioWorkflow::readModel\", \"types\": [\"SysengUC08Exercise::ScenarioRequest\"], \"value\": {\"id\": \"SysengUC08Workflow__ExerciseScenarioWorkflow__readModel__selection_pvalue\"}}], \"footprint\": {\"dynamic\": true, \"reads\": [{\"name\": \"request\", \"symbol\": \"SysengUC08Workflow::ExerciseScenarioWorkflow::request\"}], \"writes\": [{\"local\": true, \"name\": \"selection\", \"symbol\": \"SysengUC08Workflow::ExerciseScenarioWorkflow::readModel::selection\"}]}, \"id\": 1, \"kind\": \"action usage\", \"name\": \"readModel\", \"performs\": [\"SysengUC08Exercise::CheckExercisePrerequisite\"], \"scope\": \"SysengUC08Workflow::ExerciseScenarioWorkflow::readModel\"}, {\"footprint\": {\"reads\": [{\"name\": \"blocker\"}, {\"name\": \"readModel\", \"symbol\": \"SysengUC08Workflow::ExerciseScenarioWorkflow::readModel\"}]}, \"id\": 2, \"kind\": \"decision\", \"name\": \"readRoute\"}, {\"body\": [{\"kind\": \"assign\", \"name\": \"reason\", \"scope\": \"SysengUC08Workflow::ExerciseScenarioWorkflow::reportUnreadable\", \"value\": {\"id\": \"SysengUC08Workflow__ExerciseScenarioWorkflow__reportUnreadable___400_pvalue\"}}], \"footprint\": {\"reads\": [{\"name\": \"blocker\"}, {\"name\": \"readModel\", \"symbol\": \"SysengUC08Workflow::ExerciseScenarioWorkflow::readModel\"}], \"writes\": [{\"name\": \"reason\", \"symbol\": \"SysengUC08Workflow::ExerciseScenarioWorkflow::reason\"}]}, \"id\": 3, \"kind\": \"action usage\", \"name\": \"reportUnreadable\", \"scope\": \"SysengUC08Workflow::ExerciseScenarioWorkflow::reportUnreadable\"}, {\"footprint\": {}, \"id\": 4, \"kind\": \"end\", \"name\": \"done\"}, {\"features\": [{\"direction\": \"in\", \"name\": \"selection\", \"scope\": \"SysengUC08Workflow::ExerciseScenarioWorkflow::resolveSelection\", \"types\": [\"SysengUC08Exercise::ScenarioRequest\"], \"value\": {\"id\": \"SysengUC08Workflow__ExerciseScenarioWorkflow__resolveSelection__selection_pvalue\"}}], \"footprint\": {\"dynamic\": true, \"reads\": [{\"name\": \"request\", \"symbol\": \"SysengUC08Workflow::ExerciseScenarioWorkflow::request\"}], \"writes\": [{\"local\": true, \"name\": \"selection\", \"symbol\": \"SysengUC08Workflow::ExerciseScenarioWorkflow::resolveSelection::selection\"}]}, \"id\": 5, \"kind\": \"action usage\", \"name\": \"resolveSelection\", \"performs\": [\"SysengUC08Exercise::ResolveScenario\"], \"scope\": \"SysengUC08Workflow::ExerciseScenarioWorkflow::resolveSelection\"}, {\"footprint\": {\"reads\": [{\"name\": \"blocker\"}, {\"name\": \"resolveSelection\", \"symbol\": \"SysengUC08Workflow::ExerciseScenarioWorkflow::resolveSelection\"}]}, \"id\": 6, \"kind\": \"decision\", \"name\": \"selectionRoute\"}, {\"body\": [{\"kind\": \"assign\", \"name\": \"reason\", \"scope\": \"SysengUC08Workflow::ExerciseScenarioWorkflow::reportSelection\", \"value\": {\"id\": \"SysengUC08Workflow__ExerciseScenarioWorkflow__reportSelection___400_pvalue\"}}], \"footprint\": {\"reads\": [{\"name\": \"blocker\"}, {\"name\": \"resolveSelection\", \"symbol\": \"SysengUC08Workflow::ExerciseScenarioWorkflow::resolveSelection\"}], \"writes\": [{\"name\": \"reason\", \"symbol\": \"SysengUC08Workflow::ExerciseScenarioWorkflow::reason\"}]}, \"id\": 7, \"kind\": \"action usage\", \"name\": \"reportSelection\", \"scope\": \"SysengUC08Workflow::ExerciseScenarioWorkflow::reportSelection\"}, {\"footprint\": {}, \"id\": 8, \"kind\": \"end\", \"name\": \"done\"}, {\"features\": [{\"direction\": \"in\", \"name\": \"selection\", \"scope\": \"SysengUC08Workflow::ExerciseScenarioWorkflow::checkInputs\", \"types\": [\"SysengUC08Exercise::ScenarioRequest\"], \"value\": {\"id\": \"SysengUC08Workflow__ExerciseScenarioWorkflow__checkInputs__selection_pvalue\"}}, {\"direction\": \"in\", \"name\": \"scenario\", \"scope\": \"SysengUC08Workflow::ExerciseScenarioWorkflow::checkInputs\", \"types\": [\"ScalarValues::String\"], \"value\": {\"id\": \"SysengUC08Workflow__ExerciseScenarioWorkflow__checkInputs__scenario_pvalue\"}}], \"footprint\": {\"dynamic\": true, \"reads\": [{\"name\": \"request\", \"symbol\": \"SysengUC08Workflow::ExerciseScenarioWorkflow::request\"}, {\"name\": \"resolveSelection\", \"symbol\": \"SysengUC08Workflow::ExerciseScenarioWorkflow::resolveSelection\"}, {\"name\": \"resolvedScenario\"}], \"writes\": [{\"local\": true, \"name\": \"scenario\", \"symbol\": \"SysengUC08Workflow::ExerciseScenarioWorkflow::checkInputs::scenario\"}, {\"local\": true, \"name\": \"selection\", \"symbol\": \"SysengUC08Workflow::ExerciseScenarioWorkflow::checkInputs::selection\"}]}, \"id\": 9, \"kind\": \"action usage\", \"name\": \"checkInputs\", \"performs\": [\"SysengUC08Exercise::CheckScenarioStart\"], \"scope\": \"SysengUC08Workflow::ExerciseScenarioWorkflow::checkInputs\"}, {\"footprint\": {\"reads\": [{\"name\": \"blocker\"}, {\"name\": \"checkInputs\", \"symbol\": \"SysengUC08Workflow::ExerciseScenarioWorkflow::checkInputs\"}]}, \"id\": 10, \"kind\": \"decision\", \"name\": \"inputRoute\"}, {\"body\": [{\"kind\": \"assign\", \"name\": \"reason\", \"scope\": \"SysengUC08Workflow::ExerciseScenarioWorkflow::reportMissingInput\", \"value\": {\"id\": \"SysengUC08Workflow__ExerciseScenarioWorkflow__reportMissingInput___400_pvalue\"}}], \"footprint\": {\"reads\": [{\"name\": \"blocker\"}, {\"name\": \"checkInputs\", \"symbol\": \"SysengUC08Workflow::ExerciseScenarioWorkflow::checkInputs\"}], \"writes\": [{\"name\": \"reason\", \"symbol\": \"SysengUC08Workflow::ExerciseScenarioWorkflow::reason\"}]}, \"id\": 11, \"kind\": \"action usage\", \"name\": \"reportMissingInput\", \"scope\": \"SysengUC08Workflow::ExerciseScenarioWorkflow::reportMissingInput\"}, {\"footprint\": {}, \"id\": 12, \"kind\": \"end\", \"name\": \"done\"}, {\"features\": [{\"direction\": \"in\", \"name\": \"selection\", \"scope\": \"SysengUC08Workflow::ExerciseScenarioWorkflow::checkStartBehaviour\", \"types\": [\"SysengUC08Exercise::ScenarioRequest\"], \"value\": {\"id\": \"SysengUC08Workflow__ExerciseScenarioWorkflow__checkStartBehaviour__selection_pvalue\"}}, {\"direction\": \"in\", \"name\": \"scenario\", \"scope\": \"SysengUC08Workflow::ExerciseScenarioWorkflow::checkStartBehaviour\", \"types\": [\"ScalarValues::String\"], \"value\": {\"id\": \"SysengUC08Workflow__ExerciseScenarioWorkflow__checkStartBehaviour__scenario_pvalue\"}}], \"footprint\": {\"dynamic\": true, \"reads\": [{\"name\": \"request\", \"symbol\": \"SysengUC08Workflow::ExerciseScenarioWorkflow::request\"}, {\"name\": \"resolveSelection\", \"symbol\": \"SysengUC08Workflow::ExerciseScenarioWorkflow::resolveSelection\"}, {\"name\": \"resolvedScenario\"}], \"writes\": [{\"local\": true, \"name\": \"scenario\", \"symbol\": \"SysengUC08Workflow::ExerciseScenarioWorkflow::checkStartBehaviour::scenario\"}, {\"local\": true, \"name\": \"selection\", \"symbol\": \"SysengUC08Workflow::ExerciseScenarioWorkflow::checkStartBehaviour::selection\"}]}, \"id\": 13, \"kind\": \"action usage\", \"name\": \"checkStartBehaviour\", \"performs\": [\"SysengUC08Exercise::CheckScenarioStart\"], \"scope\": \"SysengUC08Workflow::ExerciseScenarioWorkflow::checkStartBehaviour\"}, {\"footprint\": {\"reads\": [{\"name\": \"blocker\"}, {\"name\": \"checkStartBehaviour\", \"symbol\": \"SysengUC08Workflow::ExerciseScenarioWorkflow::checkStartBehaviour\"}]}, \"id\": 14, \"kind\": \"decision\", \"name\": \"behaviourRoute\"}, {\"body\": [{\"kind\": \"assign\", \"name\": \"reason\", \"scope\": \"SysengUC08Workflow::ExerciseScenarioWorkflow::reportMissingBehaviour\", \"value\": {\"id\": \"SysengUC08Workflow__ExerciseScenarioWorkflow__reportMissingBehaviour___400_pvalue\"}}], \"footprint\": {\"reads\": [{\"name\": \"blocker\"}, {\"name\": \"checkStartBehaviour\", \"symbol\": \"SysengUC08Workflow::ExerciseScenarioWorkflow::checkStartBehaviour\"}], \"writes\": [{\"name\": \"reason\", \"symbol\": \"SysengUC08Workflow::ExerciseScenarioWorkflow::reason\"}]}, \"id\": 15, \"kind\": \"action usage\", \"name\": \"reportMissingBehaviour\", \"scope\": \"SysengUC08Workflow::ExerciseScenarioWorkflow::reportMissingBehaviour\"}, {\"footprint\": {}, \"id\": 16, \"kind\": \"end\", \"name\": \"done\"}, {\"features\": [{\"direction\": \"in\", \"name\": \"selection\", \"scope\": \"SysengUC08Workflow::ExerciseScenarioWorkflow::runScenario\", \"types\": [\"SysengUC08Exercise::ScenarioRequest\"], \"value\": {\"id\": \"SysengUC08Workflow__ExerciseScenarioWorkflow__runScenario__selection_pvalue\"}}, {\"direction\": \"in\", \"name\": \"scenario\", \"scope\": \"SysengUC08Workflow::ExerciseScenarioWorkflow::runScenario\", \"types\": [\"ScalarValues::String\"], \"value\": {\"id\": \"SysengUC08Workflow__ExerciseScenarioWorkflow__runScenario__scenario_pvalue\"}}], \"footprint\": {\"dynamic\": true, \"reads\": [{\"name\": \"request\", \"symbol\": \"SysengUC08Workflow::ExerciseScenarioWorkflow::request\"}, {\"name\": \"resolveSelection\", \"symbol\": \"SysengUC08Workflow::ExerciseScenarioWorkflow::resolveSelection\"}, {\"name\": \"resolvedScenario\"}], \"writes\": [{\"local\": true, \"name\": \"scenario\", \"symbol\": \"SysengUC08Workflow::ExerciseScenarioWorkflow::runScenario::scenario\"}, {\"local\": true, \"name\": \"selection\", \"symbol\": \"SysengUC08Workflow::ExerciseScenarioWorkflow::runScenario::selection\"}]}, \"id\": 17, \"kind\": \"action usage\", \"name\": \"runScenario\", \"performs\": [\"SysengUC08Exercise::ExecuteScenario\"], \"scope\": \"SysengUC08Workflow::ExerciseScenarioWorkflow::runScenario\"}, {\"footprint\": {\"reads\": [{\"name\": \"observed\"}, {\"name\": \"runScenario\", \"symbol\": \"SysengUC08Workflow::ExerciseScenarioWorkflow::runScenario\"}, {\"name\": \"stopCause\"}]}, \"id\": 18, \"kind\": \"decision\", \"name\": \"runRoute\"}, {\"body\": [{\"kind\": \"assign\", \"name\": \"reason\", \"scope\": \"SysengUC08Workflow::ExerciseScenarioWorkflow::reportLaunchFailure\", \"value\": {\"id\": \"SysengUC08Workflow__ExerciseScenarioWorkflow__reportLaunchFailure___400_pvalue\"}}], \"footprint\": {\"reads\": [{\"name\": \"runScenario\", \"symbol\": \"SysengUC08Workflow::ExerciseScenarioWorkflow::runScenario\"}, {\"name\": \"stopCause\"}], \"writes\": [{\"name\": \"reason\", \"symbol\": \"SysengUC08Workflow::ExerciseScenarioWorkflow::reason\"}]}, \"id\": 19, \"kind\": \"action usage\", \"name\": \"reportLaunchFailure\", \"scope\": \"SysengUC08Workflow::ExerciseScenarioWorkflow::reportLaunchFailure\"}, {\"footprint\": {}, \"id\": 20, \"kind\": \"end\", \"name\": \"done\"}, {\"body\": [{\"kind\": \"assign\", \"name\": \"observations\", \"scope\": \"SysengUC08Workflow::ExerciseScenarioWorkflow::returnCompleted\", \"value\": {\"id\": \"SysengUC08Workflow__ExerciseScenarioWorkflow__returnCompleted___400_pvalue\"}}], \"footprint\": {\"reads\": [{\"name\": \"observed\"}, {\"name\": \"runScenario\", \"symbol\": \"SysengUC08Workflow::ExerciseScenarioWorkflow::runScenario\"}], \"writes\": [{\"name\": \"observations\", \"symbol\": \"SysengUC08Workflow::ExerciseScenarioWorkflow::observations\"}]}, \"id\": 21, \"kind\": \"action usage\", \"name\": \"returnCompleted\", \"scope\": \"SysengUC08Workflow::ExerciseScenarioWorkflow::returnCompleted\"}, {\"footprint\": {}, \"id\": 22, \"kind\": \"end\", \"name\": \"done\"}, {\"body\": [{\"kind\": \"assign\", \"name\": \"reason\", \"scope\": \"SysengUC08Workflow::ExerciseScenarioWorkflow::reportInterruption\", \"value\": {\"id\": \"SysengUC08Workflow__ExerciseScenarioWorkflow__reportInterruption___400_pvalue\"}}, {\"kind\": \"assign\", \"name\": \"observations\", \"scope\": \"SysengUC08Workflow::ExerciseScenarioWorkflow::reportInterruption\", \"value\": {\"id\": \"SysengUC08Workflow__ExerciseScenarioWorkflow__reportInterruption___401_pvalue\"}}], \"footprint\": {\"reads\": [{\"name\": \"observed\"}, {\"name\": \"runScenario\", \"symbol\": \"SysengUC08Workflow::ExerciseScenarioWorkflow::runScenario\"}, {\"name\": \"stopCause\"}], \"writes\": [{\"name\": \"observations\", \"symbol\": \"SysengUC08Workflow::ExerciseScenarioWorkflow::observations\"}, {\"name\": \"reason\", \"symbol\": \"SysengUC08Workflow::ExerciseScenarioWorkflow::reason\"}]}, \"id\": 23, \"kind\": \"action usage\", \"name\": \"reportInterruption\", \"scope\": \"SysengUC08Workflow::ExerciseScenarioWorkflow::reportInterruption\"}, {\"footprint\": {}, \"id\": 24, \"kind\": \"end\", \"name\": \"done\"}], \"parameters\": [{\"direction\": \"in\", \"name\": \"request\", \"scope\": \"SysengUC08Workflow::ExerciseScenarioWorkflow\", \"types\": [\"SysengUC08Exercise::ScenarioRequest\"]}, {\"direction\": \"out\", \"name\": \"reason\", \"optional\": true, \"scope\": \"SysengUC08Workflow::ExerciseScenarioWorkflow\", \"types\": [\"ScalarValues::String\"]}, {\"direction\": \"out\", \"name\": \"observations\", \"optional\": true, \"scope\": \"SysengUC08Workflow::ExerciseScenarioWorkflow\", \"types\": [\"SysengUC08Exercise::RunObservations\"]}], \"scope\": \"SysengUC08Workflow::ExerciseScenarioWorkflow\"}, \"SysengUC10Assessment::AssessExecution\": {\"attributes\": [{\"name\": \"criteria\", \"types\": [\"ScalarValues::String\"]}, {\"name\": \"determination\", \"types\": [\"SysengUC10Evidence::VerificationVerdict\"]}, {\"name\": \"reason\", \"types\": [\"ScalarValues::String\"]}], \"edges\": [{\"source\": 0, \"target\": 1}, {\"source\": 1, \"target\": 2}, {\"source\": 2, \"target\": 3}], \"finals\": [3], \"initial\": 0, \"kind\": \"actionDef\", \"name\": \"SysengUC10Assessment::AssessExecution\", \"nodes\": [{\"footprint\": {}, \"id\": 0, \"kind\": \"start\", \"name\": \"start\"}, {\"body\": [{\"kind\": \"assign\", \"name\": \"ended\", \"scope\": \"SysengUC10Assessment::AssessExecution::collect\", \"value\": {\"id\": \"SysengUC10Assessment__AssessExecution__collect___400_pvalue\"}}], \"footprint\": {\"reads\": [{\"name\": \"ended\"}, {\"name\": \"runner\", \"symbol\": \"SysengUC10Assessment::AssessExecution::runner\"}], \"writes\": [{\"name\": \"ended\", \"symbol\": \"SysengUC10Assessment::AssessExecution::ended\"}]}, \"id\": 1, \"kind\": \"action usage\", \"name\": \"collect\", \"scope\": \"SysengUC10Assessment::AssessExecution::collect\"}, {\"body\": [{\"kind\": \"assign\", \"name\": \"determination\", \"scope\": \"SysengUC10Assessment::AssessExecution::assess\", \"value\": {\"id\": \"SysengUC10Assessment__AssessExecution__assess___402_pvalue\"}}, {\"kind\": \"assign\", \"name\": \"reason\", \"scope\": \"SysengUC10Assessment::AssessExecution::assess\", \"value\": {\"id\": \"SysengUC10Assessment__AssessExecution__assess___403_pvalue\"}}], \"features\": [{\"direction\": \"in\", \"name\": \"selectedCriteria\", \"scope\": \"SysengUC10Assessment::AssessExecution::assess\", \"types\": [\"ScalarValues::String\"], \"value\": {\"id\": \"SysengUC10Assessment__AssessExecution__assess__selectedCriteria_pvalue\"}}, {\"direction\": \"in\", \"name\": \"execution\", \"scope\": \"SysengUC10Assessment::AssessExecution::assess\", \"types\": [\"SysengUC10Evidence::EndedExecution\"], \"value\": {\"id\": \"SysengUC10Assessment__AssessExecution__assess__execution_pvalue\"}}], \"footprint\": {\"reads\": [{\"name\": \"criteria\", \"symbol\": \"SysengUC10Assessment::AssessExecution::criteria\"}, {\"name\": \"determination\"}, {\"name\": \"ended\", \"symbol\": \"SysengUC10Assessment::AssessExecution::ended\"}, {\"name\": \"reason\"}, {\"name\": \"runner\", \"symbol\": \"SysengUC10Assessment::AssessExecution::runner\"}], \"writes\": [{\"name\": \"determination\", \"symbol\": \"SysengUC10Assessment::AssessExecution::determination\"}, {\"local\": true, \"name\": \"execution\", \"symbol\": \"SysengUC10Assessment::AssessExecution::assess::execution\"}, {\"name\": \"reason\", \"symbol\": \"SysengUC10Assessment::AssessExecution::reason\"}, {\"local\": true, \"name\": \"selectedCriteria\", \"symbol\": \"SysengUC10Assessment::AssessExecution::assess::selectedCriteria\"}]}, \"id\": 2, \"kind\": \"action usage\", \"name\": \"assess\", \"scope\": \"SysengUC10Assessment::AssessExecution::assess\"}, {\"footprint\": {}, \"id\": 3, \"kind\": \"end\", \"name\": \"done\"}], \"parameters\": [{\"direction\": \"in\", \"name\": \"criteria\", \"scope\": \"SysengUC10Assessment::AssessExecution\", \"types\": [\"ScalarValues::String\"]}, {\"direction\": \"in\", \"name\": \"runner\", \"scope\": \"SysengUC10Assessment::AssessExecution\", \"types\": [\"SysengUC10Attempt::RunnerEvidence\"]}, {\"direction\": \"out\", \"name\": \"ended\", \"scope\": \"SysengUC10Assessment::AssessExecution\", \"types\": [\"SysengUC10Evidence::EndedExecution\"]}, {\"direction\": \"out\", \"name\": \"determination\", \"scope\": \"SysengUC10Assessment::AssessExecution\", \"types\": [\"SysengUC10Evidence::VerificationVerdict\"]}, {\"direction\": \"out\", \"name\": \"reason\", \"optional\": true, \"scope\": \"SysengUC10Assessment::AssessExecution\", \"types\": [\"ScalarValues::String\"]}], \"scope\": \"SysengUC10Assessment::AssessExecution\"}, \"SysengUC10Execution::ExecuteSelectedCheck\": {\"attributes\": [{\"name\": \"prior\", \"types\": [\"ScalarValues::String\"]}], \"edges\": [{\"source\": 0, \"target\": 1}, {\"guard\": {\"id\": \"SysengUC10Execution__ExecuteSelectedCheck___408_pguard\"}, \"source\": 1, \"target\": 2}, {\"else\": true, \"source\": 1, \"target\": 4}, {\"source\": 2, \"target\": 3}, {\"source\": 4, \"target\": 5}, {\"source\": 5, \"target\": 6}, {\"source\": 6, \"target\": 7}, {\"source\": 7, \"target\": 8}], \"finals\": [3, 8], \"initial\": 0, \"kind\": \"actionDef\", \"name\": \"SysengUC10Execution::ExecuteSelectedCheck\", \"nodes\": [{\"footprint\": {}, \"id\": 0, \"kind\": \"start\", \"name\": \"start\"}, {\"footprint\": {\"reads\": [{\"name\": \"launchCause\"}, {\"name\": \"runner\", \"symbol\": \"SysengUC10Execution::ExecuteSelectedCheck::runner\"}]}, \"id\": 1, \"kind\": \"decision\", \"name\": \"launch\"}, {\"body\": [{\"kind\": \"assign\", \"name\": \"reply\", \"scope\": \"SysengUC10Execution::ExecuteSelectedCheck::reportNoStart\", \"value\": {\"id\": \"SysengUC10Execution__ExecuteSelectedCheck__reportNoStart___400_pvalue\"}}], \"footprint\": {\"reads\": [{\"name\": \"launchCause\"}, {\"name\": \"launchObservations\"}, {\"name\": \"prior\", \"symbol\": \"SysengUC10Execution::ExecuteSelectedCheck::prior\"}, {\"name\": \"runner\", \"symbol\": \"SysengUC10Execution::ExecuteSelectedCheck::runner\"}], \"writes\": [{\"name\": \"reply\", \"symbol\": \"SysengUC10Execution::ExecuteSelectedCheck::reply\"}]}, \"id\": 2, \"kind\": \"action usage\", \"name\": \"reportNoStart\", \"scope\": \"SysengUC10Execution::ExecuteSelectedCheck::reportNoStart\"}, {\"footprint\": {}, \"id\": 3, \"kind\": \"end\", \"name\": \"done\"}, {\"features\": [{\"direction\": \"in\", \"name\": \"checkId\", \"scope\": \"SysengUC10Execution::ExecuteSelectedCheck::startCheck\", \"types\": [\"ScalarValues::String\"], \"value\": {\"id\": \"SysengUC10Execution__ExecuteSelectedCheck__startCheck__checkId_pvalue\"}}, {\"direction\": \"in\", \"name\": \"functions\", \"scope\": \"SysengUC10Execution::ExecuteSelectedCheck::startCheck\", \"types\": [\"ScalarValues::String\"], \"value\": {\"id\": \"SysengUC10Execution__ExecuteSelectedCheck__startCheck__functions_pvalue\"}}, {\"direction\": \"in\", \"name\": \"buildId\", \"scope\": \"SysengUC10Execution::ExecuteSelectedCheck::startCheck\", \"types\": [\"ScalarValues::String\"], \"value\": {\"id\": \"SysengUC10Execution__ExecuteSelectedCheck__startCheck__buildId_pvalue\"}}], \"footprint\": {\"reads\": [{\"name\": \"buildId\"}, {\"name\": \"checkId\"}, {\"name\": \"functions\"}, {\"name\": \"target\", \"symbol\": \"SysengUC10Execution::ExecuteSelectedCheck::target\"}], \"writes\": [{\"local\": true, \"name\": \"buildId\", \"symbol\": \"SysengUC10Execution::ExecuteSelectedCheck::startCheck::buildId\"}, {\"local\": true, \"name\": \"checkId\", \"symbol\": \"SysengUC10Execution::ExecuteSelectedCheck::startCheck::checkId\"}, {\"local\": true, \"name\": \"functions\", \"symbol\": \"SysengUC10Execution::ExecuteSelectedCheck::startCheck::functions\"}]}, \"id\": 4, \"kind\": \"action usage\", \"name\": \"startCheck\", \"scope\": \"SysengUC10Execution::ExecuteSelectedCheck::startCheck\"}, {\"features\": [{\"direction\": \"in\", \"name\": \"criteria\", \"scope\": \"SysengUC10Execution::ExecuteSelectedCheck::evaluate\", \"types\": [\"ScalarValues::String\"], \"value\": {\"id\": \"SysengUC10Execution__ExecuteSelectedCheck__evaluate__criteria_pvalue\"}}, {\"direction\": \"in\", \"name\": \"runner\", \"scope\": \"SysengUC10Execution::ExecuteSelectedCheck::evaluate\", \"types\": [\"SysengUC10Attempt::RunnerEvidence\"], \"value\": {\"id\": \"SysengUC10Execution__ExecuteSelectedCheck__evaluate__runner_pvalue\"}}], \"footprint\": {\"dynamic\": true, \"reads\": [{\"name\": \"criteria\"}, {\"name\": \"runner\", \"symbol\": \"SysengUC10Execution::ExecuteSelectedCheck::runner\"}, {\"name\": \"target\", \"symbol\": \"SysengUC10Execution::ExecuteSelectedCheck::target\"}], \"writes\": [{\"local\": true, \"name\": \"criteria\", \"symbol\": \"SysengUC10Execution::ExecuteSelectedCheck::evaluate::criteria\"}, {\"local\": true, \"name\": \"runner\", \"symbol\": \"SysengUC10Execution::ExecuteSelectedCheck::evaluate::runner\"}]}, \"id\": 5, \"kind\": \"action usage\", \"name\": \"evaluate\", \"performs\": [\"SysengUC10Assessment::AssessExecution\"], \"scope\": \"SysengUC10Execution::ExecuteSelectedCheck::evaluate\"}, {\"features\": [{\"direction\": \"in\", \"name\": \"target\", \"scope\": \"SysengUC10Execution::ExecuteSelectedCheck::report\", \"types\": [\"SysengUC10Evidence::VerificationTarget\"], \"value\": {\"id\": \"SysengUC10Execution__ExecuteSelectedCheck__report__target_pvalue\"}}, {\"direction\": \"in\", \"name\": \"ended\", \"scope\": \"SysengUC10Execution::ExecuteSelectedCheck::report\", \"types\": [\"SysengUC10Evidence::EndedExecution\"], \"value\": {\"id\": \"SysengUC10Execution__ExecuteSelectedCheck__report__ended_pvalue\"}}, {\"direction\": \"in\", \"name\": \"determination\", \"scope\": \"SysengUC10Execution::ExecuteSelectedCheck::report\", \"types\": [\"SysengUC10Evidence::VerificationVerdict\"], \"value\": {\"id\": \"SysengUC10Execution__ExecuteSelectedCheck__report__determination_pvalue\"}}, {\"direction\": \"in\", \"name\": \"reason\", \"scope\": \"SysengUC10Execution::ExecuteSelectedCheck::report\", \"types\": [\"ScalarValues::String\"], \"value\": {\"id\": \"SysengUC10Execution__ExecuteSelectedCheck__report__reason_pvalue\"}}, {\"direction\": \"in\", \"name\": \"priorObservations\", \"scope\": \"SysengUC10Execution::ExecuteSelectedCheck::report\", \"types\": [\"ScalarValues::String\"], \"value\": {\"id\": \"SysengUC10Execution__ExecuteSelectedCheck__report__priorObservations_pvalue\"}}], \"footprint\": {\"dynamic\": true, \"reads\": [{\"name\": \"determination\"}, {\"name\": \"ended\"}, {\"name\": \"evaluate\", \"symbol\": \"SysengUC10Execution::ExecuteSelectedCheck::evaluate\"}, {\"name\": \"launchObservations\"}, {\"name\": \"prior\", \"symbol\": \"SysengUC10Execution::ExecuteSelectedCheck::prior\"}, {\"name\": \"reason\"}, {\"name\": \"runner\", \"symbol\": \"SysengUC10Execution::ExecuteSelectedCheck::runner\"}, {\"name\": \"target\", \"symbol\": \"SysengUC10Execution::ExecuteSelectedCheck::target\"}], \"writes\": [{\"local\": true, \"name\": \"determination\", \"symbol\": \"SysengUC10Execution::ExecuteSelectedCheck::report::determination\"}, {\"local\": true, \"name\": \"ended\", \"symbol\": \"SysengUC10Execution::ExecuteSelectedCheck::report::ended\"}, {\"local\": true, \"name\": \"priorObservations\", \"symbol\": \"SysengUC10Execution::ExecuteSelectedCheck::report::priorObservations\"}, {\"local\": true, \"name\": \"reason\", \"symbol\": \"SysengUC10Execution::ExecuteSelectedCheck::report::reason\"}, {\"local\": true, \"name\": \"target\", \"symbol\": \"SysengUC10Execution::ExecuteSelectedCheck::report::target\"}]}, \"id\": 6, \"kind\": \"action usage\", \"name\": \"report\", \"performs\": [\"SysengUC10Report::ReportEndedExecution\"], \"scope\": \"SysengUC10Execution::ExecuteSelectedCheck::report\"}, {\"body\": [{\"kind\": \"assign\", \"name\": \"reply\", \"scope\": \"SysengUC10Execution::ExecuteSelectedCheck::finish\", \"value\": {\"id\": \"SysengUC10Execution__ExecuteSelectedCheck__finish___400_pvalue\"}}], \"footprint\": {\"reads\": [{\"name\": \"reply\"}, {\"name\": \"report\", \"symbol\": \"SysengUC10Execution::ExecuteSelectedCheck::report\"}], \"writes\": [{\"name\": \"reply\", \"symbol\": \"SysengUC10Execution::ExecuteSelectedCheck::reply\"}]}, \"id\": 7, \"kind\": \"action usage\", \"name\": \"finish\", \"scope\": \"SysengUC10Execution::ExecuteSelectedCheck::finish\"}, {\"footprint\": {}, \"id\": 8, \"kind\": \"end\", \"name\": \"done\"}], \"parameters\": [{\"direction\": \"in\", \"name\": \"target\", \"scope\": \"SysengUC10Execution::ExecuteSelectedCheck\", \"types\": [\"SysengUC10Evidence::VerificationTarget\"]}, {\"direction\": \"in\", \"name\": \"runner\", \"scope\": \"SysengUC10Execution::ExecuteSelectedCheck\", \"types\": [\"SysengUC10Attempt::RunnerEvidence\"]}, {\"direction\": \"in\", \"name\": \"prior\", \"optional\": true, \"scope\": \"SysengUC10Execution::ExecuteSelectedCheck\", \"types\": [\"ScalarValues::String\"]}, {\"direction\": \"out\", \"name\": \"reply\", \"scope\": \"SysengUC10Execution::ExecuteSelectedCheck\", \"types\": [\"SysengUC10Evidence::VerificationReply\"]}], \"scope\": \"SysengUC10Execution::ExecuteSelectedCheck\"}, \"SysengUC10Report::ReportEndedExecution\": {\"attributes\": [{\"name\": \"determination\", \"types\": [\"SysengUC10Evidence::VerificationVerdict\"]}, {\"name\": \"reason\", \"types\": [\"ScalarValues::String\"]}, {\"name\": \"priorObservations\", \"types\": [\"ScalarValues::String\"]}], \"edges\": [{\"source\": 0, \"target\": 1}, {\"guard\": {\"id\": \"SysengUC10Report__ReportEndedExecution___4010_pguard\"}, \"source\": 1, \"target\": 2}, {\"else\": true, \"source\": 1, \"target\": 4}, {\"source\": 2, \"target\": 3}, {\"guard\": {\"id\": \"SysengUC10Report__ReportEndedExecution___4016_pguard\"}, \"source\": 4, \"target\": 5}, {\"else\": true, \"source\": 4, \"target\": 7}, {\"source\": 5, \"target\": 6}, {\"source\": 7, \"target\": 8}], \"finals\": [3, 6, 8], \"initial\": 0, \"kind\": \"actionDef\", \"name\": \"SysengUC10Report::ReportEndedExecution\", \"nodes\": [{\"footprint\": {}, \"id\": 0, \"kind\": \"start\", \"name\": \"start\"}, {\"footprint\": {\"reads\": [{\"name\": \"actualBuild\"}, {\"name\": \"buildId\"}, {\"name\": \"ended\", \"symbol\": \"SysengUC10Report::ReportEndedExecution::ended\"}, {\"name\": \"target\", \"symbol\": \"SysengUC10Report::ReportEndedExecution::target\"}]}, \"id\": 1, \"kind\": \"decision\", \"name\": \"attribution\"}, {\"body\": [{\"kind\": \"assign\", \"name\": \"reply\", \"scope\": \"SysengUC10Report::ReportEndedExecution::reportAttribution\", \"value\": {\"id\": \"SysengUC10Report__ReportEndedExecution__reportAttribution___400_pvalue\"}}], \"footprint\": {\"reads\": [{\"name\": \"actualBuild\"}, {\"name\": \"ended\", \"symbol\": \"SysengUC10Report::ReportEndedExecution::ended\"}, {\"name\": \"observations\"}, {\"name\": \"priorObservations\", \"symbol\": \"SysengUC10Report::ReportEndedExecution::priorObservations\"}], \"writes\": [{\"name\": \"reply\", \"symbol\": \"SysengUC10Report::ReportEndedExecution::reply\"}]}, \"id\": 2, \"kind\": \"action usage\", \"name\": \"reportAttribution\", \"scope\": \"SysengUC10Report::ReportEndedExecution::reportAttribution\"}, {\"footprint\": {}, \"id\": 3, \"kind\": \"end\", \"name\": \"done\"}, {\"footprint\": {\"reads\": [{\"name\": \"determination\", \"symbol\": \"SysengUC10Report::ReportEndedExecution::determination\"}, {\"name\": \"inconclusive\", \"symbol\": \"SysengUC10Evidence::VerificationVerdict::inconclusive\"}]}, \"id\": 4, \"kind\": \"decision\", \"name\": \"criterionResult\"}, {\"body\": [{\"kind\": \"assign\", \"name\": \"reply\", \"scope\": \"SysengUC10Report::ReportEndedExecution::reportInsufficient\", \"value\": {\"id\": \"SysengUC10Report__ReportEndedExecution__reportInsufficient___400_pvalue\"}}], \"footprint\": {\"reads\": [{\"name\": \"ended\", \"symbol\": \"SysengUC10Report::ReportEndedExecution::ended\"}, {\"name\": \"observations\"}, {\"name\": \"priorObservations\", \"symbol\": \"SysengUC10Report::ReportEndedExecution::priorObservations\"}, {\"name\": \"reason\", \"symbol\": \"SysengUC10Report::ReportEndedExecution::reason\"}], \"writes\": [{\"name\": \"reply\", \"symbol\": \"SysengUC10Report::ReportEndedExecution::reply\"}]}, \"id\": 5, \"kind\": \"action usage\", \"name\": \"reportInsufficient\", \"scope\": \"SysengUC10Report::ReportEndedExecution::reportInsufficient\"}, {\"footprint\": {}, \"id\": 6, \"kind\": \"end\", \"name\": \"done\"}, {\"body\": [{\"kind\": \"assign\", \"name\": \"reply\", \"scope\": \"SysengUC10Report::ReportEndedExecution::reportConclusive\", \"value\": {\"id\": \"SysengUC10Report__ReportEndedExecution__reportConclusive___400_pvalue\"}}], \"footprint\": {\"dynamic\": true, \"reads\": [{\"name\": \"actualBuild\"}, {\"name\": \"determination\", \"symbol\": \"SysengUC10Report::ReportEndedExecution::determination\"}, {\"name\": \"ended\", \"symbol\": \"SysengUC10Report::ReportEndedExecution::ended\"}, {\"name\": \"modelRevision\"}, {\"name\": \"observations\"}, {\"name\": \"target\", \"symbol\": \"SysengUC10Report::ReportEndedExecution::target\"}], \"writes\": [{\"name\": \"reply\", \"symbol\": \"SysengUC10Report::ReportEndedExecution::reply\"}]}, \"id\": 7, \"kind\": \"action usage\", \"name\": \"reportConclusive\", \"scope\": \"SysengUC10Report::ReportEndedExecution::reportConclusive\"}, {\"footprint\": {}, \"id\": 8, \"kind\": \"end\", \"name\": \"done\"}], \"parameters\": [{\"direction\": \"in\", \"name\": \"target\", \"scope\": \"SysengUC10Report::ReportEndedExecution\", \"types\": [\"SysengUC10Evidence::VerificationTarget\"]}, {\"direction\": \"in\", \"name\": \"ended\", \"scope\": \"SysengUC10Report::ReportEndedExecution\", \"types\": [\"SysengUC10Evidence::EndedExecution\"]}, {\"direction\": \"in\", \"name\": \"determination\", \"scope\": \"SysengUC10Report::ReportEndedExecution\", \"types\": [\"SysengUC10Evidence::VerificationVerdict\"]}, {\"direction\": \"in\", \"name\": \"reason\", \"optional\": true, \"scope\": \"SysengUC10Report::ReportEndedExecution\", \"types\": [\"ScalarValues::String\"]}, {\"direction\": \"in\", \"name\": \"priorObservations\", \"optional\": true, \"scope\": \"SysengUC10Report::ReportEndedExecution\", \"types\": [\"ScalarValues::String\"]}, {\"direction\": \"out\", \"name\": \"reply\", \"scope\": \"SysengUC10Report::ReportEndedExecution\", \"types\": [\"SysengUC10Evidence::VerificationReply\"]}], \"scope\": \"SysengUC10Report::ReportEndedExecution\"}, \"SysengUC10Resolution::ResolveSelection\": {\"attributes\": [{\"name\": \"behaviour\", \"types\": [\"ScalarValues::String\"]}, {\"name\": \"caseId\", \"types\": [\"ScalarValues::String\"]}, {\"name\": \"matches\", \"optional\": true, \"types\": [\"SysengUC10Attempt::ResolutionEvidence\"]}], \"edges\": [{\"source\": 0, \"target\": 1}, {\"source\": 1, \"target\": 2}, {\"guard\": {\"id\": \"SysengUC10Resolution__ResolveSelection___4012_pguard\"}, \"source\": 2, \"target\": 3}, {\"else\": true, \"source\": 2, \"target\": 5}, {\"source\": 3, \"target\": 4}, {\"source\": 5, \"target\": 6}, {\"guard\": {\"id\": \"SysengUC10Resolution__ResolveSelection___4020_pguard\"}, \"source\": 6, \"target\": 7}, {\"else\": true, \"source\": 6, \"target\": 9}, {\"source\": 7, \"target\": 8}, {\"source\": 9, \"target\": 10}], \"finals\": [4, 8, 10], \"initial\": 0, \"kind\": \"actionDef\", \"name\": \"SysengUC10Resolution::ResolveSelection\", \"nodes\": [{\"footprint\": {}, \"id\": 0, \"kind\": \"start\", \"name\": \"start\"}, {\"body\": [{\"kind\": \"assign\", \"name\": \"matches\", \"scope\": \"SysengUC10Resolution::ResolveSelection::resolve\", \"value\": {\"id\": \"SysengUC10Resolution__ResolveSelection__resolve___400_pvalue\"}}], \"footprint\": {\"reads\": [{\"name\": \"behaviour\"}, {\"name\": \"behaviour\", \"symbol\": \"SysengUC10Resolution::ResolveSelection::behaviour\"}, {\"name\": \"candidate\"}, {\"name\": \"caseId\"}, {\"name\": \"caseId\", \"symbol\": \"SysengUC10Resolution::ResolveSelection::caseId\"}, {\"name\": \"resolutions\", \"symbol\": \"SysengUC10Resolution::ResolveSelection::resolutions\"}], \"writes\": [{\"name\": \"matches\", \"symbol\": \"SysengUC10Resolution::ResolveSelection::matches\"}]}, \"id\": 1, \"kind\": \"action usage\", \"name\": \"resolve\", \"scope\": \"SysengUC10Resolution::ResolveSelection::resolve\"}, {\"footprint\": {\"reads\": [{\"name\": \"matches\", \"symbol\": \"SysengUC10Resolution::ResolveSelection::matches\"}]}, \"id\": 2, \"kind\": \"decision\", \"name\": \"countRoute\"}, {\"body\": [{\"kind\": \"assign\", \"name\": \"failure\", \"scope\": \"SysengUC10Resolution::ResolveSelection::reportUnresolved\", \"value\": {\"id\": \"SysengUC10Resolution__ResolveSelection__reportUnresolved___400_pvalue\"}}], \"footprint\": {\"reads\": [{\"name\": \"matches\", \"symbol\": \"SysengUC10Resolution::ResolveSelection::matches\"}, {\"name\": \"observations\"}], \"writes\": [{\"name\": \"failure\", \"symbol\": \"SysengUC10Resolution::ResolveSelection::failure\"}]}, \"id\": 3, \"kind\": \"action usage\", \"name\": \"reportUnresolved\", \"scope\": \"SysengUC10Resolution::ResolveSelection::reportUnresolved\"}, {\"footprint\": {}, \"id\": 4, \"kind\": \"end\", \"name\": \"done\"}, {\"footprint\": {}, \"id\": 5, \"kind\": \"action usage\", \"name\": \"inspectTarget\", \"scope\": \"SysengUC10Resolution::ResolveSelection::inspectTarget\"}, {\"footprint\": {\"reads\": [{\"name\": \"matches\", \"symbol\": \"SysengUC10Resolution::ResolveSelection::matches\"}, {\"name\": \"target\"}]}, \"id\": 6, \"kind\": \"decision\", \"name\": \"availability\"}, {\"body\": [{\"kind\": \"assign\", \"name\": \"failure\", \"scope\": \"SysengUC10Resolution::ResolveSelection::reportMissing\", \"value\": {\"id\": \"SysengUC10Resolution__ResolveSelection__reportMissing___400_pvalue\"}}], \"footprint\": {\"reads\": [{\"name\": \"cause\"}, {\"name\": \"matches\", \"symbol\": \"SysengUC10Resolution::ResolveSelection::matches\"}, {\"name\": \"observations\"}], \"writes\": [{\"name\": \"failure\", \"symbol\": \"SysengUC10Resolution::ResolveSelection::failure\"}]}, \"id\": 7, \"kind\": \"action usage\", \"name\": \"reportMissing\", \"scope\": \"SysengUC10Resolution::ResolveSelection::reportMissing\"}, {\"footprint\": {}, \"id\": 8, \"kind\": \"end\", \"name\": \"done\"}, {\"body\": [{\"kind\": \"assign\", \"name\": \"selected\", \"scope\": \"SysengUC10Resolution::ResolveSelection::acceptTarget\", \"value\": {\"id\": \"SysengUC10Resolution__ResolveSelection__acceptTarget___400_pvalue\"}}], \"footprint\": {\"reads\": [{\"name\": \"matches\", \"symbol\": \"SysengUC10Resolution::ResolveSelection::matches\"}], \"writes\": [{\"name\": \"selected\", \"symbol\": \"SysengUC10Resolution::ResolveSelection::selected\"}]}, \"id\": 9, \"kind\": \"action usage\", \"name\": \"acceptTarget\", \"scope\": \"SysengUC10Resolution::ResolveSelection::acceptTarget\"}, {\"footprint\": {}, \"id\": 10, \"kind\": \"end\", \"name\": \"done\"}], \"parameters\": [{\"direction\": \"in\", \"name\": \"behaviour\", \"scope\": \"SysengUC10Resolution::ResolveSelection\", \"types\": [\"ScalarValues::String\"]}, {\"direction\": \"in\", \"name\": \"caseId\", \"scope\": \"SysengUC10Resolution::ResolveSelection\", \"types\": [\"ScalarValues::String\"]}, {\"direction\": \"in\", \"name\": \"resolutions\", \"scope\": \"SysengUC10Resolution::ResolveSelection\", \"types\": [\"SysengUC10Attempt::ResolutionEvidence\"]}, {\"direction\": \"out\", \"name\": \"selected\", \"optional\": true, \"scope\": \"SysengUC10Resolution::ResolveSelection\", \"types\": [\"SysengUC10Attempt::ResolutionEvidence\"]}, {\"direction\": \"out\", \"name\": \"failure\", \"optional\": true, \"scope\": \"SysengUC10Resolution::ResolveSelection\", \"types\": [\"SysengUC10Evidence::VerificationReply\"]}], \"scope\": \"SysengUC10Resolution::ResolveSelection\"}, \"SysengUC10Workflow::VerifyLinkedBehaviourWorkflow\": {\"attributes\": [{\"name\": \"selectedBehaviour\", \"types\": [\"ScalarValues::String\"]}, {\"name\": \"selectedCase\", \"types\": [\"ScalarValues::String\"]}], \"edges\": [{\"source\": 0, \"target\": 1}, {\"source\": 1, \"target\": 2}, {\"guard\": {\"id\": \"SysengUC10Workflow__VerifyLinkedBehaviourWorkflow___4011_pguard\"}, \"source\": 2, \"target\": 3}, {\"else\": true, \"source\": 2, \"target\": 5}, {\"source\": 3, \"target\": 4}, {\"source\": 5, \"target\": 6}, {\"source\": 6, \"target\": 7}], \"finals\": [4, 7], \"initial\": 0, \"kind\": \"actionDef\", \"name\": \"SysengUC10Workflow::VerifyLinkedBehaviourWorkflow\", \"nodes\": [{\"footprint\": {}, \"id\": 0, \"kind\": \"start\", \"name\": \"start\"}, {\"features\": [{\"direction\": \"in\", \"name\": \"behaviour\", \"scope\": \"SysengUC10Workflow::VerifyLinkedBehaviourWorkflow::identify\", \"types\": [\"ScalarValues::String\"], \"value\": {\"id\": \"SysengUC10Workflow__VerifyLinkedBehaviourWorkflow__identify__behaviour_pvalue\"}}, {\"direction\": \"in\", \"name\": \"caseId\", \"scope\": \"SysengUC10Workflow::VerifyLinkedBehaviourWorkflow::identify\", \"types\": [\"ScalarValues::String\"], \"value\": {\"id\": \"SysengUC10Workflow__VerifyLinkedBehaviourWorkflow__identify__caseId_pvalue\"}}, {\"direction\": \"in\", \"name\": \"resolutions\", \"scope\": \"SysengUC10Workflow::VerifyLinkedBehaviourWorkflow::identify\", \"types\": [\"SysengUC10Attempt::ResolutionEvidence\"], \"value\": {\"id\": \"SysengUC10Workflow__VerifyLinkedBehaviourWorkflow__identify__resolutions_pvalue\"}}], \"footprint\": {\"dynamic\": true, \"reads\": [{\"name\": \"resolutions\", \"symbol\": \"SysengUC10Workflow::VerifyLinkedBehaviourWorkflow::resolutions\"}, {\"name\": \"selectedBehaviour\", \"symbol\": \"SysengUC10Workflow::VerifyLinkedBehaviourWorkflow::selectedBehaviour\"}, {\"name\": \"selectedCase\", \"symbol\": \"SysengUC10Workflow::VerifyLinkedBehaviourWorkflow::selectedCase\"}], \"writes\": [{\"local\": true, \"name\": \"behaviour\", \"symbol\": \"SysengUC10Workflow::VerifyLinkedBehaviourWorkflow::identify::behaviour\"}, {\"local\": true, \"name\": \"caseId\", \"symbol\": \"SysengUC10Workflow::VerifyLinkedBehaviourWorkflow::identify::caseId\"}, {\"local\": true, \"name\": \"resolutions\", \"symbol\": \"SysengUC10Workflow::VerifyLinkedBehaviourWorkflow::identify::resolutions\"}]}, \"id\": 1, \"kind\": \"action usage\", \"name\": \"identify\", \"performs\": [\"SysengUC10Resolution::ResolveSelection\"], \"scope\": \"SysengUC10Workflow::VerifyLinkedBehaviourWorkflow::identify\"}, {\"footprint\": {\"reads\": [{\"name\": \"failure\"}, {\"name\": \"identify\", \"symbol\": \"SysengUC10Workflow::VerifyLinkedBehaviourWorkflow::identify\"}]}, \"id\": 2, \"kind\": \"decision\", \"name\": \"resolution\"}, {\"body\": [{\"kind\": \"assign\", \"name\": \"reply\", \"scope\": \"SysengUC10Workflow::VerifyLinkedBehaviourWorkflow::returnFailure\", \"value\": {\"id\": \"SysengUC10Workflow__VerifyLinkedBehaviourWorkflow__returnFailure___400_pvalue\"}}], \"footprint\": {\"reads\": [{\"name\": \"failure\"}, {\"name\": \"identify\", \"symbol\": \"SysengUC10Workflow::VerifyLinkedBehaviourWorkflow::identify\"}], \"writes\": [{\"name\": \"reply\", \"symbol\": \"SysengUC10Workflow::VerifyLinkedBehaviourWorkflow::reply\"}]}, \"id\": 3, \"kind\": \"action usage\", \"name\": \"returnFailure\", \"scope\": \"SysengUC10Workflow::VerifyLinkedBehaviourWorkflow::returnFailure\"}, {\"footprint\": {}, \"id\": 4, \"kind\": \"end\", \"name\": \"done\"}, {\"features\": [{\"direction\": \"in\", \"name\": \"target\", \"scope\": \"SysengUC10Workflow::VerifyLinkedBehaviourWorkflow::execute\", \"types\": [\"SysengUC10Evidence::VerificationTarget\"], \"value\": {\"id\": \"SysengUC10Workflow__VerifyLinkedBehaviourWorkflow__execute__target_pvalue\"}}, {\"direction\": \"in\", \"name\": \"runner\", \"scope\": \"SysengUC10Workflow::VerifyLinkedBehaviourWorkflow::execute\", \"types\": [\"SysengUC10Attempt::RunnerEvidence\"], \"value\": {\"id\": \"SysengUC10Workflow__VerifyLinkedBehaviourWorkflow__execute__runner_pvalue\"}}, {\"direction\": \"in\", \"name\": \"prior\", \"scope\": \"SysengUC10Workflow::VerifyLinkedBehaviourWorkflow::execute\", \"types\": [\"ScalarValues::String\"], \"value\": {\"id\": \"SysengUC10Workflow__VerifyLinkedBehaviourWorkflow__execute__prior_pvalue\"}}], \"footprint\": {\"dynamic\": true, \"reads\": [{\"name\": \"identify\", \"symbol\": \"SysengUC10Workflow::VerifyLinkedBehaviourWorkflow::identify\"}, {\"name\": \"observations\"}, {\"name\": \"runner\", \"symbol\": \"SysengUC10Workflow::VerifyLinkedBehaviourWorkflow::runner\"}, {\"name\": \"selected\"}, {\"name\": \"target\"}], \"writes\": [{\"local\": true, \"name\": \"prior\", \"symbol\": \"SysengUC10Workflow::VerifyLinkedBehaviourWorkflow::execute::prior\"}, {\"local\": true, \"name\": \"runner\", \"symbol\": \"SysengUC10Workflow::VerifyLinkedBehaviourWorkflow::execute::runner\"}, {\"local\": true, \"name\": \"target\", \"symbol\": \"SysengUC10Workflow::VerifyLinkedBehaviourWorkflow::execute::target\"}]}, \"id\": 5, \"kind\": \"action usage\", \"name\": \"execute\", \"performs\": [\"SysengUC10Execution::ExecuteSelectedCheck\"], \"scope\": \"SysengUC10Workflow::VerifyLinkedBehaviourWorkflow::execute\"}, {\"body\": [{\"kind\": \"assign\", \"name\": \"reply\", \"scope\": \"SysengUC10Workflow::VerifyLinkedBehaviourWorkflow::returnReply\", \"value\": {\"id\": \"SysengUC10Workflow__VerifyLinkedBehaviourWorkflow__returnReply___400_pvalue\"}}], \"footprint\": {\"reads\": [{\"name\": \"execute\", \"symbol\": \"SysengUC10Workflow::VerifyLinkedBehaviourWorkflow::execute\"}, {\"name\": \"reply\"}], \"writes\": [{\"name\": \"reply\", \"symbol\": \"SysengUC10Workflow::VerifyLinkedBehaviourWorkflow::reply\"}]}, \"id\": 6, \"kind\": \"action usage\", \"name\": \"returnReply\", \"scope\": \"SysengUC10Workflow::VerifyLinkedBehaviourWorkflow::returnReply\"}, {\"footprint\": {}, \"id\": 7, \"kind\": \"end\", \"name\": \"done\"}], \"parameters\": [{\"direction\": \"in\", \"name\": \"selectedBehaviour\", \"scope\": \"SysengUC10Workflow::VerifyLinkedBehaviourWorkflow\", \"types\": [\"ScalarValues::String\"]}, {\"direction\": \"in\", \"name\": \"selectedCase\", \"scope\": \"SysengUC10Workflow::VerifyLinkedBehaviourWorkflow\", \"types\": [\"ScalarValues::String\"]}, {\"direction\": \"in\", \"name\": \"resolutions\", \"scope\": \"SysengUC10Workflow::VerifyLinkedBehaviourWorkflow\", \"types\": [\"SysengUC10Attempt::ResolutionEvidence\"]}, {\"direction\": \"in\", \"name\": \"runner\", \"scope\": \"SysengUC10Workflow::VerifyLinkedBehaviourWorkflow\", \"types\": [\"SysengUC10Attempt::RunnerEvidence\"]}, {\"direction\": \"out\", \"name\": \"reply\", \"scope\": \"SysengUC10Workflow::VerifyLinkedBehaviourWorkflow\", \"types\": [\"SysengUC10Evidence::VerificationReply\"]}], \"scope\": \"SysengUC10Workflow::VerifyLinkedBehaviourWorkflow\"}}, \"aliases\": {}, \"enumerations\": [\"SysengDesktopDeployment::BrokerTransport\", \"SysengDesktopDeployment::WorkerCleanup\", \"SysengDesktopQualification::QualificationVerdict\", \"SysengEngineerReviewInterfaces::ScenarioOutcome\", \"SysengModelEvidenceInterface::ModelEvidenceOperation\", \"SysengPlanningTypes::PlanningOutcome\", \"SysengUC01Checks::UC01CheckKind\", \"SysengUC01Checks::UC01ValidationState\", \"SysengUC01Drafts::UC01Actor\", \"SysengUC01Drafts::UC01Decision\", \"SysengUC01Drafts::UC01ModelPart\", \"SysengUC01Drafts::UC01Outcome\", \"SysengUC01Feedback::UC01FeedbackKind\", \"SysengUC01Simulation::UC01ExecutionState\", \"SysengUC02Attempt::CallRoute\", \"SysengUC03Structure::StructureUse\", \"SysengUC08ScenarioEvidence::ScenarioExecutionStatus\", \"SysengUC08ScenarioEvidence::ScenarioPreparationOutcome\", \"SysengUC09TraceEvidence::EndpointKind\", \"SysengUC10Evidence::VerificationVerdict\", \"SysengWorkflowContracts::CallerRole\", \"SysengWorkflowDispatchInterface::EffectKind\"], \"machines\": {\"SysengModelReviewAndExecution::ModelReviewAndExecution::designReviewInvocation::lifecycle\": {\"attributes\": [{\"name\": \"boundSelection\", \"scope\": \"SysengUC07Lifecycle::ReviewInvocation\", \"types\": [\"SysengUC07Workflow::SelectedModelEvidence\"]}, {\"name\": \"reply\", \"optional\": true, \"scope\": \"SysengUC07Lifecycle::ReviewInvocation\", \"types\": [\"SysengUC07Lifecycle::CompletedReview\"]}], \"entryTransitions\": [{\"scope\": \"SysengUC07Lifecycle::ReviewInvocation\", \"target\": 1}], \"initial\": 1, \"kind\": \"stateUsage\", \"machine\": 0, \"name\": \"SysengModelReviewAndExecution::ModelReviewAndExecution::designReviewInvocation::lifecycle\", \"scope\": \"SysengModelReviewAndExecution::ModelReviewAndExecution::designReviewInvocation::lifecycle\", \"transitions\": [{\"bodyScope\": \"SysengUC07Lifecycle::ReviewInvocation::present\", \"guard\": {\"id\": \"SysengUC07Lifecycle__ReviewInvocation__present_pguard\"}, \"name\": \"present\", \"scope\": \"SysengUC07Lifecycle::ReviewInvocation\", \"source\": 1, \"target\": 2}, {\"bodyScope\": \"SysengUC07Lifecycle::ReviewInvocation::blockReview\", \"guard\": {\"id\": \"SysengUC07Lifecycle__ReviewInvocation__blockReview_pguard\"}, \"name\": \"blockReview\", \"scope\": \"SysengUC07Lifecycle::ReviewInvocation\", \"source\": 1, \"target\": 3}], \"vertices\": [{\"id\": 0, \"kind\": \"state\", \"name\": \"lifecycle\", \"scope\": \"SysengModelReviewAndExecution::ModelReviewAndExecution::designReviewInvocation::lifecycle\"}, {\"entry\": [{\"body\": [{\"body\": {\"graph\": {\"edges\": [{\"source\": 0, \"target\": 1}, {\"source\": 1, \"target\": 2}, {\"source\": 2, \"target\": 3}], \"finals\": [3], \"initial\": 0, \"kind\": \"\", \"name\": \"\", \"nodes\": [{\"footprint\": {}, \"id\": 0, \"kind\": \"start\", \"name\": \"start\"}, {\"features\": [{\"direction\": \"in\", \"name\": \"selected\", \"scope\": \"SysengUC07Lifecycle::ReviewInvocation::reviewing::evaluate::run\", \"types\": [\"SysengUC07Workflow::SelectedModelEvidence\"], \"value\": {\"id\": \"SysengUC07Lifecycle__ReviewInvocation__reviewing___400__evaluate__run__selected_pvalue\"}}], \"footprint\": {\"dynamic\": true, \"reads\": [{\"name\": \"boundSelection\", \"symbol\": \"SysengUC07Lifecycle::ReviewInvocation::boundSelection\"}], \"writes\": [{\"local\": true, \"name\": \"selected\", \"symbol\": \"SysengUC07Lifecycle::ReviewInvocation::reviewing::evaluate::run::selected\"}]}, \"id\": 1, \"kind\": \"action usage\", \"name\": \"run\", \"performs\": [\"SysengUC07Workflow::ReviewExistingDesignWorkflow\"], \"scope\": \"SysengUC07Lifecycle::ReviewInvocation::reviewing::evaluate::run\"}, {\"body\": [{\"kind\": \"assign\", \"name\": \"reply\", \"scope\": \"SysengUC07Lifecycle::ReviewInvocation::reviewing::evaluate::retainReply\", \"value\": {\"id\": \"SysengUC07Lifecycle__ReviewInvocation__reviewing___400__evaluate__retainReply___400_pvalue\"}}], \"footprint\": {\"dynamic\": true, \"reads\": [{\"name\": \"blocker\"}, {\"name\": \"material\"}, {\"name\": \"missingDesign\"}, {\"name\": \"missingLinks\"}, {\"name\": \"run\", \"symbol\": \"SysengUC07Lifecycle::ReviewInvocation::reviewing::evaluate::run\"}], \"writes\": [{\"name\": \"reply\", \"symbol\": \"SysengUC07Lifecycle::ReviewInvocation::reply\"}]}, \"id\": 2, \"kind\": \"action usage\", \"name\": \"retainReply\", \"scope\": \"SysengUC07Lifecycle::ReviewInvocation::reviewing::evaluate::retainReply\"}, {\"footprint\": {}, \"id\": 3, \"kind\": \"end\", \"name\": \"done\"}], \"scope\": \"SysengUC07Lifecycle::ReviewInvocation::reviewing::evaluate\"}, \"own\": true, \"scope\": \"SysengUC07Lifecycle::ReviewInvocation::reviewing::evaluate\", \"stated\": true, \"statements\": []}, \"kind\": \"block\", \"scope\": \"SysengUC07Lifecycle::ReviewInvocation::reviewing::evaluate\"}], \"name\": \"evaluate\", \"nodes\": [\"run\", \"retainReply\"], \"owner\": 1, \"scope\": \"SysengUC07Lifecycle::ReviewInvocation::reviewing\"}], \"id\": 1, \"kind\": \"state\", \"name\": \"reviewing\", \"scope\": \"SysengUC07Lifecycle::ReviewInvocation::reviewing\"}, {\"id\": 2, \"kind\": \"state\", \"name\": \"reviewPresented\", \"scope\": \"SysengUC07Lifecycle::ReviewInvocation::reviewPresented\"}, {\"id\": 3, \"kind\": \"state\", \"name\": \"blockerReported\", \"scope\": \"SysengUC07Lifecycle::ReviewInvocation::blockerReported\"}]}, \"SysengModelReviewAndExecution::ModelReviewAndExecution::linkedVerificationAttempt::lifecycle\": {\"attributes\": [{\"name\": \"invocation\", \"scope\": \"SysengUC10Lifecycle::VerificationAttemptLifecycle\", \"types\": [\"SysengUC10Lifecycle::VerificationInvocation\"]}, {\"name\": \"reply\", \"optional\": true, \"scope\": \"SysengUC10Lifecycle::VerificationAttemptLifecycle\", \"types\": [\"SysengUC10Evidence::VerificationReply\"]}], \"entryTransitions\": [{\"scope\": \"SysengUC10Lifecycle::VerificationAttemptLifecycle\", \"target\": 1}], \"initial\": 1, \"kind\": \"stateUsage\", \"machine\": 0, \"name\": \"SysengModelReviewAndExecution::ModelReviewAndExecution::linkedVerificationAttempt::lifecycle\", \"scope\": \"SysengModelReviewAndExecution::ModelReviewAndExecution::linkedVerificationAttempt::lifecycle\", \"transitions\": [{\"bodyScope\": \"SysengUC10Lifecycle::VerificationAttemptLifecycle::pass\", \"guard\": {\"id\": \"SysengUC10Lifecycle__VerificationAttemptLifecycle__pass_pguard\"}, \"name\": \"pass\", \"scope\": \"SysengUC10Lifecycle::VerificationAttemptLifecycle\", \"source\": 1, \"target\": 2}, {\"bodyScope\": \"SysengUC10Lifecycle::VerificationAttemptLifecycle::fail\", \"guard\": {\"id\": \"SysengUC10Lifecycle__VerificationAttemptLifecycle__fail_pguard\"}, \"name\": \"fail\", \"scope\": \"SysengUC10Lifecycle::VerificationAttemptLifecycle\", \"source\": 1, \"target\": 3}, {\"bodyScope\": \"SysengUC10Lifecycle::VerificationAttemptLifecycle::concludeInconclusive\", \"guard\": {\"id\": \"SysengUC10Lifecycle__VerificationAttemptLifecycle__concludeInconclusive_pguard\"}, \"name\": \"concludeInconclusive\", \"scope\": \"SysengUC10Lifecycle::VerificationAttemptLifecycle\", \"source\": 1, \"target\": 4}], \"vertices\": [{\"id\": 0, \"kind\": \"state\", \"name\": \"lifecycle\", \"scope\": \"SysengModelReviewAndExecution::ModelReviewAndExecution::linkedVerificationAttempt::lifecycle\"}, {\"do\": [{\"body\": [{\"body\": {\"graph\": {\"edges\": [{\"source\": 0, \"target\": 1}, {\"source\": 1, \"target\": 2}, {\"source\": 2, \"target\": 3}], \"finals\": [3], \"initial\": 0, \"kind\": \"\", \"name\": \"\", \"nodes\": [{\"footprint\": {}, \"id\": 0, \"kind\": \"start\", \"name\": \"start\"}, {\"features\": [{\"direction\": \"in\", \"name\": \"selectedBehaviour\", \"scope\": \"SysengUC10Lifecycle::VerificationAttemptLifecycle::verifying::evaluate::run\", \"types\": [\"ScalarValues::String\"], \"value\": {\"id\": \"SysengUC10Lifecycle__VerificationAttemptLifecycle__verifying___400__evaluate__run__selectedBehaviour_pvalue\"}}, {\"direction\": \"in\", \"name\": \"selectedCase\", \"scope\": \"SysengUC10Lifecycle::VerificationAttemptLifecycle::verifying::evaluate::run\", \"types\": [\"ScalarValues::String\"], \"value\": {\"id\": \"SysengUC10Lifecycle__VerificationAttemptLifecycle__verifying___400__evaluate__run__selectedCase_pvalue\"}}, {\"direction\": \"in\", \"name\": \"resolutions\", \"scope\": \"SysengUC10Lifecycle::VerificationAttemptLifecycle::verifying::evaluate::run\", \"types\": [\"SysengUC10Attempt::ResolutionEvidence\"], \"value\": {\"id\": \"SysengUC10Lifecycle__VerificationAttemptLifecycle__verifying___400__evaluate__run__resolutions_pvalue\"}}, {\"direction\": \"in\", \"name\": \"runner\", \"scope\": \"SysengUC10Lifecycle::VerificationAttemptLifecycle::verifying::evaluate::run\", \"types\": [\"SysengUC10Attempt::RunnerEvidence\"], \"value\": {\"id\": \"SysengUC10Lifecycle__VerificationAttemptLifecycle__verifying___400__evaluate__run__runner_pvalue\"}}], \"footprint\": {\"dynamic\": true, \"reads\": [{\"name\": \"behaviour\", \"symbol\": \"SysengUC10Lifecycle::VerificationInvocation::behaviour\"}, {\"name\": \"caseId\", \"symbol\": \"SysengUC10Lifecycle::VerificationInvocation::caseId\"}, {\"name\": \"invocation\", \"symbol\": \"SysengUC10Lifecycle::VerificationAttemptLifecycle::invocation\"}, {\"name\": \"resolutions\", \"symbol\": \"SysengUC10Lifecycle::VerificationInvocation::resolutions\"}, {\"name\": \"runner\", \"symbol\": \"SysengUC10Lifecycle::VerificationInvocation::runner\"}], \"writes\": [{\"local\": true, \"name\": \"resolutions\", \"symbol\": \"SysengUC10Lifecycle::VerificationAttemptLifecycle::verifying::evaluate::run::resolutions\"}, {\"local\": true, \"name\": \"runner\", \"symbol\": \"SysengUC10Lifecycle::VerificationAttemptLifecycle::verifying::evaluate::run::runner\"}, {\"local\": true, \"name\": \"selectedBehaviour\", \"symbol\": \"SysengUC10Lifecycle::VerificationAttemptLifecycle::verifying::evaluate::run::selectedBehaviour\"}, {\"local\": true, \"name\": \"selectedCase\", \"symbol\": \"SysengUC10Lifecycle::VerificationAttemptLifecycle::verifying::evaluate::run::selectedCase\"}]}, \"id\": 1, \"kind\": \"action usage\", \"name\": \"run\", \"performs\": [\"SysengUC10Workflow::VerifyLinkedBehaviourWorkflow\"], \"scope\": \"SysengUC10Lifecycle::VerificationAttemptLifecycle::verifying::evaluate::run\"}, {\"body\": [{\"kind\": \"assign\", \"name\": \"reply\", \"scope\": \"SysengUC10Lifecycle::VerificationAttemptLifecycle::verifying::evaluate::retainReply\", \"value\": {\"id\": \"SysengUC10Lifecycle__VerificationAttemptLifecycle__verifying___400__evaluate__retainReply___400_pvalue\"}}], \"footprint\": {\"reads\": [{\"name\": \"reply\"}, {\"name\": \"run\", \"symbol\": \"SysengUC10Lifecycle::VerificationAttemptLifecycle::verifying::evaluate::run\"}], \"writes\": [{\"name\": \"reply\", \"symbol\": \"SysengUC10Lifecycle::VerificationAttemptLifecycle::reply\"}]}, \"id\": 2, \"kind\": \"action usage\", \"name\": \"retainReply\", \"scope\": \"SysengUC10Lifecycle::VerificationAttemptLifecycle::verifying::evaluate::retainReply\"}, {\"footprint\": {}, \"id\": 3, \"kind\": \"end\", \"name\": \"done\"}], \"scope\": \"SysengUC10Lifecycle::VerificationAttemptLifecycle::verifying::evaluate\"}, \"own\": true, \"scope\": \"SysengUC10Lifecycle::VerificationAttemptLifecycle::verifying::evaluate\", \"stated\": true, \"statements\": []}, \"kind\": \"block\", \"scope\": \"SysengUC10Lifecycle::VerificationAttemptLifecycle::verifying::evaluate\"}], \"name\": \"evaluate\", \"nodes\": [\"run\", \"retainReply\"], \"owner\": 1, \"scope\": \"SysengUC10Lifecycle::VerificationAttemptLifecycle::verifying\"}], \"id\": 1, \"kind\": \"state\", \"name\": \"verifying\", \"scope\": \"SysengUC10Lifecycle::VerificationAttemptLifecycle::verifying\"}, {\"id\": 2, \"kind\": \"state\", \"name\": \"passed\", \"scope\": \"SysengUC10Lifecycle::VerificationAttemptLifecycle::passed\"}, {\"id\": 3, \"kind\": \"state\", \"name\": \"failed\", \"scope\": \"SysengUC10Lifecycle::VerificationAttemptLifecycle::failed\"}, {\"id\": 4, \"kind\": \"state\", \"name\": \"inconclusive\", \"scope\": \"SysengUC10Lifecycle::VerificationAttemptLifecycle::inconclusive\"}]}, \"SysengModelReviewAndExecution::ModelReviewAndExecution::scenarioExerciseInvocation::lifecycle\": {\"attributes\": [{\"name\": \"submitted\", \"scope\": \"SysengUC08Lifecycle::ExerciseInvocationLifecycle\", \"types\": [\"SysengUC08Exercise::ScenarioRequest\"]}, {\"name\": \"reply\", \"optional\": true, \"scope\": \"SysengUC08Lifecycle::ExerciseInvocationLifecycle\", \"types\": [\"SysengUC08Lifecycle::ExerciseResult\"]}], \"entryTransitions\": [{\"scope\": \"SysengUC08Lifecycle::ExerciseInvocationLifecycle\", \"target\": 1}], \"initial\": 1, \"kind\": \"stateUsage\", \"machine\": 0, \"name\": \"SysengModelReviewAndExecution::ModelReviewAndExecution::scenarioExerciseInvocation::lifecycle\", \"scope\": \"SysengModelReviewAndExecution::ModelReviewAndExecution::scenarioExerciseInvocation::lifecycle\", \"transitions\": [{\"bodyScope\": \"SysengUC08Lifecycle::ExerciseInvocationLifecycle::rejectStart\", \"guard\": {\"id\": \"SysengUC08Lifecycle__ExerciseInvocationLifecycle__rejectStart_pguard\"}, \"name\": \"rejectStart\", \"scope\": \"SysengUC08Lifecycle::ExerciseInvocationLifecycle\", \"source\": 1, \"target\": 2}, {\"bodyScope\": \"SysengUC08Lifecycle::ExerciseInvocationLifecycle::finishExercise\", \"guard\": {\"id\": \"SysengUC08Lifecycle__ExerciseInvocationLifecycle__finishExercise_pguard\"}, \"name\": \"finishExercise\", \"scope\": \"SysengUC08Lifecycle::ExerciseInvocationLifecycle\", \"source\": 1, \"target\": 3}, {\"bodyScope\": \"SysengUC08Lifecycle::ExerciseInvocationLifecycle::interruptExercise\", \"guard\": {\"id\": \"SysengUC08Lifecycle__ExerciseInvocationLifecycle__interruptExercise_pguard\"}, \"name\": \"interruptExercise\", \"scope\": \"SysengUC08Lifecycle::ExerciseInvocationLifecycle\", \"source\": 1, \"target\": 4}], \"vertices\": [{\"id\": 0, \"kind\": \"state\", \"name\": \"lifecycle\", \"scope\": \"SysengModelReviewAndExecution::ModelReviewAndExecution::scenarioExerciseInvocation::lifecycle\"}, {\"do\": [{\"body\": [{\"body\": {\"graph\": {\"edges\": [{\"source\": 0, \"target\": 1}, {\"source\": 1, \"target\": 2}, {\"source\": 2, \"target\": 3}], \"finals\": [3], \"initial\": 0, \"kind\": \"\", \"name\": \"\", \"nodes\": [{\"footprint\": {}, \"id\": 0, \"kind\": \"start\", \"name\": \"start\"}, {\"features\": [{\"direction\": \"in\", \"name\": \"request\", \"scope\": \"SysengUC08Lifecycle::ExerciseInvocationLifecycle::evaluating::evaluate::run\", \"types\": [\"SysengUC08Exercise::ScenarioRequest\"], \"value\": {\"id\": \"SysengUC08Lifecycle__ExerciseInvocationLifecycle__evaluating___400__evaluate__run__request_pvalue\"}}], \"footprint\": {\"dynamic\": true, \"reads\": [{\"name\": \"submitted\", \"symbol\": \"SysengUC08Lifecycle::ExerciseInvocationLifecycle::submitted\"}], \"writes\": [{\"local\": true, \"name\": \"request\", \"symbol\": \"SysengUC08Lifecycle::ExerciseInvocationLifecycle::evaluating::evaluate::run::request\"}]}, \"id\": 1, \"kind\": \"action usage\", \"name\": \"run\", \"performs\": [\"SysengUC08Workflow::ExerciseScenarioWorkflow\"], \"scope\": \"SysengUC08Lifecycle::ExerciseInvocationLifecycle::evaluating::evaluate::run\"}, {\"body\": [{\"kind\": \"assign\", \"name\": \"reply\", \"scope\": \"SysengUC08Lifecycle::ExerciseInvocationLifecycle::evaluating::evaluate::retainReply\", \"value\": {\"id\": \"SysengUC08Lifecycle__ExerciseInvocationLifecycle__evaluating___400__evaluate__retainReply___400_pvalue\"}}], \"footprint\": {\"dynamic\": true, \"reads\": [{\"name\": \"observations\"}, {\"name\": \"reason\"}, {\"name\": \"run\", \"symbol\": \"SysengUC08Lifecycle::ExerciseInvocationLifecycle::evaluating::evaluate::run\"}], \"writes\": [{\"name\": \"reply\", \"symbol\": \"SysengUC08Lifecycle::ExerciseInvocationLifecycle::reply\"}]}, \"id\": 2, \"kind\": \"action usage\", \"name\": \"retainReply\", \"scope\": \"SysengUC08Lifecycle::ExerciseInvocationLifecycle::evaluating::evaluate::retainReply\"}, {\"footprint\": {}, \"id\": 3, \"kind\": \"end\", \"name\": \"done\"}], \"scope\": \"SysengUC08Lifecycle::ExerciseInvocationLifecycle::evaluating::evaluate\"}, \"own\": true, \"scope\": \"SysengUC08Lifecycle::ExerciseInvocationLifecycle::evaluating::evaluate\", \"stated\": true, \"statements\": []}, \"kind\": \"block\", \"scope\": \"SysengUC08Lifecycle::ExerciseInvocationLifecycle::evaluating::evaluate\"}], \"name\": \"evaluate\", \"nodes\": [\"run\", \"retainReply\"], \"owner\": 1, \"scope\": \"SysengUC08Lifecycle::ExerciseInvocationLifecycle::evaluating\"}], \"id\": 1, \"kind\": \"state\", \"name\": \"evaluating\", \"scope\": \"SysengUC08Lifecycle::ExerciseInvocationLifecycle::evaluating\"}, {\"id\": 2, \"kind\": \"state\", \"name\": \"blockedBeforeStart\", \"scope\": \"SysengUC08Lifecycle::ExerciseInvocationLifecycle::blockedBeforeStart\"}, {\"id\": 3, \"kind\": \"state\", \"name\": \"completed\", \"scope\": \"SysengUC08Lifecycle::ExerciseInvocationLifecycle::completed\"}, {\"id\": 4, \"kind\": \"state\", \"name\": \"interrupted\", \"scope\": \"SysengUC08Lifecycle::ExerciseInvocationLifecycle::interrupted\"}]}}, \"providers\": [\"SysengUC08Exercise::CheckExercisePrerequisite\", \"SysengUC08Exercise::CheckScenarioStart\", \"SysengUC08Exercise::ExecuteScenario\", \"SysengUC08Exercise::ResolveScenario\"], \"supertypes\": {\"SysengArtifactInterfaces::ComponentStructureReply\": [\"SysengWorkflowContracts::WorkflowReply\"], \"SysengArtifactInterfaces::GenerateComponentStructure\": [\"SysengWorkflowContracts::AgentCall\"], \"SysengArtifactInterfaces::GenerateScaffold\": [\"SysengWorkflowContracts::AgentCall\"], \"SysengArtifactInterfaces::GenerateSource\": [\"SysengWorkflowContracts::AgentCall\"], \"SysengArtifactInterfaces::ScaffoldReply\": [\"SysengWorkflowContracts::WorkflowReply\"], \"SysengArtifactInterfaces::SourceGenerationReply\": [\"SysengWorkflowContracts::WorkflowReply\", \"SysengUC05Evidence::GenerationReply\"], \"SysengChangeInterfaces::AssessChangeImpact\": [\"SysengWorkflowContracts::AgentCall\"], \"SysengChangeInterfaces::ChangeImpactReply\": [\"SysengWorkflowContracts::WorkflowReply\", \"SysengUC12Assessment::ImpactReport\"], \"SysengChangeInterfaces::EditLocationReply\": [\"SysengWorkflowContracts::WorkflowReply\", \"SysengUC13Lifecycle::EditTargetReply\"], \"SysengChangeInterfaces::LocateEditTargets\": [\"SysengWorkflowContracts::AgentCall\"], \"SysengChangeInterfaces::SelectTests\": [\"SysengWorkflowContracts::AgentCall\"], \"SysengChangeInterfaces::TestSelectionReply\": [\"SysengWorkflowContracts::WorkflowReply\", \"SysengUC11Reply::SelectionReply\"], \"SysengDesktopDeployment::MacOSAppleSilicon\": [\"SysengDesktopDeployment::DesktopDeployment\"], \"SysengDesktopDeployment::WindowsX64\": [\"SysengDesktopDeployment::DesktopDeployment\"], \"SysengEngineerReviewInterfaces::DesignReviewReply\": [\"SysengWorkflowContracts::WorkflowReply\", \"SysengUC07Lifecycle::CompletedReview\"], \"SysengEngineerReviewInterfaces::ExerciseScenario\": [\"SysengWorkflowContracts::EngineerCall\", \"SysengUC08Exercise::ScenarioRequest\"], \"SysengEngineerReviewInterfaces::InvestigateFeature\": [\"SysengWorkflowContracts::EngineerCall\", \"SysengUC06Evidence::InvestigationRequest\"], \"SysengEngineerReviewInterfaces::InvestigationReply\": [\"SysengWorkflowContracts::WorkflowReply\"], \"SysengEngineerReviewInterfaces::ReviewDesign\": [\"SysengWorkflowContracts::EngineerCall\"], \"SysengEngineerReviewInterfaces::ScenarioExerciseReply\": [\"SysengWorkflowContracts::WorkflowReply\", \"SysengUC08Lifecycle::ExerciseResult\"], \"SysengEngineerTraceInterfaces::CorrespondenceReply\": [\"SysengWorkflowContracts::WorkflowReply\", \"SysengUC09TraceEvidence::TraceReply\"], \"SysengEngineerTraceInterfaces::LinkedVerificationReply\": [\"SysengWorkflowContracts::WorkflowReply\", \"SysengUC10Evidence::VerificationReply\"], \"SysengEngineerTraceInterfaces::TraceCorrespondences\": [\"SysengWorkflowContracts::EngineerCall\"], \"SysengEngineerTraceInterfaces::VerifyLinkedBehaviour\": [\"SysengWorkflowContracts::EngineerCall\"], \"SysengPlanningTypes::NewPlanningCall\": [\"SysengPlanningTypes::PlanningCall\"], \"SysengPlanningTypes::PlanningFollowUp\": [\"SysengPlanningTypes::PlanningCall\"], \"SysengPlanningTypes::ResolvedPlanningModel\": [\"SysengModelTypes::ResolvedSysMLModel\"], \"SysengPlanningTypes::ResolvedPlanningRule\": [\"SysengPlanningTypes::ConfiguredPlanningRule\"], \"SysengUC01Interface::DesignCall\": [\"SysengWorkflowContracts::AgentCall\"], \"SysengUC01Interface::DesignReply\": [\"SysengWorkflowContracts::WorkflowReply\", \"SysengUC01Orchestration::UC01DesignResult\"], \"SysengUC01ReviewInterface::DecideReviewOffer\": [\"SysengUC01ReviewInterface::ReviewCommand\"], \"SysengUC01ReviewInterface::ReadReviewOffer\": [\"SysengUC01ReviewInterface::ReviewCommand\"], \"SysengUC01ReviewInterface::ReopenApprovedStage\": [\"SysengUC01ReviewInterface::ReviewCommand\"], \"SysengUC02Attempt::RequestEvidence\": [\"SysengPlanningTypes::PlanningRecord\"], \"SysengUC02CorrectionVerificationExecution::PlanningVerificationSubject\": [\"SysengUC02Execution::PlanningExercise\"], \"SysengUC02Dispatch::ContinuePlanning\": [\"SysengPlanningTypes::PlanningFollowUp\", \"SysengUC02Dispatch::DispatchedCall\"], \"SysengUC02Dispatch::DispatchedCall\": [\"SysengPlanningTypes::PlanningCall\"], \"SysengUC02Dispatch::StartPlanning\": [\"SysengPlanningTypes::NewPlanningCall\", \"SysengUC02Dispatch::DispatchedCall\"], \"SysengUC02Execution::PlanningExercise\": [\"SysengSystem::Syseng\"], \"SysengUC02Interface::ConfigurePlanningRules\": [\"SysengWorkflowContracts::EngineerCall\"], \"SysengUC02Interface::ContinuePlanning\": [\"SysengWorkflowContracts::AgentCall\", \"SysengWorkflowContracts::EngineerCall\", \"SysengPlanningTypes::PlanningFollowUp\"], \"SysengUC02Interface::PlanningReply\": [\"SysengWorkflowContracts::WorkflowReply\"], \"SysengUC02Interface::PlanningRuleReply\": [\"SysengWorkflowContracts::WorkflowReply\"], \"SysengUC02Interface::StartPlanning\": [\"SysengWorkflowContracts::AgentCall\", \"SysengWorkflowContracts::EngineerCall\", \"SysengPlanningTypes::NewPlanningCall\"], \"SysengUC14Interface::DraftValidationReply\": [\"SysengWorkflowContracts::WorkflowReply\"], \"SysengUC14Interface::ExaminationReply\": [\"SysengWorkflowContracts::WorkflowReply\"], \"SysengUC14Interface::ExamineCodebase\": [\"SysengWorkflowContracts::AgentCall\"], \"SysengUC14Interface::ValidateDrafts\": [\"SysengWorkflowContracts::AgentCall\"], \"SysengWorkflowContracts::AgentCall\": [\"SysengWorkflowContracts::WorkflowCall\"], \"SysengWorkflowContracts::EngineerCall\": [\"SysengWorkflowContracts::WorkflowCall\"], \"SysengWorkflowContracts::ModelSelection\": [\"SysengWorkflowContracts::SnapshotSelection\"]}}", modelExpressions)
 }
 
 func TestVCUC0701(t *testing.T) {

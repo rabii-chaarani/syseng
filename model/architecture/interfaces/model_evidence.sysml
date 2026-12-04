@@ -8,6 +8,7 @@ package SysengModelEvidenceInterface {
     private import SysengUC06Evidence::FeatureEvidence;
     private import SysengUC07ReviewEvidenceInterface::DesignReviewEvidenceReceipt;
     private import SysengUC08Exercise::*;
+    private import SysengUC08ScenarioEvidence::*;
 
     enum def ModelEvidenceOperation {
         doc /* Operations of the pinned model provider. */
@@ -17,6 +18,7 @@ package SysengModelEvidenceInterface {
         enum inspectStructure;
         enum inspectFeatures;
         enum inspectDesignReview;
+        enum prepareExercise;
     }
 
     item def ModelSelectionResolutionCall {
@@ -62,6 +64,10 @@ package SysengModelEvidenceInterface {
         attribute operation : ModelEvidenceOperation;
         item draft : SourceFile[*] ordered;
         item scenario : ScenarioRequest[0..1];
+        attribute preparedBindingId : String[0..1] {
+            doc /* For exercise, the preparation bound to the same invocation,
+                   immutable model entry, resolved scenario and ordered inputs. */
+        }
         attribute featureSelection : String[0..1] {
             doc /* The feature selection for inspectFeatures. Return every
                    supported match so the workflow can detect ambiguity. */
@@ -101,6 +107,11 @@ package SysengModelEvidenceInterface {
                    blocker and omits this receipt. */
         }
         item diagnostics : ModelDiagnostics[0..1];
+        item scenarioPreparation : ScenarioPreparation[0..1];
+        attribute scenarioExecutionStatus : ScenarioExecutionStatus[0..1] {
+            doc /* Required for a valid exercise result. For exercise, the
+                   blocker records the cause of a refusal or interruption. */
+        }
         item observations : RunObservations[0..1];
         attribute blocker : String[0..1];
     }
@@ -108,6 +119,7 @@ package SysengModelEvidenceInterface {
     port def ModelEvidencePort {
         doc /* Provider view of authorized model loading, checking and exercise. */
         in item resolveSelection : ModelSelectionResolutionCall[0..1];
+        in item resolveExerciseModel : ScenarioModelResolutionCall[0..1];
         out item resolvedSelection : ModelSelectionResolutionResult[0..1];
         in item request : ModelEvidenceCall;
         out item result : ModelEvidenceResult;

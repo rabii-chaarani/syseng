@@ -100,6 +100,7 @@ func uc08Providers(t *testing.T, request broker.ScenarioRequest) modelruntime.Pr
 		func(_ context.Context, input component.SysengUC08WorkflowExerciseScenarioWorkflowRunScenarioProviderInput) (component.SysengUC08WorkflowExerciseScenarioWorkflowRunScenarioProviderOutput, error) {
 			checkScenario(input.Selection, input.Scenario, "runScenario")
 			var result component.SysengUC08WorkflowExerciseScenarioWorkflowRunScenarioProviderOutput
+			result.Observed = &broker.RunObservations{}
 			if len(input.Selection.SuppliedInputs) != 1 {
 				t.Fatalf("runScenario received %v, want one modeled input", input.Selection.SuppliedInputs)
 			}
