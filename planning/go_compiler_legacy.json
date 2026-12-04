@@ -1,0 +1,30 @@
+{
+  "files": {
+    "src/Syseng/broker/artifactGeneration/uc04.gen.go": "0c37a98253a258ab21d9a83d559c4b51bb891e5debbdffa3bec958c5a8bf00ab",
+    "src/Syseng/broker/designControl/engineerreviewport.gen.go": "5aa98bedc1eee6789b9b2f87bd8d3afb1fba9e3c77f4b8dae8daf1cf74f4dfd9",
+    "src/Syseng/broker/gateway/agentdispatchport.gen.go": "d59076365dafe905d286cf491aa20fa89a8965173b02cda41ca82df994a2232e",
+    "src/Syseng/broker/gateway/engineerworkflowport.gen.go": "efe5c0cd877ec153fd3ee74ad9c1220f22c9751b8550f66904fc141974b288d7",
+    "src/Syseng/broker/gateway/hostobservationport.gen.go": "7d3c4f6873ad023b3ecd8a838dc8b44fe94b143318642caabc237786197d2190",
+    "src/Syseng/broker/modelAdapter/modelevidenceport.gen.go": "836872f48a669ae110a4329c95481641c954a3b47328cec7c8aafe988b028afa",
+    "src/Syseng/broker/projectRecords/projectrecordsport.gen.go": "7d535ff808ac200a12e92c43f9da6abd6936b51de6301680719f4e71cc298663",
+    "src/Syseng/broker/repositoryAdapter/repositoryevidenceport.gen.go": "7178544c1fa07dd9654a65d9c08450f2536333498f3e7ac2f4faca50e54642c8",
+    "src/Syseng/broker/testRunner/verificationexecutionport.gen.go": "886632e202ed846efd4da58f787abc6b727cc846b322453884d1c1d331b3ad38",
+    "src/Syseng/broker/workflowdispatchport.gen.go": "5d636bfff3c5685f2a3930b68b079a61b43e592c88515370b3bac2126029f306",
+    "src/Syseng/mcptoolport.gen.go": "3404d9d369d5cc27760b943ea40f972aac866147661ab627cc593a6263e81a11",
+    "src/Syseng/payloads.gen.go": "76cf85e77f4aa9f5224daed3e215a78d16e3eba93b86a50b42ab74cbfdae6030",
+    "tests/Syseng/broker/artifactGeneration/UC04/vc_uc04_01_test.go": "c68ad9ceb86c85d7936dcc7e4438427f991dfc0202e262726a9722958861aff3",
+    "tests/Syseng/broker/artifactGeneration/UC04/vc_uc04_02_test.go": "bbeb99b00b44913db442d6a75176754c27d90079ecb257de10974f3428f5a183",
+    "tests/Syseng/broker/designControl/engineerreviewport_test.go": "48d9b88915e688f58b322c97c9b6776449588a6ced662646874ab04cc3be23b5",
+    "tests/Syseng/broker/gateway/agentdispatchport_test.go": "3dc99353a40dd64975cb9795e315b23fd80f6ddb11ba8a366c1af09026157615",
+    "tests/Syseng/broker/gateway/engineerworkflowport_test.go": "b33884301234ce9964e75ed907922c05d091ad002e10850ca3133f89d7007bdf",
+    "tests/Syseng/broker/gateway/hostobservationport_test.go": "fcfb0ed64268ae5c5eee7c0a75197a53b18e3d119f3ff19952a6abdbba756eb8",
+    "tests/Syseng/broker/modelAdapter/modelevidenceport_test.go": "35a5cd4eed79cf6e4c32ae9ddd9cec22c85181b18fbe30119c0a902f2875a1b2",
+    "tests/Syseng/broker/projectRecords/projectrecordsport_test.go": "902fb795459ff0bd194cd79f7bd6a5dac65f8728408b43b3a99f715d8dc2fcc3",
+    "tests/Syseng/broker/repositoryAdapter/repositoryevidenceport_test.go": "0c68a615c9efcf5b0d52826834a1e3df264deaa3e35e4208acc1674dc58eed76",
+    "tests/Syseng/broker/testRunner/verificationexecutionport_test.go": "3d553aeed8d1dcf252a34c7e790ec84bbb10c281a3a1b81c249c0e40b53e1fc6",
+    "tests/Syseng/broker/workflowdispatchport_test.go": "7a1ee2d7289bda66af6ec71860c1884b6b83865a063f27eb5cda7b66d1d076d5",
+    "tests/Syseng/mcptoolport_test.go": "8ac283f9ddaea1c4d3935fc09941cd3bfc829772b6e7a1af9626adf72aae9c25",
+    "tests/Syseng/payloads_test.go": "83c86b83a9abf50a839f56b3e306ca4803c4fb5bb159a5027c0e252e7760e5c7"
+  },
+  "model": "9af7d00cc3709ecc34f5fb422a950e9812d860e32a37cc1a3c5123767e7c944b"
+}
