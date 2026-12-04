@@ -21,6 +21,7 @@ const (
 	repositoryScaffoldTool = "syseng_repository_scaffold"
 	sourceGenerationTool   = "syseng_generate_source"
 	selectTestsTool        = "syseng_select_tests"
+	locateEditTargetsTool  = "syseng_locate_edit_targets"
 )
 
 func exactJSONFields(data []byte, allowed ...string) (map[string]json.RawMessage, error) {
@@ -90,6 +91,11 @@ type SourceGenerationResult struct {
 type TestSelectionResult struct {
 	StructuredContent contracts.TestSelectionReply `json:"structuredContent"`
 	Content           []ContentBlock               `json:"content"`
+}
+
+type EditLocationResult struct {
+	StructuredContent contracts.EditLocationReply `json:"structuredContent"`
+	Content           []ContentBlock              `json:"content"`
 }
 
 func Call(ctx context.Context, tool string, arguments json.RawMessage, observed *contracts.AgentAttempt, dispatch func(context.Context, contracts.AgentDispatch) (contracts.WorkflowReply, error)) (Result, error) {
@@ -321,6 +327,97 @@ func CallSelectTests(ctx context.Context, tool string, arguments json.RawMessage
 	}
 	return TestSelectionResult{
 		StructuredContent: selection,
+		Content:           []ContentBlock{{Type: "text", Text: string(text)}},
+	}, nil
+}
+
+func CallLocateEditTargets(ctx context.Context, tool string, arguments json.RawMessage, observed *contracts.AgentAttempt, enabled bool, dispatch func(context.Context, contracts.AgentDispatch) (contracts.WorkflowReply, error)) (EditLocationResult, error) {
+	if tool != locateEditTargetsTool {
+		return EditLocationResult{}, fmt.Errorf("unsupported tool %q", tool)
+	}
+	if ctx == nil || observed == nil || dispatch == nil {
+		return EditLocationResult{}, errors.New("context, observed attempt, and dispatcher are required")
+	}
+	if !enabled {
+		return EditLocationResult{}, errors.New("edit target location tool is disabled")
+	}
+
+	var request contracts.LocateEditTargets
+	decoder := json.NewDecoder(bytes.NewReader(arguments))
+	decoder.DisallowUnknownFields()
+	if err := decoder.Decode(&request); err != nil {
+		return EditLocationResult{}, fmt.Errorf("decode %s arguments: %w", tool, err)
+	}
+	var trailing any
+	if err := decoder.Decode(&trailing); !errors.Is(err, io.EOF) {
+		if err == nil {
+			return EditLocationResult{}, errors.New("arguments contain multiple JSON values")
+		}
+		return EditLocationResult{}, fmt.Errorf("decode trailing arguments: %w", err)
+	}
+	if !validJSONUnicode(arguments) {
+		return EditLocationResult{}, fmt.Errorf("decode %s arguments: malformed Unicode", tool)
+	}
+	fields, err := exactJSONFields(arguments, "repository", "intent")
+	if err != nil {
+		return EditLocationResult{}, fmt.Errorf("decode %s arguments: %w", tool, err)
+	}
+	repository, present := fields["repository"]
+	if !present {
+		return EditLocationResult{}, errors.New("repository is required")
+	}
+	repositoryFields, err := exactJSONFields(repository, "snapshotKey")
+	if err != nil {
+		return EditLocationResult{}, fmt.Errorf("decode %s repository selection: %w", tool, err)
+	}
+	if _, present := repositoryFields["snapshotKey"]; !present || strings.TrimSpace(request.Repository.SnapshotKey) == "" {
+		return EditLocationResult{}, errors.New("repository snapshot key is required")
+	}
+	intent, present := fields["intent"]
+	if !present {
+		return EditLocationResult{}, errors.New("intent is required")
+	}
+	intentFields, err := exactJSONFields(intent, "requiredRoles", "openQuestions")
+	if err != nil {
+		return EditLocationResult{}, fmt.Errorf("decode %s intent: %w", tool, err)
+	}
+	for _, field := range []string{"requiredRoles", "openQuestions"} {
+		values, present := intentFields[field]
+		if !present {
+			return EditLocationResult{}, fmt.Errorf("intent %s is required", field)
+		}
+		values = bytes.TrimSpace(values)
+		if len(values) == 0 || values[0] != '[' {
+			return EditLocationResult{}, fmt.Errorf("intent %s must be an array of strings", field)
+		}
+		var elements []*string
+		if err := json.Unmarshal(values, &elements); err != nil {
+			return EditLocationResult{}, fmt.Errorf("decode %s intent %s: %w", tool, field, err)
+		}
+		for _, element := range elements {
+			if element == nil {
+				return EditLocationResult{}, fmt.Errorf("intent %s elements must be strings", field)
+			}
+		}
+	}
+
+	if err := ctx.Err(); err != nil {
+		return EditLocationResult{}, fmt.Errorf("dispatch %s: %w", tool, err)
+	}
+	reply, err := dispatch(ctx, contracts.AgentDispatch{Attempt: *observed, Request: request})
+	if err != nil {
+		return EditLocationResult{}, fmt.Errorf("dispatch %s: %w", tool, err)
+	}
+	locations, ok := reply.(contracts.EditLocationReply)
+	if !ok {
+		return EditLocationResult{}, fmt.Errorf("dispatch %s returned %T, want EditLocationReply", tool, reply)
+	}
+	text, err := json.Marshal(locations)
+	if err != nil {
+		return EditLocationResult{}, fmt.Errorf("encode %s reply: %w", tool, err)
+	}
+	return EditLocationResult{
+		StructuredContent: locations,
 		Content:           []ContentBlock{{Type: "text", Text: string(text)}},
 	}, nil
 }
