@@ -14,14 +14,25 @@ import (
 )
 
 type EngineerUC06Admission struct {
-	evidence      brokercontracts.WorkflowDispatchPortPeer
-	admissionOnce sync.Once
-	admission     chan struct{}
-	replyPending  bool
+	evidence         brokercontracts.WorkflowDispatchPortPeer
+	modelRunner      func(context.Context, brokercontracts.ModelEvidencePort) error
+	repositoryRunner func(context.Context, brokercontracts.RepositoryEvidencePort) error
+	admissionOnce    sync.Once
+	admission        chan struct{}
+	replyPending     bool
 }
 
 func NewEngineerUC06Admission(evidence brokercontracts.WorkflowDispatchPortPeer) *EngineerUC06Admission {
 	return &EngineerUC06Admission{evidence: evidence}
+}
+
+// NewEngineerUC06AdmissionWithProviders opts selected calls into typed, context-aware evidence runners.
+func NewEngineerUC06AdmissionWithProviders(
+	evidence brokercontracts.WorkflowDispatchPortPeer,
+	modelRunner func(context.Context, brokercontracts.ModelEvidencePort) error,
+	repositoryRunner func(context.Context, brokercontracts.RepositoryEvidencePort) error,
+) *EngineerUC06Admission {
+	return &EngineerUC06Admission{evidence: evidence, modelRunner: modelRunner, repositoryRunner: repositoryRunner}
 }
 
 func (admission *EngineerUC06Admission) AdmitEngineerInvestigation(ctx context.Context, payload []byte) (contracts.InvestigationReply, error) {
@@ -35,11 +46,7 @@ func (admission *EngineerUC06Admission) AdmitEngineerInvestigation(ctx context.C
 	if err != nil {
 		return contracts.InvestigationReply{}, err
 	}
-	// shortcut: selected UC06 calls are refused without a bound model selection, when this gateway gains the approved selection resolver.
-	if request.Selection != nil {
-		return contracts.InvestigationReply{}, errors.New("UC06 selected investigation requires bound model evidence")
-	}
-	if admission.evidence.Dispatch == nil || admission.evidence.Staged == nil {
+	if request.Selection == nil && (admission.evidence.Dispatch == nil || admission.evidence.Staged == nil) {
 		return contracts.InvestigationReply{}, errors.New("UC06 Code Evidence dispatch port is incomplete")
 	}
 	invocationID, err := newEngineerInvocationID()
@@ -56,6 +63,9 @@ func (admission *EngineerUC06Admission) AdmitEngineerInvestigation(ctx context.C
 	case admission.admission <- struct{}{}:
 	}
 	defer func() { <-admission.admission }()
+	if request.Selection != nil {
+		return admission.admitSelectedInvestigation(ctx, caller, request, invocationID)
+	}
 	// Retire the reply from a canceled dispatch before reusing its uncorrelated lane.
 	if admission.replyPending {
 		select {

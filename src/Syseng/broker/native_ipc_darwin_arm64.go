@@ -10,6 +10,7 @@ import (
 	"net"
 	"os"
 	"path/filepath"
+	"sync"
 	"syscall"
 
 	engineeradmission "github.com/rabii-chaarani/syseng/src/Syseng/broker/internal/engineeradmission"
@@ -158,7 +159,13 @@ func serveUnixConnection(ctx context.Context, conn *net.UnixConn, resolve func(c
 	if request.Channel == "engineer.workflow" {
 		verified, retire := engineeradmission.WithVerifiedIngress(ctx, caller, request.Payload)
 		defer retire()
-		ctx = verified
+		requestCtx, stop, err := superviseEngineerWorkflowConnection(verified, conn)
+		if err != nil {
+			_ = json.NewEncoder(conn).Encode(unixReply{Error: "channel did not return a valid reply"})
+			return
+		}
+		defer stop()
+		ctx = requestCtx
 	}
 	payload, err := handler(ctx, caller, request.Payload)
 	if err != nil || !json.Valid(payload) {
@@ -166,6 +173,90 @@ func serveUnixConnection(ctx context.Context, conn *net.UnixConn, resolve func(c
 		return
 	}
 	_ = json.NewEncoder(conn).Encode(unixReply{Payload: payload})
+}
+
+func superviseEngineerWorkflowConnection(parent context.Context, conn *net.UnixConn) (context.Context, func(), error) {
+	raw, err := conn.SyscallConn()
+	if err != nil {
+		return nil, nil, fmt.Errorf("open Unix workflow connection control: %w", err)
+	}
+	kqueue, err := syscall.Kqueue()
+	if err != nil {
+		return nil, nil, fmt.Errorf("create Unix workflow disconnect watcher: %w", err)
+	}
+	reader, writer, err := os.Pipe()
+	if err != nil {
+		_ = syscall.Close(kqueue)
+		return nil, nil, fmt.Errorf("create Unix workflow watcher wake pipe: %w", err)
+	}
+	requestCtx, cancel := context.WithCancel(parent)
+	var connectionFD uint64
+	var registerErr error
+	// The read filter reports CloseWrite as EOF even though a reply can still be delivered.
+	controlErr := raw.Control(func(fd uintptr) {
+		connectionFD = uint64(fd)
+		_, registerErr = syscall.Kevent(kqueue, []syscall.Kevent_t{
+			{Ident: connectionFD, Filter: syscall.EVFILT_WRITE, Flags: syscall.EV_ADD | syscall.EV_CLEAR},
+			{Ident: uint64(reader.Fd()), Filter: syscall.EVFILT_READ, Flags: syscall.EV_ADD | syscall.EV_CLEAR},
+		}, nil, nil)
+	})
+	if controlErr != nil || registerErr != nil {
+		cancel()
+		_ = reader.Close()
+		_ = writer.Close()
+		_ = syscall.Close(kqueue)
+		if controlErr != nil {
+			return nil, nil, fmt.Errorf("register Unix workflow connection watcher: %w", controlErr)
+		}
+		return nil, nil, fmt.Errorf("register Unix workflow connection watcher: %w", registerErr)
+	}
+	var closeWriter sync.Once
+	wake := func() { closeWriter.Do(func() { _ = writer.Close() }) }
+	stopWake := context.AfterFunc(requestCtx, wake)
+	watcherDone := make(chan struct{})
+	go func() {
+		defer close(watcherDone)
+		events := make([]syscall.Kevent_t, 2)
+		for {
+			count, err := syscall.Kevent(kqueue, nil, events, nil)
+			if errors.Is(err, syscall.EINTR) {
+				continue
+			}
+			if err != nil {
+				cancel()
+				return
+			}
+			if requestCtx.Err() != nil {
+				return
+			}
+			for _, event := range events[:count] {
+				switch {
+				case event.Ident == connectionFD && event.Filter == syscall.EVFILT_WRITE:
+					if event.Flags&(syscall.EV_EOF|syscall.EV_ERROR) != 0 {
+						cancel()
+						return
+					}
+				case event.Ident == uint64(reader.Fd()) && event.Filter == syscall.EVFILT_READ:
+					if requestCtx.Err() != nil {
+						return
+					}
+					if event.Flags&syscall.EV_ERROR != 0 {
+						cancel()
+						return
+					}
+				}
+			}
+		}
+	}()
+	stop := func() {
+		stopWake()
+		cancel()
+		wake()
+		<-watcherDone
+		_ = reader.Close()
+		_ = syscall.Close(kqueue)
+	}
+	return requestCtx, stop, nil
 }
 
 func (handlers UnixHandlers) forChannel(channel string) (unixHandler, contracts.CallerRole) {
