@@ -1,0 +1,373 @@
+# Syseng Stage 7 interface contracts
+
+Revision A is the interface draft for UC01–UC15. The engineer workflows and
+review decisions use separate, authenticated logical channels over the same
+protected local broker endpoint. The engineer workflow channel serves
+engineer-originated UC02 and UC06–UC10 calls. UC15 evaluates independently
+observed agent attempts.
+
+## Workflow operations
+
+The request and reply columns name the model payloads. Each MCP tool has its
+own named input and output schema. The CLI renders the corresponding typed
+reply. The operation names are the candidate wire mapping for this draft.
+
+| Use case | Channel | Operation | Request item | Reply item | Requirements and verification |
+|---|---|---|---|---|---|
+| UC01 | MCP | `syseng_design` | `SysengUC01Interface::DesignCall` | `SysengUC01Interface::DesignReply` | [R-UC01-01–11](../model/requirements/UC01_requirements.sysml) · [VC-UC01-01–11, E2E](../model/verification/UC01_verification.sysml) |
+| UC02 | MCP and CLI | `syseng_plan_start` and `syseng plan start` | `SysengUC02Interface::StartPlanning` | `SysengUC02Interface::PlanningReply` | [R-UC02-01–11](../model/requirements/UC02_requirements.sysml) · [VC-UC02-01–11, 13–14](../model/verification/UC02_verification.sysml) |
+| UC02 | MCP and CLI | `syseng_plan_continue` and `syseng plan continue` | `SysengUC02Interface::ContinuePlanning` | `SysengUC02Interface::PlanningReply` | [R-UC02-02–04, 10–11](../model/requirements/UC02_requirements.sysml) · [VC-UC02-02–04, 10–11, 13–14](../model/verification/UC02_verification.sysml) |
+| UC02 | CLI | `syseng plan rules` | `SysengUC02Interface::ConfigurePlanningRules` | `SysengUC02Interface::PlanningRuleReply` | [R-UC02-01, 04](../model/requirements/UC02_requirements.sysml) · [VC-UC02-04, 13](../model/verification/UC02_verification.sysml) |
+| UC03 | MCP | `syseng_component_structure` | `SysengArtifactInterfaces::GenerateComponentStructure` | `SysengArtifactInterfaces::ComponentStructureReply` | [R-UC03-01–04](../model/requirements/UC03_requirements.sysml) · [VC-UC03-01–04](../model/verification/UC03_verification.sysml) |
+| UC04 | MCP | `syseng_repository_scaffold` | `SysengArtifactInterfaces::GenerateScaffold` | `SysengArtifactInterfaces::ScaffoldReply` | [R-UC04-01–02](../model/requirements/UC04_requirements.sysml) · [VC-UC04-01–02](../model/verification/UC04_verification.sysml) |
+| UC05 | MCP | `syseng_generate_source` | `SysengArtifactInterfaces::GenerateSource` | `SysengArtifactInterfaces::SourceGenerationReply` | [R-UC05-01–03](../model/requirements/UC05_requirements.sysml) · [VC-UC05-01–03](../model/verification/UC05_verification.sysml) |
+| UC06 | CLI | `syseng investigate` | `SysengEngineerReviewInterfaces::InvestigateFeature` | `SysengEngineerReviewInterfaces::InvestigationReply` | [R-UC06-01–02](../model/requirements/UC06_requirements.sysml) · [VC-UC06-01–02](../model/verification/UC06_verification.sysml) |
+| UC07 | CLI | `syseng review-design` | `SysengEngineerReviewInterfaces::ReviewDesign` | `SysengEngineerReviewInterfaces::DesignReviewReply` | [R-UC07-01–02](../model/requirements/UC07_requirements.sysml) · [VC-UC07-01–02](../model/verification/UC07_verification.sysml) |
+| UC08 | CLI | `syseng exercise` | `SysengEngineerReviewInterfaces::ExerciseScenario` | `SysengEngineerReviewInterfaces::ScenarioExerciseReply` | [R-UC08-01–03](../model/requirements/UC08_requirements.sysml) · [VC-UC08-01–03](../model/verification/UC08_verification.sysml) |
+| UC09 | CLI | `syseng trace` | `SysengEngineerTraceInterfaces::TraceCorrespondences` | `SysengEngineerTraceInterfaces::CorrespondenceReply` | [R-UC09-01–02](../model/requirements/UC09_requirements.sysml) · [VC-UC09-01–02](../model/verification/UC09_verification.sysml) |
+| UC10 | CLI | `syseng verify` | `SysengEngineerTraceInterfaces::VerifyLinkedBehaviour` | `SysengEngineerTraceInterfaces::LinkedVerificationReply` | [R-UC10-01–03](../model/requirements/UC10_requirements.sysml) · [VC-UC10-01–03](../model/verification/UC10_verification.sysml) |
+| UC11 | MCP | `syseng_select_tests` | `SysengChangeInterfaces::SelectTests` | `SysengChangeInterfaces::TestSelectionReply` | [R-UC11-01–02](../model/requirements/UC11_requirements.sysml) · [VC-UC11-01–02](../model/verification/UC11_verification.sysml) |
+| UC12 | MCP | `syseng_assess_impact` | `SysengChangeInterfaces::AssessChangeImpact` | `SysengChangeInterfaces::ChangeImpactReply` | [R-UC12-01–02](../model/requirements/UC12_requirements.sysml) · [VC-UC12-01–02](../model/verification/UC12_verification.sysml) |
+| UC13 | MCP | `syseng_locate_edit_targets` | `SysengChangeInterfaces::LocateEditTargets` | `SysengChangeInterfaces::EditLocationReply` | [R-UC13-01–02](../model/requirements/UC13_requirements.sysml) · [VC-UC13-01–02](../model/verification/UC13_verification.sysml) |
+| UC14 | MCP | `syseng_examine_codebase` | `SysengUC14Interface::ExamineCodebase` | `SysengUC14Interface::ExaminationReply` | [R-UC14-01–03](../model/requirements/UC14_requirements.sysml) · [VC-UC14-01–03](../model/verification/UC14_verification.sysml) |
+| UC14 | MCP | `syseng_validate_drafts` | `SysengUC14Interface::ValidateDrafts` | `SysengUC14Interface::DraftValidationReply` | [R-UC14-04](../model/requirements/UC14_requirements.sysml) · [VC-UC14-04](../model/verification/UC14_verification.sysml) |
+
+Expose the selected request item's fields, including inherited fields, as
+JSON object properties using their SysML names. A singular member with
+multiplicity one is required. An absent optional member is omitted. Collections
+are arrays, including established empty collections. Preserve model order and
+repetitions where the model defines them.
+
+On MCP, return the typed object as `structuredContent` and its serialized JSON
+as a text content block. Use JSON-RPC errors for protocol failures such as
+malformed call messages and unknown tools. Input validation and tool execution
+failures use a tool error result. A valid modeled blocker, partial result, or
+inconclusive verdict carries its defined reply and diagnostics.
+[MCP tools specification](https://modelcontextprotocol.io/specification/2025-11-25/server/tools)
+
+## Distinctions that affect a call
+
+- **UC01.** Design Control builds the workflow request from authoring input and
+  retained records. Validation outcomes and human decisions are recorded by
+  their respective authorities. A proposed edit or simulation is evaluated
+  under the current workflow and the approved authorization rules.
+- **UC02.** A start supplies the model revision and selected scenarios. A
+  continuation supplies the request ID and any corrections. The broker binds
+  each call to the authenticated project and original caller, and uses the
+  stored request state to select the continuation. Refused calls preserve the
+  accepted record. Rule retries read current rules and save retries use the
+  retained candidate. A successful save commits the exact plan and request
+  before the reply, then the request closes. The public reply excludes pending
+  state and the private candidate on a failed save. An unavailable revision,
+  prerequisite cycle, or blocking model gap closes the request. Unresolved
+  selections, missing or unresolved rules, and a failed save have their own
+  replies and leave the request open.
+- **UC03–UC05.** Component structure returns all five categories or a failure.
+  A scaffold may be valid and empty. Source generation returns supported files
+  and remaining implementation, including partial results and blockers.
+  Generated files carry the exact text for the paths reported by the workflow.
+- **UC06–UC10.** Retain available investigation or review material alongside
+  gaps. A scenario interrupted after start retains its observations and
+  reason. Tracing can return counterparts, clarification, or missing links.
+  Linked verification returns the model revision and actual tested build with
+  a conclusive result. An inconclusive reply carries its cause and available
+  observations. The broker retains the runner's recorded build when available.
+- **UC11–UC13.** Test update and run selections each carry their own gaps.
+  Impact results retain established paths when other evidence is missing.
+  Exact edit targets identify qualified names, locations, and reasons even
+  when other roles remain unresolved.
+- **UC14.** Examination binds an ID to broker-owned evidence for the originating
+  caller, project, version, and scope. Draft validation is a fresh invocation
+  with the matching examination and an ordered list of exact submissions.
+  Checks run against each submission and retain repeated receipts. A missing
+  or mismatched examination yields clarification before any validation result
+  is released.
+
+## Engineer review and protected attempt reporting
+
+The `EngineerReviewPort` carries `syseng review offer`,
+`syseng review decide`, and `syseng review reopen`. Their requests are
+`ReadReviewOffer`, `DecideReviewOffer`, and `ReopenApprovedStage`. All three
+return `ReviewReceipt` from `SysengUC01ReviewInterface`. The current offer
+binds the offer ID and draft ID to the exact fingerprint and validated input
+revisions. Design Control binds the reviewer from the authenticated review
+channel. A stale offer or decision leaves the accepted approval record in
+place. [R-UC01-05–08](../model/requirements/UC01_requirements.sysml) ·
+[VC-UC01-05–08](../model/verification/UC01_verification.sysml)
+
+The `HostObservationPort` receives the independently observed
+`SysengUC15Interface::AgentAttempt` and returns `AttemptReport`. The trusted
+observer identifies the actual route, profile, attempt and operation.
+The broker derives the operation name from the cataloged tool and the
+request fingerprint from the exact typed call. Before effects, the gateway
+matches both to the independent observation under the same authenticated
+project, caller and attempt. The broker reads approved workflow policy for
+that attempt. The gateway combines the policy with live tool availability
+and the observed route. The report carries the modeled blocker and its named
+tool or step where applicable. If the broker or tool is unavailable, the host
+reports the actual attempt and applicable missing prerequisite from
+independently available current evidence. Unestablished evidence blocks the
+effect.
+[R-UC15-01–04](../model/requirements/UC15_requirements.sysml) ·
+[VC-UC15-01–04](../model/verification/UC15_verification.sysml)
+
+## Broker and provider contracts
+
+`WorkflowDispatchPort` carries a typed workflow call and authenticated caller
+to its assigned owner. Agent dispatch also carries the independently matched
+attempt. The owner proposes effects in order and stages its typed reply when
+available. It requests provider work through the same gateway connection,
+which returns observations, store receipts, and effect outcomes under the
+broker-assigned invocation ID. The gateway checks the request against the
+authenticated scope before forwarding it. A model exercise or linked check can
+therefore be authorized before the workflow has its final reply. For agent
+effects, the gateway resolves the
+controlling workflow, tool and step from the approved project configuration.
+The final check and effect share the broker's policy synchronization boundary.
+Independent edit rules apply to each affected operation.
+
+### Snapshot resolution and evidence exchange
+
+For UC03 and UC06, the gateway forwards the scope selection values from the
+admitted caller request through the resolution messages on the existing
+evidence ports. Each provider resolves the selection under the authenticated
+caller's project. ModelAdapter establishes
+the immutable model snapshot and exact model entry. RepositoryAdapter
+establishes the exact Git revision or immutable worktree manifest. The gateway
+adds each successful resolution to the active workflow dispatch. An
+unavailable selection leaves the corresponding resolved field absent.
+
+The gateway assigns an `EvidenceExchange` for each outstanding provider
+request within an invocation. Its association records the actual provider,
+operation, scope, model entry and selection where applicable. Providers echo
+the exchange on their response and return their verified scope. The gateway
+accepts the response once for that exchange and rejects mismatches and late
+responses. Model and repository evidence sent for a UC03 or UC06 workflow
+invocation requires an exchange, including when two calls share the same snapshot.
+
+For UC03, `inspectStructure` returns the read-only `SubmittedModel` at the
+bound entry and scope. A readable response enumerates every matching
+component identity. Each category carries its established entries and a
+completeness flag. A known empty category is complete. An unavailable or
+incomplete category carries the gap for the workflow to report.
+
+For UC06, `inspectFeatures` returns model-owned action, outcome and supported
+symptom-relation facts from the bound model entry. Two established matches
+prove ambiguity even when the search is incomplete. A complete empty result
+establishes no match. A proven unique match can carry partial facts and gaps.
+An incomplete lookup with fewer than two matches and no proof of uniqueness
+uses the existing execution failure reporting. After a unique match, the repository request carries that
+canonical feature key in `selection` and its exact `relatedModel` entry.
+RepositoryAdapter returns qualifying `RealisationEvidence` links in `links`
+only when it can verify the selected feature, model entry and action identity
+against the bound repository scope and graph generation. Code Evidence accepts
+only links with the matching `matchedModel`, `matchedFeatureKey` and verified
+graph evidence. It retains established model context and reports missing
+links alongside it.
+
+### Standalone design review evidence
+
+For UC07, the gateway resolves the authenticated engineer's model selection
+and binds `inspectDesignReview` to the verified project, immutable snapshot,
+canonical entry, operation and outstanding exchange. ModelAdapter returns its
+independently verified entry in `designReview`, and the outer result carries
+the verified scope and exchange. Accept one matching response for the
+outstanding request. Reject mismatched or late responses, including responses
+for a different entry in the same snapshot. The resolution call declares
+`inspectDesignReview`, and its response carries one outcome. A successful
+resolution supplies `bound`. An observed selected-model read failure after the
+provider verifies scope supplies `readFailure` with that scope and its reason.
+Invalid selection, correlation, authority or provider configuration supplies
+the execution `blocker`. The gateway forwards only a matching `readFailure`
+as `designReviewReadFailure` to the existing UC07 read blocker path.
+
+ModelAdapter reads the selected entry and the source files required to resolve
+its references. It attributes facts to the entry and explicitly reached
+elements from those files. It verifies applicable concerns, requirements and
+constraints and the design and criterion endpoints of each supported directed
+link. Supported relationship evidence includes `Dependency` and positive
+`SatisfyRequirementUsage` with verified endpoints.
+
+Each selected root can directly own one `ReviewExpectations` usage and must be
+its sole annotation target. Both lists contain literal strings or explicit
+empty collections. Duplicate declarations are invalid. An absent declaration
+supplies no declared expectations. A
+readable empty entry can supply empty material. An invalid declaration,
+unverified inventory or mismatched exchange follows the existing execution
+error path. An observed selected-model read failure follows the existing read
+blocker path. The workflow compares the established material with the
+supported expectations and retains material when an expected fact is absent.
+
+### UC08 scenario preparation and execution
+
+For UC08, the gateway forwards the admitted `modelKey` to ModelAdapter on
+`resolveExerciseModel`. ModelAdapter resolves it within the authenticated
+project's immutable model selection and returns the exact entry on
+`resolvedSelection`. The gateway binds that selection to the invocation.
+UC08 provider calls carry a matching `EvidenceExchange`. An authoritative
+resolution blocker supplies the `readModel` reason and ends preflight. A
+missing, stale, mismatched or malformed resolution is an execution failure.
+
+`prepareExercise` uses the bound entry, scope and exact ordered inputs. It
+checks model access, scenario identity, required inputs and start behaviour
+in the approved order. A blocked preparation has a reason and no binding.
+Missing input and missing start behaviour also carry the canonical scenario
+identity established by scenario resolution. Ready preparation requires the
+canonical identity, a binding for the exact invocation, selection and input
+set, and an absent reason. Preparation performs no scenario execution. Model
+Review and Execution maps each result to its matching preflight step.
+
+The gateway authorizes `exercise` for the exact prepared binding, model entry
+and ordered inputs under the existing authenticated route. The exercise
+remains available independently of design or change approval. ModelAdapter
+atomically claims one launch per invocation and correlates the authorized
+call, actual start and observations to one native session. A duplicated
+delivery preserves the accepted launch's outcome when available. An unknown
+outcome is an execution failure. A fresh authenticated submission gets a new
+invocation and binding.
+
+`scenarioExecutionStatus` is required on an exercise result. `notStarted`
+requires affirmative no-start evidence, a blocker and absent observations.
+`completed` requires positive completion evidence, present observations and
+an absent blocker. `interrupted` requires present observations and a blocker,
+which supplies the workflow's stop cause. A confirmed start before the first
+recorded observation can carry an empty observation record. Missing,
+unestablished or contradictory terminal evidence is an execution failure.
+
+The runner maps admitted values to the selected scenario's declared input
+types and records observed action identities, state changes and outputs in
+order, preserving repetitions. Qualification checks both stops between
+runner observation boundaries and interruption within an outstanding command.
+
+### UC09 exact endpoints and correspondences
+
+The engineer submits the endpoint kind and selection with the model entry
+and repository selection on the existing `syseng trace` call. The gateway
+records the admitted call under the authenticated engineer and forwards its
+submitted selections on the existing model and repository resolution
+exchanges. ModelAdapter resolves the selected model snapshot and entry to a
+verified immutable snapshot and canonical entry. RepositoryAdapter resolves
+the submitted repository key to an immutable snapshot. With `bindTraceGraph`
+enabled, it independently establishes the graph generation for that snapshot
+when available. The graph receipt carries either the nonempty generation or
+`unavailable = true` with the generation absent.
+
+The gateway correlates each resolution with the exact outstanding call by
+its authenticated adapter and operation, invocation and request IDs, and
+expected response variant. It accepts a resolved scope only for the
+admitted project and requires a nonempty immutable snapshot, a nonempty
+canonical model entry for model resolution, and a well-formed graph receipt
+for repository resolution. A submitted key or entry can be an alias. The
+gateway adopts the independently resolved values from the accepted replies
+and binds them to the existing `WorkflowDispatch` for this invocation.
+
+Each subsequent evidence exchange records the authenticated caller and project, actual
+invocation and operation, expected provider and response variant, and
+applicable request fields. The typed `TraceEvidenceBinding` carries the exact
+endpoint kind and submitted selection, adopted model entry and immutable
+model and repository scopes, and graph receipt. A provider independently
+checks the applicable observed pins and echoes the exact binding. The
+gateway also matches the outer scope and `EvidenceExchange`, the original
+resolved endpoint when supplied, and the exact proposed action IDs on a
+verification reply. Each UC09 exchange, including selection resolution,
+requires the one typed response variant for the outstanding operation and
+provider. The gateway chooses the acceptance check from the recorded
+request. It checks the call's required typed inputs before forwarding.
+Other variants and generic payload fields must be absent from UC09
+evidence responses. A repository lookup for an available graph returns
+its independently observed, nonempty generation in the outer
+`RepositoryEvidenceResult.graphGeneration`. The gateway requires an exact
+match even for an authoritative empty result. A lookup with an explicit
+unavailable graph receipt returns no outer generation. The gateway accepts
+one well-formed matching response while the request is outstanding.
+Wrong envelopes, absent or unexpected variants, unauthorized or unverified
+scopes, contradictory evidence, transport failure, cancellation, duplicate
+and late delivery use the existing execution error path. The gateway
+consumes an accepted response once. Rejected or canceled exchanges yield no
+evidence. A closed exchange cannot change the retained reply.
+
+ModelAdapter handles `resolveTraceAction` for `actionEndpoint`.
+RepositoryAdapter handles UC09 `traceSelection` for `functionEndpoint`.
+Each returns the exact canonical identities it independently established from
+the bound source for that kind and selection. Count distinct identities.
+Complete enumeration of one identity proves uniqueness. Alternatively, a
+direct uniqueness proof names the sole distinct established identity.
+A supplied proof that conflicts with established identities invalidates
+the response, including when enumeration is complete.
+Complete empty results and two or more distinct matches lead to clarification.
+Incomplete evidence without uniqueness also leads to clarification, even
+when it contains a single established candidate. Under a verified unavailable
+graph receipt, a selected function lookup supplies only empty, incomplete
+evidence without a uniqueness or outside-scope proof and projects to the
+existing clarification reply. ModelAdapter can still establish a selected
+action from its bound entry.
+
+Once selection is unique, `traceLinks` asks RepositoryAdapter for directed
+function-to-action candidates for that exact endpoint. A selected model action
+has already been independently established by ModelAdapter in the exact
+bound entry. RepositoryAdapter verifies the corresponding functions and
+their action-to-function bindings at the immutable repository revision and
+graph generation. For a selected repository function, RepositoryAdapter
+independently establishes its exact identity and supplies the proposed
+action identities in its directed pairs. `verifyTraceActions` asks
+ModelAdapter to verify each proposed action in the exact bound model entry.
+Its reply can supply only a subset of the exact requested action identities.
+Both directions require independent evidence of the function, action and
+directed relation under the invocation's pins. Code Evidence admits a
+`RealisationEvidence` link only after those checks and retains qualifying
+links when other counterpart facts are unavailable. A correctly bound
+response with no qualifying links yields the existing trace gap. A link
+lookup for a verified unavailable graph supplies an empty set and projects
+to that same gap for a resolved action.
+
+Only affirmative evidence of the exact resolved endpoint's non-participation
+in the applicable pinned trace scope qualifies as `TraceOutsideScopeProof`.
+It identifies the endpoint and the owning provider's canonical scope
+evidence. A missing or unverified relation supplies no affirmative
+evidence. Code Evidence sets `knownOutside` only from accepted proof for
+that unique endpoint. A gap without such proof has an absent
+`outsideScopeFor`. A qualifying in-scope relation and an affirmative
+outside proof for the same pinned endpoint are contradictory.
+
+Code Evidence projects accepted evidence into the existing lifecycle. A
+proven unique endpoint supplies one `TraceEndpoint` to reach
+`AssessResolvedTrace`. Established ambiguity supplies distinct matches.
+Unresolved selection without established ambiguity supplies an empty match
+set. Each valid modeled outcome produces and retains one reply. A
+clarification followed by a corrected selection starts a fresh invocation.
+UC09 uses the dedicated evidence variants on the existing provider port
+pairs. [Selection and graph contracts](../model/architecture/interfaces/UC09_trace_selection.sysml) ·
+[Directed correspondence contracts](../model/architecture/interfaces/UC09_trace_correspondence.sysml) ·
+[Resolution acceptance](../model/architecture/interfaces/UC09_trace_resolution_receipts.sysml) ·
+[Repository receipt acceptance](../model/architecture/interfaces/UC09_trace_repository_receipts.sysml) ·
+[Model receipt acceptance](../model/architecture/interfaces/UC09_trace_model_receipts.sysml)
+
+The Stage 9 example named `outOfScope` selects `function` and expects
+counterparts. The focused UC09 workflow and lifecycle traces exercise a
+resolved outside endpoint and a separate unknown-scope gap. Provider
+qualification still needs affirmative and unknown-scope controls through the
+actual authenticated evidence exchange. [Stage 9 examples](../tests/model/verification/UC09/Stage9_UC09_modeled_fixtures.sysml)
+
+### Shared provider exchanges
+
+| Port | Exchange and evidence owner |
+|---|---|
+| `ProjectRecordsPort` | The broker selects authenticated project records and requests commits. Policy reads carry the matched attempt and return stored workflow policy for its operation. The store owns the commit receipt, including any save blocker. Planning commits the request and candidate together. |
+| `ModelEvidencePort` | OpenSysML loads, checks or exercises the pinned model. The adapter returns resolved evidence, exact draft fingerprint where applicable, diagnostics, observations or a blocker. |
+| `RepositoryEvidencePort` | The provider binds the project, immutable snapshot and matching graph generation to its evidence. Generic operations can report unavailable or stale evidence as a gap. UC09 uses its typed acceptance rules above. |
+| `VerificationExecutionPort` | The gateway supplies the resolved case, linked functions, registered check and intended build. The isolated runner supplies launch and termination evidence, observations and the actual tested build. Model Review and Execution evaluates those observations against the case criteria. |
+
+### Follow-on effects
+
+Follow-on effects require their own authorized path.
+
+| Effect | Tool and step source | Effect owner |
+|---|---|---|
+| Open source at a UC13 edit location | The approved project's required read tool and permitting step for a target from the complete reply at the pinned snapshot. | Gateway and scoped repository access |
+| Apply a UC03–UC05 structure, scaffold or generated file | The approved project's required apply tool and permitting step for the exact artifact. Applicable independent edit rules are checked at commit. | Gateway |
+| Start a model exercise or linked check | The authenticated engineer's UC08 or UC10 command selects the exercise or linked case. An agent-triggered execution, such as an authorized UC01 simulation, requires its applicable approved tool and step. | Gateway and model adapter or isolated test runner |
+
+The draft assigns each effect an owner and a source for its permitted route.
+An effect with an unresolved tool or step remains blocked. Stage 8 qualification
+will verify the actual routes, role identity, outage reporting, and the
+UC02 reconnect and reply-loss cases on the target clients.

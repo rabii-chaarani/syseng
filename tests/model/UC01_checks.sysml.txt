@@ -1,0 +1,124 @@
+package SysengRules {
+    private import ScalarValues::*;
+    private import SequenceFunctions::*;
+    private import ControlFunctions::*;
+
+    constraint def itemUsageHasSpecificType {
+        doc /* Requires a specific item definition for each item usage,
+               including when the type comes from a redefinition. */
+        in candidate : SysML::ItemUsage;
+        candidate.itemDefinition->exists {
+            in definition : SysML::ItemDefinition;
+            definition.qualifiedName != "Items::Item"
+        }
+    }
+
+    constraint def definitionHasDocumentation {
+        doc /* Requires text in every doc block attached to an authored
+               definition. OpenSysML generates conjugated port definitions. */
+        in candidate : SysML::Definition;
+        (candidate istype SysML::ConjugatedPortDefinition) or
+            (not candidate.documentation->isEmpty() and candidate.documentation->forAll {
+                in description : KerML::Documentation;
+                (1..StringFunctions::Length(description.body))->exists {
+                    in position : Integer;
+                    not IsDocumentationWhitespace(StringFunctions::Substring(description.body, position, position))
+                }
+            })
+    }
+
+    private calc def IsDocumentationWhitespace {
+        doc /* Checks one character against the Unicode White_Space property. */
+        in attribute character : String;
+
+        // U+0085, U+00A0, U+1680, U+2028, U+2029, U+202F, U+205F, U+3000.
+        attribute additionalSpaces : String[*] = ("", " ", " ", " ", " ", " ", " ", "　");
+        // The ranges cover U+0009..U+000D and U+2000..U+200A.
+        // The first upper bound contains a literal carriage return.
+        return attribute whitespace : Boolean = character == " " or
+            (character >= "\t" and character <= "") or
+            (character >= " " and character <= " ") or
+            additionalSpaces->includes(character);
+    }
+
+    constraint def componentHasDeclaredPort {
+        in component : SysML::PartUsage;
+        (component istype SysML::ConnectionUsage) or
+            component.owningNamespace.qualifiedName != "SysengSystem::Syseng" or
+            not (component.ownedMember as SysML::PortUsage)->isEmpty() or component.partDefinition->exists {
+                in definition : SysML::PartDefinition;
+                not definition.ownedPort->isEmpty()
+            }
+    }
+
+    private calc def ReachesComponent {
+        in links : KerML::Dependency[*] ordered;
+        in components : SysML::PartUsage[*] ordered;
+        in currentName : String;
+        in targetName : String;
+        in visitedNames : String[*] ordered;
+
+        return reaches : Boolean = links->exists {
+            in link : KerML::Dependency;
+            link.client->exists {
+                in sourceEnd : KerML::Element;
+                sourceEnd.qualifiedName == currentName
+            } and link.supplier->exists {
+                in targetEnd : KerML::Element;
+                components->exists {
+                    in candidate : SysML::PartUsage;
+                    candidate.qualifiedName == targetEnd.qualifiedName
+                } and
+                (targetEnd.qualifiedName == targetName or
+                    (not visitedNames->includes(targetEnd.qualifiedName) and
+                        ReachesComponent(links, components, targetEnd.qualifiedName, targetName,
+                            (visitedNames, targetEnd.qualifiedName))))
+            }
+        };
+    }
+
+    constraint def componentHasNoDependencyCycle {
+        in component : SysML::PartUsage;
+        component.owningNamespace.qualifiedName != "SysengSystem::Syseng" or
+            not ReachesComponent(component.owningNamespace.ownedMember as KerML::Dependency,
+                component.owningNamespace.ownedMember as SysML::PartUsage,
+                component.qualifiedName, component.qualifiedName, component.qualifiedName)
+    }
+}
+
+package SysengUC01Queries {
+    private import DocumentQueries::*;
+    private import KerML::Element;
+
+    calc def RequirementCoverage :> Query {
+        doc /* Lists requirement identifiers alongside their declared
+               satisfaction and verification links. */
+        in root : Element;
+        Project(
+            source = WhereType(source = Descendants(source = root), type = "RequirementUsage", exact = true),
+            columns = (
+                Column(name = "requirement", path = "shortName"),
+                RelatedColumn(name = "satisfaction", relationshipKind = "satisfaction",
+                    direction = "incoming", maxDepth = 1),
+                RelatedColumn(name = "verification", relationshipKind = "verification",
+                    direction = "incoming", maxDepth = 1)
+            )
+        )
+    }
+
+    calc def PositiveSatisfactions :> Query {
+        doc /* Lists the requirements and design elements named in positive
+               satisfy assertions under the supplied root. */
+        in root : Element;
+        Project(
+            source = WhereFeature(
+                source = WhereType(source = Descendants(source = root),
+                    type = "SatisfyRequirementUsage", exact = true),
+                'feature' = "isNegated",
+                operator = "=",
+                value = "false"
+            ),
+            properties = ("satisfiedRequirement", "satisfyingFeature")
+        )
+    }
+}
