@@ -196,7 +196,14 @@ descriptive text.
 For a completed change the gateway resolves the base separately using the
 same authenticated project. Both immutable identities are required before
 comparison dispatch and completion. The existing `RepositoryEvidencePort` carries
-the snapshot lookup and the separate typed comparison. Every resolution,
+the snapshot lookup and the separate typed comparison through the optional
+`uc12` payload on its request and result. Use `ReadImpactSnapshot` with
+`ImpactSnapshotObservation` for the lookup and `CompareCompletedImpactChange`
+with `CompletedImpactComparison` for the comparison. The envelopes carry the
+head scope, exchange, graph generation, dependencies and gaps. The comparison
+payloads carry the admitted base and the reply carries its graph generation,
+observed delta and disputed relationship identities. Legacy requests and
+results omit `uc12`. Every resolution,
 lookup and comparison has its own `EvidenceExchange` bound to the active
 invocation, exact outstanding request, actual provider and applicable
 scopes. The snapshot lookup and comparison accept only their corresponding

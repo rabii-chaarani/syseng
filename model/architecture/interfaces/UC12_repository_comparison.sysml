@@ -1,28 +1,31 @@
 package SysengUC12RepositoryComparison {
     private import ScalarValues::String;
     private import SysengWorkflowContracts::EvidenceScope;
-    private import SysengRepositoryEvidenceInterface::RepositoryEvidenceCall;
-    private import SysengRepositoryEvidenceInterface::RepositoryEvidenceResult;
     private import SysengUC12Evidence::ImpactRelation;
 
-    item def ReadImpactSnapshot :> RepositoryEvidenceCall {
+    abstract item def ImpactRepositoryRequest {
+        doc /* Selects an enriched UC12 operation on the Repository Evidence Port. */
+    }
+
+    abstract item def ImpactRepositoryReply {
+        doc /* Identifies the enriched UC12 operation that produced the result. */
+    }
+
+    item def ReadImpactSnapshot :> ImpactRepositoryRequest {
         doc /* Independent snapshot dependency lookup for enriched UC12. */
-        item :>> exchange[1];
     }
 
-    item def ImpactSnapshotObservation :> RepositoryEvidenceResult {
+    item def ImpactSnapshotObservation :> ImpactRepositoryReply {
         doc /* The verified snapshot and dependency facts for the impact
-               lookup, or named gaps from that same provider operation. */
-        item :>> exchange[1];
+               lookup, or named gaps, are carried by the outer result. */
     }
 
-    item def CompareCompletedImpactChange :> RepositoryEvidenceCall {
+    item def CompareCompletedImpactChange :> ImpactRepositoryRequest {
         doc /* Independently compare an authorized immutable base and head
-               for enriched UC12. The inherited scope is the head. The
+               for enriched UC12. The outer call's scope is the head. The
                gateway requires both resolved scope identities before dispatch
                and associates this request with both scopes and a fresh
                exchange. The snapshot evidence uses its own exchange. */
-        item :>> exchange[1];
         item base : EvidenceScope;
     }
 
@@ -41,15 +44,14 @@ package SysengUC12RepositoryComparison {
         item removedRelations : ImpactRelation[*];
     }
 
-    item def CompletedImpactComparison :> RepositoryEvidenceResult {
-        doc /* The inherited scope and graph generation are for the head.
+    item def CompletedImpactComparison :> ImpactRepositoryReply {
+        doc /* The outer result's scope and graph generation are for the head.
                Every response echoes the admitted base, including a response
                that names an evidence gap. A present delta requires verified
                versions and graph generations for both scopes.
                Disputed relation identities identify facts that would rely
                on unresolved evidence. Current snapshot dependencies come
                from their separate exchange. */
-        item :>> exchange[1];
         item base : EvidenceScope;
         attribute baseGraphGeneration : String[0..1];
         item delta : ObservedImpactDelta[0..1];

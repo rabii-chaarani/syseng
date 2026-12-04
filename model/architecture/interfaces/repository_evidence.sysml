@@ -9,6 +9,8 @@ package SysengRepositoryEvidenceInterface {
     private import SysengUC09TraceEvidence::RealisationEvidence;
     private import SysengUC11Evidence::ChangeEvidence;
     private import SysengUC12Evidence::RepositoryEvidence;
+    private import SysengUC12RepositoryComparison::ImpactRepositoryRequest;
+    private import SysengUC12RepositoryComparison::ImpactRepositoryReply;
     private import SysengUC13Evidence::EditEvidence;
     private import SysengUC14Examination::Examination;
 
@@ -35,6 +37,10 @@ package SysengRepositoryEvidenceInterface {
         item exchange : EvidenceExchange[0..1];
         attribute useCaseId : String;
         attribute selection : String[*];
+        item uc12 : ImpactRepositoryRequest[0..1] {
+            doc /* Operation for the enriched UC12 route. The head scope and
+                   exchange are carried by this call. */
+        }
         item relatedModel : BoundModelSelection[0..1] {
             doc /* For UC06, the independently resolved model entry whose
                    feature evidence the requested implementation links concern. */
@@ -59,6 +65,10 @@ package SysengRepositoryEvidenceInterface {
         item links : RealisationEvidence[*];
         item change : ChangeEvidence[0..1];
         item dependencies : RepositoryEvidence[0..1];
+        item uc12 : ImpactRepositoryReply[0..1] {
+            doc /* Reply for the enriched UC12 route. The head scope, graph,
+                   dependencies, gaps and exchange are carried by this result. */
+        }
         item editTargets : EditEvidence[*];
         item examination : Examination[0..1];
         attribute gaps : String[*];

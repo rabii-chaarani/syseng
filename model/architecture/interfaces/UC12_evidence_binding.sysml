@@ -43,18 +43,21 @@ package SysengUC12EvidenceBinding {
             expected.exchange.requestId != "" and expected.exchange.invocationId == invocationId and
             observed.exchange.invocationId == invocationId and
             expected.exchange.requestId == observed.exchange.requestId and
-            (if expected istype CompareCompletedImpactChange and observed istype CompletedImpactComparison ?
-                HasCompletedImpactBase(admittedScope, (expected as CompareCompletedImpactChange).base) and
-                MatchesEvidenceScope((expected as CompareCompletedImpactChange).base,
-                    (observed as CompletedImpactComparison).base)
-            else expected istype ReadImpactSnapshot and observed istype ImpactSnapshotObservation);
+            (if expected.uc12->isEmpty() or observed.uc12->isEmpty() ? false
+            else if expected.uc12 istype CompareCompletedImpactChange and observed.uc12 istype CompletedImpactComparison ?
+                HasCompletedImpactBase(admittedScope, (expected.uc12 as CompareCompletedImpactChange).base) and
+                MatchesEvidenceScope((expected.uc12 as CompareCompletedImpactChange).base,
+                    (observed.uc12 as CompletedImpactComparison).base)
+            else expected.uc12 istype ReadImpactSnapshot and observed.uc12 istype ImpactSnapshotObservation);
     }
 
     calc def HasVerifiedImpactSnapshot {
         doc /* Read the dependencies only after accepting the matching
                snapshot exchange from RepositoryAdapter. */
-        in item observed : ImpactSnapshotObservation;
-        return attribute established : Boolean = observed.dependencies->notEmpty() and
+        in item observed : RepositoryEvidenceResult;
+        return attribute established : Boolean = observed.uc12->notEmpty() and
+            observed.uc12 istype ImpactSnapshotObservation and
+            observed.dependencies->notEmpty() and
             observed.graphGeneration->exists { in generation : String; generation != "" };
     }
 
@@ -74,20 +77,24 @@ package SysengUC12EvidenceBinding {
         doc /* Qualifies a completed delta after the gateway has checked
                the provider and exchange. Require both exact admitted
                scopes and graph generations verified for them. */
-        in item expected : CompareCompletedImpactChange;
-        in item observed : CompletedImpactComparison;
+        in item expected : RepositoryEvidenceCall;
+        in item observed : RepositoryEvidenceResult;
         in item admittedHead : EvidenceScope;
         in item admittedBase : EvidenceScope;
         in attribute admittedHeadGeneration : String;
-        return attribute established : Boolean =
+        return attribute established : Boolean = if
+            expected.uc12->notEmpty() and observed.uc12->notEmpty() and
+            expected.uc12 istype CompareCompletedImpactChange and observed.uc12 istype CompletedImpactComparison ?
             HasCompletedImpactBase(admittedHead, admittedBase) and
             MatchesEvidenceScope(admittedHead, expected.scope) and
             MatchesEvidenceScope(admittedHead, observed.scope) and
-            MatchesEvidenceScope(admittedBase, expected.base) and
-            MatchesEvidenceScope(admittedBase, observed.base) and
+            MatchesEvidenceScope(admittedBase, (expected.uc12 as CompareCompletedImpactChange).base) and
+            MatchesEvidenceScope(admittedBase, (observed.uc12 as CompletedImpactComparison).base) and
             admittedHeadGeneration != "" and observed.graphGeneration == admittedHeadGeneration and
-            observed.baseGraphGeneration->exists { in generation : String; generation != "" } and
-            observed.delta->notEmpty();
+            (observed.uc12 as CompletedImpactComparison).baseGraphGeneration->exists {
+                in generation : String; generation != ""
+            } and (observed.uc12 as CompletedImpactComparison).delta->notEmpty()
+            else false;
     }
 
     calc def DistinctImpactElements {
