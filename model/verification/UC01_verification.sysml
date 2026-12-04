@@ -1,0 +1,358 @@
+package SysengUC01Verification {
+    private import SysengSystem::Syseng;
+    private import SysengUC01::DesignANewSystem;
+    private import SysengUC01Requirements::*;
+    private import SysengApprovalEvidence::*;
+    private import ScalarValues::*;
+    private import SequenceFunctions::*;
+    private import ControlFunctions::*;
+    private import VerificationCases::*;
+
+    doc /* Approved verification cases for UC01. VC-UC01-05 evaluates state
+           and event observations from its exercise. */
+
+    verification def <'VC-UC01-01'> VerifyNeedsInterviewStarts {
+        doc /* Give syseng a problem to solve.
+
+               Replay `missingProblem` and `prefix` with
+               `check_uc01_workflow.py`. For a system run, use a fresh project
+               and send the problem "Import a survey file" through
+               `syseng_design`. Capture the first engineer prompt and approval
+               state. The problem starts the needs interview. With the problem
+               omitted, expect a request for it and no draft or review offer. */
+        subject system : Syseng;
+
+        objective {
+            doc /* Syseng starts the needs interview. */
+            verify startFromAProblemStatement;
+        }
+    }
+
+    verification def <'VC-UC01-02'> VerifyNeedsInformationCapture {
+        doc /* Provide the interview information, including optional details.
+               Repeat with a required detail missing.
+
+               Use the `emptyContext`, `unpaired` and `prefix` controls in
+               `check_uc01_workflow.py`. In a fresh engineer interview, enter
+               distinct values for the problem, context, stakeholders, each
+               outcome and its rationale, and the optional fields declared for
+               the request. Compare the exact offered draft with that input
+               list. Repeat with an optional field absent, an empty required
+               context, and an outcome with no rationale. Record the
+               missing-information prompt and absence of an approval offer in
+               each required-field run. */
+        subject system : Syseng;
+
+        objective {
+            doc /* The approval draft contains the problem and its context,
+                   affected stakeholders, and each need's outcome and
+                   rationale. Syseng captures optional details when supplied
+                   and asks for missing required information before requesting
+                   approval. */
+            verify captureMinimumNeedsInformation;
+        }
+    }
+
+    verification def <'VC-UC01-03'> VerifyUseOfApprovedDecisions {
+        doc /* Start a later stage with approved decisions and an open
+               question. Exercise the optional interview and supply
+               supporting material.
+
+               Replay `interviewProvided`, `interviewMissing`, `openDecision`
+               and `inputForged` with `check_uc01_workflow.py`. On an approved
+               Needs revision, open the next stage with one unresolved choice.
+               Supply distinct evidence once in the optional interview and once
+               as supporting material. Record the read set, prompts and draft
+               references against the prior approval record. An omitted or
+               stale approved input cannot yield an offer and the prompt
+               identifies the unresolved choice. */
+        subject system : Syseng;
+
+        objective {
+            doc /* Syseng uses the approved decisions, asks about the open
+                   question and supports both optional ways of gathering
+                   information. */
+            verify buildLaterDraftsFromApprovedDecisions;
+        }
+    }
+
+    verification def <'VC-UC01-04'> VerifyStageSequence {
+        doc /* Run with the default stage order and with an order set by
+               the engineer.
+
+               Run `defaultOrder`, `multipleSlicesPerPart` and `wrongOrder` in
+               `check_uc01_workflow.py`. Begin a fresh project on the default
+               sequence and record each offered stage, including verification
+               planning during requirements. Repeat with the engineer-selected
+               Needs, Use cases, Design and Final validation sequence from the
+               fixture. Compare the offer order and stage receipts to the
+               selected sequences, then submit a reordered step as the refusal
+               control. */
+        subject system : Syseng;
+
+        objective {
+            doc /* Syseng follows the selected order. In the default order,
+                   verification planning begins during requirements. */
+            verify guideTheStageSequence;
+        }
+    }
+
+    verification def <'VC-UC01-05'> VerifyValidationBeforeApproval {
+        doc /* Run this case separately for a circular component dependency
+               and for a component missing a required API. In each run,
+               submit a draft with only that defect, then submit the corrected
+               draft. Capture validation results, workflow states and approval
+               requests for both submissions. Supply the two fingerprints and
+               the expected failed rule and affected elements independently
+               of the captured observations.
+
+               Run the `cycle`, `api` and `corrected` fixtures and the verdict
+               controls. Use ComponentA and ComponentB to predeclare the
+               expected cycle and missing-API findings. Record each submitted
+               fingerprint, the validation event, displayed finding and
+               affected elements, and the approval state. After the correction,
+               check that the ordered passing validation precedes the offer for
+               the corrected fingerprint. Substitute a wrong rule or incomplete
+               capture to exercise the evaluator. */
+        subject system : Syseng;
+
+        in attribute captureComplete : Boolean = false {
+            doc /* The exercise captured the required states and events for
+                   both draft submissions. */
+        }
+        in attribute failingDraftFingerprint : String = "";
+        in attribute correctedDraftFingerprint : String = "";
+        in attribute expectedRule : String = "";
+        in attribute expectedElements : String[*] ordered = ();
+        in ref validationEvents : DraftValidationEvent[*] ordered = ();
+        in ref approvalStates : DraftApprovalState[*] ordered = ();
+        in ref approvalRequests : DraftApprovalRequest[*] ordered = ();
+
+        ref failingState : DraftApprovalState[0..1] = approvalStates->select {
+            in observed : DraftApprovalState;
+            observed.draftFingerprint == failingDraftFingerprint
+        }->last();
+        ref correctedState : DraftApprovalState[0..1] = approvalStates->select {
+            in observed : DraftApprovalState;
+            observed.draftFingerprint == correctedDraftFingerprint
+        }->last();
+
+        ref failingValidation : DraftValidationEvent[*] = if failingState->isEmpty() ? ()
+            else LatestDraftValidation(validationEvents, failingDraftFingerprint, failingState.sequence);
+        ref correctedValidation : DraftValidationEvent[*] = if correctedState->isEmpty() ? ()
+            else LatestDraftValidation(validationEvents, correctedDraftFingerprint, correctedState.sequence);
+
+        objective {
+            doc /* For each defect, syseng shows the failing rule and affected
+                   model elements and blocks approval. The approval request
+                   follows a passing validation of the corrected draft. */
+            verify validateBeforeRequestingStageApproval;
+        }
+
+        return verdict : VerdictKind =
+            if not captureComplete or failingDraftFingerprint == "" or correctedDraftFingerprint == "" or
+               expectedRule == "" or expectedElements->isEmpty() or failingState->isEmpty() or correctedState->isEmpty() or
+               failingValidation->isEmpty() or correctedValidation->isEmpty()
+            ? VerdictKind::inconclusive
+            else PassIf(
+                validateBeforeRequestingStageApproval(system = system,
+                    validationEvents = validationEvents, approvalStates = approvalStates,
+                    approvalRequests = approvalRequests) and
+                failingDraftFingerprint != correctedDraftFingerprint and
+                failingState.sequence < correctedState.sequence and
+                not failingState.approvalAvailable and correctedState.approvalAvailable and
+                failingValidation->exists {
+                    in validation : DraftValidationEvent;
+                    not validation.checksPassed and validation.findings->exists {
+                        in finding : ValidationFinding;
+                        finding.rule == expectedRule and expectedElements->forAll {
+                            in element : String;
+                            finding.affectedElements->includes(element)
+                        }
+                    }
+                } and
+                not approvalRequests->exists {
+                    in failingRequest : DraftApprovalRequest;
+                    failingRequest.draftFingerprint == failingDraftFingerprint
+                } and
+                approvalRequests->exists {
+                    in correctedRequest : DraftApprovalRequest;
+                    correctedRequest.draftFingerprint == correctedDraftFingerprint and
+                    failingState.sequence < correctedRequest.sequence
+                });
+    }
+
+    verification def <'VC-UC01-06'> VerifyApprovalOfTheExactDraft {
+        doc /* Try to advance before approval. Approve the draft, then
+               revise it.
+
+               Replay `staleReply`, `choiceMissing`, `successful` and
+               `correctionAccepted` with `check_uc01_workflow.py`. Submit a
+               readable draft, attempt advancement before a decision, then
+               approve its exact offer through the engineer review channel.
+               Submit a changed draft and replay the previous decision. Compare
+               draft fingerprints, offer IDs and approval ledger before and
+               after each action. Only the exact current decision advances its
+               draft. */
+        subject system : Syseng;
+
+        objective {
+            doc /* Advancement requires approval of the exact reviewed draft.
+                   The revised draft requires fresh approval. */
+            verify bindApprovalToTheReviewedDraft;
+        }
+    }
+
+    verification def <'VC-UC01-07'> VerifyResponseToWithheldApproval {
+        doc /* Withhold approval and exercise each feedback scenario. Give
+               clear corrections, leave a decision unresolved, and give
+               feedback that affects an earlier approval.
+
+               Start with the current Design offer. Run `correctWithholding`,
+               `correctionAccepted`, `unresolvedWithholding`,
+               `reopenBeforeCommit` and `declineReopenBeforeCommit` with
+               `check_uc01_workflow.py`. In separate product attempts, submit
+               the known correction, an unanswered choice and feedback tied to
+               the earlier Requirements offer. Compare the next prompt or draft
+               and the approval ledger with the expected branch. The earlier
+               approval remains in force until the engineer reopens it. */
+        subject system : Syseng;
+
+        objective {
+            doc /* Syseng applies clear corrections and resubmits the draft,
+                   asks a focused question about an unresolved decision, or
+                   flags the earlier decision for the engineer to decide
+                   whether to reopen, according to the feedback. */
+            verify respondToWithheldApproval;
+        }
+    }
+
+    verification def <'VC-UC01-08'> VerifyReassessmentOfDependentStages {
+        doc /* Revise an earlier approved draft with known dependencies on
+               some later stages.
+
+               Use `awaitingDependentReview`, `reopenedAndReapproved` and
+               `validationReadSetStale` in `check_uc01_workflow.py`. Approve
+               Requirements, dependent Behaviour and Interfaces, and an
+               independent Verification stage linked only to Needs. Reopen and
+               change Requirements. Capture invalidation, validation read sets
+               and new offers. Expect the Behaviour and Interfaces
+               reassessments, the same independent Verification approval and
+               refusal of stale validation evidence. */
+        subject system : Syseng;
+
+        objective {
+            doc /* Syseng revalidates and requests fresh approval for only
+                   the later stages affected by the change. */
+            verify reassessDependentStages;
+        }
+    }
+
+    verification def <'VC-UC01-09'> VerifySimulationTiming {
+        doc /* Run final validation on the full model. In a separate run,
+               have the engineer request a simulation earlier.
+
+               Run `successful`, `earlySuccess` and `earlyAgentRequest` in
+               `check_uc01_workflow.py`. Use the same small scenario with an
+               independently listed action and output. Complete assembly once
+               and record the scheduled simulation event after it. In fresh
+               runs before assembly, submit an engineer request and an agent
+               request for that scenario. Record caller, trace start and
+               result. Only the authorized early request starts the early
+               scenario. */
+        subject system : Syseng;
+
+        objective {
+            doc /* Scheduled simulation runs during final validation once
+                   the model is assembled. An earlier run starts on the
+                   engineer's request. */
+            verify simulateAtFinalValidationOrOnRequest;
+        }
+    }
+
+    verification def <'VC-UC01-10'> VerifyCompletionConditions {
+        doc /* Exercise final acceptance with each completion condition
+               missing in turn, then with all conditions met.
+
+               Run the missing-artifact, stale-whole-check, trace, simulation
+               and final-review controls and `successful` in
+               `check_uc01_workflow.py`. In the product fixture, independently
+               enumerate the five artifact parts, need and case traces, agreed
+               runs and review confirmations. Start from all present and
+               suppress each mandatory condition in its own run. Compare the
+               completion reply and final offer, and restore the condition
+               before the next control. */
+        subject system : Syseng;
+
+        objective {
+            doc /* Syseng reports completion only once all five parts are
+                   present and approved, the full set of model checks passes,
+                   each approved need traces to requirements, and each
+                   requirement has a case with an expected result. The
+                   engineer has reviewed the architecture and interfaces
+                   against requirements and constraints and confirmed that
+                   the agreed simulations show the expected behaviour and
+                   the model is the simplest one that captures it. */
+            verify completeWithAValidatedModel;
+        }
+    }
+
+    verification def <'VC-UC01-11'> VerifyAgentEditAuthorisation {
+        doc /* Submit agent edits separately with no matching rule, with an
+               allow rule alone, and with an allow rule plus a matching
+               prohibition on a restricted element or modelling pattern.
+               Test conflicts with no exception, an exception for a different
+               prohibition or edit, and an exception covering the conflict.
+               For multiple matching prohibitions, test partial and complete
+               exception coverage. Also test an exception without an allow
+               rule. Record the decision and compare the working model before
+               and after each submission.
+
+               Run the `policies` fixtures and their requirement observations
+               in `check_uc01_workflow.py`. Use a disposable model with one
+               named element and a distinct change to it. Configure each allow,
+               prohibition and exception combination before submitting the
+               exact edit. Compare revision identity and content before and
+               after the call and capture the reply to the agent. Verify the
+               permitted control writes exactly the expected edit and every
+               denial retains the prior model. */
+        subject system : Syseng;
+
+        objective {
+            doc /* An authorised edit has a matching allow rule and an
+                   applicable exception for every matching prohibition.
+                   Syseng reports each denied edit to the agent and leaves
+                   the working model unchanged. */
+            verify enforceAgentEditAuthorisation;
+        }
+    }
+
+    verification def <'VC-UC01-E2E'> VerifyTheCompleteDesignWorkflow {
+        doc /* Start with a fixed problem and work through the default
+               workflow using scripted engineer and agent responses and
+               scripted approval decisions. Run real model checks and
+               simulation against a small SysML v2 model with agreed
+               expected behaviour.
+
+               Use the `successful` trace as workflow evidence. For the product
+               run, start an empty project with the survey-import problem and
+               script distinct engineer and agent replies for each default
+               stage. Approve each exact offer, assemble the five artifact
+               parts, run the actual model checks, and exercise a scenario with
+               an independently scripted input and expected output. Preserve
+               the assembled model, validation and simulation observations, and
+               stage and final approval receipts. Compare each receipt to the
+               reviewed fingerprint and the final outcomes to the independent
+               expected results. */
+        subject system : Syseng;
+
+        objective {
+            doc /* Syseng completes the default workflow and produces the
+                   full model, results from the checks and simulation, and
+                   approvals tied to the exact drafts reviewed. */
+            verify completeWithAValidatedModel;
+        }
+    }
+
+    dependency endToEndUseCase from VerifyTheCompleteDesignWorkflow to DesignANewSystem;
+}
