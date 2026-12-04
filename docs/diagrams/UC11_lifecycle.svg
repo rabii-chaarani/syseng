@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="560" viewBox="0 0 1000 560" role="img" aria-labelledby="title description">
+  <title id="title">UC11 test-selection invocation lifecycle, revision B</title>
+  <desc id="description">Each submission starts its own evaluating state. The workflow runs once. After the invocation retains its reply, false and false leads to returnedComplete. Every other pair of incomplete flags leads to returnedPartial. Both states are terminal.</desc>
+  <style>text{font-family:Arial,Helvetica,sans-serif;fill:#172a39}.title{font-size:30px;font-weight:bold}.body{font-size:17px}.state{font-family:monospace;font-size:22px;font-weight:bold}.guard{font-family:monospace;font-size:16px}.label{font-size:14px;font-weight:bold;fill:#365d6c;letter-spacing:1.4px}.terminal{fill:#edf3ed;stroke:#849d90}.edge{fill:none;stroke:#396979;stroke-width:2;marker-end:url(#arrow)}</style>
+  <defs><marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0L7 4L0 8Z" fill="#396979"/></marker></defs>
+  <rect width="1000" height="560" fill="#fafbf9"/>
+  <text x="32" y="34" class="label">UC11  /  STAGE 5.2  /  REVISION B</text>
+  <text x="32" y="76" class="title">Lifecycle of one test-selection invocation</text>
+  <text x="32" y="110" class="body">Every submission starts a fresh instance, including clarifications and identical requests.</text>
+  <circle cx="74" cy="220" r="10" fill="#172a39"/><path class="edge" d="M84 220H146"/>
+  <g id="evaluating"><rect x="150" y="156" width="770" height="128" rx="12" fill="#e9f2f2" stroke="#96afb7"/>
+  <text x="172" y="189" class="state">evaluating</text>
+  <text x="172" y="220" class="body">Run SelectTestsForChange once with the submitted repository state and paths.</text>
+  <text x="172" y="245" class="body">Resolve paths → assess updates → assess runs → return selections.</text>
+  <text x="172" y="270" class="body">Retain all nine outputs from that execution.</text></g>
+  <path d="M500 284V312" stroke="#396979" stroke-width="2"/>
+  <path class="edge" d="M500 312H255V380"/><path class="edge" d="M500 312H745V380"/>
+  <text x="241" y="345" class="guard" text-anchor="end">Both flags false</text>
+  <text x="760" y="345" class="guard">Either flag true</text>
+  <g id="returnedComplete"><rect class="terminal" x="45" y="384" width="420" height="92" rx="12"/>
+  <text x="65" y="419" class="state">returnedComplete</text>
+  <text x="65" y="452" class="body">Update and run lists are both complete.</text></g>
+  <g id="returnedPartial"><rect class="terminal" x="520" y="384" width="435" height="92" rx="12"/>
+  <text x="540" y="419" class="state">returnedPartial</text>
+  <text x="540" y="452" class="body">Update only, run only, or both are incomplete.</text></g>
+  <text x="32" y="523" class="body">Both states are terminal. The original reply remains available when another submission starts.</text>
+</svg>
