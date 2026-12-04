@@ -14,6 +14,7 @@ package SysengUC01Workflow {
     public import SysengUC01Feedback::*;
     public import SysengUC01ReviewSequence::*;
     public import SysengUC01Simulation::*;
+    public import SysengUC01EarlySimulation::RunRequestedEarlySimulation;
     public import SysengUC01SimulationBatch::*;
     public import SysengUC01FinalContract::*;
     public import SysengUC01Final::*;
@@ -39,6 +40,7 @@ package SysengUC01Workflow {
     part syseng : Syseng {
         doc /* Implements the UC01 workflow for the system requirement subject. */
         perform action design : DesignNewSystemWorkflow;
+        perform action earlySimulation : RunRequestedEarlySimulation;
     }
 
     dependency workflowUseCaseTrace from DesignNewSystemWorkflow to DesignANewSystem;
@@ -51,7 +53,8 @@ package SysengUC01Workflow {
     dependency approvalVerification from AcceptStageApproval, ReviewCurrentStage to VerifyApprovalOfTheExactDraft;
     dependency withheldApprovalVerification from RespondToWithheldApproval, ReviewStageSequence to VerifyResponseToWithheldApproval;
     dependency reassessmentVerification from ReassessDependentDrafts, ReviewStageSequence to VerifyReassessmentOfDependentStages;
-    dependency earlyAndFinalSimulationVerification from RunEarlySimulation, ExecuteAgreedScenarios to VerifySimulationTiming;
+    dependency earlyAndFinalSimulationVerification from RunRequestedEarlySimulation, RunEarlySimulation, ExecuteAgreedScenarios
+        to VerifySimulationTiming;
     dependency completionVerification from EvaluateFinalValidation to VerifyCompletionConditions;
     dependency workflowEndToEndVerification from DesignNewSystemWorkflow to VerifyTheCompleteDesignWorkflow;
 }
