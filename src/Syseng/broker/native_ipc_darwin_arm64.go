@@ -12,6 +12,7 @@ import (
 	"path/filepath"
 	"syscall"
 
+	engineeradmission "github.com/rabii-chaarani/syseng/src/Syseng/broker/internal/engineeradmission"
 	"github.com/rabii-chaarani/syseng/src/Syseng/contracts"
 )
 
@@ -32,6 +33,29 @@ type unixRequest struct {
 type unixReply struct {
 	Payload json.RawMessage `json:"payload,omitempty"`
 	Error   string          `json:"error,omitempty"`
+}
+
+// NewEngineerUC06WorkflowHandler opts this protected channel into the fixed catalogued UC06 request.
+func NewEngineerUC06WorkflowHandler(admit func(context.Context, json.RawMessage) (contracts.InvestigationReply, error)) func(context.Context, contracts.AuthenticatedCaller, json.RawMessage) (json.RawMessage, error) {
+	return func(ctx context.Context, caller contracts.AuthenticatedCaller, payload json.RawMessage) (json.RawMessage, error) {
+		if admit == nil {
+			return nil, errors.New("UC06 admission handler is nil")
+		}
+		requestCtx, endRequest, err := engineeradmission.BindInvestigation(ctx, caller, payload)
+		if err != nil {
+			return nil, err
+		}
+		defer endRequest()
+		reply, err := admit(requestCtx, payload)
+		if err != nil {
+			return nil, err
+		}
+		encoded, err := json.Marshal(reply)
+		if err != nil {
+			return nil, fmt.Errorf("encode UC06 investigation reply: %w", err)
+		}
+		return encoded, nil
+	}
 }
 
 // ServeUnix serves one request per connection. Resolve supplies trusted identity
@@ -130,6 +154,11 @@ func serveUnixConnection(ctx context.Context, conn *net.UnixConn, resolve func(c
 	}
 	if ctx.Err() != nil {
 		return
+	}
+	if request.Channel == "engineer.workflow" {
+		verified, retire := engineeradmission.WithVerifiedIngress(ctx, caller, request.Payload)
+		defer retire()
+		ctx = verified
 	}
 	payload, err := handler(ctx, caller, request.Payload)
 	if err != nil || !json.Valid(payload) {
