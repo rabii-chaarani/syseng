@@ -27,16 +27,29 @@ type Adapter struct {
 	SysML        string
 	Scope        contracts.EvidenceScope
 	SnapshotRoot string
+	scenarios    *scenarioAdapterState
 }
 
 func (a Adapter) Run(ctx context.Context, port contracts.ModelEvidencePort) error {
+	return (&a).run(ctx, port)
+}
+
+func (a *Adapter) run(ctx context.Context, port contracts.ModelEvidencePort) error {
+	if a == nil {
+		return errors.New("model adapter is required")
+	}
 	if ctx == nil {
 		return errors.New("model adapter requires a context")
 	}
+	a.scenarios = newScenarioAdapterState()
 	selectionRequests := port.ResolveSelection
+	exerciseModelRequests := port.ResolveExerciseModel
 	selectionResults := port.ResolvedSelection
 	if selectionRequests == nil || selectionResults == nil {
 		selectionRequests = nil
+	}
+	if exerciseModelRequests == nil || selectionResults == nil {
+		exerciseModelRequests = nil
 	}
 	for {
 		select {
@@ -45,12 +58,26 @@ func (a Adapter) Run(ctx context.Context, port contracts.ModelEvidencePort) erro
 		case call, ok := <-selectionRequests:
 			if !ok {
 				selectionRequests = nil
-				if port.Request == nil {
+				if port.Request == nil && exerciseModelRequests == nil {
 					return nil
 				}
 				continue
 			}
 			result := a.resolveSelection(call)
+			select {
+			case <-ctx.Done():
+				return ctx.Err()
+			case selectionResults <- result:
+			}
+		case call, ok := <-exerciseModelRequests:
+			if !ok {
+				exerciseModelRequests = nil
+				if port.Request == nil && selectionRequests == nil {
+					return nil
+				}
+				continue
+			}
+			result := a.resolveExerciseModel(ctx, call)
 			select {
 			case <-ctx.Done():
 				return ctx.Err()
@@ -117,7 +144,7 @@ func (a Adapter) resolveSelection(call *contracts.ModelSelectionResolutionCall) 
 	return result
 }
 
-func (a Adapter) handle(ctx context.Context, call contracts.ModelEvidenceCall) (result contracts.ModelEvidenceResult) {
+func (a *Adapter) handle(ctx context.Context, call contracts.ModelEvidenceCall) (result contracts.ModelEvidenceResult) {
 	var exchange *contracts.EvidenceExchange
 	if call.Exchange != nil {
 		value := *call.Exchange
@@ -131,8 +158,8 @@ func (a Adapter) handle(ctx context.Context, call contracts.ModelEvidenceCall) (
 	if a.Scope.ProjectId == "" || a.Scope.SnapshotId == "" {
 		return blocked(call.Scope, "model adapter scope is not configured")
 	}
-	if call.Scenario != nil && call.Operation != contracts.ModelEvidenceOperationExercise {
-		return blocked(call.Scope, "scenario input is only supported for exercise operations")
+	if call.Scenario != nil && call.Operation != contracts.ModelEvidenceOperationExercise && call.Operation != contracts.ModelEvidenceOperationPrepareExercise {
+		return blocked(call.Scope, "scenario input is only supported for exercise preparation or execution")
 	}
 	if len(call.Draft) > 0 && call.Operation != contracts.ModelEvidenceOperationValidate {
 		return blocked(call.Scope, "draft files are only supported for validation operations")
@@ -143,6 +170,8 @@ func (a Adapter) handle(ctx context.Context, call contracts.ModelEvidenceCall) (
 		return a.load(ctx, call)
 	case contracts.ModelEvidenceOperationValidate:
 		return a.validate(ctx, call)
+	case contracts.ModelEvidenceOperationPrepareExercise:
+		return a.prepareExercise(ctx, call)
 	case contracts.ModelEvidenceOperationExercise:
 		if call.Scenario == nil {
 			return blocked(call.Scope, "exercise operation requires a scenario request")
@@ -163,41 +192,11 @@ func (a Adapter) load(ctx context.Context, call contracts.ModelEvidenceCall) con
 	if err != nil {
 		return blocked(call.Scope, err.Error())
 	}
-	sources, err := modelSources(root, entryRel)
+	export, err := a.openModelAPI(ctx, root, entryRel)
 	if err != nil {
 		return blocked(call.Scope, err.Error())
 	}
-	sysml, err := a.pinnedSysML()
-	if err != nil {
-		return blocked(call.Scope, err.Error())
-	}
-	tempParent, err := tempParentOutsideSnapshot(root)
-	if err != nil {
-		return blocked(call.Scope, err.Error())
-	}
-	validationArgs := []string{"-no-record-cache", "-validate", "-format", "json"}
-	validationArgs = append(validationArgs, sources...)
-	validationOutput, validationStderr, validationErr := run(ctx, root, sysml, validationArgs...)
-	var validation validationReport
-	if err := json.Unmarshal(validationOutput, &validation); err != nil {
-		return blocked(call.Scope, commandFailure("OpenSysML model resolution report", validationStderr, err))
-	}
-	if validationErr != nil || validation.Status != "holds" {
-		return blocked(call.Scope, commandFailure("OpenSysML model resolution", validationStderr, validationErr))
-	}
-	tempDir, err := os.MkdirTemp(tempParent, "syseng-model-adapter-")
-	if err != nil {
-		return blocked(call.Scope, fmt.Sprintf("create resolved-model output directory: %v", err))
-	}
-	defer os.RemoveAll(tempDir)
-	output := filepath.Join(tempDir, "resolved.json")
-	args := []string{"-no-record-cache", "-convert", "api-json", "-o", output}
-	args = append(args, sources...)
-	_, stderr, err := run(ctx, root, sysml, args...)
-	if err != nil {
-		return blocked(call.Scope, commandFailure("OpenSysML resolved export", stderr, err))
-	}
-	resolved, err := resolvedModel(output)
+	resolved, err := resolvedModel(export.elements)
 	if err != nil {
 		return blocked(call.Scope, err.Error())
 	}
@@ -446,21 +445,7 @@ func modelSources(root, entryRel string) ([]string, error) {
 	return sources, nil
 }
 
-func resolvedModel(path string) (*contracts.ResolvedSysMLModel, error) {
-	file, err := os.Open(path)
-	if err != nil {
-		return nil, fmt.Errorf("read OpenSysML resolved export: %w", err)
-	}
-	defer file.Close()
-
-	decoder := json.NewDecoder(file)
-	token, err := decoder.Token()
-	if err != nil {
-		return nil, fmt.Errorf("decode OpenSysML resolved export: %w", err)
-	}
-	if token != json.Delim('[') {
-		return nil, errors.New("decode OpenSysML resolved export: expected an array")
-	}
+func resolvedModel(elements []apiElement) (*contracts.ResolvedSysMLModel, error) {
 	resolved := &contracts.ResolvedSysMLModel{
 		RootNamespaces:       make(modelvalue.List[contracts.NamespaceReference], 0),
 		DependencyCandidates: make(modelvalue.List[contracts.DependencyReference], 0),
@@ -468,23 +453,17 @@ func resolvedModel(path string) (*contracts.ResolvedSysMLModel, error) {
 	}
 	qualifiedNames := make(map[string]string)
 	elementsByID := make(map[string]apiElement)
-	var elements []apiElement
 	var documentation []apiElement
-	for decoder.More() {
-		var element apiElement
-		if err := decoder.Decode(&element); err != nil {
-			return nil, fmt.Errorf("decode OpenSysML resolved export: %w", err)
-		}
+	for _, element := range elements {
 		if element.ID != "" && element.QualifiedName != "" {
 			qualifiedNames[element.ID] = element.QualifiedName
 		}
 		if element.ID != "" {
 			elementsByID[element.ID] = element
 		}
-		elements = append(elements, element)
 		switch element.Type {
 		case "Namespace":
-			if element.ID != "" && (len(element.Owner) == 0 || bytes.Equal(element.Owner, []byte("null"))) {
+			if element.ID != "" && element.Owner.ID == "" {
 				resolved.RootNamespaces = append(resolved.RootNamespaces, contracts.NamespaceReference{ID: element.ID})
 			}
 		case "Dependency":
@@ -504,11 +483,6 @@ func resolvedModel(path string) (*contracts.ResolvedSysMLModel, error) {
 			})
 		}
 	}
-	if token, err := decoder.Token(); err != nil {
-		return nil, fmt.Errorf("decode OpenSysML resolved export: %w", err)
-	} else if token != json.Delim(']') {
-		return nil, errors.New("decode OpenSysML resolved export: expected array end")
-	}
 	if len(resolved.RootNamespaces) == 0 && len(elements) > 0 {
 		return nil, errors.New("OpenSysML resolved export contained no root namespaces")
 	}
@@ -526,13 +500,10 @@ func resolvedModel(path string) (*contracts.ResolvedSysMLModel, error) {
 	}
 	fieldsByOwner := make(map[string][]apiElement)
 	for _, element := range elements {
-		if element.Type != "ReferenceUsage" || element.Name == "" || len(element.Owner) == 0 {
+		if element.Type != "ReferenceUsage" || element.Name == "" || element.Owner.ID == "" {
 			continue
 		}
-		var owner apiReference
-		if json.Unmarshal(element.Owner, &owner) == nil && owner.ID != "" {
-			fieldsByOwner[owner.ID] = append(fieldsByOwner[owner.ID], element)
-		}
+		fieldsByOwner[element.Owner.ID] = append(fieldsByOwner[element.Owner.ID], element)
 	}
 	for _, usage := range elements {
 		if usage.Type != "MetadataUsage" {
@@ -793,32 +764,3 @@ func blocked(scope contracts.EvidenceScope, message string) contracts.ModelEvide
 }
 
 func stringPointer(value string) *string { return &value }
-
-type apiElement struct {
-	Type               string          `json:"@type"`
-	ID                 string          `json:"@id"`
-	Owner              json.RawMessage `json:"owner"`
-	QualifiedName      string          `json:"qualifiedName"`
-	Name               string          `json:"name"`
-	Body               *string         `json:"body"`
-	DocumentedElement  apiReference    `json:"documentedElement"`
-	MetadataDefinition apiReference    `json:"metadataDefinition"`
-	AnnotatedElement   json.RawMessage `json:"annotatedElement"`
-	Value              json.RawMessage `json:"value"`
-	NoteText           *string         `json:"sysx:noteText"`
-}
-
-type apiReference struct {
-	ID string `json:"@id"`
-}
-
-type validationReport struct {
-	Status      string `json:"status"`
-	Diagnostics []struct {
-		Severity string `json:"severity"`
-		Message  string `json:"message"`
-		File     string `json:"file"`
-		Line     int    `json:"line"`
-		Column   int    `json:"column"`
-	} `json:"diagnostics"`
-}
