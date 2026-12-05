@@ -27,7 +27,7 @@ package SysengUC02Inspect {
         doc /* Return a cycle witness only from the selected closure. */
         in ref graph : PrerequisiteGraph;
         attribute roots : String[*] ordered = graph.elementNames->select {
-            in key : String; CycleFrom(key, key, graph.links, ())->notEmpty()
+            in key : String; Reach(Dependencies(key, graph.links), graph.links, ())->includes(key)
         };
         return attribute cycle : String[*] ordered nonunique = if roots->isEmpty()
             ? () else CycleFrom(roots#(1), roots#(1), graph.links, ());
