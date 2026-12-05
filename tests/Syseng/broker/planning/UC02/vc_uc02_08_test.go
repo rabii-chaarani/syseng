@@ -23,7 +23,7 @@ func TestVCUC0208(t *testing.T) {
 		Field, Type, Member, MemberType, Machine string
 		Sites                                    []string
 	}
-	if err := json.Unmarshal([]byte("{\"field\": \"system\", \"machine\": \"SysengDesignAndPlanning::Planning::planningRequest::lifecycle\", \"member\": \"life\", \"memberType\": \"SysengUC02Lifecycle::UC02RequestLifecycle\", \"sites\": [\"SysengUC02PlanningVerificationExecution::ExercisePlanningLifecycle::@12\", \"SysengUC02PlanningVerificationExecution::ExercisePlanningLifecycle::@18\"], \"type\": \"SysengUC02CorrectionVerificationExecution::PlanningVerificationSubject\"}"), &receiver); err != nil {
+	if err := json.Unmarshal([]byte("{\"field\": \"system\", \"machine\": \"SysengDesignAndPlanning::Planning::planningRequest::lifecycle\", \"member\": \"life\", \"memberType\": \"SysengUC02Lifecycle::UC02RequestLifecycle\", \"modeled_save_receipt\": true, \"sites\": [\"SysengUC02PlanningVerificationExecution::ExercisePlanningLifecycle::@12\", \"SysengUC02PlanningVerificationExecution::ExercisePlanningLifecycle::@18\"], \"type\": \"SysengUC02CorrectionVerificationExecution::PlanningVerificationSubject\"}"), &receiver); err != nil {
 		t.Fatal(err)
 	}
 	for _, sample := range []struct{ name, expression, expected, trace string }{
@@ -38,7 +38,11 @@ func TestVCUC0208(t *testing.T) {
 			providers := modelruntime.Providers{}
 			ctx := context.Background()
 			if receiver != nil {
-				instance, err := program.NewMachine(receiver.Machine, nil, nil)
+				instance, err := program.NewMachine(receiver.Machine, nil, modelruntime.Providers{
+					"SysengUC02Save::SaveAndReturn::saveCandidate": func(_ context.Context, supplied modelvalue.Slots) (modelvalue.Slots, error) {
+						return modelvalue.Slots{"stored": supplied["modeledReceipt"]}, nil
+					},
+				})
 				if err != nil {
 					t.Fatal(err)
 				}

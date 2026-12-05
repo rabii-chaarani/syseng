@@ -87,7 +87,9 @@ def receiver_for(model, case, subject, tables, component):
         raise UnsupportedProcedure(f"{case.id} uses a clock-dependent receiver")
     return {"field": subject["declaredName"], "type": type_name(model, subject_type),
             "member": exhibit[0]["declaredName"], "memberType": type_name(model, type_id),
-            "machine": name, "sites": []}
+            "machine": name, "sites": [],
+            **({"modeled_save_receipt": True}
+               if "SysengUC02Save::SavePlanningCandidate" in tables["providers"] else {})}
 
 
 def observation_barrier(model, step):
@@ -317,6 +319,14 @@ def run_source(replay, package_initializer):
                                            json.dumps(trace, sort_keys=True)))) + "},")
     test_name = "Test" + replay.case.id.replace("-", "")
     header = HEADER if package_initializer else TEST_HEADER
+    receiver_providers = "nil"
+    if replay.receiver and replay.receiver.get("modeled_save_receipt"):
+        # Verification uses the model's own observation at the typed storage boundary.
+        receiver_providers = """modelruntime.Providers{
+                    "SysengUC02Save::SaveAndReturn::saveCandidate": func(_ context.Context, supplied modelvalue.Slots) (modelvalue.Slots, error) {
+                        return modelvalue.Slots{"stored": supplied["modeledReceipt"]}, nil
+                    },
+                }"""
     return f"""{header}
 {package_initializer}
 func {test_name}(t *testing.T) {{
@@ -337,7 +347,7 @@ func {test_name}(t *testing.T) {{
             providers := modelruntime.Providers{{}}
             ctx := context.Background()
             if receiver != nil {{
-                instance, err := program.NewMachine(receiver.Machine, nil, nil)
+                instance, err := program.NewMachine(receiver.Machine, nil, {receiver_providers})
                 if err != nil {{ t.Fatal(err) }}
                 snapshot, err := instance.Start(ctx)
                 if err != nil {{ t.Fatal(err) }}
