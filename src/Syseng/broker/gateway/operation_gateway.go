@@ -15,13 +15,15 @@ import (
 
 type OperationGateway struct {
 	Records       brokercontracts.ProjectRecordsPortPeer
+	Plans         brokercontracts.WorkflowDispatchPortPeer
 	ToolAvailable func(context.Context, string) (bool, error)
 	// BindAgentCall derives the catalog operation and fingerprint from the typed request.
 	BindAgentCall func(contracts.AgentCall) (operation, fingerprint string, err error)
 
-	admissionOnce sync.Once
-	admission     chan struct{}
-	policyPending bool
+	admissionOnce   sync.Once
+	admission       chan struct{}
+	recordsPending  bool
+	planningPending bool
 }
 
 // HandleAttempt uses a single-invocation host port paired by trusted broker routing.
@@ -47,13 +49,10 @@ func (gateway *OperationGateway) HandleAttempt(
 	if !ok {
 		return errors.New("host observation is unavailable")
 	}
-	gateway.admissionOnce.Do(func() { gateway.admission = make(chan struct{}, 1) })
-	select {
-	case <-ctx.Done():
-		return ctx.Err()
-	case gateway.admission <- struct{}{}:
+	if err := gateway.acquireAdmission(ctx); err != nil {
+		return err
 	}
-	defer func() { <-gateway.admission }()
+	defer gateway.releaseAdmission()
 	if err := ctx.Err(); err != nil {
 		return err
 	}
@@ -132,39 +131,12 @@ func (gateway *OperationGateway) readPolicy(
 	ctx context.Context,
 	attempt contracts.AgentAttempt,
 ) (*brokercontracts.StoredAttemptPolicy, bool, error) {
-	if gateway.Records.Selection == nil || gateway.Records.Records == nil {
-		return nil, false, nil
-	}
-	// A sent selection still owns its response when its caller cancels.
-	if gateway.policyPending {
-		select {
-		case <-ctx.Done():
-			return nil, false, ctx.Err()
-		case _, ok := <-gateway.Records.Records:
-			gateway.policyPending = false
-			if !ok {
-				return nil, false, nil
-			}
-		}
-	}
 	request := &brokercontracts.RecordSelection{Caller: attempt.Caller, Attempt: &attempt}
-	sent, err := sendPolicySelection(ctx, gateway.Records.Selection, request)
-	if err != nil || !sent {
+	result, found, err := gateway.readRecords(ctx, request)
+	if err != nil {
 		return nil, false, err
 	}
-	gateway.policyPending = true
-	var result *brokercontracts.ProjectRecordsResult
-	var ok bool
-	select {
-	case <-ctx.Done():
-		return nil, false, ctx.Err()
-	case result, ok = <-gateway.Records.Records:
-		gateway.policyPending = false
-	}
-	if err := ctx.Err(); err != nil {
-		return nil, false, err
-	}
-	if !ok || result == nil || result.Blocker != nil || result.Policy == nil {
+	if !found || result == nil || result.Blocker != nil || result.Policy == nil {
 		return nil, false, nil
 	}
 	policy := result.Policy
@@ -174,24 +146,6 @@ func (gateway *OperationGateway) readPolicy(
 		return nil, false, nil
 	}
 	return policy, true, nil
-}
-
-func sendPolicySelection(ctx context.Context, port chan<- *brokercontracts.RecordSelection, selection *brokercontracts.RecordSelection) (sent bool, err error) {
-	if err := ctx.Err(); err != nil {
-		return false, err
-	}
-	// The records peer may close its selection channel during teardown.
-	defer func() {
-		if recover() != nil {
-			sent, err = false, ctx.Err()
-		}
-	}()
-	select {
-	case <-ctx.Done():
-		return false, ctx.Err()
-	case port <- selection:
-		return true, nil
-	}
 }
 
 func (gateway *OperationGateway) matchesObservedAttempt(dispatch contracts.AgentDispatch, observed contracts.AgentAttempt) bool {
