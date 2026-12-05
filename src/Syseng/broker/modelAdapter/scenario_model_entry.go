@@ -15,13 +15,13 @@ func exerciseModelEntry(root, modelKey string) (string, error) {
 	if _, err := modelSourceRoot(root, entry); err != nil {
 		return "", err
 	}
-	return entry, nil
+	return filepath.ToSlash(entry), nil
 }
 
 func validateBoundModelEntry(root, entry string) error {
 	if _, canonical, err := modelEntry(root, entry); err != nil {
 		return err
-	} else if canonical != entry {
+	} else if filepath.ToSlash(canonical) != entry {
 		return errors.New("scenario model entry no longer matches its canonical selection")
 	}
 	return nil
