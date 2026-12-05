@@ -227,7 +227,7 @@ if len(enabled) != 1 or enabled[0]["pluginId"] != "ponytail@syseng-cloud" or ena
     sys.exit("Expected exactly one enabled Ponytail plugin, version 5.3.3 from syseng-cloud")'
 }
 
-register_stop_hook() {
+register_ast_metrics_hooks() {
     python3 - "$repo" <<'EOF'
 import json
 import sys
@@ -239,16 +239,32 @@ path = root / ".codex/hooks.json"
 if path.parent.is_symlink() or path.is_symlink():
     sys.exit(f"Project hook config must be local to the checkout: {path}")
 config = json.loads(path.read_text()) if path.exists() else {"hooks": {}}
-stops = config.setdefault("hooks", {}).setdefault("Stop", [])
 command = 'bash "$(git rev-parse --show-toplevel)/scripts/codex-ast-metrics-stop.sh"'
-handler = {"type": "command", "command": command, "timeout": 600,
-           "statusMessage": "Running AST Metrics lint"}
-registered = [hook for group in stops for hook in group["hooks"]
-              if hook.get("statusMessage") == handler["statusMessage"] or hook.get("command") == command]
-if registered and registered != [handler]:
-    sys.exit(f"Conflicting AST Metrics Stop hook in {path}; review the existing definition before running setup")
-if not registered:
-    stops.append({"hooks": [handler]})
+stop_status = "Checking for implementation changes"
+old_stop_status = "Running AST Metrics lint"
+handlers = {
+    "UserPromptSubmit": {"type": "command", "command": command, "timeout": 30},
+    "Stop": {"type": "command", "command": command, "timeout": 600, "statusMessage": stop_status},
+}
+changed = False
+for event, handler in handlers.items():
+    groups = config.setdefault("hooks", {}).setdefault(event, [])
+    previous = {**handler, "statusMessage": old_stop_status}
+    registered = [
+        hook for group in groups for hook in group["hooks"]
+        if hook.get("command") == command
+        or (event == "Stop" and hook.get("statusMessage") in {stop_status, old_stop_status})
+    ]
+    if not registered:
+        groups.append({"hooks": [handler]})
+        changed = True
+    elif event == "Stop" and registered == [previous]:
+        registered[0].update(handler)
+        changed = True
+    elif registered != [handler]:
+        sys.exit(f"Conflicting AST Metrics {event} hook in {path}. Review the existing definition.")
+
+if changed:
     path.parent.mkdir(exist_ok=True)
     with NamedTemporaryFile(mode="w", dir=path.parent, delete=False) as output:
         output.write(json.dumps(config, indent=2) + "\n")
@@ -276,7 +292,7 @@ if [[ "$mode" == --install ]]; then
 fi
 refresh_graph
 if [[ "$mode" != --refresh ]]; then
-    register_stop_hook
+    register_ast_metrics_hooks
 fi
 if [[ "$mode" == --cli ]]; then
     mcp=$(python3 - "$toolchain/graph/codebase-graph" "$graph_config" <<'EOF'
