@@ -36,29 +36,20 @@ package SysengUC02Scope {
     }
 
     calc def CycleFrom {
-        doc /* A named cycle starts and ends at the same element. Search only
-               reachable edges, and stop descending any already visited path. */
+        doc /* Take the first branch that can return to the root without
+               repeating another element in the current witness. */
         in attribute rootKey : String;
         in attribute key : String;
         in ref links : PrerequisiteLink[*];
         in attribute path : String[*] ordered nonunique;
-        attribute nextKeys : String[*] = Dependencies(key, links);
+        attribute blockedKeys : String[*] = (path, key)->select {
+            in blocked : String; blocked != rootKey
+        };
+        attribute branches : String[*] ordered = Dependencies(key, links)->select {
+            in branch : String; Reach((branch), links, blockedKeys)->includes(rootKey)
+        };
         return attribute cycle : String[*] ordered nonunique =
             if path->includes(key) ? (if key == rootKey ? (path, key) else ()) else
-            FirstCycle(rootKey, nextKeys, links, (path, key), 1);
-    }
-
-    calc def FirstCycle {
-        doc /* Return one witness through the first branch containing a cycle
-               back to this root. */
-        in attribute rootKey : String;
-        in attribute branches : String[*] ordered;
-        in ref links : PrerequisiteLink[*];
-        in attribute path : String[*] ordered nonunique;
-        in attribute position : Integer;
-        attribute witness : String[*] ordered nonunique = if position > branches->size()
-            ? () else CycleFrom(rootKey, branches#(position), links, path);
-        return attribute cycle : String[*] ordered nonunique = if position > branches->size()
-            or witness->notEmpty() ? witness else FirstCycle(rootKey, branches, links, path, position + 1);
+            if branches->isEmpty() ? () else CycleFrom(rootKey, branches#(1), links, (path, key));
     }
 }
