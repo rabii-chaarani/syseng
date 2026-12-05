@@ -1,0 +1,77 @@
+name: Windows Job Object mechanism probe
+
+on:
+  push:
+    branches: [codex/windows-job-mechanism]
+
+permissions:
+  contents: read
+
+jobs:
+  probe:
+    runs-on: windows-2022
+    timeout-minutes: 10
+    steps:
+      - name: Check out exact isolated fixture
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          git init
+          if ($LASTEXITCODE -ne 0) { throw 'git init failed' }
+          git fetch --depth 2 'https://github.com/rabii-chaarani/syseng.git' $env:GITHUB_SHA
+          if ($LASTEXITCODE -ne 0) { throw 'git fetch failed' }
+          git checkout --detach FETCH_HEAD
+          if ($LASTEXITCODE -ne 0) { throw 'git checkout failed' }
+          if ((git rev-parse HEAD).Trim() -ne $env:GITHUB_SHA -or
+              (git rev-parse HEAD^).Trim() -ne 'ffe91c18b821f3777e38fe42c520f89ddc17022b') {
+            throw 'Wrong probe revision or source parent'
+          }
+          $expected = @('.github/workflows/windows-job-mechanism.yml',
+            'tests/native-probes/windows-job/go.mod', 'tests/native-probes/windows-job/go.sum',
+            'tests/native-probes/windows-job/main.go')
+          $changed = @(git diff --name-only HEAD^ HEAD)
+          if ($changed.Count -ne $expected.Count -or (Compare-Object $expected $changed)) {
+            throw 'Unexpected files in the isolated fixture commit'
+          }
+      - name: Observe native Windows process-tree cleanup
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          if (-not [Runtime.InteropServices.RuntimeInformation]::IsOSPlatform([Runtime.InteropServices.OSPlatform]::Windows) -or
+              [Runtime.InteropServices.RuntimeInformation]::OSArchitecture -ne 'X64') {
+            throw 'The runner is not Windows x64'
+          }
+          $scratch = New-Item -ItemType Directory -Path (Join-Path $env:RUNNER_TEMP 'syseng-native-job-probe')
+          $goZip = Join-Path $scratch 'go.zip'
+          Invoke-WebRequest -Uri 'https://go.dev/dl/go1.27.4.windows-amd64.zip' -OutFile $goZip
+          if ((Get-FileHash -Algorithm SHA256 -Path $goZip).Hash -ne '178ab98950ac69ab25069307dc6ade79f3816e414cce95b4da166a115cde1e7e') {
+            throw 'Go release checksum mismatch'
+          }
+          Expand-Archive -Path $goZip -DestinationPath $scratch
+          $goBin = Join-Path $scratch 'go/bin/go.exe'
+          $env:GOTOOLCHAIN = 'local'
+          $env:GOWORK = 'off'
+          $env:GOENV = 'off'
+          $env:GOFLAGS = ''
+          $env:CGO_ENABLED = '0'
+          $env:GOOS = ''
+          $env:GOARCH = ''
+          $goVersion = & $goBin version
+          if ($LASTEXITCODE -ne 0 -or $goVersion -notmatch 'go1\.27\.4 windows/amd64$') {
+            throw "Unexpected Go toolchain: $goVersion"
+          }
+          Write-Host $goVersion
+          Set-Location tests/native-probes/windows-job
+          $probe = Join-Path $scratch 'job-probe.exe'
+          & $goBin build -mod=readonly -o $probe .
+          if ($LASTEXITCODE -ne 0) { throw 'Native probe build failed' }
+          $result = & $probe
+          if ($LASTEXITCODE -ne 0) { throw 'Native process-tree cleanup probe failed' }
+          $observed = $result | Out-String | ConvertFrom-Json
+          if ($observed.membersBeforeClose.Count -ne 2 -or $observed.worker -eq $observed.descendant -or
+              $observed.worker -notin $observed.membersBeforeClose -or $observed.descendant -notin $observed.membersBeforeClose -or
+              $observed.waitBeforeClose -ne 'both still running' -or $observed.waitAfterClose -ne 'both terminated' -or
+              $observed.elapsedMilliseconds -ge 20000) {
+            throw 'Expected two distinct members to terminate after the Job Object closed'
+          }
+          Write-Host ($observed | ConvertTo-Json -Compress)
