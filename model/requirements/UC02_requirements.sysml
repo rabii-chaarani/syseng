@@ -6,9 +6,9 @@ package SysengUC02Requirements {
 
     requirement <'R-UC02-01'> generateImplementationPlanFromSelectedScenarios {
         doc /* Syseng shall generate a plan when the requested revision,
-               scenario selections and nonempty configured rule set resolve,
-               the prerequisites are acyclic, and Syseng can determine the
-               prerequisite order and an observable outcome for every task.
+               scenario selections and nonempty configured rule set resolve
+               and Syseng can determine a prerequisite order and an
+               observable outcome for every task.
                Plan return is subject to successful saving under R-UC02-10.
                Syseng shall use the requested repository model revision and
                only planning rules configured by the human engineer.
@@ -16,9 +16,10 @@ package SysengUC02Requirements {
 
                If Syseng cannot resolve the requested revision, it shall
                identify it in the response and close the request without a
-               plan. If a model gap prevents Syseng from determining the
+               plan. After the revision, scenario selections and configured
+               planning rules resolve, if Syseng cannot determine a
                prerequisite order or an observable outcome for any task,
-               Syseng shall return the blocking gaps and current request ID
+               it shall return the blocking gaps and current request ID
                and close the request without a plan. In either case,
                planning after correction requires a new request. */
         subject system : Syseng;
@@ -35,10 +36,10 @@ package SysengUC02Requirements {
         in attribute configuredPlanningRulesResolved : Boolean {
             doc /* The complete configured rule set for this call resolved. */
         }
-        in attribute hasPrerequisiteCycle : Boolean;
         in attribute hasBlockingModelGap : Boolean {
-            doc /* A model gap prevents determining the prerequisite order
-                   or an observable outcome for a task. */
+            doc /* A valid prerequisite order or a task's observable
+                   outcome cannot be determined from the requested model
+                   revision and resolved planning rules. */
         }
         in attribute reportedFailureAndClosedRequest : Boolean;
         in attribute blockingGapReplyIncludesCurrentRequestId : Boolean;
@@ -57,11 +58,10 @@ package SysengUC02Requirements {
             requestedRevisionResolved and not hasUnresolvedScenarioSelection and
             hasConfiguredPlanningRules and configuredPlanningRulesResolved;
 
-        attribute blockingGapReached : Boolean = planningInputsResolved and
-            not hasPrerequisiteCycle and hasBlockingModelGap;
+        attribute blockingGapReached : Boolean = planningInputsResolved and hasBlockingModelGap;
 
         require constraint planGeneratedOnlyForPlannableCalls {
-            if planningInputsResolved and not hasPrerequisiteCycle and not hasBlockingModelGap ?
+            if planningInputsResolved and not hasBlockingModelGap ?
                 planGenerated and planUsesRepositoryRevisionAndRules
             else not planGenerated and not planReturnedToCaller
         }
@@ -201,37 +201,6 @@ package SysengUC02Requirements {
 
         require constraint ruleRetryUsesCurrentConfiguration {
             not eligibleRuleRetrySubmitted or retryUsesOriginalRevisionSelectionsAndCurrentRules
-        }
-    }
-
-    requirement <'R-UC02-05'> rejectCyclicPrerequisites {
-        doc /* When the revision, scenario selections and nonempty
-               configured rule set resolve, Syseng shall check the selected
-               scenarios and their prerequisites for a dependency cycle.
-               If a cycle exists, Syseng shall identify it in the response
-               and close the request. Planning after correction requires
-               a new request. */
-        subject system : Syseng;
-
-        in attribute planningCallReceived : Boolean;
-        in attribute requestedRevisionResolved : Boolean;
-        in attribute hasUnresolvedScenarioSelection : Boolean;
-        in attribute hasConfiguredPlanningRules : Boolean;
-        in attribute configuredPlanningRulesResolved : Boolean;
-        in attribute hasPrerequisiteCycle : Boolean {
-            doc /* The selected scenarios and their prerequisites contain
-                   a dependency cycle after applying the planning rules. */
-        }
-        in attribute requestRejectedWithCycleReport : Boolean {
-            doc /* Syseng identified the cycle in the response to the caller
-                   and ended the original request. */
-        }
-
-        require constraint prerequisiteCyclesRequireRejection {
-            requestRejectedWithCycleReport ==
-                (planningCallReceived and requestedRevisionResolved and
-                    not hasUnresolvedScenarioSelection and hasConfiguredPlanningRules and
-                    configuredPlanningRulesResolved and hasPrerequisiteCycle)
         }
     }
 
@@ -402,7 +371,7 @@ package SysengUC02Requirements {
         to GenerateImplementationPlansDeterministically;
     dependency implementationPlanningUseCase from generateImplementationPlanFromSelectedScenarios,
         respondToAgentPlanningCalls, handleUnresolvedScenarioSelections, reportUnresolvedPlanningRules,
-        rejectCyclicPrerequisites, limitPlanToSelectedScenarios, describeScenarioTasks,
+        limitPlanToSelectedScenarios, describeScenarioTasks,
         orderPlanByPrerequisites, produceDeterministicPlan, saveCompletedRequestAndPlan,
         closeRequestAfterReturningPlan
         to GenerateAnImplementationPlan;

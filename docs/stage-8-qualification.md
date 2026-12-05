@@ -146,6 +146,30 @@ through its earlier approval stage.
 [VC-UC02-02–04, 10–11, 13–14](../model/verification/UC02_verification.sysml) ·
 [Save workflow](../model/behaviour/workflows/UC02/UC02_save.sysml)
 
+### UC02 prerequisite ordering
+
+The analysis compares the previous separate cycle search and ordering pass
+with ordering that stops when no remaining task is ready. The input is a
+selected prerequisite closure with unique task identities in stable model
+order. The criteria are a complete, reproducible order for valid inputs and
+an incomplete result when some tasks cannot be ordered. The workflow
+withholds candidate generation and saving in the incomplete case.
+[Ordering analysis](../model/analysis/UC02_ordering_analysis.sysml)
+
+OpenSysML 0.13.0 returned the expected complete order for shared
+prerequisites and for a dense graph of 18 tasks. A blocked fixture returned
+only the independent task and reported incomplete ordering. The focused
+workflow trace for a blocked set with ready work confirmed closure without
+generating or saving a plan.
+
+For 18 tasks where each task depends on all earlier tasks, the previous
+cycle search visited every decreasing path from every task. This gives
+`2^18 − 1`, or 262,143 invocations of `CycleFrom`. In the revised workflow,
+the ordering calculation takes 19 calls, including the final empty call.
+These counts describe model operations. Native qualification for planning,
+durable storage, authentication and reply delivery uses the evidence
+criteria above.
+
 ### UC03–UC04 model facts and artifacts
 
 Compare the pinned OpenSysML `api-json` export and standard-library reference
