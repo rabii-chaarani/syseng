@@ -26,7 +26,7 @@ Start the CLI from the checkout with the graph MCP server configured over stdio.
 bash scripts/setup-codex-cloud.sh --cli
 ```
 
-Sign in to Codex CLI if prompted. In `/hooks`, review and trust the AST Metrics `Stop` hook and the Ponytail hooks, then open a fresh session. Confirm Ponytail activates and the MCP server exposes graph tools. The Stop hook stays quiet on a clean lint run and posts an advisory summary on findings. Run `ast-metrics lint` for the full output. [Codex hook review](https://learn.chatgpt.com/docs/hooks#review-and-trust-hooks)
+Sign in to Codex CLI if prompted. In `/hooks`, review and trust the AST Metrics `UserPromptSubmit` and `Stop` hooks and the Ponytail hooks, then open a fresh session. Confirm Ponytail activates and the MCP server exposes graph tools. The prompt hook records a fingerprint at the start of the turn. The Stop hook runs lint when the turn changes source, planning or tooling files, or Go module files. A passing run stays quiet. A failing run posts an advisory summary. Run `ast-metrics lint` for the full output. [Codex hook review](https://learn.chatgpt.com/docs/hooks#review-and-trust-hooks)
 
 ## Verify the environment
 
