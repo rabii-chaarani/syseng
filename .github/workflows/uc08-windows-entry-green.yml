@@ -1,0 +1,75 @@
+name: UC08 Windows nested entry repair
+
+on:
+  push:
+    branches: [codex/uc08-windows-entry-green]
+
+permissions:
+  contents: read
+
+jobs:
+  probe:
+    runs-on: windows-2022
+    timeout-minutes: 10
+    steps:
+      - name: Check out exact UC08 preparation parent
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $false
+          git init
+          if ($LASTEXITCODE -ne 0) { throw 'git init failed' }
+          git fetch --depth 2 'https://github.com/rabii-chaarani/syseng.git' $env:GITHUB_SHA
+          if ($LASTEXITCODE -ne 0) { throw 'git fetch failed' }
+          git checkout --detach FETCH_HEAD
+          if ($LASTEXITCODE -ne 0) { throw 'git checkout failed' }
+          if ((git rev-parse HEAD).Trim() -ne $env:GITHUB_SHA -or
+              (git rev-parse HEAD^).Trim() -ne '27ce3b9e199a2909cb9a14d7e368d7ada5eb8790') {
+            throw 'Wrong probe revision or source parent'
+          }
+          $expected = @('.github/workflows/uc08-windows-entry-green.yml')
+          $changed = @(git diff --name-only HEAD^ HEAD)
+          if ($changed.Count -ne $expected.Count -or (Compare-Object $expected $changed)) {
+            throw 'Unexpected files in the isolated fixture commit'
+          }
+      - name: Run the same retained tests on the native repair
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $false
+          if (-not [Runtime.InteropServices.RuntimeInformation]::IsOSPlatform([Runtime.InteropServices.OSPlatform]::Windows) -or
+              [Runtime.InteropServices.RuntimeInformation]::OSArchitecture -ne 'X64') {
+            throw 'The runner is not Windows x64'
+          }
+          $scratch = New-Item -ItemType Directory -Path (Join-Path $env:RUNNER_TEMP 'syseng-uc08-windows-entry-green')
+          $goZip = Join-Path $scratch 'go.zip'
+          Invoke-WebRequest -Uri 'https://go.dev/dl/go1.27.4.windows-amd64.zip' -OutFile $goZip
+          if ((Get-FileHash -Algorithm SHA256 -Path $goZip).Hash -ne '178ab98950ac69ab25069307dc6ade79f3816e414cce95b4da166a115cde1e7e') {
+            throw 'Go release checksum mismatch'
+          }
+          Expand-Archive -Path $goZip -DestinationPath $scratch
+          $goBin = Join-Path $scratch 'go/bin/go.exe'
+          $env:GOTOOLCHAIN = 'local'
+          $env:GOWORK = 'off'
+          $env:GOENV = 'off'
+          $env:GOFLAGS = ''
+          $env:CGO_ENABLED = '0'
+          $env:GOOS = ''
+          $env:GOARCH = ''
+          $goVersion = & $goBin version
+          if ($LASTEXITCODE -ne 0 -or $goVersion -notmatch 'go1\.27\.4 windows/amd64$') {
+            throw "Unexpected Go toolchain: $goVersion"
+          }
+          Write-Host $goVersion
+          $result = & $goBin test -mod=readonly ./tests/Syseng/broker/modelAdapter -run '^(TestR3ResolutionBindsMetadataWithoutOpenSysML|TestR3MissingPinnedProviderBlocksPreparationAfterBinding)$' -count=1 -v 2>&1
+          $greenExit = $LASTEXITCODE
+          $result | ForEach-Object { Write-Host $_ }
+          $text = $result | Out-String
+          Write-Host "Native portability test exit: $greenExit"
+          if ($greenExit -ne 0 -or
+              $text -notmatch '--- PASS: TestR3ResolutionBindsMetadataWithoutOpenSysML' -or
+              $text -notmatch '--- PASS: TestR3MissingPinnedProviderBlocksPreparationAfterBinding' -or
+              $text -match '--- FAIL|--- SKIP|panic:|model adapter did not stop') {
+            throw 'The two Windows regressions did not both pass on the exact repair'
+          }
+          exit 0
