@@ -50,7 +50,7 @@ func DispatchEngineerWorkflow(
 	if isNilContractValue(reply) {
 		return errors.New("engineer workflow handler returned a nil reply")
 	}
-	return sendEngineerWorkflowReply(ctx, port.Reply, reply)
+	return sendWorkflowReply(ctx, port.Reply, reply, "engineer workflow reply channel is closed")
 }
 
 func isNilContractValue(value any) bool {
@@ -66,14 +66,14 @@ func isNilContractValue(value any) bool {
 	}
 }
 
-func sendEngineerWorkflowReply(ctx context.Context, port chan<- contracts.WorkflowReply, reply contracts.WorkflowReply) (err error) {
+func sendWorkflowReply(ctx context.Context, port chan<- contracts.WorkflowReply, reply contracts.WorkflowReply, closedMessage string) (err error) {
 	// Sending to a closed Go channel panics, and the port has no close status to inspect.
 	defer func() {
 		if recover() != nil {
 			if ctxErr := ctx.Err(); ctxErr != nil {
 				err = ctxErr
 			} else {
-				err = errors.New("engineer workflow reply channel is closed")
+				err = errors.New(closedMessage)
 			}
 		}
 	}()
