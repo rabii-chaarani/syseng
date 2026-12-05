@@ -1,0 +1,95 @@
+name: Windows native readiness probe
+
+on:
+  push:
+    branches: [codex/windows-native-readiness]
+
+permissions:
+  contents: read
+
+jobs:
+  probe:
+    runs-on: windows-2022
+    timeout-minutes: 10
+    steps:
+      - name: Check out exact public probe revision
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          git init
+          if ($LASTEXITCODE -ne 0) { throw 'git init failed' }
+          git fetch --depth 2 "https://github.com/rabii-chaarani/syseng.git" $env:GITHUB_SHA
+          if ($LASTEXITCODE -ne 0) { throw 'git fetch failed' }
+          git checkout --detach FETCH_HEAD
+          if ($LASTEXITCODE -ne 0) { throw 'git checkout failed' }
+          if ((git rev-parse HEAD).Trim() -ne $env:GITHUB_SHA) { throw 'Wrong checkout revision' }
+          if ((git rev-parse HEAD^).Trim() -ne 'ffe91c18b821f3777e38fe42c520f89ddc17022b') {
+            throw 'Wrong pinned source parent'
+          }
+          $changed = @(git diff --name-only HEAD^ HEAD)
+          if ($changed.Count -ne 1 -or $changed[0] -ne '.github/workflows/windows-native-readiness.yml') {
+            throw 'The readiness commit changed source outside its workflow'
+          }
+      - name: Verify pinned tools on Windows x64
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          function Get-PinnedArchive($url, $archive, $checksum) {
+            Invoke-WebRequest -Uri $url -OutFile $archive
+            if ((Get-FileHash -Algorithm SHA256 -Path $archive).Hash -ne $checksum) {
+              throw "Release checksum mismatch for $archive"
+            }
+          }
+          if (-not [Runtime.InteropServices.RuntimeInformation]::IsOSPlatform([Runtime.InteropServices.OSPlatform]::Windows) -or
+              [Runtime.InteropServices.RuntimeInformation]::OSArchitecture -ne 'X64') {
+            throw 'The runner is not Windows x64'
+          }
+          $tools = New-Item -ItemType Directory -Path (Join-Path $env:RUNNER_TEMP 'syseng-native-probe')
+          $goZip = Join-Path $tools 'go.zip'
+          Get-PinnedArchive 'https://go.dev/dl/go1.27.4.windows-amd64.zip' $goZip '178ab98950ac69ab25069307dc6ade79f3816e414cce95b4da166a115cde1e7e'
+          Expand-Archive -Path $goZip -DestinationPath $tools
+          $goBin = Join-Path $tools 'go/bin/go.exe'
+          $env:GOTOOLCHAIN = 'local'
+          $env:GOWORK = 'off'
+          $env:CGO_ENABLED = '0'
+          $env:GOOS = ''
+          $env:GOARCH = ''
+          $goVersion = & $goBin version
+          if ($LASTEXITCODE -ne 0 -or $goVersion -notmatch 'go1\.27\.4 windows/amd64$') {
+            throw "Unexpected Go toolchain: $goVersion"
+          }
+          Write-Host $goVersion
+          & $goBin env GOOS GOARCH
+          if ($LASTEXITCODE -ne 0) { throw 'go env failed' }
+          $sysmlZip = Join-Path $tools 'sysml.zip'
+          Get-PinnedArchive 'https://github.com/Open-MBEE/OpenSysML/releases/download/v0.13.0/sysml-windows-amd64.zip' $sysmlZip 'f2b4f37dd47bd112d949ebb6aa57dacabc1e23d6aab3d73d6446e7792723ba00'
+          $sysmlRoot = Join-Path $tools 'sysml'
+          Expand-Archive -Path $sysmlZip -DestinationPath $sysmlRoot
+          $sysml = @(Get-ChildItem -Path $sysmlRoot -Filter 'sysml.exe' -File -Recurse)
+          if ($sysml.Count -ne 1) { throw 'Expected one sysml.exe' }
+          $sysmlExe = $sysml[0].FullName
+          $sysmlVersion = & $sysmlExe -version
+          if ($LASTEXITCODE -ne 0 -or $sysmlVersion[0] -ne 'sysml v0.13.0') { throw 'Wrong OpenSysML release' }
+          $sysmlVersion | Write-Host
+          $fixture = Join-Path $tools 'readiness.sysml'
+          @'
+          package RunnerReadiness {
+              action def Observe {
+                  out attribute observed : ScalarValues::Integer;
+                  first start;
+                  then action writeResult { assign observed := 7; }
+                  then done;
+              }
+          }
+          '@ | Set-Content -Path $fixture -Encoding utf8NoBOM
+          $response = & $sysmlExe -no-record-cache -trace -json -action 'RunnerReadiness::Observe' $fixture
+          if ($LASTEXITCODE -ne 0) { throw 'Native OpenSysML exercise failed' }
+          $result = ($response | Out-String | ConvertFrom-Json).checks[0]
+          if ($result.subject -ne 'RunnerReadiness::Observe' -or $result.status -ne 'holds' -or
+              @($result.values | Where-Object { $_.name -eq 'observed' -and $_.value -eq '7' }).Count -ne 1 -or
+              -not ($result.lines -match 'token 1@writeResult')) {
+            throw 'Native run did not report the expected action and output'
+          }
+          Write-Host 'Native Windows OpenSysML exercise observed writeResult and value 7.'
+          & $goBin test ./tests/Syseng/broker -count=1
+          if ($LASTEXITCODE -ne 0) { throw 'Native Windows broker smoke tests failed' }
