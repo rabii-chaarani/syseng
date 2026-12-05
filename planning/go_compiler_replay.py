@@ -17,6 +17,15 @@ from go_compiler_model import Model, export_model, refs
 from go_compiler_tables import component_tables, type_name
 
 
+REPLAY_TEST = Path(__file__).with_name("go_replay_test.go.txt").read_text(encoding="utf-8")
+# Supply the model observation at the typed storage boundary only during replay.
+MODELED_SAVE_PROVIDER = """modelruntime.Providers{
+                    "SysengUC02Save::SaveAndReturn::saveCandidate": func(_ context.Context, supplied modelvalue.Slots) (modelvalue.Slots, error) {
+                        return modelvalue.Slots{"stored": supplied["modeledReceipt"]}, nil
+                    },
+                }"""
+
+
 class UnsupportedProcedure(ValueError):
     """The modeled procedure needs a different verification driver."""
 
@@ -317,110 +326,14 @@ def run_source(replay, package_initializer):
     for name, expression, expected, trace in replay.scenarios:
         rows.append("{" + ", ".join(map(q, (name, expression, json.dumps(expected, sort_keys=True),
                                            json.dumps(trace, sort_keys=True)))) + "},")
-    test_name = "Test" + replay.case.id.replace("-", "")
-    header = HEADER if package_initializer else TEST_HEADER
-    receiver_providers = "nil"
-    if replay.receiver and replay.receiver.get("modeled_save_receipt"):
-        # Verification uses the model's own observation at the typed storage boundary.
-        receiver_providers = """modelruntime.Providers{
-                    "SysengUC02Save::SaveAndReturn::saveCandidate": func(_ context.Context, supplied modelvalue.Slots) (modelvalue.Slots, error) {
-                        return modelvalue.Slots{"stored": supplied["modeledReceipt"]}, nil
-                    },
-                }"""
-    return f"""{header}
-{package_initializer}
-func {test_name}(t *testing.T) {{
-    program, err := verificationProgram()
-    if err != nil {{ t.Fatal(err) }}
-    var receiver *struct {{
-        Field, Type, Member, MemberType, Machine string
-        Sites []string
-    }}
-    if err := json.Unmarshal([]byte({q(json.dumps(replay.receiver, sort_keys=True))}), &receiver); err != nil {{ t.Fatal(err) }}
-    for _, sample := range []struct{{ name, expression, expected, trace string }}{{
-        {''.join(rows)}
-    }} {{
-        t.Run(sample.name, func(t *testing.T) {{
-            input, err := modelExpressions[sample.expression](modelvalue.Slots{{}})
-            if err != nil {{ t.Fatal(err) }}
-            slots := modelvalue.Slots{{{q(replay.parameter)}: input}}
-            providers := modelruntime.Providers{{}}
-            ctx := context.Background()
-            if receiver != nil {{
-                instance, err := program.NewMachine(receiver.Machine, nil, {receiver_providers})
-                if err != nil {{ t.Fatal(err) }}
-                snapshot, err := instance.Start(ctx)
-                if err != nil {{ t.Fatal(err) }}
-                subject := func(current modelruntime.Snapshot) modelvalue.Record {{
-                    return modelvalue.Record{{Type: receiver.Type, Fields: modelvalue.Slots{{
-                        receiver.Member: modelvalue.Record{{Type: receiver.MemberType, Fields: current.Slots}},
-                    }}}}
-                }}
-                slots[receiver.Field] = subject(snapshot)
-                for _, site := range receiver.Sites {{
-                    providers[site] = func(ctx context.Context, supplied modelvalue.Slots) (modelvalue.Slots, error) {{
-                        message := supplied["message"]
-                        if sequence, ok := message.(modelvalue.Sequence); ok {{
-                            switch len(sequence) {{
-                            case 0: message = nil
-                            case 1: message = sequence[0]
-                            default: return nil, fmt.Errorf("controlled receiver requires one message")
-                            }}
-                        }}
-                        current := instance.Snapshot()
-                        if message != nil {{
-                            record, ok := message.(modelvalue.Record)
-                            if !ok {{ return nil, fmt.Errorf("controlled receiver expected a record, got %T", message) }}
-                            var err error
-                            current, err = instance.Send(ctx, modelruntime.Event{{Type: record.Type, Payload: record}})
-                            if err != nil {{ return nil, err }}
-                        }}
-                        return modelvalue.Slots{{"receiver": subject(current)}}, nil
-                    }}
-                }}
-            }}
-            result, err := program.Run(ctx, {q(replay.program['name'])}, slots, providers)
-            if err != nil {{ t.Fatalf("%v, trace %v", err, result.Trace) }}
-            var trace *struct {{ Events, Steps []string }}
-            if err := json.Unmarshal([]byte(sample.trace), &trace); err != nil {{ t.Fatal(err) }}
-            if trace != nil {{
-                var steps []string
-                for _, event := range result.Trace {{
-                    if event.Kind != "action" {{ continue }}
-                    name := event.Name
-                    if separator := strings.LastIndex(name, "::"); separator >= 0 {{ name = name[separator+2:] }}
-                    if slices.Contains(trace.Events, name) {{ steps = append(steps, name) }}
-                }}
-                if !slices.Equal(steps, trace.Steps) {{ t.Errorf("action trace %v, want %v", steps, trace.Steps) }}
-            }}
-            var expected map[string]json.RawMessage
-            if err := json.Unmarshal([]byte(sample.expected), &expected); err != nil {{ t.Fatal(err) }}
-            for slot, want := range expected {{
-                raw := result.Slots[slot]
-                if string(want) == `{{"$record": true}}` {{
-                    if sequence, ok := raw.(modelvalue.Sequence); ok && len(sequence) == 1 {{
-                        raw = sequence[0]
-                    }}
-                    if _, ok := raw.(modelvalue.Record); !ok {{ t.Errorf("%s got %T, want modeled record", slot, raw) }}
-                    continue
-                }}
-                if raw == nil && string(want) == "[]" {{ raw = modelvalue.Sequence{{}} }}
-                if sequence, ok := raw.(modelvalue.Sequence); ok && len(sequence) == 1 && want[0] != '[' {{
-                    raw = sequence[0]
-                }}
-                if raw != nil && want[0] == '[' {{
-                    if _, ok := raw.(modelvalue.Sequence); !ok {{ raw = modelvalue.Sequence{{raw}} }}
-                }}
-                got, err := json.Marshal(raw)
-                if err != nil {{ t.Fatal(err) }}
-                var canonical bytes.Buffer
-                if err := json.Compact(&canonical, want); err != nil {{ t.Fatal(err) }}
-                if !bytes.Equal(got, canonical.Bytes()) {{ t.Errorf("%s got %s, want %s", slot, got, &canonical) }}
-            }}
-        }})
-    }}
-}}
-"""
+    return REPLAY_TEST.format(
+        header=HEADER if package_initializer else TEST_HEADER,
+        package_initializer=package_initializer, test_name="Test" + replay.case.id.replace("-", ""),
+        receiver=q(json.dumps(replay.receiver, sort_keys=True)), rows="".join(rows),
+        parameter=q(replay.parameter),
+        receiver_providers=MODELED_SAVE_PROVIDER if (replay.receiver or {}).get("modeled_save_receipt") else "nil",
+        program=q(replay.program["name"]),
+    )
 
 
 def direct_replays(model, fixture_model, scope, graphs, cases, registry, native, existing=(), extra=()):
