@@ -2,8 +2,10 @@ package verification_test
 
 import (
 	"context"
+	"errors"
 	"reflect"
 	"slices"
+	"strings"
 	"testing"
 
 	broker "github.com/rabii-chaarani/syseng/src/Syseng/broker/contracts"
@@ -11,40 +13,34 @@ import (
 	"github.com/rabii-chaarani/syseng/src/Syseng/modelvalue"
 	component "{{component}}"
 	"{{component}}/contracts"
+	"{{component}}/workflow"
 )
 
 const uc02SaveSite = "SysengUC02Save::SaveAndReturn::saveCandidate"
 
-type uc02Commit func(context.Context, broker.RequestEvidence, broker.ImplementationPlan) (broker.StoreReceipt, error)
+type typedSaveInput = workflow.SysengUC02SaveSaveAndReturnSaveCandidateProviderInput
+type typedSaveOutput = workflow.SysengUC02SaveSaveAndReturnSaveCandidateProviderOutput
 
-func uc02Open(t *testing.T, commit uc02Commit) *component.PlanningRequest {
+func uc02Start(t *testing.T, providers modelruntime.Providers) *component.PlanningRequest {
 	t.Helper()
-	providers := modelruntime.Providers{
-		uc02SaveSite: func(ctx context.Context, slots modelvalue.Slots) (modelvalue.Slots, error) {
-			active, err := modelvalue.ToGo[broker.RequestEvidence](slots["activeRecord"], nil)
-			if err != nil {
-				return nil, err
-			}
-			plan, err := modelvalue.ToGo[broker.ImplementationPlan](slots["toSave"], nil)
-			if err != nil {
-				return nil, err
-			}
-			receipt, err := commit(ctx, active, plan)
-			if err != nil {
-				return nil, err
-			}
-			return modelvalue.Slots{"saved": receipt.Committed}, nil
-		},
-	}
-	instance, err := component.NewPlanningRequest(nil, providers, modelruntime.ObservationSites{uc02SaveSite: {"saved"}})
+	instance, err := component.NewPlanningRequest(nil, providers)
 	if err != nil {
 		t.Fatal(err)
 	}
-	state, err := instance.Start(context.Background())
-	if err != nil || state.State != "awaitingSubmission" {
-		t.Fatalf("initial state %q, error %v", state.State, err)
+	snapshot, err := instance.Start(context.Background())
+	if err != nil || snapshot.State != "awaitingSubmission" {
+		t.Fatalf("start state=%s error=%v", snapshot.State, err)
 	}
 	return instance
+}
+
+func uc02Open(t *testing.T, callback func(context.Context, typedSaveInput) (typedSaveOutput, error)) *component.PlanningRequest {
+	t.Helper()
+	site, provider := workflow.BindSysengUC02SaveSaveAndReturnSaveCandidateProvider(callback)
+	if site != uc02SaveSite || provider == nil {
+		t.Fatalf("generated binding site=%q has provider=%t", site, provider != nil)
+	}
+	return uc02Start(t, modelruntime.Providers{site: provider})
 }
 
 func uc02SaveRequest() contracts.StartPlanning {
@@ -98,59 +94,161 @@ func uc02CheckPublication(t *testing.T, snapshot modelruntime.Snapshot, reply co
 
 func TestVCUC0210(t *testing.T) {
 	t.Run("save and return", func(t *testing.T) {
-		var committed []broker.ImplementationPlan
-		instance := uc02Open(t, func(_ context.Context, active broker.RequestEvidence, plan broker.ImplementationPlan) (broker.StoreReceipt, error) {
-			if active.RequestId != "R7" || active.CallerId != "agent" || active.Closed || len(plan.Tasks) == 0 {
-				t.Fatalf("unexpected proposed commit %+v for %+v", plan, active)
+		var committed []broker.RequestEvidence
+		instance := uc02Open(t, func(_ context.Context, input typedSaveInput) (typedSaveOutput, error) {
+			if input.ActiveRecord.RequestId != "R7" || input.ActiveRecord.CallerId != "agent" ||
+				input.ActiveRecord.Closed || len(input.ToSave.Tasks) == 0 {
+				t.Fatalf("unexpected proposed commit %+v", input)
 			}
-			committed = append(committed, plan)
-			return broker.StoreReceipt{Committed: true}, nil
+			committed = append(committed, input.CompletedRecord)
+			return typedSaveOutput{Stored: broker.StoreReceipt{Committed: true}}, nil
 		})
 		result, err := instance.SendStartPlanning(context.Background(), uc02SaveRequest())
 		reply := uc02Reply(t, result, err, "closed", "plan", "agent")
-		if len(committed) != 1 {
-			t.Fatalf("commit count %d, want one", len(committed))
+		if len(committed) != 1 || committed[0].Plan == nil || !reflect.DeepEqual(reply.Record, &committed[0]) {
+			t.Fatalf("expected one exact committed record, got %+v and reply %+v", committed, reply)
 		}
-		uc02CheckPublication(t, result, reply, committed[0])
+		uc02CheckPublication(t, result, reply, *committed[0].Plan)
 	})
 }
 
 func TestUC02AuthorizedSaveRetry(t *testing.T) {
 	ctx := context.Background()
-	if _, err := component.NewPlanningRequest(nil, nil); err == nil {
-		t.Fatal("expected missing provider binding to fail before invocation")
-	}
-	var attempts []broker.ImplementationPlan
-	instance := uc02Open(t, func(_ context.Context, _ broker.RequestEvidence, plan broker.ImplementationPlan) (broker.StoreReceipt, error) {
-		attempts = append(attempts, plan)
-		return broker.StoreReceipt{Committed: len(attempts) == 2}, nil
+	actual, fallback := "database transaction aborted", "stale modeled blocker"
+	var attempts []broker.RequestEvidence
+	instance := uc02Open(t, func(_ context.Context, input typedSaveInput) (typedSaveOutput, error) {
+		active, completed := input.ActiveRecord, input.CompletedRecord
+		if active.RequestId != "R7" || active.CallerId != "agent" || active.Closed ||
+			completed.RequestId != active.RequestId || completed.CallerId != active.CallerId ||
+			!completed.Closed || !reflect.DeepEqual(completed.Plan, &input.ToSave) ||
+			!reflect.DeepEqual(completed.ScenarioSelections, active.ScenarioSelections) ||
+			!reflect.DeepEqual(completed.RulesUsed, active.RulesUsed) ||
+			completed.ModelRevision != active.ModelRevision || len(completed.UnresolvedSelections) != 0 ||
+			len(input.ToSave.Tasks) == 0 {
+			t.Fatalf("unexpected completed record %+v from %+v", completed, input)
+		}
+		if input.ModeledReceipt.Blocker == nil || *input.ModeledReceipt.Blocker != fallback {
+			t.Fatalf("controlled source record %+v did not contain stale modeled input", input.ModeledReceipt)
+		}
+		attempts = append(attempts, completed)
+		if len(attempts) == 1 {
+			if !input.ModeledReceipt.Committed {
+				t.Fatalf("first modeled attempt should falsely claim success")
+			}
+			return typedSaveOutput{Stored: broker.StoreReceipt{Blocker: &actual}}, nil
+		}
+		if input.ModeledReceipt.Committed {
+			t.Fatalf("retry modeled attempt should falsely claim failure")
+		}
+		return typedSaveOutput{Stored: broker.StoreReceipt{Committed: true}}, nil
 	})
+
 	request := uc02SaveRequest()
-	blocker := "store unavailable"
-	request.Observations.SaveBlocker = &blocker
+	request.Observations.SaveBlocker = &fallback
 	failed, err := instance.SendStartPlanning(ctx, request)
-	blocked := uc02Reply(t, failed, err, "awaitingSave", "saveBlocker", "agent")
-	if len(attempts) != 1 || blocked.ReturnedPlan != nil {
-		t.Fatalf("failed receipt published a plan or repeated the commit: %+v", blocked)
+	reply := uc02Reply(t, failed, err, "awaitingSave", "saveBlocker", "agent")
+	if len(attempts) != 1 || reply.ReturnedPlan != nil || reply.Record == nil ||
+		reply.Record.Closed || !reflect.DeepEqual(reply.Record.Plan, attempts[0].Plan) ||
+		!slices.Equal(reply.Details, []string{actual}) {
+		t.Fatalf("blocker did not keep the original private candidate and exact reason: %+v", reply)
 	}
-	retry := contracts.ContinuePlanning{RequestId: "R7", CallerId: "different caller", Observations: request.Observations}
+
+	retry := contracts.ContinuePlanning{RequestId: request.Observations.AllocatedId, CallerId: "foreign", Observations: request.Observations}
 	refused, err := instance.SendContinuePlanning(ctx, retry)
-	uc02Reply(t, refused, err, "awaitingSave", "refused", "different caller")
+	uc02Reply(t, refused, err, "awaitingSave", "refused", "foreign")
 	if len(attempts) != 1 {
-		t.Fatal("foreign request reached the store")
+		t.Fatalf("foreign caller reached the store")
 	}
+
 	retry.CallerId = "agent"
 	retry.Observations.SaveSucceeded = false
 	saved, err := instance.SendContinuePlanning(ctx, retry)
-	plan := uc02Reply(t, saved, err, "closed", "plan", "agent")
-	if len(attempts) != 2 || !reflect.DeepEqual(attempts[0], attempts[1]) {
-		t.Fatalf("retry did not use the retained candidate: %+v", attempts)
+	published := uc02Reply(t, saved, err, "closed", "plan", "agent")
+	if len(attempts) != 2 || !reflect.DeepEqual(attempts[0], attempts[1]) ||
+		!reflect.DeepEqual(published.Record, &attempts[1]) {
+		t.Fatalf("retry did not save the exact same completed record: %+v", attempts)
 	}
 	saved.Trace = saved.Trace[len(refused.Trace):]
-	uc02CheckPublication(t, saved, plan, attempts[1])
+	uc02CheckPublication(t, saved, published, *attempts[1].Plan)
+	var actions []string
+	for _, step := range saved.Trace {
+		if suffix, ok := strings.CutPrefix(step.Name, "SysengUC02Save::SaveAndReturn::"); step.Kind == "action" && ok {
+			actions = append(actions, suffix)
+		}
+	}
+	if expected := []string{"saveCandidate", "returnSavedPlan", "closeRequest"}; !slices.Equal(actions, expected) {
+		t.Fatalf("save order %v, want %v", actions, expected)
+	}
+
 	closed, err := instance.SendContinuePlanning(ctx, retry)
 	uc02Reply(t, closed, err, "closed", "refused", "agent")
 	if len(attempts) != 2 {
-		t.Fatal("closed request reached the store")
+		t.Fatalf("closed ID reached the store")
+	}
+}
+
+func TestUC02SaveOptionalBlockerAbsent(t *testing.T) {
+	fallback := "stale modeled blocker"
+	instance := uc02Open(t, func(context.Context, typedSaveInput) (typedSaveOutput, error) {
+		return typedSaveOutput{Stored: broker.StoreReceipt{Committed: false, Blocker: nil}}, nil
+	})
+	request := uc02SaveRequest()
+	request.Observations.SaveBlocker = &fallback
+	snapshot, err := instance.SendStartPlanning(context.Background(), request)
+	reply := uc02Reply(t, snapshot, err, "awaitingSave", "saveBlocker", "agent")
+	if len(reply.Details) != 0 || reply.ReturnedPlan != nil || reply.Record == nil || reply.Record.Closed || reply.Record.Plan == nil {
+		t.Fatalf("optional blocker absence was replaced or the candidate was lost: %+v", reply)
+	}
+}
+
+func TestUC02SaveRejectsMissingOrUncorrelatedReceipt(t *testing.T) {
+	ctx := context.Background()
+	if instance, err := component.NewPlanningRequest(nil, nil); err == nil || instance != nil ||
+		!strings.Contains(err.Error(), uc02SaveSite) {
+		t.Fatalf("missing provider was not rejected before start: %v", err)
+	}
+
+	for _, probe := range []struct {
+		name     string
+		provider modelruntime.Provider
+	}{
+		{"absent output", func(context.Context, modelvalue.Slots) (modelvalue.Slots, error) {
+			return nil, nil
+		}},
+		{"invalid receipt type", func(context.Context, modelvalue.Slots) (modelvalue.Slots, error) {
+			return modelvalue.Slots{"stored": true}, nil
+		}},
+		{"uncorrelated receipt", func(context.Context, modelvalue.Slots) (modelvalue.Slots, error) {
+			return nil, errors.New("receipt does not match the selected update")
+		}},
+	} {
+		t.Run(probe.name, func(t *testing.T) {
+			instance := uc02Start(t, modelruntime.Providers{uc02SaveSite: probe.provider})
+			snapshot, err := instance.SendStartPlanning(ctx, uc02SaveRequest())
+			if err == nil || snapshot.Accepted || snapshot.State != "awaitingSubmission" ||
+				snapshot.Slots["lastAccepted"] != nil || snapshot.Slots["latestReply"] != nil {
+				t.Fatalf("questionable result was accepted: snapshot=%+v error=%v", snapshot, err)
+			}
+		})
+	}
+}
+
+func TestUC02SaveRejectsContradictoryReceipt(t *testing.T) {
+	ctx := context.Background()
+	blocker := "database transaction aborted"
+	attempt := 0
+	instance := uc02Open(t, func(context.Context, typedSaveInput) (typedSaveOutput, error) {
+		attempt++
+		return typedSaveOutput{Stored: broker.StoreReceipt{Committed: attempt == 2, Blocker: &blocker}}, nil
+	})
+	request := uc02SaveRequest()
+	first, err := instance.SendStartPlanning(ctx, request)
+	expected := uc02Reply(t, first, err, "awaitingSave", "saveBlocker", "agent")
+	retry := contracts.ContinuePlanning{RequestId: "R7", CallerId: "agent", Observations: request.Observations}
+	contradictory, err := instance.SendContinuePlanning(ctx, retry)
+	got := uc02Reply(t, contradictory, err, "awaitingSave", "refused", "agent")
+	preserved, err := modelvalue.ToGo[contracts.PlanningCallResult](contradictory.Slots["lastAccepted"], nil)
+	if err != nil || got.ReturnedPlan != nil || got.Record != nil || !reflect.DeepEqual(preserved, expected) {
+		t.Fatalf("contradictory receipt was accepted: reply=%+v accepted=%+v error=%v", got, preserved, err)
 	}
 }
