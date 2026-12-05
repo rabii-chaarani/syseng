@@ -7,7 +7,6 @@ package SysengUC02Candidate {
     private import SysengUC02Selections::PinnedRevision;
     private import SysengUC02Inspect::InspectScope;
     private import SysengUC02Rules::ResolveRulesForRequest;
-    private import SysengUC02Ordering::OrderTasks;
 
     action def BuildCandidate {
         doc /* Plan from the retained revision and selections using current engineer rules.
@@ -26,14 +25,10 @@ package SysengUC02Candidate {
             in item :>> resolvedRules = readRules.rules;
         }
         action generateCandidate {
-            doc /* Generate one task per closure element. Put prerequisites first,
-                   breaking ties by stable model identity. Give each task its
-                   observable outcome and each scenario its available action,
-                   component, interface and verification references and gap notes.
-                   Retain the candidate and its resolved inputs under the ID. */
+            doc /* Use the established task order and descriptions. Retain the
+                   candidate and its resolved inputs under the request ID. */
             assign callReceipt.record.rulesUsed := readRules.rules;
-            assign candidate := new ImplementationPlan(
-                tasks = OrderTasks(inspect.tasks, ()));
+            assign candidate := new ImplementationPlan(tasks = inspect.tasks);
         }
         first start then readRules;
         succession first readRules then ruleRoute;

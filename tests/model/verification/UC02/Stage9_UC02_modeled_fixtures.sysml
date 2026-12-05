@@ -1,4 +1,5 @@
 package Stage9UC02PlanningFixtures {
+    private import ScalarValues::String;
     private import SysengPlanningTypes::*;
     private import SysengUC02Attempt::*;
     private import SysengUC02Dispatch::*;
@@ -1196,8 +1197,8 @@ package Stage9UC02PlanningFixtures {
         expectedInitial = new PlanningObservation(
             requestId = "R7",
             recipient = "engineer",
-            outcome = "cycle",
-            details = ("DeclaredA", "DeclaredB", "DeclaredA"),
+            outcome = "blockingModelGap",
+            details = ("Cannot determine a valid prerequisite order for the selected tasks"),
             plan = new PlanObservation(
                 tasks = (),
                 outcomes = (),
@@ -1283,8 +1284,8 @@ package Stage9UC02PlanningFixtures {
         expectedInitial = new PlanningObservation(
             requestId = "R7",
             recipient = "engineer",
-            outcome = "cycle",
-            details = ("RuleHead", "RuleTail", "RuleHead"),
+            outcome = "blockingModelGap",
+            details = ("Cannot determine a valid prerequisite order for the selected tasks"),
             plan = new PlanObservation(
                 tasks = (),
                 outcomes = (),
@@ -1319,6 +1320,32 @@ package Stage9UC02PlanningFixtures {
                 closed = true,
                 rules = ())),
         checksCandidateReuse = false);
+
+    calc def MissingEvidenceExample {
+        doc /* Exercise a known gap in an otherwise resolved request and
+               verify that its closed record is retained after refusal. */
+        in attribute selection : String;
+        in attribute gap : String;
+        item closedRecord : RetainedPlanningObservation = new RetainedPlanningObservation(
+            recordId = "R7", modelRevision = "old", selections = (selection),
+            closed = true, rules = ());
+        return item example : PlanningExample = new PlanningExample(
+            initial = new StartPlanning(
+                callerId = "engineer", observations = declaredCycle.initial.observations,
+                modelRevision = "old", scenarioSelections = (selection)),
+            followUp = declaredCycle.followUp,
+            expectedInitial = new PlanningObservation(
+                requestId = "R7", recipient = "engineer", outcome = "blockingModelGap",
+                details = (gap), retained = closedRecord, plan = declaredCycle.expectedInitial.plan),
+            expectedFollowUp = new PlanningObservation(
+                requestId = "R7", recipient = "engineer", outcome = "refused",
+                details = (), retained = closedRecord, plan = declaredCycle.expectedFollowUp.plan));
+    }
+
+    item indeterminateOrder : PlanningExample =
+        MissingEvidenceExample("BadOrder", "BadOrder has indeterminate prerequisite order");
+    item missingOutcome : PlanningExample =
+        MissingEvidenceExample("NoOutcome", "NoOutcome lacks an observable outcome");
 
     item repairedAgentRules : PlanningExample = new PlanningExample(
         initial = new StartPlanning(

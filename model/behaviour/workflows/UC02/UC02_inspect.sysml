@@ -4,6 +4,7 @@ package SysengUC02Inspect {
     private import SequenceFunctions::*;
     private import SysengPlanningTypes::*;
     private import SysengUC02Attempt::PlanningRevision;
+    private import SysengUC02Ordering::OrderTasks;
     private import SysengUC02Reply::PlanningCallResult;
     private import SysengUC02Scope::*;
     calc def DescribeTask {
@@ -21,16 +22,6 @@ package SysengUC02Inspect {
                 if scenario and source.components->isEmpty() ? "Missing component reference" else (),
                 if scenario and source.interfaces->isEmpty() ? "Missing interface reference" else (),
                 if scenario and source.verificationCases->isEmpty() ? "Missing verification reference" else ()));
-    }
-
-    calc def FindCycle {
-        doc /* Return a cycle witness only from the selected closure. */
-        in ref graph : PrerequisiteGraph;
-        attribute roots : String[*] ordered = graph.elementNames->select {
-            in key : String; CycleFrom(key, key, graph.links, ())->notEmpty()
-        };
-        return attribute cycle : String[*] ordered nonunique = if roots->isEmpty()
-            ? () else CycleFrom(roots#(1), roots#(1), graph.links, ());
     }
 
     calc def BlockingGaps {
@@ -51,7 +42,8 @@ package SysengUC02Inspect {
     }
 
     action def InspectScope {
-        doc /* Identify the selected closure and reject cycles before assessing task gaps. */
+        doc /* Establish a usable order for the selected tasks or report
+               the gaps that prevent planning. */
         in item revision : PlanningRevision;
         in item replyRecord : PlanningCallResult;
         in attribute selections : String[*];
@@ -67,27 +59,24 @@ package SysengUC02Inspect {
             out item closure : PrerequisiteGraph = new PrerequisiteGraph(elementNames = reachable,
                 links = links->select { in edge : PrerequisiteLink; reachable->includes(edge.dependent) });
         }
-        action checkCycles {
-            in item graph : PrerequisiteGraph = collectPrerequisites.closure;
-            out attribute cycle : String[*] ordered nonunique = FindCycle(graph);
-        }
-        action replyCycle {
-            doc /* Identify the detected cycle and withhold the plan. */
-            assign replyRecord.outcome := "cycle";
-            assign replyRecord.details := checkCycles.cycle;
-        }
         action assessGaps {
             in item graph : PrerequisiteGraph = collectPrerequisites.closure;
-            doc /* Identify every gap preventing prerequisite ordering or determination
-                   of an observable outcome for any task. Produce the closure task descriptions,
-                   in stable model identity order, with references and nonblocking gap notes.
-                   Missing code links allow planning. */
-            out attribute blockingGaps : String[*] = BlockingGaps(graph, revision);
-            out item tasksByIdentity : ImplementationTask[*] ordered = revision.tasksByIdentity->select {
+            doc /* Check the model for missing ordering evidence and task outcomes.
+                   When both are available, determine a prerequisite order for
+                   the full task set. Flag nonblocking reference gaps in the
+                   task descriptions. */
+            attribute evidenceGaps : String[*] = BlockingGaps(graph, revision);
+            item tasksByIdentity : ImplementationTask[*] ordered = revision.tasksByIdentity->select {
                 in task : ImplementationTask; graph.elementNames->includes(task.sourceElement)
             }->collect { in task : ImplementationTask;
                 DescribeTask(task, graph, revision.scenarioNames->includes(task.sourceElement))
             };
+            out item orderedTasks : ImplementationTask[*] ordered =
+                if evidenceGaps->isEmpty() ? OrderTasks(tasksByIdentity, ()) else ();
+            out attribute blockingGaps : String[*] =
+                if evidenceGaps->notEmpty() ? evidenceGaps else
+                    if orderedTasks->size() != tasksByIdentity->size()
+                    ? "Cannot determine a valid prerequisite order for the selected tasks" else ();
         }
         action replyBlockingGaps {
             doc /* Return all blocking gaps and the ID without a plan. */
@@ -95,23 +84,17 @@ package SysengUC02Inspect {
             assign replyRecord.details := assessGaps.blockingGaps;
         }
         first start then collectPrerequisites;
-        succession first collectPrerequisites then checkCycles;
-        succession first checkCycles then cycleRoute;
-        decide cycleRoute;
-        if checkCycles.cycle->notEmpty() then replyCycle;
-        else assessGaps;
-        succession first replyCycle then terminalFailure;
+        succession first collectPrerequisites then assessGaps;
         succession first assessGaps then gapRoute;
         decide gapRoute;
         if assessGaps.blockingGaps->notEmpty() then replyBlockingGaps;
         else acceptScope;
-        succession first replyBlockingGaps then terminalFailure;
-        merge terminalFailure;
-        then action closeRequest {
+        succession first replyBlockingGaps then closeRequest;
+        action closeRequest {
             doc /* Close the active request following the failure reply. */
             assign replyRecord.record.closed := true;
         }
         then done;
-        action acceptScope { assign tasks := assessGaps.tasksByIdentity; } then done;
+        action acceptScope { assign tasks := assessGaps.orderedTasks; } then done;
     }
 }

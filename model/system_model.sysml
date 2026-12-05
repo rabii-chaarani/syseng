@@ -85,7 +85,6 @@ package SysengModel {
     assert satisfy respondToAgentPlanningCalls by SysengUC02Workflow::syseng;
     assert satisfy handleUnresolvedScenarioSelections by SysengUC02Workflow::syseng;
     assert satisfy reportUnresolvedPlanningRules by SysengUC02Workflow::syseng;
-    assert satisfy rejectCyclicPrerequisites by SysengUC02Workflow::syseng;
     assert satisfy limitPlanToSelectedScenarios by SysengUC02Workflow::syseng;
     assert satisfy describeScenarioTasks by SysengUC02Workflow::syseng;
     assert satisfy orderPlanByPrerequisites by SysengUC02Workflow::syseng;

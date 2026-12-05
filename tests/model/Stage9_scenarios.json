@@ -517,6 +517,14 @@
         "args": "Stage9UC02PlanningFixtures::derivedCycle"
       },
       {
+        "name": "indeterminateOrder",
+        "args": "Stage9UC02PlanningFixtures::indeterminateOrder"
+      },
+      {
+        "name": "missingOutcome",
+        "args": "Stage9UC02PlanningFixtures::missingOutcome"
+      },
+      {
         "name": "repairedDeclaredCycle",
         "args": "Stage9UC02PlanningFixtures::repairedDeclaredCycle"
       },

@@ -3,7 +3,7 @@
 import re
 
 from check_uc01_workflow import invoke
-from check_uc02_workflow import BASE_RULE, EXTRA_RULE, QUOTE, ROOT, obj, revision, seq, strings
+from check_uc02_workflow import BASE_RULE, CYCLE_RULE, EXTRA_RULE, ORDER_GAP, QUOTE, ROOT, obj, revision, seq, strings
 
 
 def dispatch(caller, key, *, fresh=False, selections=("Report",), revision_key="old",
@@ -155,17 +155,23 @@ def racing_saves(first):
 
 
 def terminal():
-    for selected, revision_key, verdict in (("Report", "missing", "unavailableRevision"),
-                                             ("DeclaredA", "old", "cycle"),
-                                             ("BadOrder", "old", "blockingModelGap")):
+    for selected, revision_key, rules, verdict, detail in (
+        (("Report",), "missing", (BASE_RULE,), "unavailableRevision", "missing"),
+        (("Report", "DeclaredA"), "old", (BASE_RULE,), "blockingModelGap", ORDER_GAP),
+        (("RuleHead",), "old", (CYCLE_RULE,), "blockingModelGap", ORDER_GAP),
+        (("BadOrder",), "old", (BASE_RULE,), "blockingModelGap", "BadOrder has indeterminate prerequisite order"),
+        (("NoOutcome",), "old", (BASE_RULE,), "blockingModelGap", "NoOutcome lacks an observable outcome"),
+    ):
         t = StateTrace()
         owner = ("agent", "R", revision_key)
-        t.send("r", dispatch("agent", "R", fresh=True, revision_key=revision_key, selections=(selected,)), "closed")
-        t.observe("r", verdict, "agent", "R", accepted=owner)
+        t.send("r", dispatch("agent", "R", fresh=True, revision_key=revision_key, selections=selected, rules=rules), "closed")
+        t.observe("r", verdict, "agent", "R", accepted=owner,
+                  extra=("r.life.latestReply.details == " + QUOTE(detail),
+                         "r.life.lastAccepted.record.plan->isEmpty()"))
         t.send("r", dispatch("agent", "R"), "closed")
         t.observe("r", "refused", "agent", "R", accepted=owner,
                   extra=("r.life.lastAccepted.outcome == " + QUOTE(verdict),))
-        t.run(verdict, saves=0, returns=0)
+        t.run(", ".join(selected) + " " + verdict, saves=0, returns=0)
 
 
 if __name__ == "__main__":

@@ -15,8 +15,8 @@ reply. The operation names are the candidate wire mapping for this draft.
 | Use case | Channel | Operation | Request item | Reply item | Requirements and verification |
 |---|---|---|---|---|---|
 | UC01 | MCP | `syseng_design` | `SysengUC01Interface::DesignCall` | `SysengUC01Interface::DesignReply` | [R-UC01-01–11](../model/requirements/UC01_requirements.sysml) · [VC-UC01-01–11, E2E](../model/verification/UC01_verification.sysml) |
-| UC02 | MCP and CLI | `syseng_plan_start` and `syseng plan start` | `SysengUC02Interface::StartPlanning` | `SysengUC02Interface::PlanningReply` | [R-UC02-01–11](../model/requirements/UC02_requirements.sysml) · [VC-UC02-01–11, 13–14](../model/verification/UC02_verification.sysml) |
-| UC02 | MCP and CLI | `syseng_plan_continue` and `syseng plan continue` | `SysengUC02Interface::ContinuePlanning` | `SysengUC02Interface::PlanningReply` | [R-UC02-02–04, 10–11](../model/requirements/UC02_requirements.sysml) · [VC-UC02-02–04, 10–11, 13–14](../model/verification/UC02_verification.sysml) |
+| UC02 | MCP and CLI | `syseng_plan_start` and `syseng plan start` | `SysengUC02Interface::StartPlanning` | `SysengUC02Interface::PlanningReply` | [R-UC02-01–04, 06–11](../model/requirements/UC02_requirements.sysml) · [VC-UC02-01–11, 13–14](../model/verification/UC02_verification.sysml) |
+| UC02 | MCP and CLI | `syseng_plan_continue` and `syseng plan continue` | `SysengUC02Interface::ContinuePlanning` | `SysengUC02Interface::PlanningReply` | [R-UC02-01–04, 10–11](../model/requirements/UC02_requirements.sysml) · [VC-UC02-02–05, 10–11, 13–14](../model/verification/UC02_verification.sysml) |
 | UC02 | CLI | `syseng plan rules` | `SysengUC02Interface::ConfigurePlanningRules` | `SysengUC02Interface::PlanningRuleReply` | [R-UC02-01, 04](../model/requirements/UC02_requirements.sysml) · [VC-UC02-04, 13](../model/verification/UC02_verification.sysml) |
 | UC03 | MCP | `syseng_component_structure` | `SysengArtifactInterfaces::GenerateComponentStructure` | `SysengArtifactInterfaces::ComponentStructureReply` | [R-UC03-01–04](../model/requirements/UC03_requirements.sysml) · [VC-UC03-01–04](../model/verification/UC03_verification.sysml) |
 | UC04 | MCP | `syseng_repository_scaffold` | `SysengArtifactInterfaces::GenerateScaffold` | `SysengArtifactInterfaces::ScaffoldReply` | [R-UC04-01–02](../model/requirements/UC04_requirements.sysml) · [VC-UC04-01–02](../model/verification/UC04_verification.sysml) |
@@ -58,10 +58,12 @@ inconclusive verdict carries its defined reply and diagnostics.
   accepted record. Rule retries read current rules and save retries use the
   retained candidate. A successful save commits the exact plan and request
   before the reply, then the request closes. The public reply excludes pending
-  state and the private candidate on a failed save. An unavailable revision,
-  prerequisite cycle, or blocking model gap closes the request. Unresolved
-  selections, missing or unresolved rules, and a failed save have their own
-  replies and leave the request open.
+  state and the private candidate on a failed save. When a valid prerequisite
+  order or a task outcome cannot be determined, the broker returns
+  `blockingModelGap` with the current request ID and gap details, closes the
+  request, and omits the plan. An unavailable revision also closes the request.
+  Unresolved selections, missing or unresolved rules, and a failed save have
+  their own replies and leave the request open.
 - **UC03–UC05.** Component structure returns all five categories or a failure.
   A scaffold may be valid and empty. Source generation returns supported files
   and remaining implementation, including partial results and blockers.

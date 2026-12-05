@@ -36,9 +36,10 @@ package SysengUC02Lifecycle {
            SysengUC02Verification::VerifyUnresolvedRuleRetryOnSameRequest;
     dependency saveRecovery from UC02RequestLifecycle::waitForSave, PlanningContinuations::retrySave
         to SysengUC02Verification::VerifyFailedSaveRetryOnSameRequest;
+    dependency blockingGapClosure from UC02RequestLifecycle::finish, PlanningContinuations::rejectClosed
+        to SysengUC02Verification::VerifyBlockingPlanningGaps;
     dependency closure from UC02RequestLifecycle::finish
-        to SysengUC02Verification::VerifyPrerequisiteCycleRejection,
-           SysengUC02Verification::VerifyRequestedRevisionAndConfiguredRules,
+        to SysengUC02Verification::VerifyRequestedRevisionAndConfiguredRules,
            SysengUC02Verification::VerifyRequestAndPlanSavedBeforeReturn,
            SysengUC02Verification::VerifyPlanReturnClosesRequest;
 }
