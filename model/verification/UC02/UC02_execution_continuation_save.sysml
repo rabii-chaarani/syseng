@@ -7,6 +7,7 @@ package SysengUC02ContinuationSaveExecution {
     private import SysengUC02TrustedSelection::TrustedPlanningSaveIntent;
     private import SysengUC02Reply::PlanningCallResult;
     private import SysengUC02TrustedSettlement::PlanningEffectObservation;
+    private import SysengUC02TrustedEvents::TrustedPlanningOutcomeObserved;
     private import SysengUC02SaveOwnerReceipt::PlanningSaveEffectForOwner;
     private import VerificationCases::VerdictKind;
 
@@ -27,10 +28,17 @@ package SysengUC02ContinuationSaveExecution {
                and caller publication against the owner's settled outcome. */
         subject system : Syseng;
         in item example : ContinuationSaveExample;
-        ref result = PlanningSaveEffectForOwner(example.fence, example.intent, example.receipt, true,
-            example.fence.expected.pinnedRevisionKey, example.reply, example.identity, example.diagnostic, example.delivered);
-        out attribute disposition : PlanningEffectObservation = result.evidence.observation;
-        out attribute acceptedIdentity : String[0..1] = result.acceptedStateIdentity;
+        out attribute disposition : PlanningEffectObservation;
+        out attribute acceptedIdentity : String[0..1];
+        first start;
+        then action observe {
+            item result : TrustedPlanningOutcomeObserved;
+            assign result := PlanningSaveEffectForOwner(example.fence, example.intent, example.receipt, true,
+                example.fence.expected.pinnedRevisionKey, example.reply, example.identity, example.diagnostic, example.delivered);
+            assign disposition := result.evidence.observation;
+            assign acceptedIdentity := result.acceptedStateIdentity;
+        }
+        then done;
         return verdict : VerdictKind =
             if disposition != example.expected ? VerdictKind::fail
             else if example.expected == PlanningEffectObservation::effectUnestablished ?

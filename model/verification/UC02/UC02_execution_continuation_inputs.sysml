@@ -23,16 +23,22 @@ package SysengUC02ContinuationInputExecution {
                Check the selected route and retained model selection. */
         subject system : Syseng;
         in item example : ContinuationInputExample;
-        action assess : OrderTrustedPlanningCall {
+        out attribute decision : PlanningOrderDisposition;
+        out attribute retainedSelections : String[*] ordered;
+        out attribute pin : String[0..1];
+        first start;
+        then action assess : OrderTrustedPlanningCall {
             in item :>> incoming = example.call;
             in attribute :>> caller = "owner";
             in item :>> observations = example.observations;
         }
-        out attribute decision : PlanningOrderDisposition = assess.disposition;
-        out attribute retainedSelections : String[*] ordered =
-            if ChecksSelections(decision) ? assess.checkPlanInputs.verifySelections.selected else ();
-        out attribute pin : String[0..1] =
-            if ChecksSelections(decision) ? assess.verifyRevision.pin else ();
+        then action observe {
+            assign decision := assess.disposition;
+            assign retainedSelections := if ChecksSelections(decision) ?
+                assess.checkPlanInputs.verifySelections.selected else ();
+            assign pin := if ChecksSelections(decision) ? assess.verifyRevision.pin else ();
+        }
+        then done;
         return verdict : VerdictKind =
             if decision != example.expected ? VerdictKind::fail
             else if decision == PlanningOrderDisposition::operationError ? VerdictKind::pass
