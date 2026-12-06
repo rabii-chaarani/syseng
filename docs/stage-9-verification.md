@@ -45,6 +45,12 @@ A Syseng build and authenticated agent and engineer review channels, a controlle
 
 ### UC02 Implementation planning
 
+The continuation enrollment ran against model SHA-256
+`cc3a68cc7956a8132be56cd020e6597cb0da2f2c59b721bb697f2ffa9a64613c`.
+The current OpenSysML replay checked 291 scenarios across 62 modeled cases.
+290 passed and the deliberate VC-UC04-01 wrong-placement control failed as expected.
+VC-UC03-03 retains its documented product procedure.
+
 A Syseng build with authenticated MCP and CLI routes, approved policy and pinned revisions, fault-controllable persistence, and independent store, broker and client observations.
 
 | Canonical case | Model scope, procedure and fixtures | Expected → observed by variant | Scope verdict | Product evidence pending |
@@ -64,7 +70,7 @@ A Syseng build with authenticated MCP and CLI routes, approved policy and pinned
 | [`VC-UC02-14`](../model/verification/UC02_verification.sysml#L360) | Failed save and saved candidate reuse in both caller-role fixtures. [`SysengUC02PlanningVerificationExecutionCases2::CheckFailedSaveRetryOnSameRequest`](../model/verification/UC02/UC02_execution_cases_2.sysml) · [`fixtures`](../tests/model/verification/UC02/Stage9_UC02_modeled_fixtures.sysml) | `retriedAgentSave` Pass → Pass (`initialOutcome="saveBlocker"`, `followUpOutcome="plan"`, `candidateReused=true`)<br>`retriedEngineerSave` Pass → Pass (`initialOutcome="saveBlocker"`, `followUpOutcome="plan"`, `candidateReused=true`) | Scoped Pass | Capture actual persistence fault, candidate digest, committed record, and authenticated return. |
 | [`VC-UC02-15`](../model/verification/UC02_continuation_verification.sysml) | [Input abort procedure](../model/verification/UC02/UC02_execution_continuation_inputs.sysml) with scoped and unverified observations. | Five controls select `operationError` for missing rules, foreign revision attribution, unconfirmed rule blockage, an unpinned retry and conflicting correction evidence. | Scoped Pass | Exercise both authenticated roles, compare full accepted and durable records and observe zero save calls across the prescribed interrupted inputs. |
 | [`VC-UC02-16`](../model/verification/UC02_continuation_verification.sysml) | [Authoritative input procedure](../model/verification/UC02/UC02_execution_continuation_inputs.sysml) on unavailable, corrected and verified evidence. | Four controls establish revision unavailability, empty configuration on a retry and inspection of the original pinned inputs with or without correction. | Scoped Pass | Observe durable closure and same-ID refusal after authoritative absence, current rules on a permitted retry and exact original selections and snapshot. |
-| [`VC-UC02-17`](../model/verification/UC02/UC02_continuation_verification.sysml) | [Recovered save procedure](../model/verification/UC02/UC02_execution_continuation_save.sysml) with exact store and publication observations. | Four controls confirm non-commit and exact delivery, and hold the request unresolved when publication is unproved or the actual delivered request ID differs. | Scoped Pass | Use real SQLite, exact original blocker and candidate, restart with a durable queue, serialize settlement and queue append, and verify zero input reacquisition and zero repeat writes while reconciling. Capture client receipt independently. |
+| [`VC-UC02-17`](../model/verification/UC02/UC02_continuation_verification.sysml) | [Recovered save procedure](../model/verification/UC02/UC02_execution_continuation_save.sysml) with exact store and publication observations. | Four controls confirm non-commit and exact delivery, and emit unresolved owner evidence with an empty accepted-state identity if publication is unproved or the actual delivered request ID differs. | Scoped Pass | Use real SQLite, exact original blocker and candidate, restart with a durable queue, serialize settlement and queue append, and verify zero input reacquisition and zero repeat writes while reconciling. Capture client receipt independently. |
 
 ### UC03 Component structure
 
