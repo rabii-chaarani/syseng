@@ -88,8 +88,9 @@ package SysengUC02PlanningAdmission {
         in attribute ownerIdentity : String;
         in attribute originalAndFreshEvidenceVerified : Boolean;
         return attribute matches : Boolean =
-            original.invocationId == newExchange.invocationId and
-            MatchesPlanningAdmissionDispatch(envelope, original.caller, newExchange, original.request,
-                ownerIdentity, original.request.requestId, originalAndFreshEvidenceVerified);
+            if original.request istype ContinuePlanning and original.invocationId == newExchange.invocationId ?
+                MatchesPlanningAdmissionDispatch(envelope, original.caller, newExchange, original.request,
+                    ownerIdentity, (original.request as ContinuePlanning).requestId, originalAndFreshEvidenceVerified)
+            else false;
     }
 }

@@ -1,6 +1,5 @@
 package SysengUC02SaveCheckpoint {
     private import ScalarValues::*;
-    private import SequenceFunctions::*;
     private import ControlFunctions::exists;
     private import SysengUC02StoreReceipts::*;
     private import SysengUC02StoreReceiptChecks::MatchesPlanningSaveExchange;
@@ -32,7 +31,10 @@ package SysengUC02SaveCheckpoint {
                acknowledging the matching compact owner queue entry. */
         attribute invocationId : String;
         item caller : AuthenticatedCaller;
-        item request : ContinuePlanning;
+        item request : WorkflowCall {
+            doc /* The catalog identifies this payload as ContinuePlanning.
+                   Verify its concrete type before using the queued call. */
+        }
     }
 
     item def PlanningSaveCheckpointObservation {
@@ -76,12 +78,14 @@ package SysengUC02SaveCheckpoint {
         in item checkpoint : PlanningSaveCheckpoint;
         return attribute matched : Boolean =
             checkpoint.queued.invocationId == checkpoint.queuedDispatches.invocationId and
-            checkpoint.queued.requestIdentity == checkpoint.queuedDispatches.request.requestId and
             checkpoint.queued.authenticatedCaller == checkpoint.queuedDispatches.caller.principalId and
+            not checkpoint.queued->exists { in queued : TrustedPlanningRetryRequest;
+                queued.requestIdentity != checkpoint.original.planningRequestId or not queued.boundToOwner } and
             not checkpoint.queuedDispatches->exists { in original : RecordedQueuedPlanningDispatch;
-                original.request.requestId != checkpoint.original.planningRequestId or
+                if original.request istype ContinuePlanning ?
+                (original.request as ContinuePlanning).requestId != checkpoint.original.planningRequestId or
                 original.caller.principalId != checkpoint.original.caller.principalId or
                 original.caller.projectId != checkpoint.original.caller.projectId or
-                original.caller.role != checkpoint.original.caller.role };
+                original.caller.role != checkpoint.original.caller.role else true };
     }
 }
