@@ -1,0 +1,125 @@
+name: Windows worker R3 Green
+
+on:
+  push:
+    branches: [codex/windows-worker-r3-green]
+
+permissions:
+  contents: read
+
+jobs:
+  worker-r3-green:
+    runs-on: windows-2022
+    timeout-minutes: 12
+    env:
+      CGO_ENABLED: '0'
+      GOTOOLCHAIN: local
+      GIT_CONFIG_COUNT: '1'
+      GIT_CONFIG_KEY_0: core.autocrlf
+      GIT_CONFIG_VALUE_0: 'false'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-go@44694675825211faa026b3c33043df3e48a5fa00
+        with:
+          go-version: '1.27.4'
+          cache: false
+      - name: Verify the Windows worker and teardown
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $false
+          $version = (& go version).Trim()
+          if ($LASTEXITCODE -ne 0 -or $version -ne 'go version go1.27.4 windows/amd64') { throw "Unexpected toolchain $version" }
+          $acceptedRed = '840e28c6e9b8d69a91b66d63f11516ecc3231b79'
+          $fixture = 'tests/native-probes/windows-worker-r3'
+          $hashes = @{
+            'fixture.go.txt' = '970fcfdabb2ed525bf4db05c88ad78ded50023f9999e66e564ab7226115da135'
+            'observer.go.txt' = 'ee6b0e5366223a78bd48ed8798385bf411d37bcf028af4abef6303c455efdfb0'
+            'attribution.go.txt' = '811529d98b829d61998d9c2f6ce7173f4da58894826da3cc27d56278ac508fcb'
+            'supervisor_windows_amd64.go' = '4fb0065a31b712976725bba6e1a77eb093fbbc4525a368791926f14649c5d84b'
+          }
+          foreach ($file in $hashes.Keys) {
+            $actual = (Get-FileHash -LiteralPath "$fixture/$file" -Algorithm SHA256).Hash.ToLowerInvariant()
+            if ($actual -ne $hashes[$file]) { throw "Submitted R3 file differs from Red: $file" }
+          }
+          Write-Output "R3_GREEN_SOURCE $env:GITHUB_SHA"
+          Write-Output "R3_ACCEPTED_RED $acceptedRed"
+          Write-Output "R3_GO $version"
+          & go mod download
+          if ($LASTEXITCODE -ne 0) { throw 'Pinned module download failed' }
+          & go mod verify
+          if ($LASTEXITCODE -ne 0) { throw 'Pinned module verification failed' }
+          & git diff --exit-code -- go.mod go.sum
+          if ($LASTEXITCODE -ne 0) { throw 'Pinned module inputs changed during setup' }
+
+          $adapter = 'src/Syseng/broker/modelAdapter'
+          Copy-Item "$fixture/fixture.go.txt" "$adapter/worker_r3_windows_amd64_test.go"
+          Copy-Item "$fixture/observer.go.txt" "$adapter/worker_r3_observer_windows_amd64_test.go"
+          Copy-Item "$fixture/attribution.go.txt" "$adapter/worker_r3_attribution_windows_amd64_test.go"
+          Copy-Item "$fixture/green_controls.go.txt" "$adapter/worker_r3_green_controls_windows_amd64_test.go"
+          Copy-Item "$fixture/green_token.go.txt" "$adapter/worker_r3_green_token_windows_amd64_test.go"
+          $build = Join-Path $env:RUNNER_TEMP "syseng-r3-green-$($env:GITHUB_RUN_ID)-$($env:GITHUB_RUN_ATTEMPT)"
+          $null = New-Item -ItemType Directory -Path $build
+          $testExe = Join-Path $build 'worker-r3.test.exe'
+          $supervisor = Join-Path $build 'worker-r3-supervisor.exe'
+          & go test -mod=readonly -c -o $testExe "./$adapter"
+          if ($LASTEXITCODE -ne 0) { throw 'Native test build failed' }
+          & go build -mod=readonly -o $supervisor "./$fixture"
+          if ($LASTEXITCODE -ne 0) { throw 'Native supervisor build failed' }
+          & go vet -mod=readonly "./$adapter" "./$fixture"
+          if ($LASTEXITCODE -ne 0) { throw 'Native Go vet failed' }
+          $testHash = (Get-FileHash -LiteralPath $testExe -Algorithm SHA256).Hash.ToLowerInvariant()
+          $supervisorHash = (Get-FileHash -LiteralPath $supervisor -Algorithm SHA256).Hash.ToLowerInvariant()
+          Write-Output "R3_TEST_SHA256 $testHash"
+          Write-Output "R3_SUPERVISOR_SHA256 $supervisorHash"
+          $package = "github.com/rabii-chaarani/syseng/$adapter"
+          $controls = '^TestWindowsWorker(FlagOff|ClosesUnassignedChild|PreservesCleanupErrors|RestrictsAmbientInputs|RejectsUnexpectedRestrictedParent|DescendantStartup)$'
+          $controlArgs = @('-test.v=test2json', "-test.run=$controls", '-test.timeout=90s')
+          $controlRaw = @(& go tool test2json -t -p $package $testExe @controlArgs 2>&1 | ForEach-Object { $_.ToString() })
+          $controlExit = $LASTEXITCODE
+          $controlRaw | Write-Output
+          if ($controlExit -ne 0) { throw 'Windows worker controls did not pass' }
+          $controlEvents = @($controlRaw | ForEach-Object { $_ | ConvertFrom-Json -ErrorAction Stop })
+          foreach ($control in @('FlagOff', 'ClosesUnassignedChild', 'PreservesCleanupErrors', 'RestrictsAmbientInputs', 'RejectsUnexpectedRestrictedParent', 'DescendantStartup')) {
+            if (@($controlEvents | Where-Object { $_.Test -eq "TestWindowsWorker$control" -and $_.Action -eq 'pass' }).Count -ne 1) {
+              throw "Windows worker control did not pass: $control"
+            }
+          }
+          Write-Output 'R3_GREEN_CONTROLS_PASSED'
+
+          $env:SYSENG_ENABLE_WINDOWS_WORKER = '1'
+          $raw = @(& go tool test2json -t -p $package $supervisor $testExe 2>&1 | ForEach-Object { $_.ToString() })
+          $testExit = $LASTEXITCODE
+          $raw | Write-Output
+          Write-Output "R3_RAW_EXIT $testExit"
+          if ($testExit -ne 0) { throw 'Native R3 worker test did not pass' }
+          $events = @($raw | ForEach-Object { $_ | ConvertFrom-Json -ErrorAction Stop })
+          if ($events | Where-Object { $_.Action -eq 'fail' -or $_.Output -match 'R3_(INCONCLUSIVE|FAIL)\b' }) {
+            throw 'Unexpected native test failure or inconclusive evidence'
+          }
+          $suite = 'TestNativeWindowsWorkerR3'
+          foreach ($required in @($suite, "$suite/boundary", "$suite/startup_failure", "$suite/ordinary_exit")) {
+            if (@($events | Where-Object { $_.Test -eq $required -and $_.Action -eq 'pass' }).Count -ne 1) {
+              throw "Native case did not pass: $required"
+            }
+          }
+          foreach ($required in @('boundary', 'ordinary_exit')) {
+            $trace = ($events | Where-Object { $_.Test -eq "$suite/$required" } | ForEach-Object { $_.Output }) -join ''
+            foreach ($marker in @('R3_PRODUCT_JOB ', 'R3_TEARDOWN_VERIFIED')) {
+              if ([regex]::Matches($trace, [regex]::Escape($marker)).Count -ne 1) { throw "Missing $marker in $required" }
+            }
+          }
+          $boundary = ($events | Where-Object { $_.Test -eq "$suite/boundary" } | ForEach-Object { $_.Output }) -join ''
+          if ($boundary -notmatch "R3_CAPTURE .*\bpin=$testHash\b" -or
+              $boundary -notmatch 'R3_AUTHORIZATION \{ScratchAddFile:true ProtectedGrants:\[\]' -or
+              $boundary -notmatch 'worker_signaled=true descendant_signaled=true' -or
+              $boundary -match 'R3_HARNESS_ATTRIBUTION ') {
+            throw 'Native authorization, product Job attribution, or cancellation evidence is incomplete'
+          }
+          if (@($events | Where-Object { $_.Output -match '^R3_HARNESS_TEARDOWN_VERIFIED controller_exit=0\s*$' }).Count -ne 1) {
+            throw 'Independent harness drain was not verified'
+          }
+          Write-Output 'R3_GREEN_EVIDENCE_COMPLETE'

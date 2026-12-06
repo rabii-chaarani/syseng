@@ -154,7 +154,7 @@ func (a Adapter) handle(ctx context.Context, call contracts.ModelEvidenceCall) (
 	}
 }
 
-func (a Adapter) load(ctx context.Context, call contracts.ModelEvidenceCall) contracts.ModelEvidenceResult {
+func (a Adapter) load(ctx context.Context, call contracts.ModelEvidenceCall) (result contracts.ModelEvidenceResult) {
 	root, err := a.snapshotRoot()
 	if err != nil {
 		return blocked(call.Scope, err.Error())
@@ -177,7 +177,10 @@ func (a Adapter) load(ctx context.Context, call contracts.ModelEvidenceCall) con
 	}
 	validationArgs := []string{"-no-record-cache", "-validate", "-format", "json"}
 	validationArgs = append(validationArgs, sources...)
-	validationOutput, validationStderr, validationErr := run(ctx, root, sysml, validationArgs...)
+	validationOutput, validationStderr, validationErr := runModelValidation(ctx, root, root, sysml, validationArgs...)
+	if workerReportUnavailable(validationOutput, validationErr) {
+		return blocked(call.Scope, commandFailure("OpenSysML model resolution", validationStderr, validationErr))
+	}
 	var validation validationReport
 	if err := json.Unmarshal(validationOutput, &validation); err != nil {
 		return blocked(call.Scope, commandFailure("OpenSysML model resolution report", validationStderr, err))
@@ -189,11 +192,15 @@ func (a Adapter) load(ctx context.Context, call contracts.ModelEvidenceCall) con
 	if err != nil {
 		return blocked(call.Scope, fmt.Sprintf("create resolved-model output directory: %v", err))
 	}
-	defer os.RemoveAll(tempDir)
+	defer removeModelWorkspace(tempDir, &result)
 	output := filepath.Join(tempDir, "resolved.json")
 	args := []string{"-no-record-cache", "-convert", "api-json", "-o", output}
 	args = append(args, sources...)
-	_, stderr, err := run(ctx, root, sysml, args...)
+	workingDir := root
+	if windowsWorker {
+		workingDir = tempDir
+	}
+	_, stderr, err := run(ctx, workingDir, sysml, args...)
 	if err != nil {
 		return blocked(call.Scope, commandFailure("OpenSysML resolved export", stderr, err))
 	}
@@ -207,8 +214,8 @@ func (a Adapter) load(ctx context.Context, call contracts.ModelEvidenceCall) con
 	}
 }
 
-func (a Adapter) validate(ctx context.Context, call contracts.ModelEvidenceCall) contracts.ModelEvidenceResult {
-	result := contracts.ModelEvidenceResult{Scope: call.Scope}
+func (a Adapter) validate(ctx context.Context, call contracts.ModelEvidenceCall) (result contracts.ModelEvidenceResult) {
+	result = contracts.ModelEvidenceResult{Scope: call.Scope}
 	if len(call.Draft) > 0 {
 		fingerprint := draftFingerprint(call.Draft)
 		result.DraftFingerprint = &fingerprint
@@ -250,7 +257,7 @@ func (a Adapter) validate(ctx context.Context, call contracts.ModelEvidenceCall)
 			result.Blocker = stringPointer(fmt.Sprintf("create draft directory: %v", err))
 			return result
 		}
-		defer os.RemoveAll(tempDir)
+		defer removeModelWorkspace(tempDir, &result)
 		draftRoot = tempDir
 		for index, source := range sources {
 			rel, err := filepath.Rel(root, source)
@@ -321,7 +328,11 @@ func (a Adapter) validate(ctx context.Context, call contracts.ModelEvidenceCall)
 	if draftRoot != "" {
 		validationRoot = draftRoot
 	}
-	stdout, stderr, runErr := run(ctx, validationRoot, sysml, args...)
+	stdout, stderr, runErr := runModelValidation(ctx, root, validationRoot, sysml, args...)
+	if workerReportUnavailable(stdout, runErr) {
+		result.Blocker = stringPointer(commandFailure("OpenSysML validation", stderr, runErr))
+		return result
+	}
 	var report validationReport
 	if err := json.Unmarshal(stdout, &report); err != nil {
 		result.Blocker = stringPointer(commandFailure("OpenSysML validation report", stderr, err))
@@ -688,6 +699,9 @@ func cleanModelPath(value string) (string, error) {
 }
 
 func (a Adapter) pinnedSysML() (string, error) {
+	if err := workerAvailability(); err != nil {
+		return "", err
+	}
 	if a.SysML == "" {
 		return "", errors.New("pinned OpenSysML executable is not configured")
 	}
@@ -724,19 +738,9 @@ func draftFingerprint(draft modelvalue.List[contracts.SourceFile]) string {
 	return hex.EncodeToString(hash[:])
 }
 
-func run(ctx context.Context, dir, executable string, args ...string) ([]byte, []byte, error) {
-	command := exec.CommandContext(ctx, executable, args...)
-	command.Dir = dir
-	var stdout, stderr bytes.Buffer
-	command.Stdout = &stdout
-	command.Stderr = &stderr
-	err := command.Run()
-	return stdout.Bytes(), stderr.Bytes(), err
-}
-
 func commandFailure(operation string, stderr []byte, err error) string {
 	detail := strings.TrimSpace(string(stderr))
-	if detail == "" && err != nil {
+	if err != nil && (detail == "" || isWorkerInfrastructureError(err)) {
 		detail = err.Error()
 	}
 	if detail == "" {
