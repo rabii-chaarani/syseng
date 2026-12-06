@@ -46,7 +46,7 @@ A Syseng build and authenticated agent and engineer review channels, a controlle
 ### UC02 Implementation planning
 
 The continuation enrollment ran against model SHA-256
-`11ad04b4c2f75340b506d5acdd493ba54672ee3adbf1c60e5c72cb914be1ba1f`.
+`51d15d8863491b3c9d4d97d8300c08beb9bfe878bec9c73fee74f4bf78ad6a8a`.
 The current OpenSysML replay checked 291 scenarios across 62 modeled cases.
 290 passed and the deliberate VC-UC04-01 wrong-placement control failed as expected.
 VC-UC03-03 retains its documented product procedure.
