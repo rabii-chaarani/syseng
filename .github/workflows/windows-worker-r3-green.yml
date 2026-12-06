@@ -33,10 +33,10 @@ jobs:
           $PSNativeCommandUseErrorActionPreference = $false
           $version = (& go version).Trim()
           if ($LASTEXITCODE -ne 0 -or $version -ne 'go version go1.27.4 windows/amd64') { throw "Unexpected toolchain $version" }
-          $acceptedRed = '1cf8d90bbb01e3fce7b9e678e9aab965a1f6cccf'
+          $acceptedRed = '840e28c6e9b8d69a91b66d63f11516ecc3231b79'
           $fixture = 'tests/native-probes/windows-worker-r3'
           $hashes = @{
-            'fixture.go.txt' = '4122bedb46a649f72f094b95d71e69f69ec4db487d17386899e2c413201250ba'
+            'fixture.go.txt' = '970fcfdabb2ed525bf4db05c88ad78ded50023f9999e66e564ab7226115da135'
             'observer.go.txt' = 'ee6b0e5366223a78bd48ed8798385bf411d37bcf028af4abef6303c455efdfb0'
             'attribution.go.txt' = '811529d98b829d61998d9c2f6ce7173f4da58894826da3cc27d56278ac508fcb'
             'supervisor_windows_amd64.go' = '4fb0065a31b712976725bba6e1a77eb093fbbc4525a368791926f14649c5d84b'

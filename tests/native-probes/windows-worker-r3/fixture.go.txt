@@ -107,10 +107,19 @@ func TestR3BenignProcess(t *testing.T) {
 			t.Fatal(err)
 		}
 		child = exec.Command(exe, r3Args("descendant", nonce, deadline, uint32(anchor))...)
-		// The neutral child keeps the assigned working directory. Its
-		// output is independent of the launcher's capture pipes.
-		if err := child.Start(); err != nil {
+		// Keep all descendant streams in assigned scratch through cancellation.
+		stdio, err := os.OpenFile("descendant-stdio", os.O_CREATE|os.O_EXCL|os.O_RDWR, 0600)
+		if err != nil {
 			t.Fatal(err)
+		}
+		child.Stdin, child.Stdout, child.Stderr = stdio, stdio, stdio
+		startErr := child.Start()
+		closeErr := stdio.Close()
+		if startErr != nil {
+			t.Fatal(errors.Join(startErr, closeErr))
+		}
+		if closeErr != nil {
+			t.Error(closeErr)
 		}
 	}
 	if anchor != 0 {
