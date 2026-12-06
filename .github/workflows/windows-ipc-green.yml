@@ -1,0 +1,93 @@
+name: Windows IPC Green
+
+on:
+  push:
+    branches: [codex/windows-ipc-green-ci-01a245ca]
+
+permissions:
+  contents: read
+
+jobs:
+  green:
+    runs-on: windows-2022
+    timeout-minutes: 10
+    steps:
+      - name: Run the frozen native broker fixture
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          git init
+          if ($LASTEXITCODE -ne 0) { throw 'git init failed' }
+          git config core.autocrlf false
+          if ($LASTEXITCODE -ne 0) { throw 'git line-ending setup failed' }
+          git fetch --depth 2 'https://github.com/rabii-chaarani/syseng.git' $env:GITHUB_SHA
+          if ($LASTEXITCODE -ne 0) { throw 'fetch failed' }
+          git checkout --detach FETCH_HEAD
+          if ($LASTEXITCODE -ne 0) { throw 'checkout failed' }
+          $product = 'a3424e4b4f43741cf9071ea1b6a60859200b47a5'
+          if ((git rev-parse HEAD).Trim() -ne $env:GITHUB_SHA -or (git rev-parse HEAD^).Trim() -ne $product -or
+              ((git diff --name-status HEAD^ HEAD) -notmatch '^A\s+\.github/workflows/windows-ipc-green\.yml$')) {
+            throw 'Unexpected tested source revision'
+          }
+          $model = (git rev-parse HEAD:model).Trim()
+          if ($model -ne '78fd973858a720ba20b933c80f01a3a23986c3b8') {
+            throw 'Unexpected approved model tree'
+          }
+          $fixture = 'tests/Syseng/broker/native_ipc_windows_amd64_test.go'
+          $helper = 'tests/Syseng/broker/native_ipc_client_windows_amd64_test.go'
+          if ((Get-FileHash $fixture).Hash -ne '53e19f37e1f877f114c3efc9eb81f3730f49ca8745c7b2bc0d021f6a72c5ddf2' -or
+              (Get-FileHash $helper).Hash -ne '10a06b9bf12bc441a373d4733c6b0956b4a2cf8163e9169bf90f1dd3828570bd') {
+            throw 'Unexpected frozen test bytes'
+          }
+          Write-Host "Revision $env:GITHUB_SHA, product $product, model $model"
+          $ErrorActionPreference = 'Stop'
+          $tools = New-Item -ItemType Directory -Path (Join-Path $env:RUNNER_TEMP 'syseng-ipc-go')
+          $archive = Join-Path $tools 'go.zip'
+          Invoke-WebRequest -Uri 'https://go.dev/dl/go1.27.4.windows-amd64.zip' -OutFile $archive
+          if ((Get-FileHash -Algorithm SHA256 -LiteralPath $archive).Hash -ne '178ab98950ac69ab25069307dc6ade79f3816e414cce95b4da166a115cde1e7e') {
+              throw 'Unexpected Go release archive'
+          }
+          Expand-Archive -LiteralPath $archive -DestinationPath $tools
+          $go = Join-Path $tools 'go/bin/go.exe'
+          $env:GOTOOLCHAIN = 'local'
+          $env:GOWORK = 'off'
+          $env:CGO_ENABLED = '0'
+          $version = & $go version
+          if ($LASTEXITCODE -ne 0 -or $version -ne 'go version go1.27.4 windows/amd64') {
+              throw "Unexpected native target: $version"
+          }
+          Write-Host $version
+          & $go env GOOS GOARCH CGO_ENABLED
+          if ($LASTEXITCODE -ne 0) { throw 'Failed to observe effective Go target' }
+          $client = 'syseng-ipc-client'
+          $denied = 'syseng-ipc-denied'
+          $fixtureDir = Join-Path $env:PUBLIC ("syseng-ipc-{0}-{1}" -f $env:GITHUB_RUN_ID, $env:GITHUB_RUN_ATTEMPT)
+          $testExe = Join-Path $fixtureDir 'ipc.test.exe'
+          $secret = ('aA9!' + [Guid]::NewGuid().ToString('N'))
+          Write-Host "::add-mask::$secret"
+          $pass = ConvertTo-SecureString $secret -AsPlainText -Force
+          try {
+              New-LocalUser -Name $client -Password $pass | Out-Null
+              New-LocalUser -Name $denied -Password $pass | Out-Null
+              $clientSID = (Get-LocalUser -Name $client).SID.Value
+              $deniedSID = (Get-LocalUser -Name $denied).SID.Value
+              if ($clientSID -eq $deniedSID) { throw 'The native controls require different accounts' }
+              Start-Service seclogon
+              New-Item -ItemType Directory -Path $fixtureDir | Out-Null
+              & icacls.exe $fixtureDir /grant ("*{0}:(OI)(CI)(RX)" -f $clientSID) ("*{0}:(OI)(CI)(RX)" -f $deniedSID)
+              if ($LASTEXITCODE -ne 0) { throw 'Unable to provision fixture directory read/execute access' }
+              & $go test -c ./tests/Syseng/broker -o $testExe
+              if ($LASTEXITCODE -ne 0) { throw 'Native Windows acceptance build failed' }
+              $env:SYSENG_IPC_FIXTURE_DIR = $fixtureDir
+              $env:SYSENG_IPC_FIXTURE_CLIENT = $client
+              $env:SYSENG_IPC_FIXTURE_DENIED = $denied
+              $env:SYSENG_IPC_FIXTURE_PASSWORD = $secret
+              Get-FileHash -Algorithm SHA256 -LiteralPath $testExe | Format-List
+              & $testExe -test.run '^TestWindowsNamedPipeSeparatesHostAndEngineerChannels$' -test.v -test.count=1 -test.timeout=80s
+              if ($LASTEXITCODE -ne 0) { throw 'Unchanged native IPC acceptance assertions failed' }
+          } finally {
+              Remove-Item Env:SYSENG_IPC_FIXTURE_PASSWORD -ErrorAction SilentlyContinue
+              Remove-LocalUser -Name $client -ErrorAction SilentlyContinue
+              Remove-LocalUser -Name $denied -ErrorAction SilentlyContinue
+              Remove-Item -LiteralPath $fixtureDir -Recurse -Force -ErrorAction SilentlyContinue
+          }
