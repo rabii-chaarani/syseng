@@ -80,7 +80,31 @@ def lifecycle(schedule):
     print(f"Trusted native lifecycle ({schedule}): {len(results)} state observations passed across three receivers")
 
 
+def recovery_trace(schedule, action, observations):
+    scope = "UC02FencedSaveRecoveryControl"
+    flags = ["-trace", "-schedule", schedule, "-instantiate", f"{scope}::original", "-instantiate", f"{scope}::cold",
+             "-action", f"{scope}::{action}", "-advance", "15"]
+    report, = invoke(
+        "sysml", [ROOT / "model"], flags, (FIXTURES / "Stage5_UC02_fenced_save_recovery.sysml").read_text(),
+        extra_inputs=[FIXTURES / "Stage5_UC02_trusted_evidence.sysml", FIXTURES / "Stage5_UC02_trusted_settlement.sysml",
+                      FIXTURES / "Stage5_UC02_trusted_lifecycle.sysml"],
+    )
+    results = {pin["name"]: pin["value"] for pin in report["values"] if "." not in pin["name"]}
+    assert results == dict.fromkeys(observations, "true"), results
+    moves = [line.split("transition: ")[1].split(" (event:")[0].strip()
+             for line in report["lines"] if "transition: " in line]
+    restored = int(action != "driveLiveAbort")
+    assert moves.count("awaitingSubmission -> reconcilingTrustedEffect") == restored, moves
+    assert moves.count("evaluatingTrusted -> awaitingTrustedOutcome") == 1 + restored, moves
+    assert moves.count("reconcilingTrustedEffect -> applyingTrustedOutcome") == restored, moves
+    print(f"Trusted fenced-save recovery ({schedule}): {len(results)} state observations passed")
+
+
 if __name__ == "__main__":
     settlement()
     for schedule in ("declared", "reverse"):
         lifecycle(schedule)
+        recovery_trace(schedule, "driveRecovery", ("rejectedUnverified", "preservedUnresolved",
+                                              "acceptedOriginalNonCommit", "retryUsesOriginalCandidate"))
+        recovery_trace(schedule, "driveQueuedRecovery", ("priorAcceptedAndQueueRestored", "closedWithAttributedRefusal"))
+        recovery_trace(schedule, "driveLiveAbort", ("unrelatedNoticesIgnored", "acceptedAbortKeptState"))

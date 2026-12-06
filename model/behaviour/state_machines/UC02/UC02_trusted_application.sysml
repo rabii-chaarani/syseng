@@ -4,7 +4,7 @@ package SysengUC02TrustedApplication {
     private import SysengUC02TrustedSelection::MatchesSelectedPlanningResult;
     private import SysengUC02TrustedEvents::TrustedPlanningOutcomeObserved;
     private import SysengUC02TrustedEvaluation::TrustedPlanningEvaluation;
-    private import SysengUC02TrustedSettlement::PlanningSettlement;
+    private import SysengUC02TrustedSettlement::*;
 
     abstract state def TrustedPlanningApplication :> TrustedPlanningEvaluation {
         doc /* Observe the exact selected operation once. A matching but
@@ -40,10 +40,14 @@ package SysengUC02TrustedApplication {
         }
 
         transition observedTrustedOutcome first awaitingTrustedOutcome accept observation : TrustedPlanningOutcomeObserved
-            if observation.invocationId == trustedCall.invocationId
+            if observation.invocationId == trustedCall.invocationId and observation.evidence.boundToAdmittedInvocation and
+                (selectedWork.saveIntent->isEmpty() or observation.evidence.observation != PlanningEffectObservation::domainReply)
             do action { assign observedOutcome := observation; } then applyingTrustedOutcome;
         transition observedRecoveredOutcome first reconcilingTrustedEffect accept observation : TrustedPlanningOutcomeObserved
-            if observation.invocationId == trustedCall.invocationId
+            if observation.invocationId == trustedCall.invocationId and observation.evidence.boundToAdmittedInvocation and
+                (selectedWork.saveIntent->isEmpty() or
+                 (observation.evidence.observation != PlanningEffectObservation::abortedBeforeEffect and
+                  observation.evidence.observation != PlanningEffectObservation::domainReply))
             do action { assign observedOutcome := observation; } then applyingTrustedOutcome;
         transition keepEffectUnresolved first applyingTrustedOutcome
             if trustedSettlement == PlanningSettlement::effectUnresolved then reconcilingTrustedEffect;
