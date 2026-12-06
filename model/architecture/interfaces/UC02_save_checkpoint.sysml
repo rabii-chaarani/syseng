@@ -1,17 +1,38 @@
 package SysengUC02SaveCheckpoint {
     private import ScalarValues::*;
     private import SequenceFunctions::*;
+    private import ControlFunctions::exists;
     private import SysengUC02StoreReceipts::*;
     private import SysengUC02StoreReceiptChecks::MatchesPlanningSaveExchange;
     private import SysengUC02TrustedSaveRecovery::*;
+    private import SysengUC02TrustedRetryQueue::TrustedPlanningRetryRequest;
+    private import SysengWorkflowContracts::*;
+    private import SysengUC02Interface::ContinuePlanning;
 
     item def PlanningSaveCheckpoint {
         doc /* The current Planning-owned context for the exact original effect.
                The gateway persists it before the write and durably advances the
                queue before acknowledging a new waiting submission. */
         item original : PlanningSaveExchange;
-        item context : RecordedPlanningSaveContext;
+        attribute ownerContextBase64 : String {
+            doc /* Standard padded base64 of the exact versioned Planning
+                   context bytes. The original admission variant is explicit. */
+        }
+        item queued : TrustedPlanningRetryRequest[*] ordered;
+        item queuedDispatches : RecordedQueuedPlanningDispatch[*] ordered;
         attribute checkpointIdentity : String;
+        attribute previousCheckpointIdentity : String[0..1] {
+            doc /* Empty on creation. An append compares against the current
+                   durable checkpoint and changes only the ordered queue. */
+        }
+    }
+
+    item def RecordedQueuedPlanningDispatch {
+        doc /* The original authenticated submission, captured before
+               acknowledging the matching compact owner queue entry. */
+        attribute invocationId : String;
+        item caller : AuthenticatedCaller;
+        item request : ContinuePlanning;
     }
 
     item def PlanningSaveCheckpointObservation {
@@ -30,16 +51,37 @@ package SysengUC02SaveCheckpoint {
                remains unresolved. The same write never runs a second time. */
         in item current : PlanningSaveEffectState;
         in item observed : PlanningSaveCheckpointObservation;
+        in item decoded : RecordedPlanningSaveContext;
         ref checkpoint : PlanningSaveCheckpoint = observed.checkpoint;
         return item restoration : RestoreFencedPlanningSave[0..1] =
             if not current.effectUnsettled or not observed.soleOwnerVerified or
-                checkpoint.checkpointIdentity == "" or checkpoint.checkpointIdentity != observed.verifiedContextIdentity or
+                checkpoint.ownerContextBase64 == "" or checkpoint.checkpointIdentity == "" or checkpoint.checkpointIdentity != observed.verifiedContextIdentity or
                 current.expected.payloadId != observed.verifiedPayloadIdentity or
                 not MatchesPlanningSaveExchange(current.expected, checkpoint.original) or
-                checkpoint.context.work.pin != current.expected.pinnedRevisionKey or
-                checkpoint.context.admission.invocationId != current.expected.exchange.invocationId or
-                checkpoint.context.admission.requestIdentity != current.expected.planningRequestId or
-                checkpoint.context.admission.authenticatedCaller != current.expected.caller.principalId ? ()
-            else new RestoreFencedPlanningSave(context = checkpoint.context, verifiedOriginalEffect = true);
+                decoded.work.pin != current.expected.pinnedRevisionKey or
+                decoded.admission.invocationId != current.expected.exchange.invocationId or
+                decoded.admission.requestIdentity != current.expected.planningRequestId or
+                decoded.admission.authenticatedCaller != current.expected.caller.principalId or
+                decoded.queued.invocationId != checkpoint.queued.invocationId or
+                decoded.queued.requestIdentity != checkpoint.queued.requestIdentity or
+                decoded.queued.authenticatedCaller != checkpoint.queued.authenticatedCaller or
+                decoded.queued.boundToOwner != checkpoint.queued.boundToOwner or
+                not MatchesRecordedPlanningQueue(checkpoint) ? ()
+            else new RestoreFencedPlanningSave(context = decoded, verifiedOriginalEffect = true);
+    }
+
+    calc def MatchesRecordedPlanningQueue {
+        doc /* Every compact entry has its original scoped dispatch in the
+               same arrival order. Independently verify the durable bytes. */
+        in item checkpoint : PlanningSaveCheckpoint;
+        return attribute matched : Boolean =
+            checkpoint.queued.invocationId == checkpoint.queuedDispatches.invocationId and
+            checkpoint.queued.requestIdentity == checkpoint.queuedDispatches.request.requestId and
+            checkpoint.queued.authenticatedCaller == checkpoint.queuedDispatches.caller.principalId and
+            not checkpoint.queuedDispatches->exists { in original : RecordedQueuedPlanningDispatch;
+                original.request.requestId != checkpoint.original.planningRequestId or
+                original.caller.principalId != checkpoint.original.caller.principalId or
+                original.caller.projectId != checkpoint.original.caller.projectId or
+                original.caller.role != checkpoint.original.caller.role };
     }
 }

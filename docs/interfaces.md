@@ -265,10 +265,20 @@ Planning supplies the original admitted work and owner state in
 `planningCheckpoint` before the gateway dispatches the write. Atomically
 persist the exact checkpoint against the authenticated original association and
 its fence. Verify its immutable pin and recomputed ordered completed payload.
-The checkpoint identity identifies the exact stored context bytes. Retain the
+The checkpoint identity binds the exact versioned UTF-8 context bytes and
+the ordered acknowledged queue and dispatches. Encode the context in
+standard padded base64 and record the original typed admission variant.
+Planning verifies those bytes and decodes them to its private typed event. Retain the
 same original effect and candidate as the checkpoint advances to include newly
-queued authenticated submissions. Durably record the new queue before
-acknowledging each waiting submission.
+queued authenticated submissions. A checkpoint append preserves the exact
+original work, prior accepted record, owner identity, pin and invocation history.
+It adds only the ordered authenticated queue entry. Durably record the new queue
+before acknowledging each waiting submission. In that same transaction retain
+the exact original authenticated dispatch of each queued invocation, including
+project, principal, role and typed continuation with its ordered corrections.
+The compact Planning queue references those dispatches. Re-admission after
+recovery uses the exact original retained body and authenticated scope, and
+obtains a fresh exchange and current provider evidence.
 
 When recovering, verify the current checkpoint and match its digest and
 original association against the authoritative read and local evidence. Claim
@@ -285,7 +295,15 @@ outcome, the recovery read returns its durable acknowledgement and the gateway
 completes the recorded dispositions with their original correlation. Before
 releasing the fence, match the original exchange, receipt and current
 checkpoint to the acknowledgement and independently verify the exact durable
-accepted state and queue dispositions. A failed, lost or mismatched
+accepted state and queue dispositions. Compare the current checkpoint identity
+from the same authoritative read as those exact observations. Committed closure
+records the addressed refusal for every durably queued submission in order.
+Confirmed non-commit preserves the acknowledged queue in order for continuation.
+Serialize queue append, owner application and fence release on the same
+per-effect ownership boundary. Each append and application compares the
+expected checkpoint revision against the actual current revision in the
+atomic update. If an append wins, settlement uses the updated queue or keeps
+the fence. If settlement wins, that submission routes to the settled owner. A failed, lost or mismatched
 acknowledgement leaves the original effect fenced.
 
 ### Standalone design review evidence

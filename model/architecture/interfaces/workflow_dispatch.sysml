@@ -11,7 +11,7 @@ package SysengWorkflowDispatchInterface {
     private import SysengUC02PlanningAdmission::PlanningAdmissionProof;
     private import SysengUC02StoreReceipts::PlanningSettlementProof;
     private import SysengUC02TrustedRetryQueue::*;
-    private import SysengUC02TrustedSaveRecovery::RestoreFencedPlanningSave;
+    private import SysengUC02SaveCheckpoint::PlanningSaveCheckpointObservation;
 
     item def WorkflowDispatch {
         doc /* A typed call bound to the authenticated caller and, for agent
@@ -106,9 +106,10 @@ package SysengWorkflowDispatchInterface {
             doc /* Individually correlated owner notices from a settled
                    closure. Forward each only to its admitted caller. */
         }
-        in item planningRestore : RestoreFencedPlanningSave[0..1] {
+        in item planningRestore : PlanningSaveCheckpointObservation[0..1] {
             doc /* Restore the single rightful owner before replaying a
-                   retained settlement for a reconstructed receiver. */
+                   retained settlement for a reconstructed receiver. The owner
+                   decodes the exact verified bytes to its typed restore event. */
         }
         in item planningOutcome : PlanningSettlementProof[0..1] {
             doc /* Deliver only correlated authoritative evidence to the

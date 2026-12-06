@@ -13,6 +13,7 @@ package UC02Stage7SaveReceiptFixtures {
     private import SysengPlanningTypes::*;
     private import SysengUC02TrustedSelection::*;
     private import SysengUC02TrustedSaveRecovery::RecordedPlanningSaveContext;
+    private import SysengUC02TrustedRetryQueue::*;
     private import SysengUC02EvidenceOrder::PlanningOrderDisposition;
     private import SysengUC02SaveCheckpoint::*;
     private import SysengUC02SaveApplicationReceipt::*;
@@ -302,25 +303,54 @@ package UC02Stage7SaveReceiptFixtures {
         effectUnsettled = false, retainedResult = committed.planningResult);
 
     calc def CheckpointFor {
-        doc /* Hold identical original work while changing its proof envelope. */
+        doc /* Hold the same encoded work while changing its proof envelope. */
         in item exchange : PlanningSaveExchange;
-        in attribute pin : String;
+        in item queued : TrustedPlanningRetryRequest[*] ordered;
+        in item dispatches : RecordedQueuedPlanningDispatch[*] ordered;
         return item checkpoint : PlanningSaveCheckpoint = new PlanningSaveCheckpoint(
-            original = exchange, checkpointIdentity = "current-context",
-            context = new RecordedPlanningSaveContext(
-                admission = admitted.admission, order = PlanningOrderDisposition::inspectAndBuild,
-                work = new TrustedPlanningWorkSelection(route = CallRoute::fresh, accepted = (),
-                    requestedRevision = "revision", pin = pin, revision = (), selections = ("review"),
-                    unresolved = (), rules = (), blocker = (), proposed = planReply,
-                    candidateForEffect = savedPlan, saveIntent = admittedSave),
-                priorAccepted = (), priorIdentity = (), priorPin = (), consumed = ("invocation"), queued = ()));
+            original = exchange, checkpointIdentity = "current-context", previousCheckpointIdentity = (),
+            ownerContextBase64 = "eA==", queued = queued, queuedDispatches = dispatches);
     }
-    item currentCheckpoint : PlanningSaveCheckpoint = CheckpointFor(expected, "pinned-revision");
-    item foreignCheckpoint : PlanningSaveCheckpoint = CheckpointFor(wrongScope, "pinned-revision");
-    item changedCheckpointPin : PlanningSaveCheckpoint = CheckpointFor(expected, "different-pin");
-    item appliedClosure : PlanningSaveApplicationReceipt = new PlanningSaveApplicationReceipt(
-        original = expected, storeReceiptId = "receipt-1", checkpointIdentity = "current-context",
-        acceptedStateIdentity = "accepted-record", queueDispositionIdentity = "durable-queue");
+    item currentCheckpoint : PlanningSaveCheckpoint = CheckpointFor(expected, (), ());
+    item foreignCheckpoint : PlanningSaveCheckpoint = CheckpointFor(wrongScope, (), ());
+    item retryA : TrustedPlanningRetryRequest = new TrustedPlanningRetryRequest(invocationId = "A",
+        requestIdentity = "plan-1", authenticatedCaller = "engineer", boundToOwner = true);
+    item retryB : TrustedPlanningRetryRequest = new TrustedPlanningRetryRequest(invocationId = "B",
+        requestIdentity = "plan-1", authenticatedCaller = "engineer", boundToOwner = true);
+    item refusedA : TrustedQueuedPlanningRefusal = new TrustedQueuedPlanningRefusal(invocationId = "A",
+        requestIdentity = "plan-1", recipient = "engineer");
+    item refusedB : TrustedQueuedPlanningRefusal = new TrustedQueuedPlanningRefusal(invocationId = "B",
+        requestIdentity = "plan-1", recipient = "engineer");
+    item refusedWrongRecipient : TrustedQueuedPlanningRefusal = new TrustedQueuedPlanningRefusal(invocationId = "B",
+        requestIdentity = "plan-1", recipient = "other");
+    item correctionRequest : ContinuePlanning = new ContinuePlanning(requestId = "plan-1", corrections = (
+        new ScenarioSelectionCorrection(unresolvedSelection = "old", replacementSelection = "review")));
+    item savedDispatchA : RecordedQueuedPlanningDispatch = new RecordedQueuedPlanningDispatch(
+        invocationId = "A", caller = engineer, request = correctionRequest);
+    item savedDispatchB : RecordedQueuedPlanningDispatch = new RecordedQueuedPlanningDispatch(
+        invocationId = "B", caller = engineer, request = correctionRequest);
+    item wrongRoleDispatchB : RecordedQueuedPlanningDispatch = new RecordedQueuedPlanningDispatch(
+        invocationId = "B", caller = agentRole, request = correctionRequest);
+    item queuedCheckpoint : PlanningSaveCheckpoint = CheckpointFor(expected, (retryA, retryB), (savedDispatchA, savedDispatchB));
+    item missingDispatch : PlanningSaveCheckpoint = CheckpointFor(expected, (retryA, retryB), (savedDispatchA));
+    item wrongDispatchScope : PlanningSaveCheckpoint = CheckpointFor(expected, (retryA, retryB), (savedDispatchA, wrongRoleDispatchB));
+
+    calc def DurableApplication {
+        doc /* Vary durable queue outcomes while keeping the saved effect fixed. */
+        in item pending : TrustedPlanningRetryRequest[*] ordered;
+        in item refused : TrustedQueuedPlanningRefusal[*] ordered;
+        return item applied : PlanningSaveApplicationReceipt = new PlanningSaveApplicationReceipt(
+            original = expected, storeReceiptId = "receipt-1", checkpointIdentity = "current-context",
+            acceptedStateIdentity = "accepted-record", queueDispositionIdentity = "durable-queue",
+            pendingRetries = pending, refusedRetries = refused);
+    }
+    item appliedClosure : PlanningSaveApplicationReceipt = DurableApplication((), ());
+    item refusedAll : PlanningSaveApplicationReceipt = DurableApplication((), (refusedA, refusedB));
+    item refusedOnlyFirst : PlanningSaveApplicationReceipt = DurableApplication((), (refusedA));
+    item refusedOutOfOrder : PlanningSaveApplicationReceipt = DurableApplication((), (refusedB, refusedA));
+    item refusedOther : PlanningSaveApplicationReceipt = DurableApplication((), (refusedA, refusedWrongRecipient));
+    item retainedQueue : PlanningSaveApplicationReceipt = DurableApplication((retryA, retryB), ());
+    item retainedOnlyFirst : PlanningSaveApplicationReceipt = DurableApplication((retryA), ());
 
     analysis def CheckRestoration {
         doc /* Correlate the persisted exact owner context and current fence. */
@@ -330,9 +360,38 @@ package UC02Stage7SaveReceiptFixtures {
         in attribute verifiedContext : String;
         in attribute verifiedPayload : String;
         in attribute soleOwner : Boolean;
-        return attribute admitted : Boolean = RestorePlanningSaveOwner(current,
+        in attribute decodedPin : String;
+        item decoded : RecordedPlanningSaveContext = new RecordedPlanningSaveContext(
+            admission = admitted.admission, order = PlanningOrderDisposition::inspectAndBuild,
+            work = new TrustedPlanningWorkSelection(route = CallRoute::fresh, accepted = (),
+                requestedRevision = "revision", pin = decodedPin, revision = (), selections = ("review"),
+                unresolved = (), rules = (), blocker = (), proposed = planReply,
+                candidateForEffect = savedPlan, saveIntent = admittedSave),
+            priorAccepted = (), priorIdentity = (), priorPin = (), consumed = ("invocation"), queued = checkpoint.queued);
+        return attribute allowed : Boolean = RestorePlanningSaveOwner(current,
             new PlanningSaveCheckpointObservation(checkpoint = checkpoint, verifiedContextIdentity = verifiedContext,
-                verifiedPayloadIdentity = verifiedPayload, soleOwnerVerified = soleOwner))->notEmpty();
+                verifiedPayloadIdentity = verifiedPayload, soleOwnerVerified = soleOwner), decoded)->notEmpty();
+    }
+
+    analysis def CheckColdReadmission {
+        doc /* A verified queue admission consumes the exact saved role and
+               typed continuation only after the previous effect settles. */
+        subject system : Syseng;
+        in item nextCaller : AuthenticatedCaller;
+        in attribute replacement : String;
+        in attribute verified : Boolean;
+        in attribute prior : PlanningRequestEffectAuthority;
+        item freshExchange : EvidenceExchange = new EvidenceExchange(invocationId = "A", requestId = "fresh-admission");
+        item resumed : PlanningAdmissionEnvelope = new PlanningAdmissionEnvelope(
+            proof = new PlanningAdmissionProof(exchange = freshExchange, caller = nextCaller,
+                ownerIdentity = "owner", requestIdentity = "plan-1"),
+            admission = new TrustedPlanningContinuation(invocationId = "A", requestIdentity = "plan-1",
+                authenticatedCaller = nextCaller.principalId, admittedToOwner = true,
+                priorEffects = prior, invocationAuthority = PlanningInvocationAuthority::unused,
+                observations = admitted.admission.observations, recoveredAccepted = (), recoveredStateIdentity = (),
+                requestId = "plan-1", corrections = (new ScenarioSelectionCorrection(
+                    unresolvedSelection = "old", replacementSelection = replacement))));
+        return attribute allowed : Boolean = ReadmitOriginalPlanningDispatch(savedDispatchA, resumed, freshExchange, "owner", verified);
     }
 
     analysis def CheckDurableApplication {
@@ -341,6 +400,8 @@ package UC02Stage7SaveReceiptFixtures {
         in item current : PlanningSaveEffectState;
         in item application : PlanningSaveApplicationReceipt[0..1];
         in item publication : PlanningReplyPublicationEvidence[0..1];
+        in item checkpoint : PlanningSaveCheckpoint;
+        in attribute observedCheckpoint : String[0..1];
         in attribute accepted : String[0..1];
         in attribute queue : String[0..1];
         ref outcome : TrustedPlanningOutcomeObserved =
@@ -349,8 +410,8 @@ package UC02Stage7SaveReceiptFixtures {
                     true, "pinned-revision", failedReply, "accepted-record", verified, publication)
             else PlanningSaveEffectForOwner(current, admittedSave, committed,
                 true, "pinned-revision", planReply, "accepted-record", (), publication);
-        return attribute allowed : Boolean = MayReleasePlanningSaveFence(current, currentCheckpoint, application,
-            outcome, accepted, queue);
+        return attribute allowed : Boolean = MayReleasePlanningSaveFence(current, checkpoint, application,
+            outcome, observedCheckpoint, accepted, queue);
     }
 
     analysis def CheckStoreFence {

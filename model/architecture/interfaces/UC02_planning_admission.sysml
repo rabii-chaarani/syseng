@@ -5,6 +5,8 @@ package SysengUC02PlanningAdmission {
     private import SysengPlanningTypes::*;
     private import SysengUC02TrustedEvents::*;
 
+    private import SysengUC02SaveCheckpoint::RecordedQueuedPlanningDispatch;
+
     item def PlanningAdmissionProof {
         doc /* The gateway binds a Planning admission to its actual authenticated
                dispatch and the current owner of the scoped request. Its
@@ -74,5 +76,20 @@ package SysengUC02PlanningAdmission {
             requested.requestId == admitted.requestId and
             requested.corrections.unresolvedSelection == admitted.corrections.unresolvedSelection and
             requested.corrections.replacementSelection == admitted.corrections.replacementSelection;
+    }
+
+    calc def ReadmitOriginalPlanningDispatch {
+        doc /* Consume a durably recorded authenticated queue entry only with
+               a separately verified new admission exchange. The role and
+               exact correction body come from the original retained call. */
+        in item original : RecordedQueuedPlanningDispatch;
+        in item envelope : PlanningAdmissionEnvelope;
+        in item newExchange : EvidenceExchange;
+        in attribute ownerIdentity : String;
+        in attribute originalAndFreshEvidenceVerified : Boolean;
+        return attribute matches : Boolean =
+            original.invocationId == newExchange.invocationId and
+            MatchesPlanningAdmissionDispatch(envelope, original.caller, newExchange, original.request,
+                ownerIdentity, original.request.requestId, originalAndFreshEvidenceVerified);
     }
 }

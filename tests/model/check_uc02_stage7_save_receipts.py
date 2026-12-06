@@ -199,28 +199,48 @@ def main():
     print(f"{len(recovery)} independent save-effect reconciliation controls passed")
 
     restore_cases = [
-        (("storeOpen", "currentCheckpoint", '"current-context"', '"ordered-plan"', "true"), "true"),
-        (("publicationPending", "currentCheckpoint", '"current-context"', '"ordered-plan"', "true"), "true"),
-        (("settled", "currentCheckpoint", '"current-context"', '"ordered-plan"', "true"), "false"),
-        (("publicationPending", "foreignCheckpoint", '"current-context"', '"ordered-plan"', "true"), "false"),
-        (("publicationPending", "changedCheckpointPin", '"current-context"', '"ordered-plan"', "true"), "false"),
-        (("publicationPending", "currentCheckpoint", '"other-context"', '"ordered-plan"', "true"), "false"),
-        (("publicationPending", "currentCheckpoint", '"current-context"', '"other-payload"', "true"), "false"),
-        (("publicationPending", "currentCheckpoint", '"current-context"', '"ordered-plan"', "false"), "false"),
+        (("storeOpen", "currentCheckpoint", '"current-context"', '"ordered-plan"', "true", '"pinned-revision"'), "true"),
+        (("publicationPending", "currentCheckpoint", '"current-context"', '"ordered-plan"', "true", '"pinned-revision"'), "true"),
+        (("settled", "currentCheckpoint", '"current-context"', '"ordered-plan"', "true", '"pinned-revision"'), "false"),
+        (("publicationPending", "foreignCheckpoint", '"current-context"', '"ordered-plan"', "true", '"pinned-revision"'), "false"),
+        (("publicationPending", "currentCheckpoint", '"current-context"', '"ordered-plan"', "true", '"different-pin"'), "false"),
+        (("publicationPending", "currentCheckpoint", '"other-context"', '"ordered-plan"', "true", '"pinned-revision"'), "false"),
+        (("publicationPending", "currentCheckpoint", '"current-context"', '"other-payload"', "true", '"pinned-revision"'), "false"),
+        (("publicationPending", "currentCheckpoint", '"current-context"', '"ordered-plan"', "false", '"pinned-revision"'), "false"),
+    ]
+    restore_cases.extend([
+        (("failedRetained", "queuedCheckpoint", '"current-context"', '"ordered-plan"', "true", '"pinned-revision"'), "true"),
+        (("failedRetained", "missingDispatch", '"current-context"', '"ordered-plan"', "true", '"pinned-revision"'), "false"),
+        (("failedRetained", "wrongDispatchScope", '"current-context"', '"ordered-plan"', "true", '"pinned-revision"'), "false"),
+    ])
+    readmission_cases = [
+        (("engineer", '"review"', "true", "SysengUC02TrustedEvents::PlanningRequestEffectAuthority::settled"), "true"),
+        (("agentRole", '"review"', "true", "SysengUC02TrustedEvents::PlanningRequestEffectAuthority::settled"), "false"),
+        (("engineer", '"replacement"', "true", "SysengUC02TrustedEvents::PlanningRequestEffectAuthority::settled"), "false"),
+        (("engineer", '"review"', "false", "SysengUC02TrustedEvents::PlanningRequestEffectAuthority::settled"), "false"),
+        (("engineer", '"review"', "true", "SysengUC02TrustedEvents::PlanningRequestEffectAuthority::unresolved"), "false"),
     ]
     application_cases = [
-        (("publicationPending", "appliedClosure", "delivered", '"accepted-record"', '"durable-queue"'), "true"),
-        (("failedRetained", "appliedClosure", None, '"accepted-record"', '"durable-queue"'), "true"),
-        (("failedRetained", "appliedClosure", "delivered", '"accepted-record"', '"durable-queue"'), "false"),
-        (("publicationPending", "appliedClosure", None, '"accepted-record"', '"durable-queue"'), "false"),
-        (("publicationPending", "appliedClosure", "wrongDeliveredRequest", '"accepted-record"', '"durable-queue"'), "false"),
-        (("publicationPending", "appliedClosure", "delivered", '"different-record"', '"durable-queue"'), "false"),
-        (("publicationPending", "appliedClosure", "delivered", '"accepted-record"', '"different-queue"'), "false"),
-        (("publicationPending", None, "delivered", '"accepted-record"', '"durable-queue"'), "false"),
-        (("settled", "appliedClosure", "delivered", '"accepted-record"', '"durable-queue"'), "false"),
+        (("publicationPending", "appliedClosure", "delivered", "currentCheckpoint", '"current-context"', '"accepted-record"', '"durable-queue"'), "true"),
+        (("failedRetained", "appliedClosure", None, "currentCheckpoint", '"current-context"', '"accepted-record"', '"durable-queue"'), "true"),
+        (("failedRetained", "appliedClosure", "delivered", "currentCheckpoint", '"current-context"', '"accepted-record"', '"durable-queue"'), "false"),
+        (("publicationPending", "appliedClosure", None, "currentCheckpoint", '"current-context"', '"accepted-record"', '"durable-queue"'), "false"),
+        (("publicationPending", "appliedClosure", "wrongDeliveredRequest", "currentCheckpoint", '"current-context"', '"accepted-record"', '"durable-queue"'), "false"),
+        (("publicationPending", "appliedClosure", "delivered", "currentCheckpoint", '"current-context"', '"different-record"', '"durable-queue"'), "false"),
+        (("publicationPending", "appliedClosure", "delivered", "currentCheckpoint", '"current-context"', '"accepted-record"', '"different-queue"'), "false"),
+        (("publicationPending", None, "delivered", "currentCheckpoint", '"current-context"', '"accepted-record"', '"durable-queue"'), "false"),
+        (("settled", "appliedClosure", "delivered", "currentCheckpoint", '"current-context"', '"accepted-record"', '"durable-queue"'), "false"),
+        (("publicationPending", "appliedClosure", "delivered", "currentCheckpoint", '"newer-context"', '"accepted-record"', '"durable-queue"'), "false"),
+        (("publicationPending", "refusedAll", "delivered", "queuedCheckpoint", '"current-context"', '"accepted-record"', '"durable-queue"'), "true"),
+        (("publicationPending", "refusedOnlyFirst", "delivered", "queuedCheckpoint", '"current-context"', '"accepted-record"', '"durable-queue"'), "false"),
+        (("publicationPending", "refusedOutOfOrder", "delivered", "queuedCheckpoint", '"current-context"', '"accepted-record"', '"durable-queue"'), "false"),
+        (("publicationPending", "refusedOther", "delivered", "queuedCheckpoint", '"current-context"', '"accepted-record"', '"durable-queue"'), "false"),
+        (("failedRetained", "retainedQueue", None, "queuedCheckpoint", '"current-context"', '"accepted-record"', '"durable-queue"'), "true"),
+        (("failedRetained", "retainedOnlyFirst", None, "queuedCheckpoint", '"current-context"', '"accepted-record"', '"durable-queue"'), "false"),
     ]
     for name, cases, fixture_argument_count in (("CheckRestoration", restore_cases, 2),
-                                               ("CheckDurableApplication", application_cases, 3)):
+                                               ("CheckDurableApplication", application_cases, 4),
+                                               ("CheckColdReadmission", readmission_cases, 1)):
         flags = ["-instantiate", f"{FIXTURE}::product"]
         for args, _ in cases:
             arguments = [item(arg) for arg in args[:fixture_argument_count]] + list(args[fixture_argument_count:])
