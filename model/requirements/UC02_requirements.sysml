@@ -14,14 +14,20 @@ package SysengUC02Requirements {
                only planning rules configured by the human engineer.
                Planning shall work before model elements have links to code.
 
-               If Syseng cannot resolve the requested revision, it shall
-               identify it in the response and close the request without a
-               plan. After the revision, scenario selections and configured
-               planning rules resolve, if Syseng cannot determine a
+               If authoritative evidence establishes that the requested
+               revision is unavailable, Syseng shall identify it in the
+               response and close the request without a plan. After the
+               revision, scenario selections and configured planning rules
+               resolve, if Syseng cannot determine a
                prerequisite order or an observable outcome for any task,
                it shall return the blocking gaps and current request ID
                and close the request without a plan. In either case,
-               planning after correction requires a new request. */
+               planning after correction requires a new request.
+
+               If acquiring the revision or current rule evidence needed
+               for the call aborts without an authoritative outcome, Syseng
+               shall report an operation error, preserve any previously
+               accepted request state and withhold the plan. */
         subject system : Syseng;
 
         in attribute planningCallReceived : Boolean {
@@ -30,6 +36,13 @@ package SysengUC02Requirements {
                    This is established from the submission and prior
                    request state. */
         }
+        in attribute planningInputEvidenceAborted : Boolean {
+            doc /* A required revision, rule configuration or rule resolution
+                   exchange ended without an authoritative outcome. A
+                   confirmed unavailable revision, empty rule configuration
+                   or rule resolution blocker is an authoritative outcome. */
+        }
+        in attribute operationErrorReportedAndAcceptedStatePreserved : Boolean;
         in attribute requestedRevisionResolved : Boolean;
         in attribute hasUnresolvedScenarioSelection : Boolean;
         in attribute hasConfiguredPlanningRules : Boolean;
@@ -54,25 +67,32 @@ package SysengUC02Requirements {
                    engineer's resolved rule configuration. */
         }
 
-        attribute planningInputsResolved : Boolean = planningCallReceived and
+        attribute planningEvidenceEvaluated : Boolean = planningCallReceived and not planningInputEvidenceAborted;
+        attribute planningInputsResolved : Boolean = if planningEvidenceEvaluated ?
             requestedRevisionResolved and not hasUnresolvedScenarioSelection and
-            hasConfiguredPlanningRules and configuredPlanningRulesResolved;
+                hasConfiguredPlanningRules and configuredPlanningRulesResolved else false;
 
-        attribute blockingGapReached : Boolean = planningInputsResolved and hasBlockingModelGap;
+        attribute unavailableRevisionConfirmed : Boolean = if planningEvidenceEvaluated ?
+            not requestedRevisionResolved else false;
+        attribute blockingGapReached : Boolean = if planningInputsResolved ? hasBlockingModelGap else false;
 
         require constraint planGeneratedOnlyForPlannableCalls {
-            if planningInputsResolved and not hasBlockingModelGap ?
+            if planningInputsResolved and not blockingGapReached ?
                 planGenerated and planUsesRepositoryRevisionAndRules
             else not planGenerated and not planReturnedToCaller
         }
 
         require constraint blockingFailuresCloseRequest {
-            not ((planningCallReceived and not requestedRevisionResolved) or blockingGapReached) or
-                reportedFailureAndClosedRequest
+            not (unavailableRevisionConfirmed or blockingGapReached) or reportedFailureAndClosedRequest
         }
 
         require constraint blockingGapIdentifiesRequest {
             not blockingGapReached or blockingGapReplyIncludesCurrentRequestId
+        }
+
+        require constraint abortedEvidencePreservesAcceptedState {
+            not (planningCallReceived and planningInputEvidenceAborted) or
+                operationErrorReportedAndAcceptedStatePreserved
         }
     }
 
@@ -98,11 +118,17 @@ package SysengUC02Requirements {
                requested revision resolves, Syseng shall identify each
                unresolved selection in the response, return the current
                request ID and keep the request open. Syseng shall apply
-               corrections submitted under that ID to the same revision
-               and retain all previously valid selections. */
+               evaluable corrections submitted under that ID to the same
+               revision and retain all previously valid selections. If the
+               attempt ends with the operation error in R-UC02-01, the
+               accepted selections and open ID are retained for a later
+               correction. */
         subject system : Syseng;
 
         in attribute planningCallReceived : Boolean;
+        in attribute planningInputEvidenceAborted : Boolean {
+            doc /* The call meets the input-evidence abort condition in R-UC02-01. */
+        }
         in attribute requestedRevisionResolved : Boolean;
         in attribute hasUnresolvedScenarioSelection : Boolean;
         in attribute reportedUnresolvedSelectionsToCaller : Boolean {
@@ -120,8 +146,10 @@ package SysengUC02Requirements {
                    all previously valid selections retained. */
         }
 
-        attribute selectionBlockerReached : Boolean = planningCallReceived and
-            requestedRevisionResolved and hasUnresolvedScenarioSelection;
+        attribute selectionEvaluationApplicable : Boolean = if planningCallReceived and not planningInputEvidenceAborted ?
+            requestedRevisionResolved else false;
+        attribute selectionBlockerReached : Boolean = if selectionEvaluationApplicable ?
+            hasUnresolvedScenarioSelection else false;
 
         require constraint unresolvedSelectionsReportedOnCall {
             reportedUnresolvedSelectionsToCaller == selectionBlockerReached
@@ -132,24 +160,30 @@ package SysengUC02Requirements {
         }
 
         require constraint selectionCorrectionsContinueOriginalRequest {
-            not selectionCorrectionSubmittedUnderOpenId or
+            not selectionEvaluationApplicable or not selectionCorrectionSubmittedUnderOpenId or
                 correctionAppliedToOriginalRevisionWithValidSelectionsRetained
         }
     }
 
     requirement <'R-UC02-04'> reportUnresolvedPlanningRules {
         doc /* After resolving the requested revision and scenario
-               selections, Syseng shall recommend configuring rules if
-               none are configured. If rules are configured but cannot
-               be resolved, it shall report the rule resolution blocker.
+               selections, Syseng shall recommend configuring rules when
+               the current configuration is confirmed empty. If authoritative
+               evidence establishes a blocker resolving the configured
+               rules, Syseng shall report that blocker.
                In both cases Syseng shall withhold the plan, return the
                current request ID and keep the request open for retry.
-               On retry under that ID, Syseng shall retain the model
-               revision and valid selections and use the human engineer's
-               current rule configuration. */
+               When a retry under that ID reaches rule evaluation, Syseng
+               shall retain the model revision and valid selections and use
+               the human engineer's current rule configuration. The
+               input-evidence abort in R-UC02-01 applies if the necessary
+               evidence cannot be established. */
         subject system : Syseng;
 
         in attribute planningCallReceived : Boolean;
+        in attribute planningInputEvidenceAborted : Boolean {
+            doc /* The call meets the input-evidence abort condition in R-UC02-01. */
+        }
         in attribute requestedRevisionResolved : Boolean;
         in attribute hasUnresolvedScenarioSelection : Boolean;
         in attribute hasConfiguredPlanningRules : Boolean {
@@ -179,12 +213,12 @@ package SysengUC02Requirements {
                    and used the current rule configuration. */
         }
 
-        attribute readyToResolveRules : Boolean = planningCallReceived and
-            requestedRevisionResolved and not hasUnresolvedScenarioSelection;
+        attribute readyToResolveRules : Boolean = if planningCallReceived and not planningInputEvidenceAborted ?
+            requestedRevisionResolved and not hasUnresolvedScenarioSelection else false;
 
-        attribute rulesMissing : Boolean = readyToResolveRules and not hasConfiguredPlanningRules;
-        attribute rulesUnresolved : Boolean = readyToResolveRules and hasConfiguredPlanningRules and
-            not configuredPlanningRulesResolved;
+        attribute rulesMissing : Boolean = if readyToResolveRules ? not hasConfiguredPlanningRules else false;
+        attribute rulesUnresolved : Boolean = if readyToResolveRules ?
+            hasConfiguredPlanningRules and not configuredPlanningRulesResolved else false;
 
         require constraint recommendConfigurationWhenRulesAreAbsent {
             recommendedConfiguringPlanningRules == rulesMissing
@@ -200,7 +234,8 @@ package SysengUC02Requirements {
         }
 
         require constraint ruleRetryUsesCurrentConfiguration {
-            not eligibleRuleRetrySubmitted or retryUsesOriginalRevisionSelectionsAndCurrentRules
+            not readyToResolveRules or not eligibleRuleRetrySubmitted or
+                retryUsesOriginalRevisionSelectionsAndCurrentRules
         }
     }
 
