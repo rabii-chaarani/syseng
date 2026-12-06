@@ -40,10 +40,11 @@ package SysengUC02TrustedApplication {
         }
 
         transition observedTrustedOutcome first awaitingTrustedOutcome accept observation : TrustedPlanningOutcomeObserved
-            if observation.invocationId == trustedCall.invocationId
+            if observation.invocationId == trustedCall.invocationId and observation.evidence.boundToAdmittedInvocation and
+                (selectedWork.saveIntent->isEmpty() or observation.evidence.observation != PlanningEffectObservation::domainReply)
             do action { assign observedOutcome := observation; } then applyingTrustedOutcome;
         transition observedRecoveredOutcome first reconcilingTrustedEffect accept observation : TrustedPlanningOutcomeObserved
-            if observation.invocationId == trustedCall.invocationId and
+            if observation.invocationId == trustedCall.invocationId and observation.evidence.boundToAdmittedInvocation and
                 (selectedWork.saveIntent->isEmpty() or
                  (observation.evidence.observation != PlanningEffectObservation::abortedBeforeEffect and
                   observation.evidence.observation != PlanningEffectObservation::domainReply))

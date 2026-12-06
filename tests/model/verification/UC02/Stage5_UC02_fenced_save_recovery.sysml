@@ -128,4 +128,31 @@ package UC02FencedSaveRecoveryControl {
             cold.life.queuedRefusals.recipient == ("owner"); }
         then done;
     }
+
+    action driveLiveAbort {
+        out attribute unrelatedNoticesIgnored : Boolean = false;
+        out attribute acceptedAbortKeptState : Boolean = false;
+        first start;
+        then send fresh to original;
+        then accept after 1 [SI::s];
+        then action signals {
+            out item unbound : TrustedPlanningOutcomeObserved = new TrustedPlanningOutcomeObserved(
+                invocationId = fresh.invocationId, acceptedStateIdentity = (), evidence = wrongInvocation);
+            out item wrongOutcome : TrustedPlanningOutcomeObserved = new TrustedPlanningOutcomeObserved(
+                invocationId = fresh.invocationId, acceptedStateIdentity = (), evidence = refuseConfirmed);
+            out item beforeEffect : TrustedPlanningOutcomeObserved = new TrustedPlanningOutcomeObserved(
+                invocationId = fresh.invocationId, acceptedStateIdentity = (), evidence = aborted);
+        }
+        then send signals.unbound to original;
+        then accept after 1 [SI::s];
+        then send signals.wrongOutcome to original;
+        then accept after 1 [SI::s];
+        then action { assign unrelatedNoticesIgnored := original.life.observedOutcome->isEmpty(); }
+        then send signals.beforeEffect to original;
+        then accept after 1 [SI::s];
+        then action { assign acceptedAbortKeptState := original.life.trustedSettlement == PlanningSettlement::preserveAccepted and
+            original.life.observedOutcome.evidence.observation == PlanningEffectObservation::abortedBeforeEffect and
+            original.life.lastAccepted->isEmpty() and original.life.latestReply->isEmpty(); }
+        then done;
+    }
 }
