@@ -196,21 +196,27 @@ assert unknown[0]["Kind"] == "started"
 assert verdict(unknown, "disconnect-after-entry", scenario) == "executionError"
 
 broken = dict(RunID="closed-observation-pipe", Scenario=scenario, Source=DRIVE, Inputs=inputs, PauseOn="started")
-with subprocess.Popen(
+with (ROOT / "closed-observation-pipe.stderr.log").open("w") as stderr, subprocess.Popen(
     [BINARY, "-test.run", "^TestUC08ProbeProcess$"],
     env=dict(os.environ, OPENSYSML_UC08_EXPERIMENT="1"),
-    stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, cwd=ROOT,
+    stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=stderr, text=True, cwd=ROOT,
 ) as process:
-    process.stdin.write(json.dumps(broken) + "\n")
-    process.stdin.flush()
-    actual = json.loads(process.stdout.readline())
-    assert actual["Kind"] == "started"
-    process.stdout.close()
-    process.stdin.write('"continue"\n')
-    process.stdin.flush()
-    assert process.wait(timeout=5) != 0
-    assert verdict([actual], broken["RunID"], scenario) == "executionError"
-    (ROOT / "closed-observation-pipe.jsonl").write_text(json.dumps(actual) + "\n")
+    try:
+        process.stdin.write(json.dumps(broken) + "\n")
+        process.stdin.flush()
+        actual = json.loads(process.stdout.readline())
+        assert actual["Kind"] == "started"
+        (ROOT / "closed-observation-pipe.jsonl").write_text(json.dumps(actual) + "\n")
+        process.stdout.close()
+        process.stdin.write('"continue"\n')
+        process.stdin.flush()
+        status = process.wait(timeout=5)
+        assert status != 0
+        print(f"Closed observation pipe child exit: {status}")
+        assert verdict([actual], broken["RunID"], scenario) == "executionError"
+    finally:
+        if process.poll() is None:
+            process.kill()
 
 nested_name = "ProbeNested::Drive"
 nested = enter_case("duplicate-names", nested_name, {}, NESTED)
