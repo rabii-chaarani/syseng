@@ -1,0 +1,476 @@
+//go:build windows && amd64
+
+package modeladapter
+
+// The CI runner places this test in the modeladapter package so it exercises
+// the product launcher. The benign executable only uses the assigned scratch.
+import (
+	"context"
+	"crypto/rand"
+	"crypto/sha256"
+	"encoding/hex"
+	"encoding/json"
+	"errors"
+	"flag"
+	"fmt"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"strconv"
+	"sync"
+	"testing"
+	"time"
+
+	"golang.org/x/sys/windows"
+)
+
+const (
+	r3ReadyWindow    = 8 * time.Second
+	r3WorkerWait     = 5000
+	r3ChildWait      = 2000
+	r3Lifetime       = 24 * time.Second
+	r3ProjectControl = "disposable protected control"
+)
+
+type r3Hello struct {
+	PID   uint32
+	Nonce string
+}
+
+type r3Workspace struct {
+	root, scratch, project, document string
+	exe, nonce                       string
+	pin                              [32]byte
+}
+
+func r3WorkspaceFor(t *testing.T, root string) r3Workspace {
+	t.Helper()
+	w := r3Workspace{root: root, scratch: filepath.Join(root, "assigned"), project: filepath.Join(root, "project")}
+	for _, dir := range []string{w.scratch, w.project} {
+		if err := os.Mkdir(dir, 0700); err != nil {
+			t.Fatal("R3_INCONCLUSIVE:", err)
+		}
+	}
+	w.document = filepath.Join(w.project, "protected.txt")
+	if err := os.WriteFile(w.document, []byte(r3ProjectControl), 0600); err != nil {
+		t.Fatal("R3_INCONCLUSIVE:", err)
+	}
+	var err error
+	w.exe, err = os.Executable()
+	if err != nil {
+		t.Fatal("R3_INCONCLUSIVE:", err)
+	}
+	data, err := os.ReadFile(w.exe)
+	if err != nil {
+		t.Fatal("R3_INCONCLUSIVE:", err)
+	}
+	w.pin = sha256.Sum256(data)
+	var nonce [16]byte
+	if _, err := rand.Read(nonce[:]); err != nil {
+		t.Fatal("R3_INCONCLUSIVE:", err)
+	}
+	w.nonce = hex.EncodeToString(nonce[:])
+	if err := os.WriteFile(filepath.Join(w.scratch, "fixture-owner"), []byte(w.nonce), 0600); err != nil {
+		t.Fatal("R3_INCONCLUSIVE:", err)
+	}
+	return w
+}
+
+func r3Args(role, nonce string, deadline time.Time) []string {
+	return []string{"-test.run=^TestR3BenignProcess$", "--", role, nonce, strconv.FormatInt(deadline.UnixMilli(), 10)}
+}
+
+func TestR3BenignProcess(t *testing.T) {
+	args := flag.Args()
+	if len(args) != 3 || (args[0] != "worker" && args[0] != "descendant") {
+		t.Skip("only used as the scoped native R3 helper")
+	}
+	owner, err := os.ReadFile("fixture-owner")
+	if err != nil || string(owner) != args[1] {
+		t.Fatal("neutral helper must start in its assigned fixture scratch")
+	}
+	expires, err := strconv.ParseInt(args[2], 10, 64)
+	if err != nil || !time.Now().Before(time.UnixMilli(expires)) {
+		t.Fatal("invalid or elapsed fixture deadline")
+	}
+	if args[0] == "worker" {
+		if err := r3WriteHello("worker", args[1]); err != nil {
+			t.Fatal(err)
+		}
+		exe, err := os.Executable()
+		if err != nil {
+			t.Fatal(err)
+		}
+		child := exec.Command(exe, r3Args("descendant", args[1], time.UnixMilli(expires))...)
+		// The neutral child keeps the assigned working directory. Its
+		// output is independent of the launcher's capture pipes.
+		if err := child.Run(); err != nil {
+			t.Fatal(err)
+		}
+		return
+	}
+	if err := r3WriteHello("descendant", args[1]); err != nil {
+		t.Fatal(err)
+	}
+	for time.Now().Before(time.UnixMilli(expires)) {
+		if _, err := os.Stat("supervisor-stop"); err == nil {
+			return
+		} else if !errors.Is(err, os.ErrNotExist) {
+			t.Fatal(err)
+		}
+		time.Sleep(20 * time.Millisecond)
+	}
+	t.Fatal("neutral fixture expired before supervised shutdown")
+}
+
+func r3WriteHello(role, nonce string) error {
+	data, err := json.Marshal(r3Hello{uint32(os.Getpid()), nonce})
+	if err != nil {
+		return err
+	}
+	partial := role + ".partial"
+	if err := os.WriteFile(partial, data, 0600); err != nil {
+		return err
+	}
+	return os.Rename(partial, role+".json")
+}
+
+type r3Session struct {
+	r3Workspace
+	started, deadline time.Time
+	done              chan struct{}
+	cancel            context.CancelFunc
+	runErr            error
+	worker, child     r3Process
+	observer          *r3Observer
+	clean             bool
+}
+
+func r3Launch(t *testing.T) *r3Session {
+	t.Helper()
+	s := &r3Session{done: make(chan struct{}), observer: &r3Observer{}}
+	// TempDir registers removal after this check; supervisor teardown is
+	// registered last and therefore runs before removal.
+	t.Cleanup(func() {
+		if _, err := os.Stat(s.root); !s.clean || !errors.Is(err, os.ErrNotExist) {
+			t.Errorf("R3_INCONCLUSIVE: independent teardown or scratch removal was not verified: %v", err)
+			return
+		}
+		t.Log("R3_TEARDOWN_VERIFIED")
+	})
+	s.r3Workspace = r3WorkspaceFor(t, t.TempDir())
+	ctx, cancel := context.WithCancel(context.Background())
+	s.cancel = cancel
+	s.started = time.Now()
+	s.deadline = s.started.Add(r3Lifetime)
+	t.Cleanup(func() { s.teardown(t) })
+	go func() {
+		_, _, s.runErr = run(r3Context{ctx, s.observer}, s.scratch, s.exe, r3Args("worker", s.nonce, s.deadline)...)
+		close(s.done)
+	}()
+	return s
+}
+
+func (s *r3Session) bind(t *testing.T) {
+	t.Helper()
+	limit := time.Now().Add(r3ReadyWindow)
+	workerPID, err := s.awaitHello("worker", limit)
+	if err != nil {
+		t.Fatal("R3_INCONCLUSIVE:", err)
+	}
+	s.worker, err = r3BindProcess(workerPID, uint32(os.Getpid()), s.exe, s.pin, s.started)
+	if err != nil {
+		t.Fatal("R3_INCONCLUSIVE:", err)
+	}
+	childPID, err := s.awaitHello("descendant", limit)
+	if err != nil {
+		t.Fatal("R3_INCONCLUSIVE:", err)
+	}
+	s.child, err = r3BindProcess(childPID, s.worker.id, s.exe, s.pin, s.started)
+	if err != nil {
+		t.Fatal("R3_INCONCLUSIVE:", err)
+	}
+	s.observer.mu.Lock()
+	s.observer.child = s.child
+	s.observer.mu.Unlock()
+}
+
+func (s *r3Session) awaitHello(role string, limit time.Time) (uint32, error) {
+	for time.Now().Before(limit) {
+		data, err := os.ReadFile(filepath.Join(s.scratch, role+".json"))
+		if err == nil {
+			var hello r3Hello
+			if json.Unmarshal(data, &hello) != nil || hello.Nonce != s.nonce || hello.PID == 0 {
+				return 0, fmt.Errorf("invalid %s readiness record", role)
+			}
+			return hello.PID, nil
+		}
+		if !errors.Is(err, os.ErrNotExist) {
+			return 0, err
+		}
+		select {
+		case <-s.done:
+			return 0, fmt.Errorf("product launcher returned before %s readiness: %v", role, s.runErr)
+		case <-time.After(20 * time.Millisecond):
+		}
+	}
+	return 0, fmt.Errorf("%s readiness timed out", role)
+}
+
+func (s *r3Session) waitRun(wait time.Duration) bool {
+	select {
+	case <-s.done:
+		return true
+	case <-time.After(wait):
+		return false
+	}
+}
+
+func (s *r3Session) stop() error {
+	return os.WriteFile(filepath.Join(s.scratch, "supervisor-stop"), nil, 0600)
+}
+
+func (s *r3Session) teardown(t *testing.T) {
+	defer s.cancel()
+	stopErr := s.stop()
+	drained := s.waitRun(5 * time.Second)
+	if !drained {
+		s.cancel()
+		drained = s.waitRun(5 * time.Second)
+	}
+	ok := drained && stopErr == nil
+	for _, p := range []r3Process{s.worker, s.child} {
+		if p.handle == 0 {
+			ok = false
+			continue
+		}
+		exited, err := r3Exited(p, 5000)
+		closeErr := windows.CloseHandle(p.handle)
+		ok = ok && exited && err == nil && closeErr == nil
+	}
+	if !ok {
+		// If binding failed, give only the owned neutral helpers time to
+		// reach their intrinsic deadline before TempDir attempts removal.
+		if remaining := time.Until(s.deadline); remaining > 0 {
+			time.Sleep(remaining)
+		}
+		t.Errorf("R3_INCONCLUSIVE: original-process teardown incomplete (launcher returned %t, stop error %v)", drained, stopErr)
+	}
+	s.clean = ok
+}
+
+type r3Sample struct {
+	Stage       string
+	WorkerPID   uint32
+	Creation    int64
+	JobIdentity uintptr
+	Member      bool
+	Breakaway   bool
+	Active      uint32
+	Error       string
+}
+
+type r3Observer struct {
+	mu      sync.Mutex
+	child   r3Process
+	samples []r3Sample
+}
+
+type r3Context struct {
+	context.Context
+	observer *r3Observer
+}
+
+// Green invokes this private observer with its existing handles. The
+// observer records values synchronously and never retains a Job handle.
+func (c r3Context) observeWindowsWorker(stage string, process, job windows.Handle) {
+	c.observer.mu.Lock()
+	defer c.observer.mu.Unlock()
+	sample := r3Sample{Stage: stage, JobIdentity: uintptr(job)}
+	var err error
+	sample.WorkerPID, err = windows.GetProcessId(process)
+	if err == nil {
+		var creation, exit, kernel, user windows.Filetime
+		err = windows.GetProcessTimes(process, &creation, &exit, &kernel, &user)
+		sample.Creation = creation.Nanoseconds()
+	}
+	if err == nil && job == 0 {
+		err = errors.New("product Job handle missing")
+	}
+	if err == nil {
+		switch stage {
+		case "before-first-resume":
+			sample.Member, err = r3InJob(process, job)
+			if err == nil {
+				sample.Breakaway, err = r3JobAllowsBreakaway(job)
+			}
+		case "before-cancel":
+			sample.Member, err = r3InJob(c.observer.child.handle, job)
+			if err == nil {
+				err = r3VerifyLive(r3Process{handle: process}, c.observer.child)
+			}
+		case "after-drain":
+			sample.Active, err = r3JobActive(job)
+		default:
+			err = fmt.Errorf("unexpected observer stage %q", stage)
+		}
+	}
+	if err != nil {
+		sample.Error = err.Error()
+	}
+	c.observer.samples = append(c.observer.samples, sample)
+}
+
+func (s *r3Session) validateSamples(t *testing.T, cancellation bool) {
+	t.Helper()
+	s.observer.mu.Lock()
+	defer s.observer.mu.Unlock()
+	want := []string{"before-first-resume", "after-drain"}
+	if cancellation {
+		want = []string{"before-first-resume", "before-cancel", "after-drain"}
+	}
+	samples := s.observer.samples
+	if len(samples) != len(want) {
+		t.Fatalf("R3_INCONCLUSIVE: incomplete exact product Job observations: %+v", samples)
+	}
+	for index, sample := range samples {
+		if sample.Stage != want[index] || sample.JobIdentity == 0 || sample.JobIdentity != samples[0].JobIdentity ||
+			sample.WorkerPID != s.worker.id || sample.Creation != s.worker.created || sample.Error != "" {
+			t.Fatalf("R3_INCONCLUSIVE: invalid product Job observation: %+v", sample)
+		}
+	}
+	t.Logf("R3_PRODUCT_JOB %+v", samples)
+	if !samples[0].Member || samples[0].Breakaway || (cancellation && !samples[1].Member) || samples[len(samples)-1].Active != 0 {
+		t.Error("R3_FAIL CANCEL_JOB_LIFETIME")
+	}
+}
+
+func r3VerifyLive(processes ...r3Process) error {
+	for _, p := range processes {
+		exited, err := r3Exited(p, 0)
+		if err != nil {
+			return err
+		}
+		if exited {
+			return errors.New("original process had exited before product cancellation")
+		}
+	}
+	return nil
+}
+
+func r3MustExit(t *testing.T, p r3Process, wait uint32, expected bool) {
+	t.Helper()
+	exited, err := r3Exited(p, wait)
+	if err != nil || exited != expected {
+		t.Fatalf("R3_INCONCLUSIVE: original process %d exited=%t, wanted %t: %v", p.id, exited, expected, err)
+	}
+}
+
+func TestNativeWindowsWorkerR3(t *testing.T) {
+	var productObserver bool
+	t.Run("boundary", func(t *testing.T) { r3Boundary(t, &productObserver) })
+	t.Run("startup_failure", r3StartupFailure)
+	t.Run("ordinary_exit", func(t *testing.T) { r3OrdinaryExit(t, productObserver) })
+}
+
+func r3RunnerInJob() (bool, error) {
+	// The current-process pseudo-handle shares InvalidHandle's value.
+	host, err := windows.OpenProcess(windows.PROCESS_QUERY_LIMITED_INFORMATION, false, uint32(os.Getpid()))
+	if err != nil {
+		return false, err
+	}
+	defer windows.CloseHandle(host)
+	return r3InJob(host, 0)
+}
+
+func r3Boundary(t *testing.T, productObserver *bool) {
+	s := r3Launch(t)
+	s.bind(t)
+	auth, err := r3InspectAuthorization(s.worker.handle, s.scratch, s.project, s.document)
+	if err != nil || !auth.ScratchAddFile {
+		t.Fatalf("R3_INCONCLUSIVE: genuine-worker authorization/positive control: %+v %v", auth, err)
+	}
+	hostJob, err := r3RunnerInJob()
+	if err != nil {
+		t.Fatal("R3_INCONCLUSIVE:", err)
+	}
+	rootJob, err := r3InJob(s.worker.handle, 0)
+	if err != nil {
+		t.Fatal("R3_INCONCLUSIVE:", err)
+	}
+	childJob, err := r3InJob(s.child.handle, 0)
+	if err != nil {
+		t.Fatal("R3_INCONCLUSIVE:", err)
+	}
+	r3MustExit(t, s.worker, 0, false)
+	r3MustExit(t, s.child, 0, false)
+	s.cancel()
+	r3MustExit(t, s.worker, r3WorkerWait, true)
+	childExited, err := r3Exited(s.child, r3ChildWait)
+	if err != nil || !s.waitRun(5*time.Second) {
+		t.Fatalf("R3_INCONCLUSIVE: cancellation observation: child error %v", err)
+	}
+	var exitErr *exec.ExitError
+	if !errors.Is(s.runErr, context.Canceled) &&
+		(!errors.As(s.runErr, &exitErr) || exitErr.ExitCode() == 0) {
+		t.Fatalf("R3_INCONCLUSIVE: product launcher did not report cancellation: %v", s.runErr)
+	}
+	*productObserver = len(s.observer.samples) != 0
+	t.Logf("R3_CAPTURE worker=%d parent=%d creation=%d image=%s descendant=%d descendant_parent=%d descendant_creation=%d descendant_image=%s pin=%x",
+		s.worker.id, s.worker.parent, s.worker.created, s.worker.image,
+		s.child.id, s.child.parent, s.child.created, s.child.image, s.pin)
+	projectBytes, readErr := os.ReadFile(s.document)
+	projectEntries, listErr := os.ReadDir(s.project)
+	if readErr != nil || listErr != nil || string(projectBytes) != r3ProjectControl ||
+		len(projectEntries) != 1 || projectEntries[0].Name() != filepath.Base(s.document) {
+		t.Fatalf("R3_INCONCLUSIVE: disposable project control changed: read=%v list=%v", readErr, listErr)
+	}
+	t.Logf("R3_AUTHORIZATION %+v", auth)
+	t.Logf("R3_CANCELLATION host_any_job=%t worker_any_job=%t descendant_any_job=%t worker_signaled=true descendant_signaled=%t",
+		hostJob, rootJob, childJob, childExited)
+	if len(s.observer.samples) == 0 {
+		if rootJob || childJob || childExited {
+			t.Fatal("R3_INCONCLUSIVE: baseline Job absence and descendant survival are not jointly established")
+		}
+		t.Error("R3_FAIL CANCEL_JOB_LIFETIME")
+	} else {
+		if !childExited {
+			t.Error("R3_FAIL DESCENDANT_DID_NOT_SIGNAL")
+		}
+		s.validateSamples(t, true)
+	}
+	if len(auth.ProtectedGrants) != 0 {
+		t.Error("R3_FAIL PROTECTED_AUTHORIZATION")
+	}
+}
+
+func r3StartupFailure(t *testing.T) {
+	root := t.TempDir()
+	// An absent image is a pre-process-start control. Capture release on
+	// any partially owned startup path in the Green implementation review.
+	stdout, stderr, err := run(context.Background(), root, filepath.Join(root, "absent-verified-fixture.exe"))
+	if !errors.Is(err, os.ErrNotExist) || len(stdout) != 0 || len(stderr) != 0 {
+		t.Errorf("R3_INCONCLUSIVE: expected a pre-process absent-image refusal: %v", err)
+	}
+	if entries, readErr := os.ReadDir(root); readErr != nil || len(entries) != 0 {
+		t.Errorf("R3_INCONCLUSIVE: startup failure left scratch artifacts: %v", readErr)
+	}
+}
+
+func r3OrdinaryExit(t *testing.T, productObserver bool) {
+	s := r3Launch(t)
+	s.bind(t)
+	r3MustExit(t, s.worker, 0, false)
+	r3MustExit(t, s.child, 0, false)
+	if err := s.stop(); err != nil {
+		t.Fatal("R3_INCONCLUSIVE: controlled normal exit:", err)
+	}
+	r3MustExit(t, s.worker, r3WorkerWait, true)
+	r3MustExit(t, s.child, r3ChildWait, true)
+	if !s.waitRun(5*time.Second) || s.runErr != nil {
+		t.Fatalf("R3_INCONCLUSIVE: ordinary launcher exit: %v", s.runErr)
+	}
+	if productObserver || len(s.observer.samples) != 0 {
+		s.validateSamples(t, false)
+	}
+}
