@@ -72,6 +72,10 @@ package SysengRecordsInterface {
         }
         item planningCheckpoint : PlanningSaveCheckpoint[0..1];
         item planningApplication : PlanningSaveApplicationReceipt[0..1];
+        item planningPublication : PlanningReplyPublicationEvidence[0..1] {
+            doc /* Gateway-verified actual caller delivery for the original
+                   authoritative commit. Retain before owner application. */
+        }
         item planningRules : SysengUC02Interface::ConfigurePlanningRules[0..1];
         item examination : RetainedExamination[0..1];
     }
@@ -81,6 +85,10 @@ package SysengRecordsInterface {
         attribute committed : Boolean;
         attribute blocker : String[0..1];
         attribute planningCheckpointIdentity : String[0..1];
+        attribute planningPublicationIdentity : String[0..1] {
+            doc /* Identity of the exact independently verified and durably
+                   retained publication. It carries no owner application. */
+        }
         item planningResult : PlanningStoreResult[0..1] {
             doc /* Correlated store receipt for planningSave updates. The
                    gateway verifies the source and transaction before use. */
@@ -94,6 +102,10 @@ package SysengRecordsInterface {
         item originalReceipt : StoreReceipt[0..1];
         item currentCheckpoint : PlanningSaveCheckpoint[0..1];
         item ownerApplication : PlanningSaveApplicationReceipt[0..1];
+        item retainedPublication : PlanningReplyPublicationEvidence[0..1] {
+            doc /* Re-read the exact delivered plan and request identity
+                   alongside its original store receipt and checkpoint. */
+        }
     }
 
     port def ProjectRecordsPort {

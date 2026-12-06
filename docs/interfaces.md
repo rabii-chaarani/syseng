@@ -306,6 +306,17 @@ atomic update. If an append wins, settlement uses the updated queue or keeps
 the fence. If settlement wins, that submission routes to the settled owner. A failed, lost or mismatched
 acknowledgement leaves the original effect fenced.
 
+After actual caller receipt, the gateway durably records independent
+`planningPublication` against the original authoritative commit and verifies
+the acknowledged publication identity before delivering the owner outcome.
+Project Records compares the exact original association, store receipt,
+delivered request ID, ordered plan and accepted state identity. A publication
+is immutable once retained. Recovery reads it independently alongside the
+original receipt and current checkpoint and restores the owner before
+replaying the same verified proof. Receipt, publication and accepted owner
+application remain distinct durable observations. A missing publication
+still leaves committed closure unestablished.
+
 The LocalBroker saves from the governed retained request path when
 `SYSENG_ENABLE_PLANNING_SAVE_RECEIPTS=1`. The flag defaults off. LocalBroker
 owns the flag and removes it after native UC02 qualification and approved
