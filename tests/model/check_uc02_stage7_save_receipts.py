@@ -198,6 +198,40 @@ def main():
         assert json.loads(result["value"]) == case[-1], (case, result)
     print(f"{len(recovery)} independent save-effect reconciliation controls passed")
 
+    restore_cases = [
+        (("storeOpen", "currentCheckpoint", '"current-context"', '"ordered-plan"', "true"), "true"),
+        (("publicationPending", "currentCheckpoint", '"current-context"', '"ordered-plan"', "true"), "true"),
+        (("settled", "currentCheckpoint", '"current-context"', '"ordered-plan"', "true"), "false"),
+        (("publicationPending", "foreignCheckpoint", '"current-context"', '"ordered-plan"', "true"), "false"),
+        (("publicationPending", "changedCheckpointPin", '"current-context"', '"ordered-plan"', "true"), "false"),
+        (("publicationPending", "currentCheckpoint", '"other-context"', '"ordered-plan"', "true"), "false"),
+        (("publicationPending", "currentCheckpoint", '"current-context"', '"other-payload"', "true"), "false"),
+        (("publicationPending", "currentCheckpoint", '"current-context"', '"ordered-plan"', "false"), "false"),
+    ]
+    application_cases = [
+        (("publicationPending", "appliedClosure", "delivered", '"accepted-record"', '"durable-queue"'), "true"),
+        (("failedRetained", "appliedClosure", None, '"accepted-record"', '"durable-queue"'), "true"),
+        (("failedRetained", "appliedClosure", "delivered", '"accepted-record"', '"durable-queue"'), "false"),
+        (("publicationPending", "appliedClosure", None, '"accepted-record"', '"durable-queue"'), "false"),
+        (("publicationPending", "appliedClosure", "wrongDeliveredRequest", '"accepted-record"', '"durable-queue"'), "false"),
+        (("publicationPending", "appliedClosure", "delivered", '"different-record"', '"durable-queue"'), "false"),
+        (("publicationPending", "appliedClosure", "delivered", '"accepted-record"', '"different-queue"'), "false"),
+        (("publicationPending", None, "delivered", '"accepted-record"', '"durable-queue"'), "false"),
+        (("settled", "appliedClosure", "delivered", '"accepted-record"', '"durable-queue"'), "false"),
+    ]
+    for name, cases, fixture_argument_count in (("CheckRestoration", restore_cases, 2),
+                                               ("CheckDurableApplication", application_cases, 3)):
+        flags = ["-instantiate", f"{FIXTURE}::product"]
+        for args, _ in cases:
+            arguments = [item(arg) for arg in args[:fixture_argument_count]] + list(args[fixture_argument_count:])
+            flags.extend(("-analysis", f"{FIXTURE}::{name}({', '.join(arguments)}) {FIXTURE}::product"))
+        reports = invoke("sysml", [ROOT / "model"], flags, source)
+        assert len(reports) == len(cases), len(reports)
+        for (args, expected), report in zip(cases, reports):
+            result, = report["values"]
+            assert result["value"] == expected, (name, args, result)
+        print(f"{name}: {len(cases)} controls passed")
+
 
 if __name__ == "__main__":
     main()

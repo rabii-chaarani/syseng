@@ -11,7 +11,11 @@ package UC02Stage7SaveReceiptFixtures {
     private import SysengUC02SaveOwnerReceipt::PlanningSaveEffectForOwner;
     private import SysengUC02Attempt::*;
     private import SysengPlanningTypes::*;
-    private import SysengUC02TrustedSelection::TrustedPlanningSaveIntent;
+    private import SysengUC02TrustedSelection::*;
+    private import SysengUC02TrustedSaveRecovery::RecordedPlanningSaveContext;
+    private import SysengUC02EvidenceOrder::PlanningOrderDisposition;
+    private import SysengUC02SaveCheckpoint::*;
+    private import SysengUC02SaveApplicationReceipt::*;
     private import SysengUC02Reply::PlanningCallResult;
     private import SysengUC02TrustedSettlement::PlanningEffectObservation;
     private import SysengUC02TrustedEvents::*;
@@ -296,6 +300,58 @@ package UC02Stage7SaveReceiptFixtures {
         effectUnsettled = true, retainedResult = changedPinCommit.planningResult);
     item settled : PlanningSaveEffectState = new PlanningSaveEffectState(expected = expected, storeExchangeOutstanding = false,
         effectUnsettled = false, retainedResult = committed.planningResult);
+
+    calc def CheckpointFor {
+        doc /* Hold identical original work while changing its proof envelope. */
+        in item exchange : PlanningSaveExchange;
+        in attribute pin : String;
+        return item checkpoint : PlanningSaveCheckpoint = new PlanningSaveCheckpoint(
+            original = exchange, checkpointIdentity = "current-context",
+            context = new RecordedPlanningSaveContext(
+                admission = admitted.admission, order = PlanningOrderDisposition::inspectAndBuild,
+                work = new TrustedPlanningWorkSelection(route = CallRoute::fresh, accepted = (),
+                    requestedRevision = "revision", pin = pin, revision = (), selections = ("review"),
+                    unresolved = (), rules = (), blocker = (), proposed = planReply,
+                    candidateForEffect = savedPlan, saveIntent = admittedSave),
+                priorAccepted = (), priorIdentity = (), priorPin = (), consumed = ("invocation"), queued = ()));
+    }
+    item currentCheckpoint : PlanningSaveCheckpoint = CheckpointFor(expected, "pinned-revision");
+    item foreignCheckpoint : PlanningSaveCheckpoint = CheckpointFor(wrongScope, "pinned-revision");
+    item changedCheckpointPin : PlanningSaveCheckpoint = CheckpointFor(expected, "different-pin");
+    item appliedClosure : PlanningSaveApplicationReceipt = new PlanningSaveApplicationReceipt(
+        original = expected, storeReceiptId = "receipt-1", checkpointIdentity = "current-context",
+        acceptedStateIdentity = "accepted-record", queueDispositionIdentity = "durable-queue");
+
+    analysis def CheckRestoration {
+        doc /* Correlate the persisted exact owner context and current fence. */
+        subject system : Syseng;
+        in item current : PlanningSaveEffectState;
+        in item checkpoint : PlanningSaveCheckpoint;
+        in attribute verifiedContext : String;
+        in attribute verifiedPayload : String;
+        in attribute soleOwner : Boolean;
+        return attribute admitted : Boolean = RestorePlanningSaveOwner(current,
+            new PlanningSaveCheckpointObservation(checkpoint = checkpoint, verifiedContextIdentity = verifiedContext,
+                verifiedPayloadIdentity = verifiedPayload, soleOwnerVerified = soleOwner))->notEmpty();
+    }
+
+    analysis def CheckDurableApplication {
+        doc /* Acknowledgement cannot establish publication or application on its own. */
+        subject system : Syseng;
+        in item current : PlanningSaveEffectState;
+        in item application : PlanningSaveApplicationReceipt[0..1];
+        in item publication : PlanningReplyPublicationEvidence[0..1];
+        in attribute accepted : String[0..1];
+        in attribute queue : String[0..1];
+        ref outcome : TrustedPlanningOutcomeObserved =
+            if current.retainedResult.disposition == PlanningStoreDisposition::notCommitted ?
+                PlanningSaveEffectForOwner(current, admittedSave, failed,
+                    true, "pinned-revision", failedReply, "accepted-record", verified, publication)
+            else PlanningSaveEffectForOwner(current, admittedSave, committed,
+                true, "pinned-revision", planReply, "accepted-record", (), publication);
+        return attribute allowed : Boolean = MayReleasePlanningSaveFence(current, currentCheckpoint, application,
+            outcome, accepted, queue);
+    }
 
     analysis def CheckStoreFence {
         doc /* Distinguish freshly accepted store responses from retained evidence. */

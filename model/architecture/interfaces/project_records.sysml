@@ -8,6 +8,8 @@ package SysengRecordsInterface {
     private import SysengUC15Interface::AgentAttempt;
     private import SysengUC02StoreReceipts::*;
     private import SysengUC02PlanningInputReads::*;
+    private import SysengUC02SaveCheckpoint::PlanningSaveCheckpoint;
+    private import SysengUC02SaveApplicationReceipt::PlanningSaveApplicationReceipt;
 
     item def RecordSelection {
         doc /* Selects project records and any planning request or examination.
@@ -68,6 +70,8 @@ package SysengRecordsInterface {
             doc /* Required for the governed UC02 save. The gateway constructs
                    this binding before forwarding the exact planning record. */
         }
+        item planningCheckpoint : PlanningSaveCheckpoint[0..1];
+        item planningApplication : PlanningSaveApplicationReceipt[0..1];
         item planningRules : SysengUC02Interface::ConfigurePlanningRules[0..1];
         item examination : RetainedExamination[0..1];
     }
@@ -76,6 +80,7 @@ package SysengRecordsInterface {
         doc /* The store reports whether the selected record was committed. */
         attribute committed : Boolean;
         attribute blocker : String[0..1];
+        attribute planningCheckpointIdentity : String[0..1];
         item planningResult : PlanningStoreResult[0..1] {
             doc /* Correlated store receipt for planningSave updates. The
                    gateway verifies the source and transaction before use. */
@@ -87,6 +92,8 @@ package SysengRecordsInterface {
                store receipt if available. Absence proves no disposition. */
         item query : PlanningSaveRead;
         item originalReceipt : StoreReceipt[0..1];
+        item currentCheckpoint : PlanningSaveCheckpoint[0..1];
+        item ownerApplication : PlanningSaveApplicationReceipt[0..1];
     }
 
     port def ProjectRecordsPort {

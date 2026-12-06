@@ -261,6 +261,33 @@ reached the same caller. Observe the request ID in the delivered reply.
 Missing, contradictory or unproved settlement leaves retry and accepted closure
 unresolved. Verify the actual producer and transport when binding the callback.
 
+Planning supplies the original admitted work and owner state in
+`planningCheckpoint` before the gateway dispatches the write. Atomically
+persist the exact checkpoint against the authenticated original association and
+its fence. Verify its immutable pin and recomputed ordered completed payload.
+The checkpoint identity identifies the exact stored context bytes. Retain the
+same original effect and candidate as the checkpoint advances to include newly
+queued authenticated submissions. Durably record the new queue before
+acknowledging each waiting submission.
+
+When recovering, verify the current checkpoint and match its digest and
+original association against the authoritative read and local evidence. Claim
+one rightful receiver for the original effect. Send `planningRestore` and
+observe that it has entered reconciliation before delivering the stored
+settlement. A receipt may be definitive before the owner restores. Preserve
+and replay that same proof after each restart until matching owner application
+is durable. The provider can report definitive non-commit after expiry only
+when it has established that the retired write cannot commit later.
+
+Persist accepted state and dispositions of acknowledged waiting submissions
+together with `planningApplication`. If the owner has already applied the
+outcome, the recovery read returns its durable acknowledgement and the gateway
+completes the recorded dispositions with their original correlation. Before
+releasing the fence, match the original exchange, receipt and current
+checkpoint to the acknowledgement and independently verify the exact durable
+accepted state and queue dispositions. A failed, lost or mismatched
+acknowledgement leaves the original effect fenced.
+
 ### Standalone design review evidence
 
 For UC07, the gateway resolves the authenticated engineer's model selection
