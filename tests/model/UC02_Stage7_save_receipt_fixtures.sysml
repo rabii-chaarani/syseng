@@ -110,13 +110,17 @@ package UC02Stage7SaveReceiptFixtures {
         in attribute delivered : Boolean;
         in item plan : ImplementationPlan[0..1];
         return item proof : PlanningReplyPublicationEvidence = new PlanningReplyPublicationEvidence(
-            saved = saveKey, storeReceiptId = receipt, acceptedStateIdentity = "accepted-record", deliveredToAdmittedCaller = delivered, deliveredPlan = plan);
+            saved = saveKey, storeReceiptId = receipt, acceptedStateIdentity = "accepted-record", deliveredToAdmittedCaller = delivered,
+            deliveredRequestId = saveKey.planningRequestId, deliveredPlan = plan);
     }
     item delivered : PlanningReplyPublicationEvidence = PublicationObservation(expected, "receipt-1", true, savedPlan);
     item publicationUnproved : PlanningReplyPublicationEvidence = PublicationObservation(expected, "receipt-1", false, ());
     item wrongPublication : PlanningReplyPublicationEvidence = PublicationObservation(changedPayload, "receipt-1", true, savedPlan);
     item wrongPublicationReceipt : PlanningReplyPublicationEvidence = PublicationObservation(expected, "old-receipt", true, savedPlan);
     item changedPinPublication : PlanningReplyPublicationEvidence = PublicationObservation(changedPin, "receipt-1", true, savedPlan);
+    item wrongDeliveredRequest : PlanningReplyPublicationEvidence = new PlanningReplyPublicationEvidence(
+        saved = expected, storeReceiptId = "receipt-1", acceptedStateIdentity = "accepted-record",
+        deliveredToAdmittedCaller = true, deliveredRequestId = "other-request", deliveredPlan = savedPlan);
     item changedDeliveredPlan : PlanningReplyPublicationEvidence = PublicationObservation(expected, "receipt-1", true, reversedPlan);
 
     calc def OwnerReply {

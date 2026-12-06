@@ -60,12 +60,13 @@ package SysengUC02StoreReceipts {
 
     item def PlanningReplyPublicationEvidence {
         doc /* The trusted publication boundary verifies that the same
-               ordered candidate reached the admitted caller. An issued
+               ordered candidate and request ID reached the admitted caller. An issued
                publish request by itself proves no delivery. */
         item saved : PlanningSaveExchange;
         attribute storeReceiptId : String;
         attribute acceptedStateIdentity : String;
         attribute deliveredToAdmittedCaller : Boolean;
+        attribute deliveredRequestId : String;
         item deliveredPlan : ImplementationPlan[0..1];
     }
 

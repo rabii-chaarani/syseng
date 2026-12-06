@@ -33,6 +33,7 @@ def main():
         ("committed", True, True, None, "publicationUnproved", "unresolved"),
         ("committed", True, True, None, "wrongPublication", "unresolved"),
         ("committed", True, True, None, "wrongPublicationReceipt", "unresolved"),
+        ("committed", True, True, None, "wrongDeliveredRequest", "unresolved"),
     ]
 
     def item(name):
@@ -60,6 +61,7 @@ def main():
         ("committed", True, "emptyPlanReply", '"accepted-record"', None, "delivered", "publicationPending", "pinned-revision", "effectUnestablished"),
         ("committed", True, "changedPlanReply", '"accepted-record"', None, "delivered", "publicationPending", "pinned-revision", "effectUnestablished"),
         ("committed", True, "planReply", '"accepted-record"', None, "changedDeliveredPlan", "publicationPending", "pinned-revision", "effectUnestablished"),
+        ("committed", True, "planReply", '"accepted-record"', None, "wrongDeliveredRequest", "publicationPending", "pinned-revision", "effectUnestablished"),
         ("committed", True, "planReply", '"other-record"', None, "delivered", "publicationPending", "pinned-revision", "effectUnestablished"),
         ("committed", True, "planReply", "()", None, "delivered", "publicationPending", "pinned-revision", "effectUnestablished"),
         ("committed", True, "planReply", '"accepted-record"', None, "delivered", "wrongRetainedReceipt", "pinned-revision", "effectUnestablished"),

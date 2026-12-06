@@ -31,7 +31,8 @@ package SysengUC02StoreReceiptChecks {
             if published->isEmpty() ? false else
             MatchesPlanningSaveExchange(commit.saved, published.saved) and
             published.storeReceiptId == commit.receiptId and published.acceptedStateIdentity != "" and
-            published.deliveredToAdmittedCaller and published.deliveredPlan->notEmpty();
+            published.deliveredToAdmittedCaller and published.deliveredRequestId == commit.saved.planningRequestId and
+            published.deliveredPlan->notEmpty();
     }
 
     calc def SettledPlanningStoreReceipt {

@@ -256,7 +256,8 @@ The gateway attests the full original text for that receipt and matches it to
 the exact original reply detail. A provider or caller cannot supply its own
 verification claim. Pass the modeled owner event only after matching the
 receipt, request, invocation and recipient. A confirmed save requires separate
-publication evidence that the exact ordered result reached the same caller.
+publication evidence that the exact ordered result and original request ID
+reached the same caller. Observe the request ID in the delivered reply.
 Missing, contradictory or unproved settlement leaves retry and accepted closure
 unresolved. Verify the actual producer and transport when binding the callback.
 
