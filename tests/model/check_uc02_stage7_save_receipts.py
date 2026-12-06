@@ -1,4 +1,6 @@
 """Exercise gateway-side UC02 save receipt evidence without a product provider."""
+import json
+
 
 from check_uc01_workflow import invoke
 from check_uc02_workflow import ROOT
@@ -159,6 +161,35 @@ def main():
         result, = report["values"]
         assert result["value"] == case[-1], (case, result)
     print(f"{len(fences)} store-response and request-effect fence controls passed")
+
+    recovery = [
+        # Initial response, elapsed exchange, outstanding read, read echo, stored response, provider.
+        ("storeOpen", "unknown", False, "recoveryRead", "recoveryRead", None, True, "fenced"),
+        ("storeOpen", "unknown", False, "recoveryRead", "recoveryRead", "committed", True, "committed"),
+        ("storeOpen", "unknown", False, "recoveryRead", "recoveryRead", "failed", True, "notCommitted"),
+        ("storeOpen", "contradictory", False, "recoveryRead", "recoveryRead", "committed", True, "committed"),
+        ("storeOpen", None, True, "recoveryRead", "recoveryRead", "committed", True, "committed"),
+        ("storeOpen", None, False, "recoveryRead", "recoveryRead", "committed", True, "outstanding"),
+        ("storeOpen", "unknown", False, "recoveryRead", "staleRecoveryRead", "committed", True, "fenced"),
+        ("storeOpen", "unknown", False, None, "recoveryRead", "committed", True, "fenced"),
+        ("storeOpen", "unknown", False, "recoveryRead", "recoveryRead", "committed", False, "fenced"),
+        ("storeOpen", "unknown", False, "recoveryRead", "recoveryRead", "changedPinCommit", True, "fenced"),
+        ("storeOpen", "unknown", False, "reusedExchange", "reusedExchange", "committed", True, "fenced"),
+        ("storeOpen", "unknown", False, "recoveryRead", "recoveryRead", "unknown", True, "fenced"),
+        ("publicationPending", None, False, "recoveryRead", "recoveryRead", "failed", True, "committed"),
+        ("settled", None, False, "recoveryRead", "recoveryRead", "failed", True, "settled"),
+    ]
+    flags = ["-instantiate", f"{FIXTURE}::product"]
+    for current, initial, expired, pending, echo, original, provider, _ in recovery:
+        args = (item(current), item(initial), str(expired).lower(), item(pending), item(echo), item(original),
+                str(provider).lower())
+        flags.extend(("-analysis", f"{FIXTURE}::CheckReconciliation({', '.join(args)}) {FIXTURE}::product"))
+    reports = invoke("sysml", [ROOT / "model"], flags, source)
+    assert len(reports) == len(recovery), len(reports)
+    for case, report in zip(recovery, reports):
+        result, = report["values"]
+        assert json.loads(result["value"]) == case[-1], (case, result)
+    print(f"{len(recovery)} independent save-effect reconciliation controls passed")
 
 
 if __name__ == "__main__":

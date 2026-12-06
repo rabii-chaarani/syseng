@@ -4,6 +4,8 @@ package UC02Stage7SaveReceiptFixtures {
     private import SysengSystem::Syseng;
     private import SysengWorkflowContracts::*;
     private import SysengRecordsInterface::StoreReceipt;
+    private import SysengRecordsInterface::PlanningSaveReadReceipt;
+    private import SysengUC02SaveReconciliation::ReconcilePlanningStoreResult;
     private import SysengUC02StoreReceipts::*;
     private import SysengUC02SaveEvidence::VerifiedPlanningSaveDisposition;
     private import SysengUC02SaveOwnerReceipt::PlanningSaveEffectForOwner;
@@ -61,6 +63,7 @@ package UC02Stage7SaveReceiptFixtures {
     item changedPinCommit : StoreReceipt = StoreObservation(changedPin, true, PlanningStoreDisposition::committed, ());
     item changedPinReceipt : StoreReceipt = StoreObservation(changedPin, false, PlanningStoreDisposition::notCommitted, " disk unavailable ");
     item changedPayloadReceipt : StoreReceipt = StoreObservation(changedPayload, false, PlanningStoreDisposition::notCommitted, " disk unavailable ");
+    item unknown : StoreReceipt = StoreObservation(expected, false, PlanningStoreDisposition::unresolved, ());
     item legacyReceipt : StoreReceipt = new StoreReceipt(committed = false, blocker = " disk unavailable ", planningResult = ());
 
     calc def DiagnosticObservation {
@@ -296,7 +299,37 @@ package UC02Stage7SaveReceiptFixtures {
         in attribute authority : Boolean;
         return attribute matches : Boolean =
             if retained ? MatchRetainedPlanningStoreResult(current, committed.planningResult, authority)
-            else AcceptInitialPlanningStoreResult(current, committed.planningResult, authority);
+            else if RetirePlanningStoreExchange(current, committed, authority, false).retainedResult->isEmpty() ? false
+            else current.retainedResult->isEmpty();
+    }
+
+    item recoveryRead : PlanningSaveRead = new PlanningSaveRead(
+        exchange = new EvidenceExchange(invocationId = "recovery", requestId = "read-1"), original = expected);
+    item staleRecoveryRead : PlanningSaveRead = new PlanningSaveRead(
+        exchange = new EvidenceExchange(invocationId = "recovery", requestId = "read-0"), original = expected);
+    item reusedExchange : PlanningSaveRead = new PlanningSaveRead(exchange = expected.exchange, original = expected);
+
+    analysis def CheckReconciliation {
+        doc /* Retire the original write, attempt a read and observe the fence
+               and resulting immutable receipt slot. */
+        subject system : Syseng;
+        in item current : PlanningSaveEffectState;
+        in item initial : StoreReceipt[0..1];
+        in attribute expired : Boolean;
+        in item pending : PlanningSaveRead[0..1];
+        in item echoed : PlanningSaveRead;
+        in item original : StoreReceipt[0..1];
+        in attribute provider : Boolean;
+        ref afterWrite : PlanningSaveEffectState = RetirePlanningStoreExchange(current, initial, true, expired);
+        ref afterRead : PlanningSaveEffectState = ReconcilePlanningStoreResult(afterWrite, pending,
+            new PlanningSaveReadReceipt(query = echoed, originalReceipt = original), provider);
+        return attribute observation : String =
+            if afterRead.storeExchangeOutstanding ? "outstanding"
+            else if not afterRead.effectUnsettled ? "settled"
+            else if afterRead.retainedResult->isEmpty() ? "fenced"
+            else if afterRead.retainedResult.disposition == PlanningStoreDisposition::committed ? "committed"
+            else if afterRead.retainedResult.disposition == PlanningStoreDisposition::notCommitted ? "notCommitted"
+            else "invalid";
     }
 
     analysis def CheckReceipt {

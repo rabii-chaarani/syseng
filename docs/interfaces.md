@@ -228,12 +228,23 @@ plan. The gateway independently matches the pin to the Planning owner's held pin
 Both sides derive the payload identity from the record and candidate that will
 actually be committed. Every accepted observer response must match this
 outstanding exchange, the authorized operation, and the actual records
-provider. Retire the store-response exchange once its authoritative result is recorded.
-Keep the separate per-request effect fence unresolved with that exact receipt
-identity, exact status and original diagnostic bytes through any restart
-while publication remains unproved. Later
-publication consults that retained receipt and never reopens the consumed store
-exchange.
+provider. Retire the write exchange after its matched response or verified
+exchange expiry. Keep the original effect fenced across restart. Retain the
+receipt identity, authoritative status and original diagnostic bytes only
+when the store provides a coherent committed or not-committed result.
+A missing, unresolved or contradictory response leaves the receipt slot empty.
+
+The gateway may then issue a read-only `planningSaveRead` through Project
+Records for the same effect, using a separate one-use exchange. It matches
+the actual provider, the outstanding read, and the original authenticated
+write association, including the exact payload and pin. The provider reads
+the original effect's recorded outcome. Record absence alone proves no
+non-commit. A missing or unproved outcome consumes no receipt slot and permits
+another independently matched read. Record an established outcome only while
+the effect is still unresolved, the write has retired and the receipt slot
+is empty. Consume the matched read and compare and set the slot under the
+effect's synchronization boundary. Later reads and publication preserve the
+retained receipt. Recovery never issues another save for the fenced effect.
 
 The authoritative receipt claims committed, not committed, or unresolved. The
 record service carries raw diagnostic bytes as standard padded base64 on the

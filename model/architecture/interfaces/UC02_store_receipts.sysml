@@ -27,7 +27,7 @@ package SysengUC02StoreReceipts {
     }
 
     item def PlanningStoreResult {
-        doc /* The record service returns the definitive result of the
+        doc /* The record service reports what it can establish about the
                transaction identified by its echo. Receipt identity is
                assigned by the authoritative store. */
         item saved : PlanningSaveExchange;
@@ -37,6 +37,13 @@ package SysengUC02StoreReceipts {
             doc /* Lossless original diagnostic bytes. The gateway decodes
                    this field and verifies UTF-8 before textual projection. */
         }
+    }
+
+    item def PlanningSaveRead {
+        doc /* Read-only lookup of the original effect's authoritative result.
+               Use a distinct outstanding exchange from the retired write. */
+        item exchange : EvidenceExchange;
+        item original : PlanningSaveExchange;
     }
 
     item def PlanningDiagnosticVerification {

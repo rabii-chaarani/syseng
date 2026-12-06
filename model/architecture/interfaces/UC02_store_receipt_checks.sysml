@@ -1,6 +1,7 @@
 package SysengUC02StoreReceiptChecks {
     private import ScalarValues::Boolean;
     private import SequenceFunctions::*;
+    private import SysengRecordsInterface::StoreReceipt;
     private import SysengUC02StoreReceipts::*;
 
     calc def MatchesPlanningSaveExchange {
@@ -33,16 +34,36 @@ package SysengUC02StoreReceiptChecks {
             published.deliveredToAdmittedCaller and published.deliveredPlan->notEmpty();
     }
 
-    calc def AcceptInitialPlanningStoreResult {
-        doc /* Consume the authoritative store exchange only once. Keep the
-               effect unresolved while publication remains unproved. */
+    calc def SettledPlanningStoreReceipt {
+        doc /* Only a coherent authoritative store outcome may occupy the
+               immutable receipt slot. Proof of retry or delivery is separate. */
+        in item receipt : StoreReceipt;
+        return attribute settled : Boolean =
+            if receipt.planningResult->isEmpty() or receipt.planningResult.receiptId == "" ? false
+            else if receipt.committed ?
+                receipt.planningResult.disposition == PlanningStoreDisposition::committed and
+                receipt.blocker->isEmpty() and receipt.planningResult.diagnosticBytesBase64->isEmpty()
+            else receipt.planningResult.disposition == PlanningStoreDisposition::notCommitted;
+    }
+
+    calc def RetirePlanningStoreExchange {
+        doc /* A matched response or independently established exchange expiry
+               retires the write exchange. Only a matched, settled response
+               may fill the receipt slot. The effect fence stays in force. */
         in item current : PlanningSaveEffectState;
-        in item observed : PlanningStoreResult;
+        in item receipt : StoreReceipt[0..1];
         in attribute actualStoreVerified : Boolean;
-        return attribute admissible : Boolean =
-            actualStoreVerified and current.effectUnsettled and current.storeExchangeOutstanding and
-            current.retainedResult->isEmpty() and observed.receiptId != "" and
-            MatchesPlanningSaveExchange(current.expected, observed.saved);
+        in attribute exchangeExpired : Boolean;
+        attribute matched : Boolean =
+            if not actualStoreVerified or receipt->isEmpty() or receipt.planningResult->isEmpty() ? false
+            else MatchesPlanningSaveExchange(current.expected, receipt.planningResult.saved);
+        return item nextState : PlanningSaveEffectState =
+            if current.effectUnsettled and current.storeExchangeOutstanding and current.retainedResult->isEmpty() and
+                (matched or exchangeExpired) ?
+                new PlanningSaveEffectState(expected = current.expected, storeExchangeOutstanding = false,
+                    effectUnsettled = true,
+                    retainedResult = if matched and SettledPlanningStoreReceipt(receipt) ? receipt.planningResult else ())
+            else current;
     }
 
     calc def MatchRetainedPlanningStoreResult {
@@ -54,6 +75,7 @@ package SysengUC02StoreReceiptChecks {
         return attribute matches : Boolean =
             retainedRecordVerified and current.effectUnsettled and not current.storeExchangeOutstanding and
             current.retainedResult->notEmpty() and retained.receiptId != "" and
+            retained.disposition != PlanningStoreDisposition::unresolved and
             current.retainedResult.receiptId == retained.receiptId and
             current.retainedResult.disposition == retained.disposition and
             current.retainedResult.diagnosticBytesBase64 == retained.diagnosticBytesBase64 and

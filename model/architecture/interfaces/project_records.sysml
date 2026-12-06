@@ -16,6 +16,7 @@ package SysengRecordsInterface {
         item caller : AuthenticatedCaller;
         attribute requestId : String[0..1];
         item planningRead : PlanningInputReadKey[0..1];
+        item planningSaveRead : PlanningSaveRead[0..1];
         attribute examinationId : String[0..1];
         item attempt : AgentAttempt[0..1];
     }
@@ -50,6 +51,7 @@ package SysengRecordsInterface {
         item planning : RequestEvidence[0..1];
         item configuredRules : ConfiguredPlanningRule[*];
         item planningRead : PlanningInputReadReceipt[0..1];
+        item planningSaveRead : PlanningSaveReadReceipt[0..1];
         item examination : RetainedExamination[0..1];
         item policy : StoredAttemptPolicy[0..1];
         attribute blocker : String[0..1];
@@ -78,6 +80,13 @@ package SysengRecordsInterface {
             doc /* Correlated store receipt for planningSave updates. The
                    gateway verifies the source and transaction before use. */
         }
+    }
+
+    item def PlanningSaveReadReceipt {
+        doc /* Echo the read and return the independently established original
+               store receipt if available. Absence proves no disposition. */
+        item query : PlanningSaveRead;
+        item originalReceipt : StoreReceipt[0..1];
     }
 
     port def ProjectRecordsPort {
