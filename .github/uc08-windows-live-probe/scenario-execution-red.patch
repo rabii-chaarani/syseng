@@ -1,0 +1,127 @@
+diff --git a/tests/Syseng/broker/modelAdapter/scenario_execution_test.go b/tests/Syseng/broker/modelAdapter/scenario_execution_test.go
+new file mode 100644
+index 0000000..08b4a47
+--- /dev/null
++++ b/tests/Syseng/broker/modelAdapter/scenario_execution_test.go
+@@ -0,0 +1,121 @@
++package modeladapter_test
++
++import (
++	"reflect"
++	"slices"
++	"strings"
++	"testing"
++
++	"github.com/rabii-chaarani/syseng/src/Syseng/broker/contracts"
++	identity "github.com/rabii-chaarani/syseng/src/Syseng/contracts"
++)
++
++func TestRunPreparedScenarioObservesSelectedInputsAndPreservesReplay(t *testing.T) {
++	scope := contracts.EvidenceScope{ProjectId: "scenario-project", SnapshotId: "execution-snapshot"}
++	harness := startScenarioAdapter(t, writeScenarioModel(t, scenarioExecutionModel), scope)
++	caller := identity.AuthenticatedCaller{
++		PrincipalId: "engineer-8", ProjectId: scope.ProjectId, Role: identity.CallerRoleEngineer,
++	}
++	const entry = "model/system_model.sysml"
++	for _, test := range []struct {
++		name   string
++		inputs []string
++		output string
++	}{
++		{name: "forward", inputs: []string{"left=3", "right=7"}, output: "37"},
++		{name: "reverse", inputs: []string{"right=3", "left=7"}, output: "73"},
++	} {
++		t.Run(test.name, func(t *testing.T) {
++			resolution := contracts.EvidenceExchange{InvocationId: test.name, RequestId: "resolve-" + test.name}
++			selection := resolveExerciseModel(t, harness, resolution, caller, entry)
++			if selection.Exchange != resolution || selection.Bound == nil || selection.Bound.Scope != scope || selection.Bound.ModelEntry != entry {
++				t.Fatalf("unexpected model resolution: %+v", selection)
++			}
++
++			call := scenarioPreparationCall(scope, resolution, entry, entry, "Drive", test.inputs)
++			result := prepareExercise(t, harness, call)
++			if result.Blocker != nil {
++				t.Fatalf("prepare scenario: %s", *result.Blocker)
++			}
++			if result.ScenarioPreparation == nil || result.ScenarioPreparation.PreparedBindingId == nil ||
++				result.ScenarioPreparation.Outcome != contracts.ScenarioPreparationOutcomeReady {
++				t.Fatalf("unexpected scenario preparation: %+v", result)
++			}
++
++			run := contracts.EvidenceExchange{InvocationId: resolution.InvocationId, RequestId: "run-" + test.name}
++			call.Exchange = &run
++			call.Operation = contracts.ModelEvidenceOperationExercise
++			call.PreparedBindingId = result.ScenarioPreparation.PreparedBindingId
++
++			for _, denied := range []struct {
++				name   string
++				change func(*contracts.ModelEvidenceCall)
++			}{
++				{name: "foreign snapshot", change: func(c *contracts.ModelEvidenceCall) { c.Scope.SnapshotId = "foreign" }},
++				{name: "foreign invocation", change: func(c *contracts.ModelEvidenceCall) {
++					c.Exchange = &contracts.EvidenceExchange{InvocationId: "foreign", RequestId: run.RequestId}
++				}},
++				{name: "changed entry", change: func(c *contracts.ModelEvidenceCall) { c.ModelEntry = "model/other.sysml" }},
++				{name: "reordered inputs", change: func(c *contracts.ModelEvidenceCall) {
++					c.Scenario = &contracts.ScenarioRequest{
++						ModelKey: entry, ScenarioKey: "Drive", SuppliedInputs: []string{test.inputs[1], test.inputs[0]},
++					}
++				}},
++			} {
++				foreign := call
++				denied.change(&foreign)
++				result := prepareExercise(t, harness, foreign)
++				if result.Blocker == nil || result.Observations != nil ||
++					(result.ScenarioExecutionStatus != "" && result.ScenarioExecutionStatus != contracts.ScenarioExecutionStatusUnestablished) {
++					t.Fatalf("%s received scenario execution evidence: %+v", denied.name, result)
++				}
++			}
++
++			result = prepareExercise(t, harness, call)
++			if result.Scope != scope || result.Exchange == nil || *result.Exchange != run ||
++				result.ScenarioExecutionStatus != contracts.ScenarioExecutionStatusCompleted ||
++				result.Blocker != nil || result.Observations == nil {
++				if result.Blocker != nil {
++					t.Fatalf("authorized prepared run failed: %s", *result.Blocker)
++				}
++				t.Fatalf("authorized prepared run did not complete with correlated observations: %+v", result)
++			}
++			want := []string{"ScenarioExecutionFixture::Drive::readFirst", "ScenarioExecutionFixture::Drive::combine"}
++			if !slices.Equal(result.Observations.ActionOrder, want) {
++				t.Fatalf("native action order = %v, want %v", result.Observations.ActionOrder, want)
++			}
++			if !slices.ContainsFunc(result.Observations.Outputs, func(output string) bool {
++				label, value, found := strings.Cut(output, "=")
++				return found && strings.HasSuffix(strings.TrimSpace(label), "combined") && strings.TrimSpace(value) == test.output
++			}) {
++				t.Fatalf("native outputs = %v, missing combined value %s", result.Observations.Outputs, test.output)
++			}
++
++			if replay := prepareExercise(t, harness, call); !reflect.DeepEqual(replay, result) {
++				t.Fatalf("exact retransmission altered the terminal receipt: %+v", replay)
++			}
++			otherExchange := run
++			otherExchange.RequestId += "-different"
++			call.Exchange = &otherExchange
++			if other := prepareExercise(t, harness, call); other.Blocker == nil || other.Observations != nil ||
++				(other.ScenarioExecutionStatus != "" && other.ScenarioExecutionStatus != contracts.ScenarioExecutionStatusUnestablished) {
++				t.Fatalf("a second request reused a consumed preparation: %+v", other)
++			}
++		})
++	}
++}
++
++const scenarioExecutionModel = `package ScenarioExecutionFixture {
++    private import ScalarValues::Integer;
++    action def Drive {
++        in attribute left : Integer;
++        in attribute right : Integer;
++        attribute tens : Integer;
++        out attribute combined : Integer;
++        first start;
++        then action readFirst { assign tens := left * 10; }
++        then action combine { assign combined := tens + right; }
++        then done;
++    }
++}
++`

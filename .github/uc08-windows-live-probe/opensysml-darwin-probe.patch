@@ -1,0 +1,441 @@
+diff --git a/internal/exec/runtime/action_choice.go b/internal/exec/runtime/action_choice.go
+index 56816853..e3e8393f 100644
+--- a/internal/exec/runtime/action_choice.go
++++ b/internal/exec/runtime/action_choice.go
+@@ -94,7 +94,7 @@ func (e *performances) beginTokenStep(id int64, step int) func() {
+ // from the body of node.
+ func (e *performances) recordAssign(node ast.Node, feature string, value Value) {
+ 	if tr := e.ctx.trace; tr != nil {
+-		tr.recordAssign(TraceOrigin{At: e.ctx.clock.now, Object: e.self, Behavior: e.behavior},
++		tr.recordAssign(TraceOrigin{At: e.ctx.clock.now, Object: e.self, Behavior: e.behavior, probeOwner: e},
+ 			e.stepping, e.step, nodeIdentifier(node), feature, value)
+ 	}
+ }
+diff --git a/internal/exec/runtime/action_executor.go b/internal/exec/runtime/action_executor.go
+index 095bd7fe..0b3add0b 100644
+--- a/internal/exec/runtime/action_executor.go
++++ b/internal/exec/runtime/action_executor.go
+@@ -3890,7 +3890,7 @@ func (e *ActionExecutor) trace() *TraceRecorder {
+ // traceOrigin is the origin the executor's records carry: the clock now, the
+ // performer and the action performed.
+ func (e *ActionExecutor) traceOrigin() TraceOrigin {
+-	return TraceOrigin{At: e.ctx.clock.now, Object: e.self, Behavior: e.action}
++	return TraceOrigin{At: e.ctx.clock.now, Object: e.self, Behavior: e.action, probeOwner: &e.performances}
+ }
+ 
+ // recordTokenAt records token arriving where it is, over edge where it followed one.
+@@ -3903,7 +3903,7 @@ func (e *ActionExecutor) recordTokenAt(token *Token, edge *lower.ActionEdge) {
+ 	if edge != nil {
+ 		from = nodeIdentifier(edge.Source)
+ 	}
+-	tr.recordTokenStep(e.traceOrigin(), token.ID, e.stepCount+1, from, nodeIdentifier(token.Node()))
++	tr.recordTokenStep(e.traceOrigin(), token.ID, e.stepCount+1, from, nodeIdentifier(token.Node()), token.Location.Origin())
+ }
+ 
+ // recordTokenWait records token parking where it is for awaited.
+diff --git a/internal/exec/runtime/context.go b/internal/exec/runtime/context.go
+index e1954996..b00821c5 100644
+--- a/internal/exec/runtime/context.go
++++ b/internal/exec/runtime/context.go
+@@ -2160,7 +2160,14 @@ func (ctx *Context) followedWhole(top bool) error {
+ // startAction begins an executor however its action is performed: one a ToolExecution
+ // annotates, on the action as named or a type of it, is performed by its tool, which
+ // completes it; any other is begun by begin. Every way of starting an action passes through here.
+-func (ctx *Context) startAction(exec *ActionExecutor, begin func(*ActionExecutor) error) error {
++func (ctx *Context) startAction(exec *ActionExecutor, begin func(*ActionExecutor) error) (err error) {
++	if tr := ctx.trace; tr != nil && tr.probe != nil && exec.beginsRun {
++		defer func() {
++			if err == nil {
++				tr.admitProbe(ctx.QualifiedName(exec.performed), &exec.performances)
++			}
++		}()
++	}
+ 	if exec.tool != nil {
+ 		if err := exec.performByTool(exec.tool); err != nil {
+ 			return fmt.Errorf("perform action by tool: %w", err)
+diff --git a/internal/exec/runtime/snapshot.go b/internal/exec/runtime/snapshot.go
+index cb4ebd39..393a47d5 100644
+--- a/internal/exec/runtime/snapshot.go
++++ b/internal/exec/runtime/snapshot.go
+@@ -112,6 +112,9 @@ func captureTrace(tr *TraceRecorder) traceCapture {
+ 
+ func (c traceCapture) restore(tr *TraceRecorder) {
+ 	if tr != nil {
++		if p := tr.probe; p != nil && p.cursor > c.dropped+len(c.records) {
++			p.failed = true
++		}
+ 		tr.records, tr.enabled, tr.depth = c.records, c.enabled, c.depth
+ 		tr.dropped, tr.horizon = c.dropped, c.horizon
+ 		tr.printed = min(c.printed, len(c.records))
+diff --git a/internal/exec/runtime/state_executor.go b/internal/exec/runtime/state_executor.go
+index 97cf048b..57a37b2a 100644
+--- a/internal/exec/runtime/state_executor.go
++++ b/internal/exec/runtime/state_executor.go
+@@ -1107,12 +1107,16 @@ func (e *StateExecutor) processNextEvent() error {
+ 
+ 	e.markDispatch()
+ 	mark, at := e.traceMark()
++	endTrace := e.trace().holdProbe()
++	committed := false
++	defer func() { endTrace(committed) }()
+ 	dispatch, err := e.dispatchEvent(event)
+ 	if err != nil {
+ 		return err
+ 	}
+ 	e.lastDispatch = &dispatch
+ 	e.recordAccept(event, mark, at)
++	committed = true
+ 	e.pauseAtBreakpoint()
+ 	return nil
+ }
+@@ -1132,7 +1136,7 @@ func (e *StateExecutor) recordAccept(event Event, mark int, at float64) {
+ 	if tr == nil {
+ 		return
+ 	}
+-	origin := TraceOrigin{At: at, Object: e.self, Behavior: e.stateMachine}
++	origin := TraceOrigin{At: at, Object: e.self, Behavior: e.stateMachine, probeOwner: e}
+ 	switch payload := event.Payload.(type) {
+ 	case Message:
+ 		tr.recordAcceptAt(mark, origin, payload.Serial, acceptedEventName(payload), payload.Payload)
+@@ -6608,7 +6612,7 @@ func (e *StateExecutor) noteAll(notes []RunNote) {
+ // traceOrigin is where this machine's trace records are made: the clock now, the
+ // object performing the machine and the machine itself.
+ func (e *StateExecutor) traceOrigin() TraceOrigin {
+-	return TraceOrigin{At: e.ctx.clock.now, Object: e.self, Behavior: e.stateMachine}
++	return TraceOrigin{At: e.ctx.clock.now, Object: e.self, Behavior: e.stateMachine, probeOwner: e}
+ }
+ 
+ // SetTrace sets the trace recorder for this executor and the context it
+diff --git a/internal/exec/runtime/trace.go b/internal/exec/runtime/trace.go
+index b410a496..5f35e10c 100644
+--- a/internal/exec/runtime/trace.go
++++ b/internal/exec/runtime/trace.go
+@@ -6,6 +6,7 @@ import (
+ 	"strconv"
+ 	"strings"
+ 
++	"github.com/Open-MBEE/OpenSysML/internal/ir/program"
+ 	"github.com/Open-MBEE/OpenSysML/internal/semantic/semantics"
+ 	"github.com/Open-MBEE/OpenSysML/internal/semantic/symbols"
+ 	"github.com/Open-MBEE/OpenSysML/internal/syntax/ast"
+@@ -97,9 +98,10 @@ func (k TraceKind) String() string {
+ // TraceOrigin is where a record was made: the clock's instant, the object whose
+ // behavior made it and that behavior, each nil where the run has none.
+ type TraceOrigin struct {
+-	At       float64
+-	Object   *Instance
+-	Behavior *symbols.Symbol
++	At         float64
++	Object     *Instance
++	Behavior   *symbols.Symbol
++	probeOwner any
+ }
+ 
+ // TraceRecord is one entry of a run's trace. The printed line is derived from
+@@ -114,7 +116,8 @@ type TraceRecord struct {
+ 	// the innermost orthogonal region, and is empty outside every region.
+ 	Path, Region string
+ 	// Source is where the state an entry or exit names was declared; zero when unknown.
+-	Source symbols.Origin
++	Source    symbols.Origin
++	ProbeNode program.Origin
+ 	// Event is the trigger a transition fired on, or the signal or operation an
+ 	// accept or send carries; Payload is the message's payload.
+ 	Event   string
+@@ -233,6 +236,7 @@ func (r TraceRecord) PayloadTexts() []string {
+ // Clear marks records printed rather than dropping them: a query reads the whole
+ // run, or the most recent limit records of one bounded by NewEventRecorder.
+ type TraceRecorder struct {
++	probe   *traceProbe
+ 	records []TraceRecord
+ 	printed int
+ 	enabled bool
+@@ -281,6 +285,7 @@ func (tr *TraceRecorder) add(r TraceRecord) {
+ 	}
+ 	tr.records = append(tr.records, r)
+ 	tr.trim()
++	tr.flushProbe()
+ }
+ 
+ // trim drops the oldest records past the limit, remembering how many and up to when.
+@@ -385,8 +390,8 @@ func (tr *TraceRecorder) recordActionAccept(origin TraceOrigin, token int64, ste
+ 
+ // recordTokenStep records token arriving at node to in step: over the succession
+ // from from, or where its flow starts when from is empty.
+-func (tr *TraceRecorder) recordTokenStep(origin TraceOrigin, token int64, step int, from, to string) {
+-	tr.add(TraceRecord{Kind: TraceStep, Origin: origin, Token: token, Step: step, From: from, To: to})
++func (tr *TraceRecorder) recordTokenStep(origin TraceOrigin, token int64, step int, from, to string, node program.Origin) {
++	tr.add(TraceRecord{Kind: TraceStep, Origin: origin, Token: token, Step: step, From: from, To: to, ProbeNode: node})
+ }
+ 
+ // recordTokenWait records token parking at accept node node for awaited: the
+diff --git a/internal/frontend/grpc/service.go b/internal/frontend/grpc/service.go
+index 69718508..3c80e13e 100644
+--- a/internal/frontend/grpc/service.go
++++ b/internal/frontend/grpc/service.go
+@@ -1544,9 +1544,13 @@ func (s *Service) ExecuteAction(ctx context.Context, req *pb.ExecuteActionReques
+ 	defer release()
+ 	opts.apply(runtimeCtx)
+ 	var traceRecorder *runtime.TraceRecorder
++	probe, _ := ctx.Value(uc08TraceProbeKey{}).(*uc08TraceProbe)
+ 	if req.Trace {
+ 		traceRecorder = runtime.NewEventRecorder(s.maxHeldEvents)
+ 		runtimeCtx.SetTrace(traceRecorder)
++		if probe != nil {
++			probe.setup(runtimeCtx, cached, traceRecorder)
++		}
+ 	}
+ 
+ 	// Converted against the model's index, so a quantity input keeps the base
+@@ -1622,6 +1626,9 @@ func (s *Service) ExecuteAction(ctx context.Context, req *pb.ExecuteActionReques
+ 	ran, _, err := performOn(ctx, s, runtimeCtx, analysis.Auto(), req.ActionSymbolId, func(rt *runtime.Context) (actionRun, error) {
+ 		return opts.runAction(rt, action, self, inputs, events)
+ 	}, func(ran actionRun, err error) analysis.Answer { return heldAnswer(ran.outputs, err) })
++	if probe != nil {
++		probe.nativeErr = err
++	}
+ 	if gone := callerGone(ctx, err); gone != nil {
+ 		return nil, gone
+ 	}
+@@ -1920,3 +1927,11 @@ func (s *Service) lookupSymbol(cached *CachedModel, req *pb.GetSymbolRequest) []
+ 	}
+ 	return cached.LookupSymbol(req.SymbolId)
+ }
++
++// This private hook is only for the isolated UC08 experiment.
++type uc08TraceProbeKey struct{}
++
++type uc08TraceProbe struct {
++	setup     func(*runtime.Context, *CachedModel, *runtime.TraceRecorder)
++	nativeErr error
++}
+diff --git a/internal/exec/runtime/uc08_trace_probe.go b/internal/exec/runtime/uc08_trace_probe.go
+new file mode 100644
+index 00000000..6748191e
+--- /dev/null
++++ b/internal/exec/runtime/uc08_trace_probe.go
+@@ -0,0 +1,67 @@
++package runtime
++
++// These hooks belong to an isolated feasibility experiment.
++type traceProbe struct {
++	start  func(string)
++	event  func(int, TraceRecord)
++	ids    map[any]int
++	ready  bool
++	held   int
++	cursor int
++	failed bool
++}
++
++func (tr *TraceRecorder) AttachProbe(start func(string), event func(int, TraceRecord)) {
++	tr.probe = &traceProbe{start: start, event: event, ids: make(map[any]int)}
++}
++
++func (tr *TraceRecorder) ProbeValid() bool {
++	p := tr.probe
++	return p != nil && p.ready && !p.failed && p.cursor == tr.dropped+len(tr.records)
++}
++
++func (tr *TraceRecorder) admitProbe(name string, owner any) {
++	p := tr.probe
++	if !p.ready {
++		p.ids[owner] = 1
++		p.start(name)
++		p.ready = true
++		tr.flushProbe()
++	}
++}
++
++func (tr *TraceRecorder) holdProbe() func(bool) {
++	if tr == nil || tr.probe == nil {
++		return func(bool) {}
++	}
++	tr.probe.held++
++	return func(committed bool) {
++		tr.probe.held--
++		tr.probe.failed = tr.probe.failed || !committed
++		tr.flushProbe()
++	}
++}
++
++func (tr *TraceRecorder) flushProbe() {
++	p := tr.probe
++	if p == nil || !p.ready || p.held != 0 || p.failed {
++		return
++	}
++	if p.cursor < tr.dropped {
++		p.failed = true
++		return
++	}
++	for p.cursor < tr.dropped+len(tr.records) {
++		record := tr.records[p.cursor-tr.dropped]
++		p.cursor++
++		id := 0
++		if owner := record.Origin.probeOwner; owner != nil {
++			id = p.ids[owner]
++			if id == 0 {
++				id = len(p.ids) + 1
++				p.ids[owner] = id
++			}
++		}
++		p.event(id, record)
++	}
++}
+diff --git a/internal/frontend/grpc/uc08_live_probe_test.go b/internal/frontend/grpc/uc08_live_probe_test.go
+new file mode 100644
+index 00000000..4a60a22e
+--- /dev/null
++++ b/internal/frontend/grpc/uc08_live_probe_test.go
+@@ -0,0 +1,151 @@
++package grpc
++
++import (
++	"context"
++	"encoding/json"
++	"errors"
++	"fmt"
++	"os"
++	"strings"
++	"sync/atomic"
++	"testing"
++
++	pb "github.com/Open-MBEE/OpenSysML/api/proto"
++	"github.com/Open-MBEE/OpenSysML/internal/exec/runtime"
++	"google.golang.org/protobuf/encoding/protojson"
++)
++
++type uc08ProbeRequest struct {
++	RunID, Scenario, Source, PauseOn string
++	Inputs                           map[string]json.RawMessage
++}
++
++type uc08ProbeFrame struct {
++	RunID                           string
++	Sequence                        int
++	Kind                            string
++	Scenario                        string
++	Performance                     int
++	Node, Document                  string
++	Offset, Length                  int
++	State, Event, From, To, Feature string
++	Value                           json.RawMessage
++	Outputs                         map[string]json.RawMessage
++	Reason                          string
++}
++
++func TestUC08ProbeProcess(t *testing.T) {
++	if os.Getenv("OPENSYSML_UC08_EXPERIMENT") != "1" {
++		t.Skip("controlled subprocess only")
++	}
++	input := json.NewDecoder(os.Stdin)
++	var request uc08ProbeRequest
++	if err := input.Decode(&request); err != nil {
++		t.Fatal(err)
++	}
++
++	var frames int
++	var admitted bool
++	var recorded *runtime.TraceRecorder
++	var interrupted atomic.Bool
++	output := json.NewEncoder(os.Stdout)
++	publish := func(frame uc08ProbeFrame) {
++		frames++
++		frame.Sequence, frame.RunID = frames, request.RunID
++		if err := output.Encode(frame); err != nil {
++			panic(err)
++		}
++	}
++	checkpoint := func(name string) {
++		if request.PauseOn != name {
++			return
++		}
++		var control string
++		if err := input.Decode(&control); err != nil {
++			os.Exit(9)
++		}
++		if control == "cancel" {
++			interrupted.Store(true)
++		}
++		request.PauseOn = ""
++	}
++
++	service := mustNewService(t, 2)
++	t.Cleanup(service.Close)
++	parsed, err := service.ParseSources(context.Background(), &pb.ParseSourcesRequest{
++		Documents: []*pb.SourceDocument{{Name: "fixture.sysml", Source: &pb.SourceDocument_Content{Content: request.Source}}},
++	})
++	if err != nil || parsed.ModelHash == "" {
++		t.Fatalf("parse: %v %+v", err, parsed)
++	}
++	inputs := make(map[string]*pb.Value, len(request.Inputs))
++	for name, raw := range request.Inputs {
++		value := &pb.Value{}
++		if err := protojson.Unmarshal(raw, value); err != nil {
++			t.Fatal(err)
++		}
++		inputs[name] = value
++	}
++
++	probe := &uc08TraceProbe{setup: func(rt *runtime.Context, cached *CachedModel, recorder *runtime.TraceRecorder) {
++		rt.SetInterrupt(&interrupted)
++		recorded = recorder
++		recorder.AttachProbe(func(name string) {
++			admitted = true
++			publish(uc08ProbeFrame{Kind: "started", Scenario: name, Performance: 1})
++			checkpoint("started")
++		}, func(performance int, record runtime.TraceRecord) {
++			if record.Kind == runtime.TraceLine {
++				return
++			}
++			frame := uc08ProbeFrame{
++				Kind: record.Kind.String(), Performance: performance,
++				Node: record.ProbeNode.Path, Document: record.ProbeNode.Doc,
++				Offset: record.ProbeNode.Span.Offset, Length: record.ProbeNode.Span.Len,
++				State: record.State, Event: record.Event, From: record.From, To: record.To, Feature: record.Feature,
++			}
++			if record.Origin.Behavior != nil {
++				frame.Scenario = rt.QualifiedName(record.Origin.Behavior)
++			}
++			if record.Kind == runtime.TraceAssign {
++				frame.Value = probeValue(service.valueToProto(rt, record.Value, cached))
++			}
++			publish(frame)
++			checkpoint(record.Kind.String())
++			if record.Feature != "" {
++				checkpoint(record.Kind.String() + ":" + record.Feature)
++			}
++		})
++	}}
++	ctx := context.WithValue(context.Background(), uc08TraceProbeKey{}, probe)
++	reply, err := service.ExecuteAction(ctx, &pb.ExecuteActionRequest{
++		ModelHash: parsed.ModelHash, ActionSymbolId: request.Scenario, Inputs: inputs, Trace: true,
++	})
++	// ExecuteAction's wire response can carry a runtime failure as payload.
++	switch {
++	case !admitted && reply != nil && strings.HasPrefix(reply.Error, "action not found:"):
++		publish(uc08ProbeFrame{Kind: "notStarted", Reason: reply.Error})
++	case admitted && recorded.ProbeValid() && err == nil && reply != nil && reply.Error == "":
++		outputs := make(map[string]json.RawMessage, len(reply.Outputs))
++		for feature, value := range reply.Outputs {
++			outputs[feature] = probeValue(value)
++		}
++		publish(uc08ProbeFrame{Kind: "completed", Outputs: outputs})
++		checkpoint("completed")
++	case admitted && recorded.ProbeValid() && interrupted.Load() && errors.Is(probe.nativeErr, runtime.ErrInterrupted):
++		publish(uc08ProbeFrame{Kind: "interrupted", Reason: runtime.ErrInterrupted.Error()})
++	default:
++		publish(uc08ProbeFrame{Kind: "unknown", Reason: fmt.Sprintf("%v %v", err, reply)})
++	}
++}
++
++func probeValue(value *pb.Value) json.RawMessage {
++	if value == nil {
++		panic("unencodable native record")
++	}
++	data, err := protojson.Marshal(value)
++	if err != nil {
++		panic(err)
++	}
++	return data
++}

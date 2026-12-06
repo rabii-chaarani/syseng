@@ -1,0 +1,112 @@
+name: UC08 Windows live probe
+
+on:
+  push:
+    branches: [codex/uc08-windows-live-probe-66f3]
+
+permissions:
+  contents: read
+
+jobs:
+  native-probe:
+    runs-on: windows-2025
+    timeout-minutes: 25
+    env:
+      GIT_CONFIG_COUNT: '1'
+      GIT_CONFIG_KEY_0: core.autocrlf
+      GIT_CONFIG_VALUE_0: 'false'
+      GOTOOLCHAIN: local
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          repository: Open-MBEE/OpenSysML
+          ref: df402e904b2d227aef4718b908adcf3630241706
+          path: opensysml-upstream
+          persist-credentials: false
+      - uses: actions/setup-go@d35c59abb061a4a6fb18e82ac0862c26744d6ab5 # v5.5.0
+        with:
+          go-version: '1.27.4'
+          cache: false
+      - name: Verify and apply the exact probe and fixture patches
+        shell: pwsh
+        run: |
+          $probe = '.github/uc08-windows-live-probe'
+          $hashes = @{
+            'opensysml-darwin-probe.patch' = 'f8742024ead7f1261f81961795f14d9a1eb892da703472c3dd97423fe7962177'
+            'state-fixture.sysml' = 'f822e1a6dfb0e8a3e65b77a25441a9964dd62125faebf13e301923288efe7b29'
+            'scenario-execution-red.patch' = 'b56d33223a31848e2bf9ab96c53293f0f20f126e08b219c07f4c37aa437fc0eb'
+          }
+          foreach ($file in $hashes.Keys) {
+            $actual = (Get-FileHash "$probe/$file").Hash.ToLowerInvariant()
+            if ($actual -ne $hashes[$file]) { throw "Unexpected input digest for $file ($actual)" }
+            Write-Output "$actual  $file"
+          }
+          if ((git -C opensysml-upstream rev-parse HEAD) -ne 'df402e904b2d227aef4718b908adcf3630241706') {
+            throw 'Unexpected OpenSysML revision'
+          }
+          git -C opensysml-upstream apply --check "$env:GITHUB_WORKSPACE/$probe/opensysml-darwin-probe.patch"
+          if ($LASTEXITCODE) { throw 'Upstream patch check failed' }
+          git -C opensysml-upstream apply "$env:GITHUB_WORKSPACE/$probe/opensysml-darwin-probe.patch"
+          if ($LASTEXITCODE) { throw 'Upstream patch application failed' }
+          git apply --check "$probe/scenario-execution-red.patch"
+          if ($LASTEXITCODE) { throw 'Adapter fixture patch check failed' }
+          git apply "$probe/scenario-execution-red.patch"
+          if ($LASTEXITCODE) { throw 'Adapter fixture patch application failed' }
+          if ((git hash-object 'tests/Syseng/broker/modelAdapter/scenario_execution_test.go') -ne '08b4a4702a55d54b9f63c43938359997fcce7184') {
+            throw 'Unexpected adapter fixture blob'
+          }
+      - name: Compile and identify the native executable
+        shell: pwsh
+        working-directory: opensysml-upstream
+        run: |
+          $probe = "$env:GITHUB_WORKSPACE/.github/uc08-windows-live-probe"
+          $exe = "$probe/opensysml-windows-probe.test.exe"
+          $version = go version
+          if ($version -ne 'go version go1.27.4 windows/amd64') { throw "Unexpected toolchain ($version)" }
+          go test -c -o $exe ./internal/frontend/grpc
+          if ($LASTEXITCODE) { throw "Native probe build exit $LASTEXITCODE" }
+          @'
+          from pathlib import Path
+          from struct import unpack
+          import sys
+          with Path(sys.argv[1]).open('rb') as pe:
+              assert pe.read(2) == b'MZ'
+              pe.seek(0x3c)
+              pe.seek(unpack('<I', pe.read(4))[0])
+              assert pe.read(4) == b'PE\0\0'
+              assert unpack('<H', pe.read(2))[0] == 0x8664
+          '@ | python - $exe
+          if ($LASTEXITCODE) { throw 'Native binary is not an AMD64 PE' }
+          @(
+            "Syseng revision $env:GITHUB_SHA"
+            'OpenSysML revision df402e904b2d227aef4718b908adcf3630241706'
+            "GitHub run $env:GITHUB_RUN_ID attempt $env:GITHUB_RUN_ATTEMPT"
+            "GitHub image $env:ImageOS $env:ImageVersion"
+            $version
+            "AMD64 PE SHA-256 $((Get-FileHash $exe).Hash.ToLowerInvariant())"
+            "Collector SHA-256 $((Get-FileHash "$probe/collect.py").Hash.ToLowerInvariant())"
+            (go version -m $exe)
+          ) | Tee-Object -FilePath "$probe/provenance.log"
+      - name: Exercise live native controls
+        shell: pwsh
+        timeout-minutes: 3
+        run: |
+          $probe = '.github/uc08-windows-live-probe'
+          $fixture = 'tests/Syseng/broker/modelAdapter/scenario_execution_test.go'
+          python -B "$probe/collect.py" "$probe/opensysml-windows-probe.test.exe" $fixture 2>&1 | Tee-Object -FilePath "$probe/controls.log"
+          $status = $LASTEXITCODE
+          "Collector exit $status" | Tee-Object -FilePath "$probe/controls.log" -Append
+          if ($status) { throw "Live controls exit $status" }
+      - name: Preserve executable provenance and native observations
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: uc08-windows-live-probe
+          include-hidden-files: true
+          path: |
+            .github/uc08-windows-live-probe/*.jsonl
+            .github/uc08-windows-live-probe/*.log
+            .github/uc08-windows-live-probe/opensysml-windows-probe.test.exe
