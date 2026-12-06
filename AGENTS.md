@@ -35,7 +35,7 @@ Check the [model approval status](README.md#model-approval-status) for capabilit
 
 ## Implementation task ledger
 
-Use `python3 /Users/rabii/Projects/Repositories/syseng/planning/task-ledger/ledger.py` from every worktree. Follow the applicable MBSE approval gates and use a unique agent ID.
+Use `go run ./planning/task-ledger` from the root of the checkout that owns the shared ledger. In a linked worktree, pass `--db` with the main checkout’s `planning/task-ledger/syseng-tasks.sqlite3` path from `git worktree list --porcelain`. Follow the applicable MBSE approval gates and use a unique agent ID.
 
 - Use `ready` and `show <task>` to select approved work. Claim it with `claim <task> --agent <id>` before starting.
 - Complete Red after the test fails for the expected reason. Complete Green after the same test passes on the implementation. Record completion with `complete <task> --agent <id> --evidence "<revision and observed result>"`.
