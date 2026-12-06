@@ -12,6 +12,8 @@ package SysengModelEvidenceInterface {
     private import SysengUC09TraceSelectionInterface::*;
     private import SysengUC09TraceCorrespondenceInterface::*;
 
+    private import SysengUC02PlanningInputReads::*;
+
     enum def ModelEvidenceOperation {
         doc /* Operations of the pinned model provider. */
         enum load;
@@ -64,6 +66,7 @@ package SysengModelEvidenceInterface {
                engineer, verified scope, entry and operation to one exchange. */
         item scope : EvidenceScope;
         item exchange : EvidenceExchange[0..1];
+        item planningRead : PlanningInputReadKey[0..1];
         attribute modelEntry : String;
         attribute operation : ModelEvidenceOperation;
         item draft : SourceFile[*] ordered;
@@ -89,6 +92,7 @@ package SysengModelEvidenceInterface {
                for the pinned scope and exact draft when applicable. */
         item scope : EvidenceScope;
         item exchange : EvidenceExchange[0..1];
+        item planningRead : PlanningInputReadReceipt[0..1];
         attribute draftFingerprint : String[0..1];
         item resolved : ResolvedSysMLModel[0..1];
         item submittedModel : SubmittedModel[0..1] {

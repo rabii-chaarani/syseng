@@ -8,6 +8,9 @@ package SysengWorkflowDispatchInterface {
     private import SysengUC09TraceSelectionInterface::TraceRepositoryGraphSelection;
     private import SysengUC10Evidence::VerificationTarget;
     private import SysengVerificationExecutionInterface::RunnerObservation;
+    private import SysengUC02PlanningAdmission::PlanningAdmissionProof;
+    private import SysengUC02StoreReceipts::PlanningSettlementProof;
+    private import SysengUC02TrustedRetryQueue::*;
 
     item def WorkflowDispatch {
         doc /* A typed call bound to the authenticated caller and, for agent
@@ -86,6 +89,26 @@ package SysengWorkflowDispatchInterface {
         in item projectRecords : ProjectRecordsResult[0..1];
         out item recordUpdate : ProjectRecordUpdate[0..1];
         in item commitReceipt : StoreReceipt[0..1];
+        in item planningAdmission : PlanningAdmissionProof[0..1] {
+            doc /* Issue only after authenticating the caller, proving scoped
+                   unused invocation authority, and settling prior effects. */
+        }
+        in item planningRetrySubmission : TrustedPlanningRetryRequest[0..1] {
+            doc /* Queue a distinct authenticated submission at its actual
+                   owner while the admitted effect is outstanding. */
+        }
+        out item planningRetryReady : TrustedPlanningRetryRequest[0..1] {
+            doc /* The owner selects one retained submission only when
+                   a retry can obtain fresh scoped admission evidence. */
+        }
+        out item planningRefusals : TrustedQueuedPlanningRefusal[*] {
+            doc /* Individually correlated owner notices from a settled
+                   closure. Forward each only to its admitted caller. */
+        }
+        in item planningOutcome : PlanningSettlementProof[0..1] {
+            doc /* Deliver only correlated authoritative evidence to the
+                   owning receiver; neither commit nor delivery is inferred. */
+        }
         out item checkTarget : VerificationTarget[0..1];
         in item runnerEvidence : RunnerObservation[0..1];
     }

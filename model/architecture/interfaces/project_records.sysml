@@ -6,6 +6,8 @@ package SysengRecordsInterface {
     private import SysengPlanningTypes::ConfiguredPlanningRule;
     private import SysengUC14Examination::Examination;
     private import SysengUC15Interface::AgentAttempt;
+    private import SysengUC02StoreReceipts::*;
+    private import SysengUC02PlanningInputReads::*;
 
     item def RecordSelection {
         doc /* Selects project records and any planning request or examination.
@@ -13,6 +15,7 @@ package SysengRecordsInterface {
                An applicable-policy read includes the correlated attempt. */
         item caller : AuthenticatedCaller;
         attribute requestId : String[0..1];
+        item planningRead : PlanningInputReadKey[0..1];
         attribute examinationId : String[0..1];
         item attempt : AgentAttempt[0..1];
     }
@@ -46,6 +49,7 @@ package SysengRecordsInterface {
         item design : UC01ReviewLedger[0..1];
         item planning : RequestEvidence[0..1];
         item configuredRules : ConfiguredPlanningRule[*];
+        item planningRead : PlanningInputReadReceipt[0..1];
         item examination : RetainedExamination[0..1];
         item policy : StoredAttemptPolicy[0..1];
         attribute blocker : String[0..1];
@@ -58,6 +62,10 @@ package SysengRecordsInterface {
         item caller : AuthenticatedCaller;
         item design : UC01ReviewLedger[0..1];
         item planning : RequestEvidence[0..1];
+        item planningSave : PlanningSaveExchange[0..1] {
+            doc /* Required for the governed UC02 save. The gateway constructs
+                   this binding before forwarding the exact planning record. */
+        }
         item planningRules : SysengUC02Interface::ConfigurePlanningRules[0..1];
         item examination : RetainedExamination[0..1];
     }
@@ -66,6 +74,10 @@ package SysengRecordsInterface {
         doc /* The store reports whether the selected record was committed. */
         attribute committed : Boolean;
         attribute blocker : String[0..1];
+        item planningResult : PlanningStoreResult[0..1] {
+            doc /* Correlated store receipt for planningSave updates. The
+                   gateway verifies the source and transaction before use. */
+        }
     }
 
     port def ProjectRecordsPort {

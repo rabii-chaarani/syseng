@@ -1,0 +1,165 @@
+"""Exercise gateway-side UC02 save receipt evidence without a product provider."""
+
+from check_uc01_workflow import invoke
+from check_uc02_workflow import ROOT
+
+FIXTURE = "UC02Stage7SaveReceiptFixtures"
+
+
+def main():
+    cases = [
+        ("failed", True, True, "verified", None, "failedSaveConfirmed"),
+        ("committed", True, True, None, "delivered", "savedAndReturnedConfirmed"),
+        ("failed", False, True, "verified", None, "unresolved"),
+        ("failed", True, False, "verified", None, "unresolved"),
+        (None, True, True, "verified", None, "unresolved"),
+        ("legacyReceipt", True, True, "verified", None, "unresolved"),
+        ("wrongScopeReceipt", True, True, "verified", None, "unresolved"),
+        ("wrongRoleReceipt", True, True, "verified", None, "unresolved"),
+        ("staleReceipt", True, True, "verified", None, "unresolved"),
+        ("changedPayloadReceipt", True, True, "verified", None, "unresolved"),
+        ("changedPinReceipt", True, True, "verified", None, "unresolved"),
+        ("contradictory", True, True, "verified", None, "unresolved"),
+        ("failed", True, True, "trimmed", None, "unresolved"),
+        ("failed", True, True, "badEncoding", None, "unresolved"),
+        ("failed", True, True, "badContent", None, "unresolved"),
+        ("failed", True, True, "wrongDiagnosticReceipt", None, "unresolved"),
+        ("failed", True, True, "wrongDiagnosticBytes", None, "unresolved"),
+        ("failed", True, True, None, None, "unresolved"),
+        ("failed", True, True, "verified", "delivered", "unresolved"),
+        ("committed", True, True, None, None, "unresolved"),
+        ("committed", True, True, None, "publicationUnproved", "unresolved"),
+        ("committed", True, True, None, "wrongPublication", "unresolved"),
+        ("committed", True, True, None, "wrongPublicationReceipt", "unresolved"),
+    ]
+
+    def item(name):
+        return f"{FIXTURE}::{name}" if name else "()"
+
+    flags = ["-instantiate", f"{FIXTURE}::product"]
+    for receipt, authority, unsettled, diagnostic, publication, _ in cases:
+        flags.extend(("-analysis", f"{FIXTURE}::CheckReceipt({item(receipt)}, {str(authority).lower()}, "
+                      f"{str(unsettled).lower()}, {item(diagnostic)}, {item(publication)}) {FIXTURE}::product"))
+    source = (ROOT / "tests/model/UC02_Stage7_save_receipt_fixtures.sysml").read_text()
+    reports = invoke("sysml", [ROOT / "model"], flags, source)
+    assert len(reports) == len(cases), len(reports)
+    for case, report in zip(cases, reports):
+        result, = report["values"]
+        assert result["value"].split("::")[-1] == case[-1], (case, result)
+    print(f"{len(cases)} UC02 store receipt and publication controls passed")
+
+    owner_cases = [
+        ("failed", True, "failedReply", '"open"', "verified", None, "failedRetained", "pinned-revision", "failedSaveConfirmed"),
+        ("failed", True, "modifiedReply", '"open"', "verified", None, "failedRetained", "pinned-revision", "effectUnestablished"),
+        ("failed", True, "foreignReply", '"open"', "verified", None, "failedRetained", "pinned-revision", "effectUnestablished"),
+        ("failed", True, "wrongRequestReply", '"open"', "verified", None, "failedRetained", "pinned-revision", "effectUnestablished"),
+        ("failed", False, "failedReply", '"open"', "verified", None, "failedRetained", "pinned-revision", "effectUnestablished"),
+        ("committed", True, "planReply", '"accepted-record"', None, "delivered", "publicationPending", "pinned-revision", "savedAndReturnedConfirmed"),
+        ("committed", True, "emptyPlanReply", '"accepted-record"', None, "delivered", "publicationPending", "pinned-revision", "effectUnestablished"),
+        ("committed", True, "changedPlanReply", '"accepted-record"', None, "delivered", "publicationPending", "pinned-revision", "effectUnestablished"),
+        ("committed", True, "planReply", '"accepted-record"', None, "changedDeliveredPlan", "publicationPending", "pinned-revision", "effectUnestablished"),
+        ("committed", True, "planReply", '"other-record"', None, "delivered", "publicationPending", "pinned-revision", "effectUnestablished"),
+        ("committed", True, "planReply", "()", None, "delivered", "publicationPending", "pinned-revision", "effectUnestablished"),
+        ("committed", True, "planReply", '"accepted-record"', None, "delivered", "wrongRetainedReceipt", "pinned-revision", "effectUnestablished"),
+        ("committed", True, "planReply", '"accepted-record"', None, "delivered", "failedRetained", "pinned-revision", "effectUnestablished"),
+        ("committed", True, "planReply", '"accepted-record"', None, "delivered", "publicationPending", "other-pin", "effectUnestablished"),
+        ("changedPinCommit", True, "planReply", '"accepted-record"', None, "changedPinPublication", "changedPinFence", "pinned-revision", "effectUnestablished"),
+    ]
+    flags = ["-instantiate", f"{FIXTURE}::product"]
+    for receipt, authority, reply, accepted, diagnostic, publication, fence, pin, _ in owner_cases:
+        flags.extend(("-analysis", f"{FIXTURE}::CheckOwnerReceipt({item(receipt)}, {str(authority).lower()}, "
+                      f'{item(reply)}, {accepted}, {item(diagnostic)}, {item(publication)}, {item(fence)}, "{pin}") {FIXTURE}::product'))
+    reports = invoke("sysml", [ROOT / "model"], flags, source)
+    assert len(reports) == len(owner_cases), len(reports)
+    for case, report in zip(owner_cases, reports):
+        result, = report["values"]
+        assert result["value"].split("::")[-1] == case[-1], (case, result)
+    print(f"{len(owner_cases)} correlated owner receipt controls passed")
+
+
+
+    admission_cases = [
+        ("admitted", True, "invocation", "true"),
+        ("admitted", False, "invocation", "false"),
+        ("admitted", True, "stale-invocation", "false"),
+        ("foreignAdmission", True, "invocation", "false"),
+        ("roleAdmission", True, "invocation", "false"),
+        ("wrongOwnerAdmission", True, "invocation", "false"),
+        ("unresolvedAdmission", True, "invocation", "false"),
+        ("replayedAdmission", True, "invocation", "false"),
+        ("staleAdmission", True, "invocation", "false"),
+        ("substitutedAdmission", True, "invocation", "false"),
+    ]
+    flags = ["-instantiate", f"{FIXTURE}::product"]
+    for admission, authority, invocation, _ in admission_cases:
+        flags.extend(("-analysis", f'{FIXTURE}::CheckAdmission({item(admission)}, {str(authority).lower()}, '
+                      f'"{invocation}") {FIXTURE}::product'))
+    reports = invoke("sysml", [ROOT / "model"], flags, source)
+    assert len(reports) == len(admission_cases), len(reports)
+    for case, report in zip(admission_cases, reports):
+        result, = report["values"]
+        assert result["value"] == case[-1], (case, result)
+    print(f"{len(admission_cases)} planning admission authority controls passed")
+
+
+    continuation = [("plan-1", "true"), ("other-plan", "false")]
+    flags = ["-instantiate", f"{FIXTURE}::product"]
+    for key, _ in continuation:
+        flags.extend(("-analysis", f'{FIXTURE}::CheckContinuation("{key}") {FIXTURE}::product'))
+    reports = invoke("sysml", [ROOT / "model"], flags, source)
+    assert len(reports) == len(continuation), len(reports)
+    for case, report in zip(continuation, reports):
+        result, = report["values"]
+        assert result["value"] == case[-1], (case, result)
+    print(f"{len(continuation)} continuation request identity controls passed")
+
+    reads = [
+        ("durableRequest", "currentRecord", True, True, '"record-bytes"', "true"),
+        ("durableRequest", "oldRecord", True, True, '"record-bytes"', "false"),
+        ("durableRequest", "changedRecordPin", True, True, '"record-bytes"', "false"),
+        ("durableRequest", "currentRecord", True, True, '"changed-bytes"', "false"),
+        ("durableRequest", "currentRecord", False, True, '"record-bytes"', "false"),
+        ("durableRequest", "currentRecord", True, False, '"record-bytes"', "false"),
+        ("durableRequest", "verifiedMissing", True, True, "()", "true"),
+        ("durableRequest", "noAcceptedPhase", True, True, '"record-bytes"', "false"),
+        ("ruleRead", "realRules", True, True, '"rule-bytes"', "true"),
+        ("ruleRead", "substitutedRules", True, True, '"rule-bytes"', "false"),
+        ("revisionWithoutKey", "keylessRevision", True, True, '"revision-bytes"', "false"),
+        ("legacyRead", "unpinnedCorrection", True, True, '"record-bytes"', "false"),
+        ("legacyRead", "legacySaveRetry", True, True, '"record-bytes"', "true"),
+    ]
+    flags = ["-instantiate", f"{FIXTURE}::product"]
+    for request, receipt, provider, current, payload, _ in reads:
+        args = (item(request), item(receipt), str(provider).lower(), str(current).lower(), payload)
+        flags.extend(("-analysis", f"{FIXTURE}::CheckInputRead({', '.join(args)}) {FIXTURE}::product"))
+    reports = invoke("sysml", [ROOT / "model"], flags, source)
+    assert len(reports) == len(reads), len(reports)
+    for case, report in zip(reads, reports):
+        result, = report["values"]
+        assert result["value"] == case[-1], (case, result)
+    print(f"{len(reads)} independently correlated planning input controls passed")
+
+    fences = [
+        ("storeOpen", False, True, "true"),
+        ("storeOpen", False, False, "false"),
+        ("storeOpen", True, True, "false"),
+        ("publicationPending", False, True, "false"),
+        ("publicationPending", True, True, "true"),
+        ("publicationPending", True, False, "false"),
+        ("wrongRetainedReceipt", True, True, "false"),
+        ("settled", True, True, "false"),
+    ]
+    flags = ["-instantiate", f"{FIXTURE}::product"]
+    for state, retained, authority, _ in fences:
+        args = (item(state), str(retained).lower(), str(authority).lower())
+        flags.extend(("-analysis", f"{FIXTURE}::CheckStoreFence({', '.join(args)}) {FIXTURE}::product"))
+    reports = invoke("sysml", [ROOT / "model"], flags, source)
+    assert len(reports) == len(fences), len(reports)
+    for case, report in zip(fences, reports):
+        result, = report["values"]
+        assert result["value"] == case[-1], (case, result)
+    print(f"{len(fences)} store-response and request-effect fence controls passed")
+
+
+if __name__ == "__main__":
+    main()

@@ -167,6 +167,86 @@ only links with the matching `matchedModel`, `matchedFeatureKey` and verified
 graph evidence. It retains established model context and reports missing
 links alongside it.
 
+### Planning admission and save evidence
+
+The gateway supplies internal admission proof to the Planning owner for the
+authenticated project, principal, role, request and invocation. It obtains the
+request owner and prior-effect authority independently. The request must have
+no unresolved earlier effect, including after reconstruction. A retry submitted
+while an effect is pending goes to the owning queue. Before admitting it,
+acquire new evidence of the current accepted record. The owner emits the
+selected queued invocation on `planningRetryReady`; the gateway binds the
+new admission exchange to that notification and matches the original request
+ID in its typed continuation body to the same owner. Each refused retry carries
+its own invocation and recipient.
+
+Bind record lookups, the immutable model revision, current rule configuration,
+and resolution of that exact configuration to the active admitted invocation.
+The Planning owner supplies the live accepted record; Project Records supplies
+the durable record and current configuration; ModelAdapter supplies the
+independently pinned model evidence used for rule resolution. The Planning
+owner retains rule interpretation. Each typed read receipt echoes the exact
+query, authority and exchange, and carries its payload identity and the
+accepted state, pin or configuration identity where applicable. The
+revision lookup names the exact revision requested. A durable legacy record
+can be read and held. Correction or rule retry still requires independent
+evidence of its original immutable pin. A retained-candidate save retry keeps
+the prior plan without reacquiring missing model evidence. A checked absence in the correct scope
+may select its modeled domain reply. Missing, stale or mismatched evidence
+leaves the accepted state intact and takes the operation-error path.
+
+For a save, the Planning owner proposes its exact admitted record and candidate.
+The gateway authorizes the effect and opens one store exchange under the
+authenticated dispatch. Its association includes the broker-assigned effect
+identity, request, retained revision pin and immutable payload identity.
+Compute the payload identity as the lowercase hexadecimal SHA-256 of compact
+UTF-8 JSON for this ordered tuple. Use Go `encoding/json.Marshal` with its
+default escaping, no extra whitespace and no final newline. The encoder
+validates every string as UTF-8 before marshaling. The tuple has no map fields.
+
+```text
+["syseng-plan-save-v1",
+ [projectId, principalId, role],
+ requestId, pinnedRevisionKeyOrNull,
+ [requestId, callerId, modelRevision, scenarioSelections, unresolvedSelections,
+  closed, rulesUsed, tasks]]
+```
+
+Each rule is `[content, [[dependent, prerequisite], ...]]`. Each task is
+`[sourceElement, prerequisites, observableOutcomeOrNull, actions, components,
+interfaces, verificationCases, gapNotes]`. Collections encode as arrays,
+including established empty collections. Encode an absent retained legacy pin
+or optional outcome as JSON null. A retry never acquires a replacement pin.
+Project the retained inputs and the admitted candidate into the completed
+request record with its stored closed bit set. A verified publication receipt
+is still required before the owner accepts closure.
+
+Planning projects its intent into the existing project record update. The
+gateway computes the identity from the supplied intent, and the record service checks
+it against the exact update in the same transaction that stores request and
+plan. The gateway independently matches the pin to the Planning owner's held pin.
+Both sides derive the payload identity from the record and candidate that will
+actually be committed. Every accepted observer response must match this
+outstanding exchange, the authorized operation, and the actual records
+provider. Retire the store-response exchange once its authoritative result is recorded.
+Keep the separate per-request effect fence unresolved with that exact receipt
+identity, exact status and original diagnostic bytes through any restart
+while publication remains unproved. Later
+publication consults that retained receipt and never reopens the consumed store
+exchange.
+
+The authoritative receipt claims committed, not committed, or unresolved. The
+record service carries raw diagnostic bytes as standard padded base64 on the
+planning store result. The gateway decodes them before any text decoding.
+Require valid UTF-8 and at least one graphic non-space Unicode character.
+The gateway attests the full original text for that receipt and matches it to
+the exact original reply detail. A provider or caller cannot supply its own
+verification claim. Pass the modeled owner event only after matching the
+receipt, request, invocation and recipient. A confirmed save requires separate
+publication evidence that the exact ordered result reached the same caller.
+Missing, contradictory or unproved settlement leaves retry and accepted closure
+unresolved. Verify the actual producer and transport when binding the callback.
+
 ### Standalone design review evidence
 
 For UC07, the gateway resolves the authenticated engineer's model selection
