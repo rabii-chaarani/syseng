@@ -666,6 +666,82 @@
       }
     ]
   },
+  "VC-UC02-15": {
+    "fixture": "verification/UC02/Stage5_UC02_trusted_order.sysml",
+    "fixtureDependencies": [
+      "verification/UC02/Stage5_UC02_trusted_evidence.sysml"
+    ],
+    "subject": "UC02TrustedOrderControl::product",
+    "scenarios": [
+      {
+        "name": "missing current rules",
+        "args": "UC02TrustedOrderControl::fresh, UC02TrustedOrderControl::noRules, SysengUC02EvidenceOrder::PlanningOrderDisposition::operationError, (), ()"
+      },
+      {
+        "name": "foreign revision attribution",
+        "args": "UC02TrustedOrderControl::fresh, UC02TrustedOrderControl::wrongRevisionScope, SysengUC02EvidenceOrder::PlanningOrderDisposition::operationError, (), ()"
+      },
+      {
+        "name": "unconfirmed rule blocker",
+        "args": "UC02TrustedOrderControl::fresh, UC02TrustedOrderControl::unestablishedRuleBlocker, SysengUC02EvidenceOrder::PlanningOrderDisposition::operationError, (), ()"
+      },
+      {
+        "name": "unpinned rule retry",
+        "args": "UC02TrustedOrderControl::retry, UC02TrustedOrderControl::unpinnedRetry, SysengUC02EvidenceOrder::PlanningOrderDisposition::operationError, (), ()"
+      },
+      {
+        "name": "correction contradicts prior selection",
+        "args": "UC02TrustedOrderControl::correct, UC02TrustedOrderControl::contradictsPriorSelection, SysengUC02EvidenceOrder::PlanningOrderDisposition::operationError, (), ()"
+      }
+    ]
+  },
+  "VC-UC02-16": {
+    "fixture": "verification/UC02/Stage5_UC02_trusted_order.sysml",
+    "fixtureDependencies": [
+      "verification/UC02/Stage5_UC02_trusted_evidence.sysml"
+    ],
+    "subject": "UC02TrustedOrderControl::product",
+    "scenarios": [
+      {
+        "name": "authorized unavailable revision",
+        "args": "UC02TrustedOrderControl::fresh, UC02TrustedOrderControl::revisionUnavailable, SysengUC02EvidenceOrder::PlanningOrderDisposition::closeUnavailableRevision, (), ()"
+      },
+      {
+        "name": "authoritative empty rules on retry",
+        "args": "UC02TrustedOrderControl::retry, UC02TrustedOrderControl::ruleRetryNowEmpty, SysengUC02EvidenceOrder::PlanningOrderDisposition::recommendRules, (\"scenario\"), \"immutable\""
+      },
+      {
+        "name": "pinned corrected selection",
+        "args": "UC02TrustedOrderControl::correct, UC02TrustedOrderControl::correctionInputs, SysengUC02EvidenceOrder::PlanningOrderDisposition::inspectAndBuild, (\"legacyValid\", \"scenario\"), \"immutable\""
+      },
+      {
+        "name": "verified original snapshot",
+        "args": "UC02TrustedOrderControl::fresh, UC02TrustedOrderControl::readyInputs, SysengUC02EvidenceOrder::PlanningOrderDisposition::inspectAndBuild, (\"scenario\"), \"immutable\""
+      }
+    ]
+  },
+  "VC-UC02-17": {
+    "fixture": "UC02_Stage7_save_receipt_fixtures.sysml",
+    "subject": "UC02Stage7SaveReceiptFixtures::product",
+    "scenarios": [
+      {
+        "name": "confirmed non-commit retains private candidate",
+        "args": "UC02Stage7SaveReceiptFixtures::failedRetained, UC02Stage7SaveReceiptFixtures::admittedSave, UC02Stage7SaveReceiptFixtures::failed, UC02Stage7SaveReceiptFixtures::failedReply, \"open\", UC02Stage7SaveReceiptFixtures::verified, (), SysengUC02TrustedSettlement::PlanningEffectObservation::failedSaveConfirmed"
+      },
+      {
+        "name": "confirmed commit and exact authentic delivery",
+        "args": "UC02Stage7SaveReceiptFixtures::publicationPending, UC02Stage7SaveReceiptFixtures::admittedSave, UC02Stage7SaveReceiptFixtures::committed, UC02Stage7SaveReceiptFixtures::planReply, \"accepted-record\", (), UC02Stage7SaveReceiptFixtures::delivered, SysengUC02TrustedSettlement::PlanningEffectObservation::savedAndReturnedConfirmed"
+      },
+      {
+        "name": "commit with unproved delivery",
+        "args": "UC02Stage7SaveReceiptFixtures::publicationPending, UC02Stage7SaveReceiptFixtures::admittedSave, UC02Stage7SaveReceiptFixtures::committed, UC02Stage7SaveReceiptFixtures::planReply, \"accepted-record\", (), UC02Stage7SaveReceiptFixtures::publicationUnproved, SysengUC02TrustedSettlement::PlanningEffectObservation::effectUnestablished"
+      },
+      {
+        "name": "same plan with wrong delivered request ID",
+        "args": "UC02Stage7SaveReceiptFixtures::publicationPending, UC02Stage7SaveReceiptFixtures::admittedSave, UC02Stage7SaveReceiptFixtures::committed, UC02Stage7SaveReceiptFixtures::planReply, \"accepted-record\", (), UC02Stage7SaveReceiptFixtures::wrongDeliveredRequest, SysengUC02TrustedSettlement::PlanningEffectObservation::effectUnestablished"
+      }
+    ]
+  },
   "VC-UC03-01": {
     "fixture": "verification/UC03/Stage9_UC03_modeled_fixtures.sysml",
     "subject": "Stage9UC03Fixtures::system",
