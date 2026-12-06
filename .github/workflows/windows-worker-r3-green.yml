@@ -76,14 +76,14 @@ jobs:
           Write-Output "R3_TEST_SHA256 $testHash"
           Write-Output "R3_SUPERVISOR_SHA256 $supervisorHash"
           $package = "github.com/rabii-chaarani/syseng/$adapter"
-          $controls = '^TestWindowsWorker(FlagOff|ClosesUnassignedChild|PreservesCleanupErrors|RestrictsAmbientInputs|RejectsUnexpectedRestrictedParent)$'
+          $controls = '^TestWindowsWorker(FlagOff|ClosesUnassignedChild|PreservesCleanupErrors|RestrictsAmbientInputs|RejectsUnexpectedRestrictedParent|DescendantStartup)$'
           $controlArgs = @('-test.v=test2json', "-test.run=$controls", '-test.timeout=90s')
           $controlRaw = @(& go tool test2json -t -p $package $testExe @controlArgs 2>&1 | ForEach-Object { $_.ToString() })
           $controlExit = $LASTEXITCODE
           $controlRaw | Write-Output
           if ($controlExit -ne 0) { throw 'Windows worker controls did not pass' }
           $controlEvents = @($controlRaw | ForEach-Object { $_ | ConvertFrom-Json -ErrorAction Stop })
-          foreach ($control in @('FlagOff', 'ClosesUnassignedChild', 'PreservesCleanupErrors', 'RestrictsAmbientInputs', 'RejectsUnexpectedRestrictedParent')) {
+          foreach ($control in @('FlagOff', 'ClosesUnassignedChild', 'PreservesCleanupErrors', 'RestrictsAmbientInputs', 'RejectsUnexpectedRestrictedParent', 'DescendantStartup')) {
             if (@($controlEvents | Where-Object { $_.Test -eq "TestWindowsWorker$control" -and $_.Action -eq 'pass' }).Count -ne 1) {
               throw "Windows worker control did not pass: $control"
             }

@@ -19,6 +19,25 @@ import (
 
 const ambientWorkerTestEnv = "SYSENG_WORKER_TEST_AMBIENT"
 
+func TestWindowsWorkerDescendantStartup(t *testing.T) {
+	t.Setenv(windowsWorkerFlag, "1")
+	w := r3WorkspaceFor(t, t.TempDir())
+	if err := os.WriteFile(filepath.Join(w.scratch, "supervisor-stop"), nil, 0600); err != nil {
+		t.Fatal(err)
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+	stdout, stderr, err := run(ctx, w.scratch, w.exe, r3Args("worker", w.nonce, time.Now().Add(8*time.Second), 0)...)
+	if err != nil {
+		t.Fatalf("benign descendant startup: %v\nworker stdout:\n%s\nworker stderr:\n%s", err, stdout, stderr)
+	}
+	for _, name := range []string{"worker.json", "descendant.json"} {
+		if _, err := os.Stat(filepath.Join(w.scratch, name)); err != nil {
+			t.Fatal(err)
+		}
+	}
+}
+
 func TestWindowsWorkerPreservesCleanupErrors(t *testing.T) {
 	stdout := []byte(`{"status":"error","diagnostics":[{"message":"provider diagnostic"}]}`)
 	provider := errors.New("provider returned an error")
