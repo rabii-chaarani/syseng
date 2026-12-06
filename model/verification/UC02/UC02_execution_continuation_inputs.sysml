@@ -1,6 +1,5 @@
 package SysengUC02ContinuationInputExecution {
     private import ScalarValues::String;
-    private import SequenceFunctions::*;
     private import SysengSystem::Syseng;
     private import SysengPlanningTypes::PlanningCall;
     private import SysengUC02Observations::PlanningWorkflowObservations;
