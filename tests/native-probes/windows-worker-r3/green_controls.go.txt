@@ -1,0 +1,256 @@
+package modeladapter
+
+import (
+	"context"
+	"errors"
+	"flag"
+	"fmt"
+	"os"
+	"path/filepath"
+	"strconv"
+	"strings"
+	"testing"
+	"time"
+	"unsafe"
+
+	"github.com/rabii-chaarani/syseng/src/Syseng/broker/contracts"
+	"golang.org/x/sys/windows"
+)
+
+const ambientWorkerTestEnv = "SYSENG_WORKER_TEST_AMBIENT"
+
+func TestWindowsWorkerPreservesCleanupErrors(t *testing.T) {
+	stdout := []byte(`{"status":"error","diagnostics":[{"message":"provider diagnostic"}]}`)
+	provider := errors.New("provider returned an error")
+	cleanup := errors.New("could not restore worker scratch ACL")
+	err := errors.Join(provider, workerInfrastructure(cleanup))
+	if workerReportUnavailable(stdout, provider) || !workerReportUnavailable(stdout, err) {
+		t.Fatal("worker cleanup and provider diagnostics were treated alike")
+	}
+	if blocker := commandFailure("OpenSysML validation", []byte("provider diagnostic"), err); !strings.Contains(blocker, cleanup.Error()) {
+		t.Fatalf("cleanup error was lost from the adapter blocker: %s", blocker)
+	}
+	root := t.TempDir()
+	path := filepath.Join(root, "capture.txt")
+	if err := os.WriteFile(path, nil, 0600); err != nil {
+		t.Fatal(err)
+	}
+	wide, err := windows.UTF16PtrFromString(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	hold, err := windows.CreateFile(wide, windows.GENERIC_READ, windows.FILE_SHARE_READ, nil, windows.OPEN_EXISTING, 0, 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	r3CloseAfter(t, hold)
+	result := contracts.ModelEvidenceResult{Blocker: stringPointer("original adapter blocker")}
+	removeModelWorkspace(root, &result)
+	if result.Blocker == nil || !strings.Contains(*result.Blocker, "original adapter blocker\nremove model adapter workspace:") {
+		t.Fatal("adapter did not preserve the failed workspace removal")
+	}
+}
+
+func TestWindowsWorkerFlagOff(t *testing.T) {
+	t.Setenv(windowsWorkerFlag, "")
+	stdout, stderr, err := run(context.Background(), t.TempDir(), "unused.exe")
+	if !errors.Is(err, errWindowsWorkerDisabled) || len(stdout) != 0 || len(stderr) != 0 {
+		t.Fatalf("disabled launch result: %v", err)
+	}
+	root := t.TempDir()
+	if err := os.WriteFile(filepath.Join(root, "fixture.sysml"), []byte("package WorkerFlagTest {}\n"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	a := Adapter{SnapshotRoot: root}
+	call := contracts.ModelEvidenceCall{ModelEntry: "fixture.sysml"}
+	for _, result := range []contracts.ModelEvidenceResult{a.load(context.Background(), call), a.validate(context.Background(), call)} {
+		if result.Blocker == nil || !strings.Contains(*result.Blocker, errWindowsWorkerDisabled.Error()) {
+			t.Fatalf("adapter lost the disabled worker blocker: %+v", result.Blocker)
+		}
+	}
+}
+
+func TestWindowsWorkerClosesUnassignedChild(t *testing.T) {
+	t.Setenv(windowsWorkerFlag, "1")
+	scratchDir := t.TempDir()
+	exe, err := os.Executable()
+	if err != nil {
+		t.Fatal(err)
+	}
+	sid, err := newWorkerSID()
+	if err != nil {
+		t.Fatal(err)
+	}
+	token, err := openWorkerToken(sid)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = token.Close() })
+	scratch, err := openWorkerScratch(scratchDir, sid)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = scratch.close() })
+	capture, err := openWorkerCapture()
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = capture.close() })
+	child, err := startSuspendedWorker(token, scratch.path, exe,
+		[]string{"-test.run=^TestWindowsWorkerBenignStartup$", "--", "mark-started"}, capture)
+	if child.Process == 0 {
+		t.Fatalf("could not prepare suspended control: %v", err)
+	}
+	limitedJob := &windowsWorkerJob{child: child}
+	t.Cleanup(func() {
+		if limitedJob.handle != 0 {
+			_ = limitedJob.close()
+		} else if limitedJob.child.Process != 0 {
+			_ = stopSuspendedWorker(limitedJob.child.Process)
+			_ = windows.CloseHandle(limitedJob.child.Thread)
+			_ = windows.CloseHandle(limitedJob.child.Process)
+		}
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	job, err := newWindowsWorkerJob()
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = job.close() })
+	self := windows.CurrentProcess()
+	const jobObjectQuery = 4
+	if err := windows.DuplicateHandle(self, job.handle, self, &limitedJob.handle, jobObjectQuery, false, 0); err != nil {
+		t.Fatal(err)
+	}
+	var original windows.Handle
+	if err := windows.DuplicateHandle(self, child.Process, self, &original, windows.SYNCHRONIZE, false, 0); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = windows.CloseHandle(original) })
+	if err := limitedJob.assign(); !errors.Is(err, windows.ERROR_ACCESS_DENIED) || limitedJob.assigned {
+		t.Fatalf("query-only job accepted an assignment: %v", err)
+	}
+	err = limitedJob.close()
+	limitedJob.handle = 0
+	limitedJob.child.Process = 0
+	if joined := errors.Join(err, requireWorkerExit(original)); joined != nil {
+		t.Fatal(joined)
+	}
+	if _, err := os.Stat(filepath.Join(scratchDir, "worker-started")); !errors.Is(err, os.ErrNotExist) {
+		t.Fatalf("unassigned worker executed: %v", err)
+	}
+}
+
+func TestWindowsWorkerRestrictsAmbientInputs(t *testing.T) {
+	t.Setenv(windowsWorkerFlag, "1")
+	t.Setenv(ambientWorkerTestEnv, "parent-only")
+	root := t.TempDir()
+	scratch, protected := filepath.Join(root, "scratch"), filepath.Join(root, "protected")
+	for _, dir := range []string{scratch, protected} {
+		if err := os.Mkdir(dir, 0700); err != nil {
+			t.Fatal(err)
+		}
+	}
+	document := filepath.Join(protected, "control.txt")
+	if err := os.WriteFile(document, []byte("disposable control"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	exe, err := os.Executable()
+	if err != nil {
+		t.Fatal(err)
+	}
+	unrelated := createAmbientTestHandle(t)
+	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
+	defer cancel()
+	check := &workerControlObserver{Context: ctx, directory: protected, file: document}
+	stdout, stderr, err := run(check, scratch, exe, "-test.run=^TestWindowsWorkerBenignStartup$", "--", strconv.FormatUint(uint64(unrelated), 10))
+	if err != nil || !check.observed || check.err != nil {
+		t.Fatalf("restricted worker control: %v, authorization %v, stdout %s, stderr %s", err, check.err, stdout, stderr)
+	}
+}
+
+func createAmbientTestHandle(t *testing.T) windows.Handle {
+	t.Helper()
+	var last windows.Handle
+	// Keep the final handle above the small child’s ordinary handle inventory.
+	for range 32 {
+		h, err := windows.CreateEvent(nil, 1, 0, nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		r3CloseAfter(t, h)
+		last = h
+	}
+	if err := windows.SetHandleInformation(last, windows.HANDLE_FLAG_INHERIT, windows.HANDLE_FLAG_INHERIT); err != nil {
+		t.Fatal(err)
+	}
+	return last
+}
+
+func TestWindowsWorkerBenignStartup(t *testing.T) {
+	args := flag.Args()
+	if len(args) != 1 {
+		t.Skip("started by the Windows worker control")
+	}
+	if args[0] == "mark-started" {
+		if err := os.WriteFile("worker-started", nil, 0600); err != nil {
+			t.Fatal(err)
+		}
+		return
+	}
+	if _, inherited := os.LookupEnv(ambientWorkerTestEnv); inherited {
+		t.Fatal("worker received ambient configuration")
+	}
+	handle, err := strconv.ParseUint(args[0], 10, 64)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var flags uint32
+	result, _, callErr := workerKernel32.NewProc("GetHandleInformation").Call(uintptr(handle), uintptr(unsafe.Pointer(&flags)))
+	if result != 0 || !errors.Is(callErr, windows.ERROR_INVALID_HANDLE) {
+		t.Fatalf("unrelated inheritable handle query: %v", callErr)
+	}
+	work, err := os.Stat(".")
+	if err != nil {
+		t.Fatal(err)
+	}
+	temp, err := os.Stat(os.TempDir())
+	if err != nil || !os.SameFile(work, temp) || os.Getenv("SystemRoot") == "" {
+		t.Fatalf("worker did not receive the scoped Windows environment: %v", err)
+	}
+}
+
+type workerControlObserver struct {
+	context.Context
+	directory, file string
+	observed        bool
+	err             error
+}
+
+func (o *workerControlObserver) observeWindowsWorker(stage string, process, _ windows.Handle) {
+	if stage != "before-first-resume" {
+		return
+	}
+	o.observed = true
+	var primary windows.Token
+	if o.err = windows.OpenProcessToken(process, windows.TOKEN_QUERY|windows.TOKEN_DUPLICATE, &primary); o.err != nil {
+		return
+	}
+	defer primary.Close()
+	var token windows.Token
+	if o.err = windows.DuplicateTokenEx(primary, windows.TOKEN_QUERY, nil, windows.SecurityIdentification, windows.TokenImpersonation, &token); o.err != nil {
+		return
+	}
+	defer token.Close()
+	for _, mask := range []uint32{windows.WRITE_DAC, windows.WRITE_OWNER, windows.DELETE} {
+		for _, path := range []string{o.directory, o.file} {
+			check, err := r3PathAccess(token, path, path == o.directory, mask)
+			if err != nil || check.Granted {
+				o.err = fmt.Errorf("protected object control rights %#x granted=%t: %v", mask, check.Granted, err)
+				return
+			}
+		}
+	}
+}
