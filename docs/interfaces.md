@@ -310,8 +310,23 @@ After actual caller receipt, the gateway durably records independent
 `planningPublication` against the original authoritative commit and verifies
 the acknowledged publication identity before delivering the owner outcome.
 Project Records compares the exact original association, store receipt,
-delivered request ID, ordered plan and accepted state identity. A publication
-is immutable once retained. Recovery reads it independently alongside the
+delivered request ID, ordered plan and accepted state identity. After the
+delivered ordered plan has been verified against the original completed-plan
+payload identity, compute the publication identity as lowercase hexadecimal
+SHA-256 of this compact UTF-8 JSON tuple. Use Go `encoding/json.Marshal`
+with default escaping and no final newline.
+
+```text
+["syseng-plan-publication-v1",
+ [invocationId, exchangeRequestId], [projectId, principalId, role],
+ effectId, planningRequestId, payloadId, pinnedRevisionKeyOrNull,
+ storeReceiptId, acceptedStateIdentity, deliveredRequestId]
+```
+
+A publication is immutable once retained. Committed owner application must
+compare this retained proof to the original effect, store receipt and accepted
+state identity within the same transaction that records the owner application.
+Recovery reads it independently alongside the
 original receipt and current checkpoint and restores the owner before
 replaying the same verified proof. Receipt, publication and accepted owner
 application remain distinct durable observations. A missing publication
