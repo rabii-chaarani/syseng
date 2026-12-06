@@ -23,7 +23,7 @@ import (
 func (r *request) parseCommand(args []string) error {
 	set := flags(r.command)
 	switch r.command {
-	case "ready", "status", receiptAmendment:
+	case "ready", "status", receiptAmendment, taskSubtasksAmendment:
 	case "list":
 		set.StringVar(&r.state, "state", "", "task state")
 	default:
