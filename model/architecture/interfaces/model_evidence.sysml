@@ -11,6 +11,10 @@ package SysengModelEvidenceInterface {
     private import SysengUC08ScenarioEvidence::*;
     private import SysengUC09TraceSelectionInterface::*;
     private import SysengUC09TraceCorrespondenceInterface::*;
+    private import SysengUC01EarlyObservations::UC01EarlyStart;
+    private import SysengUC01EarlyObservations::UC01EarlyTerminal;
+    private import SysengUC01EarlySimulationInterface::EarlySimulationRunnerLaunch;
+    private import SysengUC01EarlySimulationInterface::EarlySimulationRunnerStart;
 
     enum def ModelEvidenceOperation {
         doc /* Operations of the pinned model provider. */
@@ -21,6 +25,8 @@ package SysengModelEvidenceInterface {
         enum inspectFeatures;
         enum inspectDesignReview;
         enum prepareExercise;
+        enum launchEarlySimulation;
+        enum observeEarlySimulation;
         enum resolveTraceAction;
         enum verifyTraceActions;
     }
@@ -82,6 +88,18 @@ package SysengModelEvidenceInterface {
         item traceActions : TraceActionVerificationCall[0..1] {
             doc /* Required for verifyTraceActions with functionEndpoint. */
         }
+        item earlySimulationLaunch : EarlySimulationRunnerLaunch[0..1] {
+            doc /* Required for launchEarlySimulation after final authorization.
+                   Only the gateway constructs and dispatches this operation for
+                   the admitted Design Control attempt. Shared modelRequest and
+                   generic forwarding cannot launch it. This field is absent on
+                   other operations. */
+        }
+        item earlySimulationRun : UC01EarlyStart[0..1] {
+            doc /* Required for observeEarlySimulation and absent on other
+                   operations. Observation addresses a previously confirmed run
+                   and cannot start execution. */
+        }
     }
 
     item def ModelEvidenceResult {
@@ -128,6 +146,16 @@ package SysengModelEvidenceInterface {
         }
         item traceActions : TraceActionVerificationResult[0..1] {
             doc /* The verifyTraceActions response for the current exchange. */
+        }
+        item earlySimulationStart : EarlySimulationRunnerStart[0..1] {
+            doc /* Actual entry to the selected scenario on the bound model,
+                   observed by the model provider during launchEarlySimulation.
+                   The gateway checks the observed entry, immutable scope, exact
+                   retained revision fingerprint and scenario before it accepts
+                   the start. */
+        }
+        item earlySimulationTerminal : UC01EarlyTerminal[0..1] {
+            doc /* Attributable terminal evidence from observeEarlySimulation. */
         }
         attribute blocker : String[0..1];
     }

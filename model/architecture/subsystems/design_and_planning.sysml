@@ -1,5 +1,6 @@
 package SysengDesignAndPlanning {
     private import SysengUC01Lifecycle::UC01WorkflowLifecycle;
+    private import SysengUC01EarlySimulationLifecycle::UC01EarlyInvocation;
     private import SysengUC02Lifecycle::UC02RequestLifecycle;
     private import SysengWorkflowDispatchInterface::WorkflowDispatchPort;
     private import SysengUC01ReviewInterface::EngineerReviewPort;
@@ -13,6 +14,9 @@ package SysengDesignAndPlanning {
         port reviews : EngineerReviewPort;
         part designInvocation[0..*] {
             exhibit state lifecycle : UC01WorkflowLifecycle;
+        }
+        part earlySimulationInvocation[0..*] {
+            exhibit state lifecycle : UC01EarlyInvocation;
         }
     }
 

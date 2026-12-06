@@ -8,6 +8,8 @@ package SysengWorkflowDispatchInterface {
     private import SysengUC09TraceSelectionInterface::TraceRepositoryGraphSelection;
     private import SysengUC10Evidence::VerificationTarget;
     private import SysengVerificationExecutionInterface::RunnerObservation;
+    private import SysengUC01EarlySimulationInterface::EarlySimulationCall;
+    private import SysengUC01EarlySimulationInterface::EarlySimulationReceipt;
 
     item def WorkflowDispatch {
         doc /* A typed call bound to the authenticated caller and, for agent
@@ -78,7 +80,10 @@ package SysengWorkflowDispatchInterface {
         in item dispatch : WorkflowDispatch;
         out item staged : StagedWorkflowResult[0..1];
         in item effectReceipt : StagedEffectReceipt[0..1];
-        out item modelRequest : ModelEvidenceCall[0..1];
+        out item modelRequest : ModelEvidenceCall[0..1] {
+            doc /* Early simulation launch and lookup operations are rejected
+                   on this shared lane for every workflow owner. */
+        }
         in item modelEvidence : ModelEvidenceResult[0..1];
         out item repositoryRequest : RepositoryEvidenceCall[0..1];
         in item repositoryEvidence : RepositoryEvidenceResult[0..1];
@@ -88,5 +93,14 @@ package SysengWorkflowDispatchInterface {
         in item commitReceipt : StoreReceipt[0..1];
         out item checkTarget : VerificationTarget[0..1];
         in item runnerEvidence : RunnerObservation[0..1];
+        out item earlySimulationCall : EarlySimulationCall[0..1] {
+            doc /* Only Design Control requests admission, launch or terminal
+                   observation for its retained authenticated UC01 attempt.
+                   Other owners and generic forwarding cannot use this lane. */
+        }
+        in item earlySimulationReceipt : EarlySimulationReceipt[0..1] {
+            doc /* Operation Gateway correlates one typed receipt with the
+                   outstanding exchange and its matching UC01 attempt. */
+        }
     }
 }

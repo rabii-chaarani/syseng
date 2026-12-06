@@ -55,7 +55,8 @@ package SysengUC01Simulation {
     }
 
     action def RunEarlySimulation {
-        doc /* Runs a current-revision scenario only on explicit engineer request. */
+        doc /* Evaluates supplied early-run observations. The separate governed workflow establishes
+               engineer intent and observes the run before using this evaluator. */
         in attribute requester : UC01Actor default = UC01Actor::agent;
         in item scenario : UC01AgreedScenario;
         in item currentRevision : UC01RevisionBinding;
