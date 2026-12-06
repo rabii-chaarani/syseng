@@ -80,7 +80,29 @@ def lifecycle(schedule):
     print(f"Trusted native lifecycle ({schedule}): {len(results)} state observations passed across three receivers")
 
 
+def recovery(schedule):
+    scope = "UC02FencedSaveRecoveryControl"
+    flags = ["-trace", "-schedule", schedule, "-instantiate", f"{scope}::original", "-instantiate", f"{scope}::cold",
+             "-action", f"{scope}::driveRecovery", "-advance", "15"]
+    report, = invoke(
+        "sysml", [ROOT / "model"], flags, (FIXTURES / "Stage5_UC02_fenced_save_recovery.sysml").read_text(),
+        extra_inputs=[FIXTURES / "Stage5_UC02_trusted_evidence.sysml", FIXTURES / "Stage5_UC02_trusted_settlement.sysml",
+                      FIXTURES / "Stage5_UC02_trusted_lifecycle.sysml"],
+    )
+    results = {pin["name"]: pin["value"] for pin in report["values"] if "." not in pin["name"]}
+    assert results == dict.fromkeys(("rejectedUnverified", "preservedUnresolved", "acceptedOriginalNonCommit",
+                                    "retryUsesOriginalCandidate"), "true"), results
+    moves = [line.split("transition: ")[1].split(" (event:")[0].strip()
+             for line in report["lines"] if "transition: " in line]
+    assert moves.count("awaitingSubmission -> reconcilingTrustedEffect") == 1, moves
+    # The original selection and the later authorized retry are the only evaluations.
+    assert moves.count("evaluatingTrusted -> awaitingTrustedOutcome") == 2, moves
+    assert moves.count("reconcilingTrustedEffect -> applyingTrustedOutcome") == 1, moves
+    print(f"Trusted fenced-save recovery ({schedule}): {len(results)} state observations passed")
+
+
 if __name__ == "__main__":
     settlement()
     for schedule in ("declared", "reverse"):
         lifecycle(schedule)
+        recovery(schedule)

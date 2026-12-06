@@ -1,10 +1,10 @@
 package SysengUC02Lifecycle {
     private import SequenceFunctions::*;
     private import SysengUC02Continuations::PlanningContinuations;
-    private import SysengUC02TrustedTransitions::TrustedPlanningCompletion;
+    private import SysengUC02TrustedSaveRecovery::TrustedPlanningRecovery;
     private import SysengUC02Attempt::CallRoute;
 
-    state def UC02RequestLifecycle :> TrustedPlanningCompletion {
+    state def UC02RequestLifecycle :> TrustedPlanningRecovery {
         doc /* One instance owns the lifecycle of one request. The workspace dispatches new
                calls to fresh instances, known IDs to their owning instance (including closed IDs),
                and unknown IDs to an unbound instance for refusal. Simultaneous calls on one
