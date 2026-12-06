@@ -14,10 +14,11 @@ package SysengUC02SaveReconciliation {
         in item outstanding : PlanningSaveRead[0..1];
         in item observed : PlanningSaveReadReceipt[0..1];
         in attribute actualStoreVerified : Boolean;
+        in item diagnostic : PlanningDiagnosticVerification[0..1];
         attribute matched : Boolean =
             if not actualStoreVerified or outstanding->isEmpty() or observed->isEmpty() or
                 observed.originalReceipt->isEmpty() ? false
-            else if not SettledPlanningStoreReceipt(observed.originalReceipt) ? false
+            else if not SettledPlanningStoreReceipt(observed.originalReceipt, diagnostic) ? false
             else outstanding.exchange.invocationId != "" and outstanding.exchange.requestId != "" and
                 (outstanding.exchange.invocationId != current.expected.exchange.invocationId or
                     outstanding.exchange.requestId != current.expected.exchange.requestId) and

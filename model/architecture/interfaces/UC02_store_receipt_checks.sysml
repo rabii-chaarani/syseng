@@ -38,12 +38,14 @@ package SysengUC02StoreReceiptChecks {
         doc /* Only a coherent authoritative store outcome may occupy the
                immutable receipt slot. Proof of retry or delivery is separate. */
         in item receipt : StoreReceipt;
+        in item diagnostic : PlanningDiagnosticVerification[0..1];
         return attribute settled : Boolean =
             if receipt.planningResult->isEmpty() or receipt.planningResult.receiptId == "" ? false
             else if receipt.committed ?
                 receipt.planningResult.disposition == PlanningStoreDisposition::committed and
                 receipt.blocker->isEmpty() and receipt.planningResult.diagnosticBytesBase64->isEmpty()
-            else receipt.planningResult.disposition == PlanningStoreDisposition::notCommitted;
+            else receipt.planningResult.disposition == PlanningStoreDisposition::notCommitted and
+                VerifiedOriginalPlanningDiagnostic(receipt, diagnostic);
     }
 
     calc def RetirePlanningStoreExchange {
@@ -54,6 +56,7 @@ package SysengUC02StoreReceiptChecks {
         in item receipt : StoreReceipt[0..1];
         in attribute actualStoreVerified : Boolean;
         in attribute exchangeExpired : Boolean;
+        in item diagnostic : PlanningDiagnosticVerification[0..1];
         attribute matched : Boolean =
             if not actualStoreVerified or receipt->isEmpty() or receipt.planningResult->isEmpty() ? false
             else MatchesPlanningSaveExchange(current.expected, receipt.planningResult.saved);
@@ -62,7 +65,7 @@ package SysengUC02StoreReceiptChecks {
                 (matched or exchangeExpired) ?
                 new PlanningSaveEffectState(expected = current.expected, storeExchangeOutstanding = false,
                     effectUnsettled = true,
-                    retainedResult = if matched and SettledPlanningStoreReceipt(receipt) ? receipt.planningResult else ())
+                    retainedResult = if matched and SettledPlanningStoreReceipt(receipt, diagnostic) ? receipt.planningResult else ())
             else current;
     }
 
@@ -81,5 +84,18 @@ package SysengUC02StoreReceiptChecks {
             current.retainedResult.diagnosticBytesBase64 == retained.diagnosticBytesBase64 and
             MatchesPlanningSaveExchange(current.expected, current.retainedResult.saved) and
             MatchesPlanningSaveExchange(current.retainedResult.saved, retained.saved);
+    }
+
+    calc def VerifiedOriginalPlanningDiagnostic {
+        doc /* Accept only the original detail verified by the trusted
+               gateway for the exact nonempty authoritative receipt. */
+        in item receipt : StoreReceipt;
+        in item diagnostic : PlanningDiagnosticVerification[0..1];
+        return attribute matches : Boolean =
+            if diagnostic->isEmpty() or receipt.blocker->isEmpty() or receipt.planningResult->isEmpty() ? false else
+            diagnostic.receiptId == receipt.planningResult.receiptId and
+            receipt.planningResult.diagnosticBytesBase64->notEmpty() and diagnostic.originalBytesBase64 != "" and
+            diagnostic.originalBytesBase64 == receipt.planningResult.diagnosticBytesBase64 and diagnostic.validOriginalUTF8 and diagnostic.hasReportableContent and
+            diagnostic.originalDetail != "" and diagnostic.originalDetail == receipt.blocker;
     }
 }

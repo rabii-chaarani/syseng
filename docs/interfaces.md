@@ -232,7 +232,9 @@ provider. Retire the write exchange after its matched response or verified
 exchange expiry. Keep the original effect fenced across restart. Retain the
 receipt identity, authoritative status and original diagnostic bytes only
 when the store provides a coherent committed or not-committed result.
-A missing, unresolved or contradictory response leaves the receipt slot empty.
+For non-commit, the original blocker bytes must also be present and verified
+before either path can retain the result. A missing, unresolved or contradictory
+response leaves the receipt slot empty.
 
 The gateway may then issue a read-only `planningSaveRead` through Project
 Records for the same effect, using a separate one-use exchange. It matches

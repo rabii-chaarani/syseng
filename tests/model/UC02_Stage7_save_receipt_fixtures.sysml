@@ -63,6 +63,8 @@ package UC02Stage7SaveReceiptFixtures {
     item changedPinCommit : StoreReceipt = StoreObservation(changedPin, true, PlanningStoreDisposition::committed, ());
     item changedPinReceipt : StoreReceipt = StoreObservation(changedPin, false, PlanningStoreDisposition::notCommitted, " disk unavailable ");
     item changedPayloadReceipt : StoreReceipt = StoreObservation(changedPayload, false, PlanningStoreDisposition::notCommitted, " disk unavailable ");
+    item incompleteFailure : StoreReceipt = StoreObservation(expected, false, PlanningStoreDisposition::notCommitted, ());
+    item unrelatedFailure : StoreReceipt = StoreObservation(expected, false, PlanningStoreDisposition::notCommitted, "different detail");
     item unknown : StoreReceipt = StoreObservation(expected, false, PlanningStoreDisposition::unresolved, ());
     item legacyReceipt : StoreReceipt = new StoreReceipt(committed = false, blocker = " disk unavailable ", planningResult = ());
 
@@ -299,7 +301,7 @@ package UC02Stage7SaveReceiptFixtures {
         in attribute authority : Boolean;
         return attribute matches : Boolean =
             if retained ? MatchRetainedPlanningStoreResult(current, committed.planningResult, authority)
-            else if RetirePlanningStoreExchange(current, committed, authority, false).retainedResult->isEmpty() ? false
+            else if RetirePlanningStoreExchange(current, committed, authority, false, ()).retainedResult->isEmpty() ? false
             else current.retainedResult->isEmpty();
     }
 
@@ -320,15 +322,20 @@ package UC02Stage7SaveReceiptFixtures {
         in item echoed : PlanningSaveRead;
         in item original : StoreReceipt[0..1];
         in attribute provider : Boolean;
-        ref afterWrite : PlanningSaveEffectState = RetirePlanningStoreExchange(current, initial, true, expired);
+        in item initialDiagnostic : PlanningDiagnosticVerification[0..1];
+        in item readDiagnostic : PlanningDiagnosticVerification[0..1];
+        ref afterWrite : PlanningSaveEffectState = RetirePlanningStoreExchange(current, initial, true, expired, initialDiagnostic);
         ref afterRead : PlanningSaveEffectState = ReconcilePlanningStoreResult(afterWrite, pending,
-            new PlanningSaveReadReceipt(query = echoed, originalReceipt = original), provider);
+            new PlanningSaveReadReceipt(query = echoed, originalReceipt = original), provider, readDiagnostic);
+        ref ownerEvent : TrustedPlanningOutcomeObserved = PlanningSaveEffectForOwner(afterRead, admittedSave, original, provider,
+            "pinned-revision", failedReply, "open", readDiagnostic, ());
         return attribute observation : String =
             if afterRead.storeExchangeOutstanding ? "outstanding"
             else if not afterRead.effectUnsettled ? "settled"
             else if afterRead.retainedResult->isEmpty() ? "fenced"
             else if afterRead.retainedResult.disposition == PlanningStoreDisposition::committed ? "committed"
-            else if afterRead.retainedResult.disposition == PlanningStoreDisposition::notCommitted ? "notCommitted"
+            else if afterRead.retainedResult.disposition == PlanningStoreDisposition::notCommitted and
+                ownerEvent.evidence.observation == PlanningEffectObservation::failedSaveConfirmed ? "failedSaveConfirmed"
             else "invalid";
     }
 

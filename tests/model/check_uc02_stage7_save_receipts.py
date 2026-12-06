@@ -163,26 +163,31 @@ def main():
     print(f"{len(fences)} store-response and request-effect fence controls passed")
 
     recovery = [
-        # Initial response, elapsed exchange, outstanding read, read echo, stored response, provider.
-        ("storeOpen", "unknown", False, "recoveryRead", "recoveryRead", None, True, "fenced"),
-        ("storeOpen", "unknown", False, "recoveryRead", "recoveryRead", "committed", True, "committed"),
-        ("storeOpen", "unknown", False, "recoveryRead", "recoveryRead", "failed", True, "notCommitted"),
-        ("storeOpen", "contradictory", False, "recoveryRead", "recoveryRead", "committed", True, "committed"),
-        ("storeOpen", None, True, "recoveryRead", "recoveryRead", "committed", True, "committed"),
-        ("storeOpen", None, False, "recoveryRead", "recoveryRead", "committed", True, "outstanding"),
-        ("storeOpen", "unknown", False, "recoveryRead", "staleRecoveryRead", "committed", True, "fenced"),
-        ("storeOpen", "unknown", False, None, "recoveryRead", "committed", True, "fenced"),
-        ("storeOpen", "unknown", False, "recoveryRead", "recoveryRead", "committed", False, "fenced"),
-        ("storeOpen", "unknown", False, "recoveryRead", "recoveryRead", "changedPinCommit", True, "fenced"),
-        ("storeOpen", "unknown", False, "reusedExchange", "reusedExchange", "committed", True, "fenced"),
-        ("storeOpen", "unknown", False, "recoveryRead", "recoveryRead", "unknown", True, "fenced"),
-        ("publicationPending", None, False, "recoveryRead", "recoveryRead", "failed", True, "committed"),
-        ("settled", None, False, "recoveryRead", "recoveryRead", "failed", True, "settled"),
+        # Initial response, elapsed exchange, outstanding read, read echo, stored response, provider, initial diagnostic, read diagnostic.
+        ("storeOpen", "unknown", False, "recoveryRead", "recoveryRead", None, True, None, None, "fenced"),
+        ("storeOpen", "unknown", False, "recoveryRead", "recoveryRead", "committed", True, None, None, "committed"),
+        ("storeOpen", "unknown", False, "recoveryRead", "recoveryRead", "failed", True, None, "verified", "failedSaveConfirmed"),
+        ("storeOpen", "contradictory", False, "recoveryRead", "recoveryRead", "committed", True, None, None, "committed"),
+        ("storeOpen", None, True, "recoveryRead", "recoveryRead", "committed", True, None, None, "committed"),
+        ("storeOpen", None, False, "recoveryRead", "recoveryRead", "committed", True, None, None, "outstanding"),
+        ("storeOpen", "unknown", False, "recoveryRead", "staleRecoveryRead", "committed", True, None, None, "fenced"),
+        ("storeOpen", "unknown", False, None, "recoveryRead", "committed", True, None, None, "fenced"),
+        ("storeOpen", "unknown", False, "recoveryRead", "recoveryRead", "committed", False, None, None, "fenced"),
+        ("storeOpen", "unknown", False, "recoveryRead", "recoveryRead", "changedPinCommit", True, None, None, "fenced"),
+        ("storeOpen", "unknown", False, "reusedExchange", "reusedExchange", "committed", True, None, None, "fenced"),
+        ("storeOpen", "unknown", False, "recoveryRead", "recoveryRead", "unknown", True, None, None, "fenced"),
+        ("publicationPending", None, False, "recoveryRead", "recoveryRead", "failed", True, None, "verified", "committed"),
+        ("settled", None, False, "recoveryRead", "recoveryRead", "failed", True, None, "verified", "settled"),
+        ("storeOpen", "incompleteFailure", False, "recoveryRead", "recoveryRead", "failed", True, None, "verified", "failedSaveConfirmed"),
+        ("storeOpen", "failed", False, "recoveryRead", "recoveryRead", "failed", True, "badEncoding", "verified", "failedSaveConfirmed"),
+        ("storeOpen", "unrelatedFailure", False, "recoveryRead", "recoveryRead", "failed", True, "verified", "verified", "failedSaveConfirmed"),
+        ("storeOpen", "unknown", False, "recoveryRead", "recoveryRead", "failed", True, None, "badEncoding", "fenced"),
+        ("storeOpen", "unknown", False, "recoveryRead", "recoveryRead", "incompleteFailure", True, None, "verified", "fenced"),
     ]
     flags = ["-instantiate", f"{FIXTURE}::product"]
-    for current, initial, expired, pending, echo, original, provider, _ in recovery:
+    for current, initial, expired, pending, echo, original, provider, initial_diagnostic, read_diagnostic, _ in recovery:
         args = (item(current), item(initial), str(expired).lower(), item(pending), item(echo), item(original),
-                str(provider).lower())
+                str(provider).lower(), item(initial_diagnostic), item(read_diagnostic))
         flags.extend(("-analysis", f"{FIXTURE}::CheckReconciliation({', '.join(args)}) {FIXTURE}::product"))
     reports = invoke("sysml", [ROOT / "model"], flags, source)
     assert len(reports) == len(recovery), len(reports)

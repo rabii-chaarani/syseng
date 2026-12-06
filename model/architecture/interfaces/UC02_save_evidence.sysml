@@ -31,17 +31,4 @@ package SysengUC02SaveEvidence {
                 PlanningSaveEvidenceDisposition::failedSaveConfirmed
             else PlanningSaveEvidenceDisposition::unresolved;
     }
-
-    calc def VerifiedOriginalPlanningDiagnostic {
-        doc /* Accept only the original detail verified by the trusted
-               gateway for the exact nonempty authoritative receipt. */
-        in item receipt : StoreReceipt;
-        in item diagnostic : PlanningDiagnosticVerification[0..1];
-        return attribute matches : Boolean =
-            if diagnostic->isEmpty() or receipt.blocker->isEmpty() or receipt.planningResult->isEmpty() ? false else
-            diagnostic.receiptId == receipt.planningResult.receiptId and
-            receipt.planningResult.diagnosticBytesBase64->notEmpty() and diagnostic.originalBytesBase64 != "" and
-            diagnostic.originalBytesBase64 == receipt.planningResult.diagnosticBytesBase64 and diagnostic.validOriginalUTF8 and diagnostic.hasReportableContent and
-            diagnostic.originalDetail != "" and diagnostic.originalDetail == receipt.blocker;
-    }
 }
