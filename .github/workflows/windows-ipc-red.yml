@@ -1,0 +1,84 @@
+name: Windows IPC Red
+
+on:
+  push:
+    branches: [codex/windows-ipc-red-r2-01a245ca]
+
+permissions:
+  contents: read
+
+jobs:
+  red:
+    runs-on: windows-2022
+    timeout-minutes: 10
+    steps:
+      - name: Exercise the pinned baseline and the unchanged test
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          git init
+          if ($LASTEXITCODE -ne 0) { throw 'git init failed' }
+          git config core.autocrlf false
+          if ($LASTEXITCODE -ne 0) { throw 'git line-ending setup failed' }
+          git fetch --depth 2 'https://github.com/rabii-chaarani/syseng.git' $env:GITHUB_SHA
+          if ($LASTEXITCODE -ne 0) { throw 'fetch failed' }
+          git checkout --detach FETCH_HEAD
+          if ($LASTEXITCODE -ne 0) { throw 'checkout failed' }
+          $base = 'ffe91c18b821f3777e38fe42c520f89ddc17022b'
+          if ((git rev-parse HEAD).Trim() -ne $env:GITHUB_SHA -or (git rev-parse HEAD^).Trim() -ne $base) {
+            throw 'Unexpected tested source revision'
+          }
+          $model = (git rev-parse HEAD:model).Trim()
+          if ($model -ne '78fd973858a720ba20b933c80f01a3a23986c3b8') {
+            throw 'Unexpected approved model tree'
+          }
+          $fixture = 'tests/Syseng/broker/native_ipc_windows_amd64_test.go'
+          $helper = 'tests/Syseng/broker/native_ipc_client_windows_amd64_test.go'
+          if ((Get-FileHash $fixture).Hash -ne '53e19f37e1f877f114c3efc9eb81f3730f49ca8745c7b2bc0d021f6a72c5ddf2' -or
+              (Get-FileHash $helper).Hash -ne '10a06b9bf12bc441a373d4733c6b0956b4a2cf8163e9169bf90f1dd3828570bd') {
+            throw 'Unexpected frozen test bytes'
+          }
+          if (@(git diff --name-only HEAD^ HEAD | Where-Object { $_ -notin @($fixture, $helper, '.github/workflows/windows-ipc-red.yml') }).Count -ne 0) {
+            throw 'Red branch changed the production source'
+          }
+          Write-Host "Revision $env:GITHUB_SHA, baseline $base, model $model"
+          $ErrorActionPreference = 'Stop'
+          $tools = New-Item -ItemType Directory -Path (Join-Path $env:RUNNER_TEMP 'syseng-ipc-go')
+          $archive = Join-Path $tools 'go.zip'
+          Invoke-WebRequest -Uri 'https://go.dev/dl/go1.27.4.windows-amd64.zip' -OutFile $archive
+          if ((Get-FileHash -Algorithm SHA256 -LiteralPath $archive).Hash -ne '178ab98950ac69ab25069307dc6ade79f3816e414cce95b4da166a115cde1e7e') {
+              throw 'Unexpected Go release archive'
+          }
+          Expand-Archive -LiteralPath $archive -DestinationPath $tools
+          $go = Join-Path $tools 'go/bin/go.exe'
+          $env:GOTOOLCHAIN = 'local'
+          $env:GOWORK = 'off'
+          $env:CGO_ENABLED = '0'
+          $version = & $go version
+          if ($LASTEXITCODE -ne 0 -or $version -ne 'go version go1.27.4 windows/amd64') {
+              throw "Unexpected native target: $version"
+          }
+          Write-Host $version
+          & $go env GOOS GOARCH CGO_ENABLED
+          if ($LASTEXITCODE -ne 0) { throw 'Failed to observe effective Go target' }
+          $control = Join-Path $env:RUNNER_TEMP 'syseng-control'
+          git worktree add --detach $control $base
+          if ($LASTEXITCODE -ne 0) { throw 'baseline control checkout failed' }
+          Push-Location $control
+          try {
+            & $go test ./tests/Syseng/broker -count=1 -v
+            if ($LASTEXITCODE -ne 0) { throw 'Existing baseline broker suite did not pass' }
+          } finally {
+            Pop-Location
+          }
+          $output = & $go test ./tests/Syseng/broker -count=1 -v -run '^TestWindowsNamedPipeSeparatesHostAndEngineerChannels$' 2>&1
+          $observedExit = $LASTEXITCODE
+          $output | Write-Host
+          Write-Host "Observed native Red test exit $observedExit"
+          $diagnostics = @($output | ForEach-Object { [string]$_ } | Where-Object { $_ -match '\.go:\d+:\d+:' })
+          if ($observedExit -ne 1 -or $diagnostics.Count -eq 0 -or
+              @(($diagnostics) | Where-Object { $_ -notmatch 'native_ipc_windows_amd64_test\.go:\d+:\d+: undefined: broker\.(WindowsPeer|WindowsGrant|WindowsHandlers|ServeNamedPipe)$' }).Count -ne 0 -or
+              -not ($diagnostics -match 'undefined: broker\.ServeNamedPipe$')) {
+            throw 'Expected only missing production Windows ingress diagnostics'
+          }
+          exit 0
