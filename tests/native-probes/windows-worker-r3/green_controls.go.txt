@@ -58,14 +58,21 @@ func TestWindowsWorkerFlagOff(t *testing.T) {
 		t.Fatalf("disabled launch result: %v", err)
 	}
 	root := t.TempDir()
-	if err := os.WriteFile(filepath.Join(root, "fixture.sysml"), []byte("package WorkerFlagTest {}\n"), 0600); err != nil {
+	modelDir := filepath.Join(root, "model")
+	if err := os.Mkdir(modelDir, 0700); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(modelDir, "fixture.sysml"), []byte("package WorkerFlagTest {}\n"), 0600); err != nil {
 		t.Fatal(err)
 	}
 	a := Adapter{SnapshotRoot: root}
-	call := contracts.ModelEvidenceCall{ModelEntry: "fixture.sysml"}
+	call := contracts.ModelEvidenceCall{ModelEntry: "model/fixture.sysml"}
 	for _, result := range []contracts.ModelEvidenceResult{a.load(context.Background(), call), a.validate(context.Background(), call)} {
-		if result.Blocker == nil || !strings.Contains(*result.Blocker, errWindowsWorkerDisabled.Error()) {
-			t.Fatalf("adapter lost the disabled worker blocker: %+v", result.Blocker)
+		if result.Blocker == nil {
+			t.Fatal("adapter did not report a disabled worker blocker")
+		}
+		if !strings.Contains(*result.Blocker, errWindowsWorkerDisabled.Error()) {
+			t.Fatalf("unexpected adapter blocker: %s", *result.Blocker)
 		}
 	}
 }
