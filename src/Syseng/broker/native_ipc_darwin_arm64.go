@@ -4,7 +4,6 @@ package broker
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"net"
@@ -13,51 +12,10 @@ import (
 	"sync"
 	"syscall"
 
-	engineeradmission "github.com/rabii-chaarani/syseng/src/Syseng/broker/internal/engineeradmission"
 	"github.com/rabii-chaarani/syseng/src/Syseng/contracts"
 )
 
-type unixHandler func(context.Context, contracts.AuthenticatedCaller, json.RawMessage) (json.RawMessage, error)
-
-type UnixHandlers struct {
-	AgentDispatch    unixHandler
-	HostObservation  unixHandler
-	EngineerWorkflow unixHandler
-	EngineerReview   unixHandler
-}
-
-type unixRequest struct {
-	Channel string          `json:"channel"`
-	Payload json.RawMessage `json:"payload"`
-}
-
-type unixReply struct {
-	Payload json.RawMessage `json:"payload,omitempty"`
-	Error   string          `json:"error,omitempty"`
-}
-
-// NewEngineerUC06WorkflowHandler opts this protected channel into the fixed catalogued UC06 request.
-func NewEngineerUC06WorkflowHandler(admit func(context.Context, json.RawMessage) (contracts.InvestigationReply, error)) func(context.Context, contracts.AuthenticatedCaller, json.RawMessage) (json.RawMessage, error) {
-	return func(ctx context.Context, caller contracts.AuthenticatedCaller, payload json.RawMessage) (json.RawMessage, error) {
-		if admit == nil {
-			return nil, errors.New("UC06 admission handler is nil")
-		}
-		requestCtx, endRequest, err := engineeradmission.BindInvestigation(ctx, caller, payload)
-		if err != nil {
-			return nil, err
-		}
-		defer endRequest()
-		reply, err := admit(requestCtx, payload)
-		if err != nil {
-			return nil, err
-		}
-		encoded, err := json.Marshal(reply)
-		if err != nil {
-			return nil, fmt.Errorf("encode UC06 investigation reply: %w", err)
-		}
-		return encoded, nil
-	}
-}
+type UnixHandlers = nativeIPCHandlers
 
 // ServeUnix serves one request per connection. Resolve supplies trusted identity
 // independently of the request and owns any deployment-specific authentication.
@@ -136,43 +94,17 @@ func serveUnixConnection(ctx context.Context, conn *net.UnixConn, resolve func(c
 	defer conn.Close()
 	stop := context.AfterFunc(ctx, func() { _ = conn.Close() })
 	defer stop()
-	dec := json.NewDecoder(conn)
-	dec.DisallowUnknownFields()
-	var request unixRequest
-	if err := dec.Decode(&request); err != nil || len(request.Payload) == 0 {
-		_ = json.NewEncoder(conn).Encode(unixReply{Error: "invalid Unix request"})
-		return
-	}
-	caller, err := resolve(ctx, conn)
-	if err != nil || caller.PrincipalId == "" || caller.ProjectId == "" {
-		_ = json.NewEncoder(conn).Encode(unixReply{Error: "peer identity unavailable"})
-		return
-	}
-	handler, requiredRole := handlers.forChannel(request.Channel)
-	if handler == nil || caller.Role != requiredRole {
-		_ = json.NewEncoder(conn).Encode(unixReply{Error: "channel is unavailable to this peer"})
-		return
-	}
-	if ctx.Err() != nil {
-		return
-	}
-	if request.Channel == "engineer.workflow" {
-		verified, retire := engineeradmission.WithVerifiedIngress(ctx, caller, request.Payload)
-		defer retire()
-		requestCtx, stop, err := superviseEngineerWorkflowConnection(verified, conn)
-		if err != nil {
-			_ = json.NewEncoder(conn).Encode(unixReply{Error: "channel did not return a valid reply"})
-			return
-		}
-		defer stop()
-		ctx = requestCtx
-	}
-	payload, err := handler(ctx, caller, request.Payload)
-	if err != nil || !json.Valid(payload) {
-		_ = json.NewEncoder(conn).Encode(unixReply{Error: "channel did not return a valid reply"})
-		return
-	}
-	_ = json.NewEncoder(conn).Encode(unixReply{Payload: payload})
+	serveNativeRequest(ctx, conn, "invalid Unix request",
+		func(ctx context.Context) (contracts.AuthenticatedCaller, context.Context, error) {
+			caller, err := resolve(ctx, conn)
+			return caller, nil, err
+		},
+		func(ctx context.Context, channel string) (context.Context, func(), error) {
+			if channel == "engineer.workflow" {
+				return superviseEngineerWorkflowConnection(ctx, conn)
+			}
+			return ctx, func() {}, nil
+		}, handlers)
 }
 
 func superviseEngineerWorkflowConnection(parent context.Context, conn *net.UnixConn) (context.Context, func(), error) {
@@ -257,19 +189,4 @@ func superviseEngineerWorkflowConnection(parent context.Context, conn *net.UnixC
 		_ = syscall.Close(kqueue)
 	}
 	return requestCtx, stop, nil
-}
-
-func (handlers UnixHandlers) forChannel(channel string) (unixHandler, contracts.CallerRole) {
-	switch channel {
-	case "agent.dispatch":
-		return handlers.AgentDispatch, contracts.CallerRoleAgent
-	case "host.observation":
-		return handlers.HostObservation, contracts.CallerRoleAgent
-	case "engineer.workflow":
-		return handlers.EngineerWorkflow, contracts.CallerRoleEngineer
-	case "engineer.review":
-		return handlers.EngineerReview, contracts.CallerRoleEngineer
-	default:
-		return nil, ""
-	}
 }
