@@ -16,11 +16,11 @@ import "fmt"
 
 // addRedAndGreen retains unknown Green fields and limits Red data to acceptance scope.
 func addRedAndGreen(tasks map[string]*taskRecord, key string, base *taskRecord, prerequisites, owned []string, cases map[string]caseRecord) error {
-	group, err := base.string("group")
+	group, err := taskText(base, "group")
 	if err != nil {
 		return err
 	}
-	outcome, err := base.string("outcome")
+	outcome, err := taskText(base, "outcome")
 	if err != nil {
 		return err
 	}

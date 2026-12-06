@@ -10,7 +10,7 @@ import "fmt"
 // addEndpointSubtask creates one child before updating its modeled wire consumers.
 func addEndpointSubtask(tasks map[string]*taskRecord, parent, endpoint string, link endpointLink) (string, error) {
 	base := tasks[parent]
-	group, err := base.string("group")
+	group, err := taskText(base, "group")
 	if err != nil {
 		return "", err
 	}

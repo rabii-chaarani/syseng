@@ -8,19 +8,19 @@ import "github.com/rabii-chaarani/syseng/planning/internal/nativequalification"
 
 // gateFullTask makes a native full verification wait for its receipt exactly once.
 func gateFullTask(full *taskRecord, receipt string) error {
-	prerequisites, err := full.strings("prerequisites")
+	prerequisites, err := taskStrings(full, "prerequisites")
 	if err != nil {
 		return err
 	}
 	if !containsString(prerequisites, receipt) {
 		prerequisites = append(prerequisites, receipt)
 	}
-	if err := full.set("prerequisites", prerequisites); err != nil {
+	if err := setTaskField(full, "prerequisites", prerequisites); err != nil {
 		return err
 	}
-	outcome, err := full.string("outcome")
+	outcome, err := taskText(full, "outcome")
 	if err != nil {
 		return err
 	}
-	return full.set("outcome", nativequalification.FullOutcome(outcome))
+	return setTaskField(full, "outcome", nativequalification.FullOutcome(outcome))
 }

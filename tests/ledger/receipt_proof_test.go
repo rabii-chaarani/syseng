@@ -28,7 +28,7 @@ func proof(model, build, inventory string) string {
 	return string(data)
 }
 
-func (f *fixture) complete(task, evidence string) []string {
+func completionArgs(task, evidence string) []string {
 	return []string{"complete", task, "--agent", "one", "--evidence", evidence}
 }
 
@@ -40,18 +40,18 @@ func checkQualification(f *fixture) {
 }
 
 func checkReceipt(f *fixture, build, profile, good string) {
-	f.run("claim", "MacOSAppleSilicon.verify", "--agent", "one")
-	f.reject("receipt prerequisite", f.complete("MacOSAppleSilicon.verify", good)...)
-	f.run("release", "MacOSAppleSilicon.verify", "--agent", "one")
-	f.run("add-native-receipt-checks")
+	runFixture(f, "claim", "MacOSAppleSilicon.verify", "--agent", "one")
+	rejectFixture(f, "receipt prerequisite", completionArgs("MacOSAppleSilicon.verify", good)...)
+	runFixture(f, "release", "MacOSAppleSilicon.verify", "--agent", "one")
+	runFixture(f, "add-native-receipt-checks")
 	checkRecordedOutcome(f)
-	f.reject(macReceipt, "claim", "MacOSAppleSilicon.verify", "--agent", "one")
-	f.run("claim", macReceipt, "--agent", "one")
-	f.reject("evidence", f.complete(macReceipt, "scoped report only")...)
-	f.reject("model", f.complete(macReceipt, proof(build, build, profile))...)
-	f.run("block", macReceipt, "--agent", "one", "--reason", "Scoped report retained; reply loss pending")
-	f.reject(macReceipt, "claim", "MacOSAppleSilicon.verify", "--agent", "one")
-	f.run("release", macReceipt, "--agent", "one")
-	f.run("claim", macReceipt, "--agent", "one")
-	f.run(f.complete(macReceipt, good)...)
+	rejectFixture(f, macReceipt, "claim", "MacOSAppleSilicon.verify", "--agent", "one")
+	runFixture(f, "claim", macReceipt, "--agent", "one")
+	rejectFixture(f, "evidence", completionArgs(macReceipt, "scoped report only")...)
+	rejectFixture(f, "model", completionArgs(macReceipt, proof(build, build, profile))...)
+	runFixture(f, "block", macReceipt, "--agent", "one", "--reason", "Scoped report retained; reply loss pending")
+	rejectFixture(f, macReceipt, "claim", "MacOSAppleSilicon.verify", "--agent", "one")
+	runFixture(f, "release", macReceipt, "--agent", "one")
+	runFixture(f, "claim", macReceipt, "--agent", "one")
+	runFixture(f, completionArgs(macReceipt, good)...)
 }

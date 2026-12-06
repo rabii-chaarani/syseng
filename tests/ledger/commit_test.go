@@ -19,14 +19,14 @@ func checkBusyCommit(f *fixture) {
 	if err := reader.QueryRow("SELECT state FROM tasks WHERE id='A.implement'").Scan(&state); err != nil {
 		f.t.Fatal(err)
 	}
-	output, err := f.command("claim", "A.implement", "--agent", "writer").CombinedOutput()
+	output, err := fixtureCommand(f, "claim", "A.implement", "--agent", "writer").CombinedOutput()
 	if err == nil || !strings.Contains(string(output), "locked") || strings.Contains(string(output), `"agent"`) {
 		f.t.Fatalf("busy commit should report a failure without a success result: %v, %s", err, output)
 	}
 	if err := reader.Rollback(); err != nil {
 		f.t.Fatal(err)
 	}
-	item := decode[map[string]any](f.t, f.run("show", "A.implement"))
+	item := decode[map[string]any](f.t, runFixture(f, "show", "A.implement"))
 	if item["state"] != state || item["agent"] != nil {
 		f.t.Fatalf("failed commit changed the task: %v", item)
 	}

@@ -17,7 +17,7 @@ import (
 // The full task itself retains its original case list and all other acceptance fields.
 // Only its prerequisite list and outcome gate are amended after the receipt is built.
 func newReceiptTask(target nativequalification.Target, platform, owner, full *taskRecord, cases []json.RawMessage) (*taskRecord, error) {
-	group, err := platform.string("group")
+	group, err := taskText(platform, "group")
 	if err != nil {
 		return nil, err
 	}
@@ -25,7 +25,7 @@ func newReceiptTask(target nativequalification.Target, platform, owner, full *ta
 	if err != nil {
 		return nil, err
 	}
-	prerequisites, err := full.strings("prerequisites")
+	prerequisites, err := taskStrings(full, "prerequisites")
 	if err != nil {
 		return nil, err
 	}

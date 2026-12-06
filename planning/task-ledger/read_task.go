@@ -19,7 +19,7 @@ func readTask(tx *sql.Tx, id string) (task taskView, err error) {
 	var model, cases string
 	query := "SELECT " + summaryColumns + `,outcome,model_elements,verification_cases,
 		implementation_task,expected_behavior,verification_tests FROM tasks WHERE id = ?`
-	columns := append(task.fields(), &task.Outcome, &model, &cases,
+	columns := append(summaryDestinations(&task.taskSummary), &task.Outcome, &model, &cases,
 		&task.ImplementationTask, &task.ExpectedBehavior, &task.VerificationTests)
 	if err = tx.QueryRow(query, id).Scan(columns...); err == sql.ErrNoRows {
 		return task, fmt.Errorf("Unknown task %q. Use list to see valid IDs", id)
@@ -31,7 +31,7 @@ func readTask(tx *sql.Tx, id string) (task taskView, err error) {
 		return task, fmt.Errorf("task %s model elements: %w", id, err)
 	}
 	err = json.Unmarshal([]byte(cases), &task.VerificationCases)
-	task.setEvidence()
+	projectRecordedDetail(&task.taskSummary)
 	return task, err
 }
 

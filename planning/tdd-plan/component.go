@@ -22,7 +22,7 @@ func splitComponentTasks(input map[string]*taskRecord) (map[string]*taskRecord, 
 	subtasks := map[string][]string{}
 	for _, name := range sortedTaskKeys(refined) {
 		task := refined[name]
-		group, err := task.string("group")
+		group, err := taskText(task, "group")
 		if err != nil {
 			return nil, nil, fmt.Errorf("task %s: %w", name, err)
 		}

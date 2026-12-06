@@ -36,7 +36,7 @@ func projectRequest(input []byte) ([]byte, error) {
 func sortedTaskOutput(tasks map[string]*taskRecord) (map[string]json.RawMessage, error) {
 	output := make(map[string]json.RawMessage, len(tasks))
 	for _, key := range sortedTaskKeys(tasks) {
-		data, err := tasks[key].fieldJSON()
+		data, err := encodeTask(tasks[key])
 		if err != nil {
 			return nil, err
 		}

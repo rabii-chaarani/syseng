@@ -24,14 +24,14 @@ func annotateTasks(tasks map[string]*taskRecord, linear []string, batches [][]st
 	}
 	output := make(map[string]json.RawMessage, len(tasks))
 	for _, key := range sortedTaskKeys(tasks) {
-		task := tasks[key].clone()
-		if err := task.set("order", position[key]); err != nil {
+		task := cloneTask(tasks[key])
+		if err := setTaskField(task, "order", position[key]); err != nil {
 			return nil, err
 		}
-		if err := task.set("batch", batchOf[key]); err != nil {
+		if err := setTaskField(task, "batch", batchOf[key]); err != nil {
 			return nil, err
 		}
-		data, err := task.fieldJSON()
+		data, err := encodeTask(task)
 		if err != nil {
 			return nil, err
 		}

@@ -26,7 +26,7 @@ func successful(f *fixture, commands ...[]string) int {
 	var wait sync.WaitGroup
 	results := make(chan error, len(commands))
 	for _, args := range commands {
-		wait.Go(func() { results <- f.command(args...).Run() })
+		wait.Go(func() { results <- fixtureCommand(f, args...).Run() })
 	}
 	wait.Wait()
 	close(results)

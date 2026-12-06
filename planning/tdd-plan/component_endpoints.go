@@ -27,7 +27,7 @@ type endpointLink struct {
 
 // connectedEndpoints groups wires only when each endpoint and contract trace is unique.
 func connectedEndpoints(tasks map[string]*taskRecord, component string, task *taskRecord, contracts map[string]bool) map[string]endpointLink {
-	model, ok := task.rawStrings("model")
+	model, ok := modelStrings(task, "model")
 	if !ok {
 		return map[string]endpointLink{}
 	}
@@ -41,7 +41,7 @@ func connectedEndpoints(tasks map[string]*taskRecord, component string, task *ta
 		if !strings.Contains(name, ".wire.") {
 			continue
 		}
-		prerequisites, _ := wire.strings("prerequisites")
+		prerequisites, _ := taskStrings(wire, "prerequisites")
 		if !containsString(prerequisites, component) {
 			continue
 		}

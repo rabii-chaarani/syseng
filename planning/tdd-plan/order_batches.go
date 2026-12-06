@@ -45,7 +45,7 @@ func readyTasks(tasks map[string]*taskRecord, complete map[string]bool) map[stri
 		if complete[key] {
 			continue
 		}
-		prerequisites, _ := task.strings("prerequisites")
+		prerequisites, _ := taskStrings(task, "prerequisites")
 		allComplete := true
 		for _, prerequisite := range prerequisites {
 			allComplete = allComplete && complete[prerequisite]

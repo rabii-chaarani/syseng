@@ -25,12 +25,12 @@ type taskSummary struct {
 	detail         *string
 }
 
-func (t *taskSummary) fields() []any {
+func summaryDestinations(t *taskSummary) []any {
 	return []any{&t.ID, &t.Label, &t.WorkItem, &t.Batch, &t.BatchPosition, &t.SerialOrder,
 		&t.State, &t.Agent, &t.UpdatedAt, &t.detail, &t.Phase}
 }
 
-func (t *taskSummary) setEvidence() {
+func projectRecordedDetail(t *taskSummary) {
 	switch t.State {
 	case "completed":
 		t.Evidence = t.detail
@@ -41,8 +41,8 @@ func (t *taskSummary) setEvidence() {
 
 func summaries(tx *sql.Tx) ([]taskSummary, error) {
 	return queryRows(tx, func(row scanner) (task taskSummary, err error) {
-		err = row.Scan(task.fields()...)
-		task.setEvidence()
+		err = row.Scan(summaryDestinations(&task)...)
+		projectRecordedDetail(&task)
 		return task, err
 	}, "SELECT "+summaryColumns+" FROM tasks ORDER BY serial_order")
 }

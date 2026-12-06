@@ -11,7 +11,7 @@ func checkRecordedOutcome(f *fixture) {
 	if err := f.db.QueryRow("SELECT outcome FROM tasks WHERE id=?", id).Scan(&original); err != nil {
 		f.t.Fatal(err)
 	}
-	item := decode[map[string]any](f.t, f.run("show", id))
+	item := decode[map[string]any](f.t, runFixture(f, "show", id))
 	current, _ := item["outcome"].(string)
 	if original != "Assemble and fingerprint this native build, then observe approved routes" || item["recorded_outcome"] != original ||
 		!strings.HasPrefix(current, "Reuse the receipt-qualified native build and verify its fingerprint, then observe approved routes") {

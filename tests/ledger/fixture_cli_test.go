@@ -14,22 +14,22 @@ import (
 	"testing"
 )
 
-func (f *fixture) command(args ...string) *exec.Cmd {
+func fixtureCommand(f *fixture, args ...string) *exec.Cmd {
 	return exec.Command(f.binary, append([]string{"--db", f.path}, args...)...)
 }
 
-func (f *fixture) run(args ...string) []byte {
+func runFixture(f *fixture, args ...string) []byte {
 	f.t.Helper()
-	output, err := f.command(args...).CombinedOutput()
+	output, err := fixtureCommand(f, args...).CombinedOutput()
 	if err != nil {
 		f.t.Fatalf("%v: %v\n%s", args, err, output)
 	}
 	return output
 }
 
-func (f *fixture) reject(want string, args ...string) {
+func rejectFixture(f *fixture, want string, args ...string) {
 	f.t.Helper()
-	output, err := f.command(args...).CombinedOutput()
+	output, err := fixtureCommand(f, args...).CombinedOutput()
 	if err == nil || !strings.Contains(string(output), want) {
 		f.t.Fatalf("%v should fail with %q, got %v and %s", args, want, err, output)
 	}

@@ -1,6 +1,6 @@
 // Render architecture task descriptions as data for the native calculation.
 // Quote task IDs, dependency IDs, and outcome text with the SysML-compatible
-// string encoding so the plan preserves user punctuation and line breaks.
+// JSON string encoding so the plan preserves user punctuation and line breaks.
 // Stable member order makes otherwise independent tasks reproducible.
 // The native tool, rather than the renderer, calculates prerequisite
 // order and readiness waves. Reject a malformed task before emitting any
@@ -19,11 +19,11 @@ func nativePlanMembers(tasks map[string]*taskRecord) ([]string, error) {
 	members := make([]string, 0, len(tasks))
 	for _, key := range sortedTaskKeys(tasks) {
 		task := tasks[key]
-		prerequisites, err := task.strings("prerequisites")
+		prerequisites, err := taskStrings(task, "prerequisites")
 		if err != nil {
 			return nil, fmt.Errorf("task %s: %w", key, err)
 		}
-		outcome, err := task.string("outcome")
+		outcome, err := taskText(task, "outcome")
 		if err != nil {
 			return nil, fmt.Errorf("task %s: %w", key, err)
 		}

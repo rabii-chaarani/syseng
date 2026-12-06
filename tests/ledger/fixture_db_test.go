@@ -37,12 +37,12 @@ func newFixture(t *testing.T, binary string) *fixture {
 	}
 	t.Cleanup(func() { db.Close() })
 	f := &fixture{t: t, binary: binary, path: path, db: db}
-	f.exec(fixtureSQL)
-	f.exec("INSERT INTO metadata VALUES('model_revision', ?),('plan_sha256', 'original-plan'),('base_plan_sha256', 'base-plan')", modelPin)
+	execFixture(f, fixtureSQL)
+	execFixture(f, "INSERT INTO metadata VALUES('model_revision', ?),('plan_sha256', 'original-plan'),('base_plan_sha256', 'base-plan')", modelPin)
 	return f
 }
 
-func (f *fixture) exec(query string, args ...any) {
+func execFixture(f *fixture, query string, args ...any) {
 	f.t.Helper()
 	if _, err := f.db.Exec(query, args...); err != nil {
 		f.t.Fatal(err)

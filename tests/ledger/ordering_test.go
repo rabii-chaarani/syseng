@@ -32,21 +32,21 @@ func ids(rows []row) []string {
 }
 
 func checkOrder(f *fixture) {
-	rows := decode[[]row](f.t, f.run("list"))
+	rows := decode[[]row](f.t, runFixture(f, "list"))
 	a, b := slices.Index(ids(rows), "A.implement"), slices.Index(ids(rows), "B.consumer")
 	if a < 0 || b <= a || rows[b].Serial != 1 || rows[b].Order != b+1 {
 		f.t.Fatalf("current order must preserve the old serial and follow dependencies: %v", rows)
 	}
-	pending := decode[[]row](f.t, f.run("list", "--state", "pending"))
+	pending := decode[[]row](f.t, runFixture(f, "list", "--state", "pending"))
 	position := slices.Index(ids(pending), "B.consumer")
 	if position < 0 || pending[position] != rows[b] {
 		f.t.Fatal("filtering changed current execution rank")
 	}
-	ready := decode[[]row](f.t, f.run("ready"))
+	ready := decode[[]row](f.t, runFixture(f, "ready"))
 	if len(ready) == 0 || ready[0].ID != "A.implement" || slices.Contains(ids(ready), "B.consumer") {
 		f.t.Fatalf("expected eligible Green first and waiting consumer omitted: %v", ready)
 	}
-	item := decode[map[string]any](f.t, f.run("show", "A.implement.red"))
+	item := decode[map[string]any](f.t, runFixture(f, "show", "A.implement.red"))
 	if item["phase"] != "red" || item["paired_task"] != "A.implement" || item["model_revision"] != modelPin || item["plan_sha256"] != "original-plan" {
 		f.t.Fatalf("invalid task context: %v", item)
 	}

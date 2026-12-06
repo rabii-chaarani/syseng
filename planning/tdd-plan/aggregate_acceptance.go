@@ -15,31 +15,31 @@ import "fmt"
 // Preserve the planner's original prerequisite order when appending child Green keys.
 // markAggregate makes Green represent the original Red plus every endpoint child.
 func markAggregate(green *taskRecord, parent string, children []string) error {
-	prerequisites, err := green.strings("prerequisites")
+	prerequisites, err := taskStrings(green, "prerequisites")
 	if err != nil {
 		return err
 	}
 	if !containsString(prerequisites, parent+".red") {
 		return fmt.Errorf("aggregate task %s lost its original Red prerequisite", parent)
 	}
-	if err := green.set("prerequisites", append(prerequisites, children...)); err != nil {
+	if err := setTaskField(green, "prerequisites", append(prerequisites, children...)); err != nil {
 		return err
 	}
-	label, err := green.string("label")
+	label, err := taskText(green, "label")
 	if err != nil {
 		return err
 	}
-	if err := green.set("label", "Aggregate: "+label); err != nil {
+	if err := setTaskField(green, "label", "Aggregate: "+label); err != nil {
 		return err
 	}
-	outcome, err := green.string("outcome")
+	outcome, err := taskText(green, "outcome")
 	if err != nil {
 		return err
 	}
-	if err := green.set("outcome", outcome+" Complete the aggregate after its original Red test and every endpoint subtask pass."); err != nil {
+	if err := setTaskField(green, "outcome", outcome+" Complete the aggregate after its original Red test and every endpoint subtask pass."); err != nil {
 		return err
 	}
-	return green.set("subtasks", children)
+	return setTaskField(green, "subtasks", children)
 }
 
 // requireRedBeforeChild prevents an endpoint implementation from bypassing parent Red.
@@ -49,11 +49,11 @@ func requireRedBeforeChild(child *taskRecord, parent string) error {
 	if child == nil {
 		return fmt.Errorf("component child task is missing under %s", parent)
 	}
-	prerequisites, err := child.strings("prerequisites")
+	prerequisites, err := taskStrings(child, "prerequisites")
 	if err != nil {
 		return err
 	}
-	return child.set("prerequisites", append(prerequisites, parent+".red"))
+	return setTaskField(child, "prerequisites", append(prerequisites, parent+".red"))
 }
 
 // aggregateParentMissing reports a malformed component split before serialization.

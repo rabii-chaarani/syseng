@@ -7,8 +7,8 @@ package main
 // rewireEndpointWires replaces only the parent's edge and preserves other wire fields.
 func rewireEndpointWires(tasks map[string]*taskRecord, parent, child string, wires []string) error {
 	for _, name := range wires {
-		wire := tasks[name].clone()
-		prerequisites, err := wire.strings("prerequisites")
+		wire := cloneTask(tasks[name])
+		prerequisites, err := taskStrings(wire, "prerequisites")
 		if err != nil {
 			return err
 		}
@@ -17,7 +17,7 @@ func rewireEndpointWires(tasks map[string]*taskRecord, parent, child string, wir
 				prerequisites[index] = child
 			}
 		}
-		if err := wire.set("prerequisites", prerequisites); err != nil {
+		if err := setTaskField(wire, "prerequisites", prerequisites); err != nil {
 			return err
 		}
 		tasks[name] = wire

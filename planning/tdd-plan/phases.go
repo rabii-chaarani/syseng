@@ -33,7 +33,7 @@ func projectTaskPhases(original map[string]*taskRecord, cases map[string]caseRec
 	referenced, assigned := map[string]bool{}, map[string]bool{}
 	for _, key := range sortedTaskKeys(original) {
 		base := original[key]
-		prerequisites, err := base.strings("prerequisites")
+		prerequisites, err := taskStrings(base, "prerequisites")
 		if err != nil {
 			return nil, nil, nil, fmt.Errorf("task %s: %w", key, err)
 		}

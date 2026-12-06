@@ -15,18 +15,18 @@ import (
 )
 
 func checkFullVerification(f *fixture, build, profile, good string) {
-	ready := ids(decode[[]row](f.t, f.run("ready")))
+	ready := ids(decode[[]row](f.t, runFixture(f, "ready")))
 	if !slices.Contains(ready, "MacOSAppleSilicon.verify") || !slices.Contains(ready, windowsReceipt) || slices.Contains(ready, "WindowsX64.verify") {
 		f.t.Fatalf("unexpected platform readiness: %v", ready)
 	}
-	f.run("claim", "MacOSAppleSilicon.verify", "--agent", "one")
-	f.reject("match", f.complete("MacOSAppleSilicon.verify", proof(modelPin, profile, profile))...)
-	f.reject("match", f.complete("MacOSAppleSilicon.verify", proof(modelPin, build, build))...)
-	f.run(f.complete("MacOSAppleSilicon.verify", good)...)
-	f.run("add-native-receipt-checks")
-	counts := decode[map[string]any](f.t, f.run("status"))
+	runFixture(f, "claim", "MacOSAppleSilicon.verify", "--agent", "one")
+	rejectFixture(f, "match", completionArgs("MacOSAppleSilicon.verify", proof(modelPin, profile, profile))...)
+	rejectFixture(f, "match", completionArgs("MacOSAppleSilicon.verify", proof(modelPin, build, build))...)
+	runFixture(f, completionArgs("MacOSAppleSilicon.verify", good)...)
+	runFixture(f, "add-native-receipt-checks")
+	counts := decode[map[string]any](f.t, runFixture(f, "status"))
 	if counts["total"] != float64(15) || counts["plan_sha256"] != "original-plan" {
 		f.t.Fatalf("unexpected replay or provenance: %v", counts)
 	}
-	f.reject("WindowsX64.verify", "claim", "Syseng.integrated-evidence", "--agent", "one")
+	rejectFixture(f, "WindowsX64.verify", "claim", "Syseng.integrated-evidence", "--agent", "one")
 }

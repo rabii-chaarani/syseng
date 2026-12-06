@@ -32,7 +32,7 @@ func validatePrerequisites(name string, prerequisites []string, tasks map[string
 func cloneTasks(tasks map[string]*taskRecord) map[string]*taskRecord {
 	copy := make(map[string]*taskRecord, len(tasks))
 	for name, task := range tasks {
-		copy[name] = task.clone()
+		copy[name] = cloneTask(task)
 	}
 	return copy
 }

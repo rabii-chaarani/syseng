@@ -23,7 +23,7 @@ func endpointSubtask(group, endpoint string, link endpointLink, parent *taskReco
 	}
 	endpointJSON, _ := json.Marshal(endpoint)
 	model = append(model, endpointJSON)
-	prerequisites, err := parent.strings("prerequisites")
+	prerequisites, err := taskStrings(parent, "prerequisites")
 	if err != nil {
 		return nil, err
 	}

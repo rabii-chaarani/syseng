@@ -24,7 +24,7 @@ func optionalStrings(task *taskRecord, name string) ([]string, error) {
 	if _, exists := task.fields[name]; !exists {
 		return []string{}, nil
 	}
-	return task.strings(name)
+	return taskStrings(task, name)
 }
 
 // taskStep extracts the phase-like suffix used to assign cases to a Red owner.

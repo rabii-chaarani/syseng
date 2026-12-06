@@ -5,9 +5,9 @@
 package ledger_test
 
 func checkOwnership(f *fixture) {
-	f.reject("Waiting for A.implement", "claim", "B.consumer", "--agent", "one")
-	f.run("claim", "A.implement", "--agent", "one")
-	f.reject("one", "complete", "A.implement", "--agent", "two", "--evidence", "other")
-	f.run("complete", "A.implement", "--agent", "one", "--evidence", "ordinary evidence")
-	f.run("complete", "A.implement", "--agent", "one", "--evidence", "ordinary evidence")
+	rejectFixture(f, "Waiting for A.implement", "claim", "B.consumer", "--agent", "one")
+	runFixture(f, "claim", "A.implement", "--agent", "one")
+	rejectFixture(f, "one", "complete", "A.implement", "--agent", "two", "--evidence", "other")
+	runFixture(f, "complete", "A.implement", "--agent", "one", "--evidence", "ordinary evidence")
+	runFixture(f, "complete", "A.implement", "--agent", "one", "--evidence", "ordinary evidence")
 }

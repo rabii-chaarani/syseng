@@ -7,16 +7,16 @@
 package ledger_test
 
 func checkRollback(f *fixture) {
-	f.run("claim", "WindowsX64.verify", "--agent", "another")
-	f.reject("pending", "add-native-receipt-checks")
-	f.reject("Unknown task", "show", macReceipt)
-	f.run("release", "WindowsX64.verify", "--agent", "another")
-	f.exec(`CREATE TRIGGER abort_windows BEFORE INSERT ON tasks WHEN new.id='WindowsX64.UC02SaveReceipts.verify'
+	runFixture(f, "claim", "WindowsX64.verify", "--agent", "another")
+	rejectFixture(f, "pending", "add-native-receipt-checks")
+	rejectFixture(f, "Unknown task", "show", macReceipt)
+	runFixture(f, "release", "WindowsX64.verify", "--agent", "another")
+	execFixture(f, `CREATE TRIGGER abort_windows BEFORE INSERT ON tasks WHEN new.id='WindowsX64.UC02SaveReceipts.verify'
 	BEGIN SELECT RAISE(ABORT, 'injected failure'); END`)
-	f.reject("injected failure", "add-native-receipt-checks")
-	f.reject("Unknown task", "show", macReceipt)
-	f.exec("DROP TRIGGER abort_windows")
-	f.run("add-native-receipt-checks")
-	f.exec("UPDATE tasks SET label='conflicting definition' WHERE id=?", windowsReceipt)
-	f.reject("conflict", "add-native-receipt-checks")
+	rejectFixture(f, "injected failure", "add-native-receipt-checks")
+	rejectFixture(f, "Unknown task", "show", macReceipt)
+	execFixture(f, "DROP TRIGGER abort_windows")
+	runFixture(f, "add-native-receipt-checks")
+	execFixture(f, "UPDATE tasks SET label='conflicting definition' WHERE id=?", windowsReceipt)
+	rejectFixture(f, "conflict", "add-native-receipt-checks")
 }

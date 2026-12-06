@@ -16,7 +16,7 @@ import (
 // checkComponentGraph validates all input dependencies before any rewiring.
 func checkComponentGraph(refined map[string]*taskRecord) error {
 	for _, name := range sortedTaskKeys(refined) {
-		prerequisites, err := refined[name].strings("prerequisites")
+		prerequisites, err := taskStrings(refined[name], "prerequisites")
 		if err != nil {
 			return fmt.Errorf("task %s: %w", name, err)
 		}
@@ -29,7 +29,7 @@ func checkComponentGraph(refined map[string]*taskRecord) error {
 
 // splitComponent creates children only when the component's ports form a complete plan.
 func splitComponent(refined map[string]*taskRecord, name string, task *taskRecord) ([]string, error) {
-	prerequisites, _ := task.strings("prerequisites")
+	prerequisites, _ := taskStrings(task, "prerequisites")
 	contracts := componentContracts(prerequisites)
 	endpoints := connectedEndpoints(refined, name, task, contracts)
 	if !completeEndpointSet(endpoints, contracts) {

@@ -22,8 +22,8 @@ type taskRecord struct {
 	fields map[string]json.RawMessage
 }
 
-// clone copies the field map; RawMessage bytes remain immutable.
-func (task *taskRecord) clone() *taskRecord {
+// cloneTask copies the field map; RawMessage bytes remain immutable.
+func cloneTask(task *taskRecord) *taskRecord {
 	fields := make(map[string]json.RawMessage, len(task.fields))
 	for name, value := range task.fields {
 		fields[name] = value
@@ -31,8 +31,8 @@ func (task *taskRecord) clone() *taskRecord {
 	return &taskRecord{fields: fields}
 }
 
-// string reads required schema text without coercing numbers or nulls.
-func (task *taskRecord) string(name string) (string, error) {
+// taskText reads required schema text without coercing numbers or nulls.
+func taskText(task *taskRecord, name string) (string, error) {
 	value, err := jsonString(task.fields[name], name)
 	if err != nil {
 		return "", fmt.Errorf("task field %s: %w", name, err)
@@ -40,8 +40,8 @@ func (task *taskRecord) string(name string) (string, error) {
 	return value, nil
 }
 
-// strings reads ordered task keys used by dependency and ownership checks.
-func (task *taskRecord) strings(name string) ([]string, error) {
+// taskStrings reads ordered task keys used by dependency and ownership checks.
+func taskStrings(task *taskRecord, name string) ([]string, error) {
 	var values []string
 	if err := json.Unmarshal(task.fields[name], &values); err != nil || values == nil {
 		return nil, fmt.Errorf("task field %s must be a string array", name)
@@ -49,8 +49,8 @@ func (task *taskRecord) strings(name string) ([]string, error) {
 	return values, nil
 }
 
-// rawStrings ignores non-string model entries where endpoint matching permits it.
-func (task *taskRecord) rawStrings(name string) ([]string, bool) {
+// modelStrings ignores non-string model entries where endpoint matching permits it.
+func modelStrings(task *taskRecord, name string) ([]string, bool) {
 	var raw []json.RawMessage
 	if json.Unmarshal(task.fields[name], &raw) != nil || raw == nil {
 		return nil, false
@@ -64,8 +64,8 @@ func (task *taskRecord) rawStrings(name string) ([]string, bool) {
 	return values, true
 }
 
-// set replaces one field without converting the task's unowned JSON values.
-func (task *taskRecord) set(name string, value any) error {
+// setTaskField replaces one field without converting the task's unowned JSON values.
+func setTaskField(task *taskRecord, name string, value any) error {
 	data, err := json.Marshal(value)
 	if err == nil {
 		task.fields[name] = data
@@ -73,7 +73,7 @@ func (task *taskRecord) set(name string, value any) error {
 	return err
 }
 
-// fieldJSON reassembles a preserved task object for plan output.
-func (task *taskRecord) fieldJSON() ([]byte, error) {
+// encodeTask reassembles a preserved task object for plan output.
+func encodeTask(task *taskRecord) ([]byte, error) {
 	return json.Marshal(task.fields)
 }

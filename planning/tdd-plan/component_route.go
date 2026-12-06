@@ -15,7 +15,7 @@ import (
 
 // matchedWire identifies the sole appropriate port and contract for a known consumer wire.
 func matchedWire(wire *taskRecord, prerequisites []string, modelNames, contracts map[string]bool) (string, string, bool) {
-	references, ok := wire.rawStrings("model")
+	references, ok := modelStrings(wire, "model")
 	if !ok || len(references) != 3 {
 		return "", "", false
 	}

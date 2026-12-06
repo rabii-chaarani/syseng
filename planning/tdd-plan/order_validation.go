@@ -21,7 +21,7 @@ func validateOpenSysMLOrder(tasks map[string]*taskRecord, linear, tokens []strin
 		return nil, fmt.Errorf("OpenSysML did not return each task exactly once")
 	}
 	for _, key := range sortedTaskKeys(tasks) {
-		prerequisites, err := tasks[key].strings("prerequisites")
+		prerequisites, err := taskStrings(tasks[key], "prerequisites")
 		if err != nil {
 			return nil, err
 		}
