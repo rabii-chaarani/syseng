@@ -10,27 +10,32 @@ package SysengUC02ContinuationSaveExecution {
     private import SysengUC02SaveOwnerReceipt::PlanningSaveEffectForOwner;
     private import VerificationCases::VerdictKind;
 
+    item def ContinuationSaveExample {
+        doc /* The exact controlled observations and independent outcome oracle. */
+        item fence : PlanningSaveEffectState;
+        item intent : TrustedPlanningSaveIntent;
+        item receipt : StoreReceipt;
+        item reply : PlanningCallResult;
+        attribute identity : String;
+        item diagnostic : PlanningDiagnosticVerification[0..1];
+        item delivered : PlanningReplyPublicationEvidence[0..1];
+        attribute expected : PlanningEffectObservation;
+    }
+
     analysis def CheckRecoveredSaveDisposition {
         doc /* Compare the controlled exact candidate, durable store outcome
                and caller publication against the owner's settled outcome. */
         subject system : Syseng;
-        in item fence : PlanningSaveEffectState;
-        in item intent : TrustedPlanningSaveIntent;
-        in item receipt : StoreReceipt;
-        in item reply : PlanningCallResult;
-        in attribute identity : String;
-        in item diagnostic : PlanningDiagnosticVerification[0..1];
-        in item delivered : PlanningReplyPublicationEvidence[0..1];
-        in attribute expected : PlanningEffectObservation;
-        ref result = PlanningSaveEffectForOwner(fence, intent, receipt, true,
-            fence.expected.pinnedRevisionKey, reply, identity, diagnostic, delivered);
+        in item example : ContinuationSaveExample;
+        ref result = PlanningSaveEffectForOwner(example.fence, example.intent, example.receipt, true,
+            example.fence.expected.pinnedRevisionKey, example.reply, example.identity, example.diagnostic, example.delivered);
         out attribute disposition : PlanningEffectObservation = result.evidence.observation;
         out attribute acceptedIdentity : String[0..1] = result.acceptedStateIdentity;
         return verdict : VerdictKind =
-            if disposition != expected ? VerdictKind::fail
-            else if expected == PlanningEffectObservation::effectUnestablished ?
+            if disposition != example.expected ? VerdictKind::fail
+            else if example.expected == PlanningEffectObservation::effectUnestablished ?
                 if acceptedIdentity->isEmpty() ? VerdictKind::pass else VerdictKind::fail
-            else if acceptedIdentity == identity ? VerdictKind::pass else VerdictKind::fail;
+            else if acceptedIdentity == example.identity ? VerdictKind::pass else VerdictKind::fail;
     }
 
     dependency modeledVerification17 from

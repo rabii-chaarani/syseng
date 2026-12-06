@@ -9,19 +9,24 @@ package SysengUC02ContinuationInputExecution {
     private import SysengUC02EvidenceOrder::PlanningOrderDisposition;
     private import VerificationCases::VerdictKind;
 
+    item def ContinuationInputExample {
+        doc /* The exact controlled observations and independent outcome oracle. */
+        item call : PlanningCall;
+        item observations : PlanningWorkflowObservations;
+        attribute expected : PlanningOrderDisposition;
+        attribute expectedSelections : String[*] ordered;
+        attribute expectedPin : String[0..1];
+    }
+
     analysis def AssessContinuationInputs {
         doc /* Exercise the approved effect-free order on observed inputs.
                Check the selected route and retained model selection. */
         subject system : Syseng;
-        in item call : PlanningCall;
-        in item observations : PlanningWorkflowObservations;
-        in attribute expected : PlanningOrderDisposition;
-        in attribute expectedSelections : String[*] ordered;
-        in attribute expectedPin : String[0..1];
+        in item example : ContinuationInputExample;
         action assess : OrderTrustedPlanningCall {
-            in item :>> incoming = call;
+            in item :>> incoming = example.call;
             in attribute :>> caller = "owner";
-            in item :>> observations = AssessContinuationInputs::observations;
+            in item :>> observations = example.observations;
         }
         out attribute decision : PlanningOrderDisposition = assess.disposition;
         out attribute retainedSelections : String[*] ordered =
@@ -29,9 +34,9 @@ package SysengUC02ContinuationInputExecution {
         out attribute pin : String[0..1] =
             if ChecksSelections(decision) ? assess.verifyRevision.pin else ();
         return verdict : VerdictKind =
-            if decision != expected ? VerdictKind::fail
+            if decision != example.expected ? VerdictKind::fail
             else if decision == PlanningOrderDisposition::operationError ? VerdictKind::pass
-            else if retainedSelections == expectedSelections and pin == expectedPin ? VerdictKind::pass
+            else if retainedSelections == example.expectedSelections and pin == example.expectedPin ? VerdictKind::pass
             else VerdictKind::fail;
     }
 
