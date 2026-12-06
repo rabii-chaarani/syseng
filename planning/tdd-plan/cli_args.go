@@ -9,7 +9,7 @@ import (
 	"strings"
 )
 
-const commandUsage = "Usage: tdd-plan [--root PATH] [--sysml PATH] [--component-subtasks] ARCHITECTURE.json SCAFFOLD.json TDD.json"
+const commandUsage = "Usage: tdd-plan [--root PATH] [--sysml PATH] [--component-subtasks] [--task-subtasks] ARCHITECTURE.json SCAFFOLD.json TDD.json"
 
 // The Python wrapper accepts flags between positional paths via argparse's intermix parser.
 // Keep both `--name value` and `--name=value`; scripts use both forms.
@@ -19,12 +19,13 @@ const commandUsage = "Usage: tdd-plan [--root PATH] [--sysml PATH] [--component-
 // `--root` is optional because direct calls discover the current checkout from cwd.
 // The wrapper passes an absolute root for launches made from another working directory.
 // Component task splitting remains off unless the caller names the flag explicitly.
+// Task subtasks are recorded against each scheduled task when the caller opts in.
 // Paths beginning with `-` should be passed as absolute paths so they cannot be read as options.
 type commandOptions struct {
-	root, sysml string
-	components  bool
-	paths       []string
-	help        bool
+	root, sysml              string
+	components, taskSubtasks bool
+	paths                    []string
+	help                     bool
 }
 
 // parseCommandOptions accepts flags anywhere, matching the argparse launcher.
@@ -37,6 +38,8 @@ func parseCommandOptions(args []string) (commandOptions, error) {
 		switch {
 		case argument == "--component-subtasks":
 			options.components = true
+		case argument == "--task-subtasks":
+			options.taskSubtasks = true
 		case argument == "--help" || argument == "-h":
 			options.help = true
 		case argument == "--root" || argument == "--sysml":

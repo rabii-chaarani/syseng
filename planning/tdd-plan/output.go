@@ -9,6 +9,8 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
+
+	"github.com/rabii-chaarani/syseng/planning/internal/tasksubtasks"
 )
 
 type generatedPlan struct {
@@ -18,6 +20,8 @@ type generatedPlan struct {
 	OrderedKeys                []string                   `json:"orderedKeys"`
 	ParallelBatches            [][]string                 `json:"parallelBatches"`
 	Tasks                      map[string]json.RawMessage `json:"tasks"`
+	// Subtasks augments the scheduled parents when explicitly enabled.
+	Subtasks map[string][]tasksubtasks.Step `json:"subtasks,omitempty"`
 }
 
 func assemblePlan(revision string, base, scaffold []byte, tasks map[string]*taskRecord, linear []string, batches [][]string) (generatedPlan, error) {

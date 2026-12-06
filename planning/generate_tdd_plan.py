@@ -47,6 +47,8 @@ def main():
     parser.add_argument("--sysml", default="sysml", help="OpenSysML executable.")
     parser.add_argument("--component-subtasks", action="store_true",
                         help="Plan separate Red/Green tasks for distinct modeled component endpoints.")
+    parser.add_argument("--task-subtasks", action="store_true",
+                        help="Generate ordered subtasks for every task.")
     args = parser.parse_intermixed_args()
     inputs = [Path(value).resolve() for value in
               (args.architecture_plan, args.verification_scaffold, args.tdd_plan)]
@@ -60,6 +62,8 @@ def main():
     invocation = [*generator, "--root", str(ROOT), "--sysml", sysml]
     if args.component_subtasks:
         invocation.append("--component-subtasks")
+    if args.task_subtasks:
+        invocation.append("--task-subtasks")
     try:
         result = subprocess.run([*invocation, *map(str, inputs)], cwd=ROOT, check=False)
     except OSError as error:

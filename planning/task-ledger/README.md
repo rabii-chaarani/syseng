@@ -43,6 +43,16 @@ go run ./planning/tdd-plan architecture.json scaffold.json tdd-plan.json
 
 The plan inputs and OpenSysML model must share a revision. Use `--component-subtasks` to opt into endpoint-specific Red/Green pairs. The aggregate Green checks the original Red and all endpoint Greens. The CLI writes a new JSON file exclusively.
 
+Use `--task-subtasks` to include ordered subtasks for every scheduled Red, Green, and verification task in the plan's `subtasks` object. The generator uses each task's approved outcome and owned verification cases. Native worker groups include the assigned write scope and process-tree cleanup. Execute the subtasks under the parent claim and record evidence through the existing parent completion command.
+
+```sh
+go run ./planning/tdd-plan --task-subtasks architecture.json scaffold.json tdd-plan.json
+go run ./planning/task-ledger add-task-subtasks
+go run ./planning/task-ledger show WindowsX64.worker
+```
+
+The coordinator command adds subtasks to the current ledger snapshot. `show` displays the group under its parent. The installer preserves existing task records, claims, evidence, and dispatch order. It validates the amendment digest before append or retry. Run the command again after adding parent tasks to generate their groups.
+
 Each full native verifier depends on its platform’s UC02 save-receipt check. For the live ledger, the coordinator installs the reviewed amendment with `go run ./planning/task-ledger add-native-receipt-checks`. The command requires both full verifiers to be pending and unowned on first application, and records the amendment digest in `status`. An exact repeat verifies the installed definitions and edges.
 
 The receipt check freezes the native build and effective profile inventory and records the three interruption windows for the authorized profiles. Apply the [Stage 8 acceptance criteria](../../docs/stage-8-qualification.md#uc02-planning-recovery) and obtain independent review. Full verification uses the exact reviewed build and profile inventory from the receipt check. Keep a scoped run’s report in durable evidence storage and record its pending cases until the required verdicts are settled.

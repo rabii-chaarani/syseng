@@ -26,9 +26,11 @@ const usage = `Usage: ledger [--db PATH] COMMAND
   block TASK --agent ID --reason TEXT
   release TASK --agent ID
   complete TASK --agent ID --evidence TEXT
-  add-native-receipt-checks        Install the native qualification amendment`
+  add-native-receipt-checks        Install the native qualification amendment
+  add-task-subtasks                Install generated subtasks for recorded tasks`
 
 const receiptAmendment = "add-native-receipt-checks"
+const taskSubtasksAmendment = "add-task-subtasks"
 
 var states = []string{"pending", "claimed", "blocked", "completed"}
 
@@ -37,7 +39,7 @@ type request struct {
 }
 
 func (r request) writes() bool {
-	return slices.Contains([]string{"claim", "block", "release", "complete", receiptAmendment}, r.command)
+	return slices.Contains([]string{"claim", "block", "release", "complete", receiptAmendment, taskSubtasksAmendment}, r.command)
 }
 
 func flags(name string) *flag.FlagSet {

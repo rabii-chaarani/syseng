@@ -18,6 +18,7 @@ import (
 // A failure before that point leaves both an existing plan and its evidence untouched.
 // Direct CLI relative paths use the caller's cwd; Python resolves them before changing cwd.
 // `--root` selects model inputs only, so plan paths remain worktree-local.
+// Derive the optional scoped work from the scheduled, model-pinned parent records.
 // executePlan leaves output unopened until model pinning and OpenSysML both succeed.
 func executePlan(options commandOptions, output io.Writer) error {
 	root, err := commandRoot(options.root)
@@ -37,6 +38,9 @@ func executePlan(options commandOptions, output io.Writer) error {
 	}
 	plan, err := generate(root, options.sysml, baseData, scaffoldData, options.components)
 	if err != nil {
+		return err
+	}
+	if err := plan.addTaskSubtasks(options.taskSubtasks); err != nil {
 		return err
 	}
 	if err := writeNewPlan(options.paths[2], plan); err != nil {
