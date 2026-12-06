@@ -7,6 +7,7 @@ package SysengUC02TrustedSaveRecovery {
     private import SysengUC02TrustedSelection::TrustedPlanningWorkSelection;
     private import SysengUC02TrustedSettlement::PlanningSettlement;
     private import SysengUC02TrustedTransitions::TrustedPlanningCompletion;
+    private import SysengUC02TrustedRetryQueue::TrustedPlanningRetryRequest;
 
     item def RecordedPlanningSaveContext {
         doc /* Planning records the original admission, precise selected work
@@ -19,6 +20,10 @@ package SysengUC02TrustedSaveRecovery {
         attribute priorIdentity : String[0..1];
         attribute priorPin : String[0..1];
         attribute consumed : String[*];
+        item queued : TrustedPlanningRetryRequest[*] ordered {
+            doc /* Retain the current admitted owner's pending submissions in
+                   arrival order as they enter the queue during the effect. */
+        }
     }
 
     item def RestoreFencedPlanningSave {
@@ -57,6 +62,9 @@ package SysengUC02TrustedSaveRecovery {
                 assign acceptedIdentity := restore.context.priorIdentity;
                 assign acceptedPin := restore.context.priorPin;
                 assign consumedInvocations := restore.context.consumed;
+                assign queuedRetries := restore.context.queued;
+                assign latestReply := ();
+                assign latestOperationError := ();
                 assign trustedSettlement := PlanningSettlement::effectUnresolved;
             } then reconcilingTrustedEffect;
     }

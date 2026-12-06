@@ -7,6 +7,7 @@ package SysengUC02TrustedLifecycleTraces {
     dependency inactiveSaveUntilReconciled from
         SysengUC02TrustedWork::ChooseTrustedPlanningWork::issueSaveIntent,
         SysengUC02TrustedApplication::TrustedPlanningApplication::keepEffectUnresolved,
+        SysengUC02TrustedSaveRecovery::TrustedPlanningRecovery::restoreFencedSave,
         SysengUC02TrustedRetryQueue::TrustedPlanningRetryQueue::queueDuringEffect,
         SysengUC02TrustedRetryIngress::TrustedPlanningRetryIngress::queueBetweenEffects,
         SysengUC02TrustedRetryQueue::TrustedPlanningRetryQueue::refuseSettledRetries
