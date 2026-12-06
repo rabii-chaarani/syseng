@@ -306,6 +306,14 @@ atomic update. If an append wins, settlement uses the updated queue or keeps
 the fence. If settlement wins, that submission routes to the settled owner. A failed, lost or mismatched
 acknowledgement leaves the original effect fenced.
 
+The LocalBroker saves from the governed retained request path when
+`SYSENG_ENABLE_PLANNING_SAVE_RECEIPTS=1`. The flag defaults off. LocalBroker
+owns the flag and removes it after native UC02 qualification and approved
+rollout. A durable store receipt alone keeps accepted closure pending.
+The protected unbuffered Go workflow channel provides a local delivery
+observation. Native transports still require their separately verified
+caller receipt evidence.
+
 ### Standalone design review evidence
 
 For UC07, the gateway resolves the authenticated engineer's model selection

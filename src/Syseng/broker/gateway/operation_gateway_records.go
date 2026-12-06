@@ -10,6 +10,11 @@ func (gateway *OperationGateway) readRecords(ctx context.Context, selection *bro
 	if gateway.Records.Selection == nil || gateway.Records.Records == nil {
 		return nil, false, nil
 	}
+	if gateway.planningCommitPending {
+		if _, err := gateway.receivePlanningCommit(ctx); err != nil {
+			return nil, false, err
+		}
+	}
 	if gateway.recordsPending {
 		open, err := gateway.discardPendingRecordRead(ctx)
 		if err != nil {

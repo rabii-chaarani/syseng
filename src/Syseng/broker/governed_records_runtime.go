@@ -10,6 +10,15 @@ import (
 )
 
 func runGovernedRecords(ctx context.Context, sqlitePath string, operation func(context.Context, *operationgateway.OperationGateway) error) error {
+	var ownsPlanningStore bool
+	if brokercontracts.PlanningSaveReceiptsEnabled() {
+		release, err := holdPlanningStoreOwner(ctx, sqlitePath)
+		if err != nil {
+			return err
+		}
+		defer release()
+		ownsPlanningStore = true
+	}
 	connections := NewConnections()
 	runCtx, cancel := context.WithCancel(ctx)
 	defer cancel()
@@ -24,8 +33,9 @@ func runGovernedRecords(ctx context.Context, sqlitePath string, operation func(c
 	}
 	planningDone := startPlanningOwner(runCtx, connections.SysengBrokerPlanningWork)
 	gateway := &operationgateway.OperationGateway{
-		Records: connections.SysengBrokerGatewayRecords,
-		Plans:   connections.SysengBrokerGatewayPlans,
+		Records:           connections.SysengBrokerGatewayRecords,
+		Plans:             connections.SysengBrokerGatewayPlans,
+		SolePlanningOwner: ownsPlanningStore,
 	}
 	operationDone := startGovernedOperation(runCtx, operation, gateway)
 	return waitForGovernedServices(ctx, cancel, operationDone, recordsDone, planningDone)

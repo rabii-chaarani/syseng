@@ -14,6 +14,7 @@ func (gateway *OperationGateway) receivePlanningReply(ctx context.Context, reque
 		return contracts.PlanningReply{}, ctx.Err()
 	case staged, ok := <-gateway.Plans.Staged:
 		gateway.planningPending = false
+		gateway.planningReceiptFlow = false
 		if !ok {
 			return contracts.PlanningReply{}, errors.New("planning workflow reply channel is closed")
 		}

@@ -14,16 +14,21 @@ import (
 )
 
 type OperationGateway struct {
-	Records       brokercontracts.ProjectRecordsPortPeer
-	Plans         brokercontracts.WorkflowDispatchPortPeer
-	ToolAvailable func(context.Context, string) (bool, error)
+	Records           brokercontracts.ProjectRecordsPortPeer
+	Plans             brokercontracts.WorkflowDispatchPortPeer
+	ToolAvailable     func(context.Context, string) (bool, error)
+	SolePlanningOwner bool
 	// BindAgentCall derives the catalog operation and fingerprint from the typed request.
 	BindAgentCall func(contracts.AgentCall) (operation, fingerprint string, err error)
 
-	admissionOnce   sync.Once
-	admission       chan struct{}
-	recordsPending  bool
-	planningPending bool
+	admissionOnce            sync.Once
+	admission                chan struct{}
+	recordsPending           bool
+	planningPending          bool
+	planningAdmissionPending bool
+	planningReceiptFlow      bool
+	planningCommitPending    bool
+	pendingPlanningDelivery  map[planningReplyKey]*planningSaveOperation
 }
 
 // HandleAttempt uses a single-invocation host port paired by trusted broker routing.

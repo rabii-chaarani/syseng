@@ -15,6 +15,7 @@ func RunPlanningOperationOwner(ctx context.Context, port brokercontracts.Workflo
 	if port.Dispatch == nil || port.Staged == nil {
 		return errors.New("UC02 planning workflow port is incomplete")
 	}
+	pending := make(map[string]*planningSaveAttempt)
 	for {
 		select {
 		case <-ctx.Done():
@@ -23,8 +24,59 @@ func RunPlanningOperationOwner(ctx context.Context, port brokercontracts.Workflo
 			if !ok {
 				return nil
 			}
-			if err := handleUnknownContinuation(ctx, port, dispatch); err != nil {
-				return fmt.Errorf("UC02 invocation %q: %w", dispatch.InvocationId, err)
+			if !brokercontracts.PlanningSaveReceiptsEnabled() {
+				if err := handleUnknownContinuation(ctx, port, dispatch); err != nil {
+					return fmt.Errorf("UC02 invocation %q: %w", dispatch.InvocationId, err)
+				}
+				continue
+			}
+			var err error
+			proof, proofErr := receivePlanningAdmission(ctx, port)
+			if proofErr != nil {
+				err = proofErr
+			} else if proof != nil {
+				var attempt *planningSaveAttempt
+				attempt, err = handleReceiptBoundContinuation(ctx, port, dispatch, proof)
+				if err == nil {
+					pending[attempt.expected.EffectId] = attempt
+					err = stagePlanningReply(ctx, port.Staged, planningReply(attempt.result))
+				}
+			} else {
+				err = handleUnknownContinuation(ctx, port, dispatch)
+			}
+			if err != nil && ctx.Err() != nil {
+				return ctx.Err()
+			}
+			if err != nil {
+				_ = sendPlanningResult(ctx, port.Staged, nil)
+			}
+		case outcome, ok := <-port.PlanningOutcome:
+			if !ok {
+				port.PlanningOutcome = nil
+				continue
+			}
+			if outcome != nil {
+				if err := applyPlanningOutcome(ctx, port, pending, outcome); err != nil {
+					if ctx.Err() != nil {
+						return ctx.Err()
+					}
+					if err := sendPlanningResult(ctx, port.Staged, nil); err != nil {
+						return err
+					}
+				}
+			}
+		case restore, ok := <-port.PlanningRestore:
+			if !ok {
+				port.PlanningRestore = nil
+				continue
+			}
+			if restore != nil {
+				if err := restorePlanningSave(ctx, port, pending, restore); err != nil {
+					if ctx.Err() != nil {
+						return ctx.Err()
+					}
+					_ = sendPlanningResult(ctx, port.Staged, nil)
+				}
 			}
 		}
 	}

@@ -3,6 +3,8 @@ package gateway
 import (
 	"context"
 
+	brokercontracts "github.com/rabii-chaarani/syseng/src/Syseng/broker/contracts"
+
 	"github.com/rabii-chaarani/syseng/src/Syseng/contracts"
 )
 
@@ -16,6 +18,9 @@ func (gateway *OperationGateway) ContinuePlanning(ctx context.Context, caller co
 	defer gateway.releaseAdmission()
 	if err := gateway.discardPendingPlanningReply(ctx); err != nil {
 		return contracts.PlanningReply{}, err
+	}
+	if brokercontracts.PlanningSaveReceiptsEnabled() {
+		return gateway.continueRetainedPlanning(ctx, caller, request)
 	}
 	if err := gateway.requireUnknownPlanningRequest(ctx, caller, request.RequestId); err != nil {
 		return contracts.PlanningReply{}, err

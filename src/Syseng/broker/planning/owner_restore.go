@@ -1,0 +1,208 @@
+package planning
+
+import (
+	"context"
+	"crypto/rand"
+	"errors"
+	"fmt"
+
+	brokercontracts "github.com/rabii-chaarani/syseng/src/Syseng/broker/contracts"
+	planningcontracts "github.com/rabii-chaarani/syseng/src/Syseng/broker/planning/contracts"
+	sysengcontracts "github.com/rabii-chaarani/syseng/src/Syseng/contracts"
+	"github.com/rabii-chaarani/syseng/src/Syseng/modelvalue"
+)
+
+func restorePlanningSave(ctx context.Context, port brokercontracts.WorkflowDispatchPort, pending map[string]*planningSaveAttempt, observation *brokercontracts.PlanningSaveCheckpointObservation) error {
+	if observation == nil || !observation.SoleOwnerVerified {
+		return errors.New("Planning restore lacks sole-owner evidence")
+	}
+	checkpoint := observation.Checkpoint
+	checkpointIdentity, err := brokercontracts.PlanningCheckpointIdentity(checkpoint)
+	if err != nil || checkpointIdentity == "" || checkpointIdentity != checkpoint.CheckpointIdentity ||
+		checkpointIdentity != observation.VerifiedContextIdentity || observation.VerifiedPayloadIdentity != checkpoint.Original.PayloadId {
+		return errors.New("Planning restore checkpoint identity is unverified")
+	}
+	if pending[checkpoint.Original.EffectId] != nil {
+		return errors.New("Planning restore duplicates an in-memory save owner")
+	}
+	encoded, err := brokercontracts.DecodePlanningOwnerContext(checkpoint.OwnerContextBase64)
+	if err != nil {
+		return fmt.Errorf("decode Planning save owner context: %w", err)
+	}
+	ownerContext, err := modelvalue.ToGo[planningcontracts.RecordedPlanningSaveContext](encoded, planningOwnerContextType)
+	if err != nil {
+		return fmt.Errorf("read Planning save owner context: %w", err)
+	}
+	ownerContext, admission, active, activeIdentity, completed, err := validatePlanningRestoreContext(checkpoint, observation, ownerContext)
+	if err != nil {
+		return err
+	}
+	lifecycle, err := restartFencedSaveLifecycle(ctx, ownerContext)
+	if err != nil {
+		return fmt.Errorf("restore Planning lifecycle: %w", err)
+	}
+	if err := ensureNoPlanningSaveProvider(lifecycle.Snapshot().Trace); err != nil {
+		return err
+	}
+
+	if port.RecordSelection == nil || port.ProjectRecords == nil {
+		return errors.New("Planning recovery read ports are unavailable")
+	}
+	query := brokercontracts.PlanningSaveRead{
+		Exchange: brokercontracts.EvidenceExchange{InvocationId: rand.Text(), RequestId: "reconciliation"},
+		Original: checkpoint.Original,
+	}
+	if query.Exchange.InvocationId == checkpoint.Original.Exchange.InvocationId {
+		query.Exchange.InvocationId = rand.Text()
+	}
+	if err := sendPlanningChannel(ctx, port.RecordSelection, &brokercontracts.RecordSelection{
+		Caller: checkpoint.Original.Caller, PlanningSaveRead: &query,
+	}); err != nil {
+		return err
+	}
+	selected, err := receivePlanningChannel(ctx, port.ProjectRecords)
+	if err != nil {
+		return err
+	}
+	if selected == nil || selected.Blocker != nil || selected.PlanningSaveRead == nil {
+		return errors.New("independent Planning save read is unavailable")
+	}
+	read := selected.PlanningSaveRead
+	if read.Query.Exchange != query.Exchange || !brokercontracts.SamePlanningSaveExchange(read.Query.Original, checkpoint.Original) ||
+		read.CurrentCheckpoint == nil || !samePlanningJSON(read.CurrentCheckpoint, &checkpoint) || read.OwnerApplication != nil {
+		return errors.New("independent Planning save read does not match the restored checkpoint")
+	}
+	disposition, err := brokercontracts.VerifiedPlanningStoreOutcome(checkpoint.Original, read.OriginalReceipt)
+	if err != nil {
+		return fmt.Errorf("verify original Planning store receipt: %w", err)
+	}
+	if disposition != brokercontracts.PlanningStoreDispositionNotCommitted {
+		return errors.New("cold committed Planning save remains fenced without publication proof")
+	}
+
+	receipt := read.OriginalReceipt
+	if receipt == nil || receipt.Blocker == nil || receipt.PlanningResult == nil {
+		return errors.New("confirmed Planning non-commit has no original diagnostic")
+	}
+	result := planningcontracts.PlanningCallResult{
+		Recipient: checkpoint.Original.Caller.PrincipalId, RequestId: checkpoint.Original.PlanningRequestId,
+		Outcome: "saveBlocker", Details: []string{*receipt.Blocker}, Record: &active,
+		Pending: planningcontracts.CallRouteSaveRetry,
+	}
+	attempt := &planningSaveAttempt{
+		lifecycle: lifecycle, admission: admission, ownerContext: ownerContext,
+		active: active, activeIdentity: activeIdentity, expected: checkpoint.Original,
+		completed: completed, checkpoint: checkpoint, receipt: receipt, result: result,
+	}
+	if err := sendPlanningResult(ctx, port.Staged, &brokercontracts.StagedWorkflowResult{Effects: []brokercontracts.StagedEffect{}}); err != nil {
+		return err
+	}
+	pending[checkpoint.Original.EffectId] = attempt
+	return nil
+}
+
+func validatePlanningRestoreContext(checkpoint brokercontracts.PlanningSaveCheckpoint, observation *brokercontracts.PlanningSaveCheckpointObservation, owner planningcontracts.RecordedPlanningSaveContext) (planningcontracts.RecordedPlanningSaveContext, planningcontracts.TrustedPlanningContinuation, brokercontracts.RequestEvidence, string, brokercontracts.RequestEvidence, error) {
+	var emptyContext planningcontracts.RecordedPlanningSaveContext
+	var admission planningcontracts.TrustedPlanningContinuation
+	var emptyRecord brokercontracts.RequestEvidence
+	original := checkpoint.Original
+	admitted, ok := owner.Admission.(planningcontracts.TrustedPlanningContinuation)
+	if !ok {
+		return emptyContext, admission, emptyRecord, "", emptyRecord, errors.New("Planning restore has an unsupported admission variant")
+	}
+	if original.Exchange.RequestId != planningSaveRequestID || original.EffectId == "" ||
+		original.EffectId != original.Exchange.InvocationId || original.Caller.Role != sysengcontracts.CallerRoleEngineer ||
+		admitted.InvocationId != original.Exchange.InvocationId || admitted.RequestId != original.PlanningRequestId ||
+		admitted.RequestIdentity != original.PlanningRequestId || admitted.AuthenticatedCaller != original.Caller.PrincipalId ||
+		!admitted.AdmittedToOwner || admitted.PriorEffects != planningcontracts.PlanningRequestEffectAuthoritySettled ||
+		admitted.InvocationAuthority != planningcontracts.PlanningInvocationAuthorityUnused || len(admitted.Corrections) != 0 {
+		return emptyContext, admission, emptyRecord, "", emptyRecord, errors.New("Planning restore admission does not match the original save")
+	}
+	if owner.Order != planningcontracts.PlanningOrderDispositionSaveRetainedCandidate ||
+		owner.Work.Route != planningcontracts.CallRouteSaveRetry || owner.Work.Accepted == nil ||
+		owner.Work.SaveIntent == nil || owner.Work.SaveIntent.InvocationId != original.EffectId ||
+		owner.Work.CandidateForEffect == nil || owner.PriorAccepted == nil || owner.PriorAccepted.Record == nil ||
+		owner.PriorIdentity == nil || *owner.PriorIdentity == "" ||
+		!samePlanningPin(owner.PriorPin, original.PinnedRevisionKey) ||
+		!samePlanningPin(owner.Work.Pin, original.PinnedRevisionKey) ||
+		!containsString(owner.Consumed, original.EffectId) {
+		return emptyContext, admission, emptyRecord, "", emptyRecord, errors.New("Planning restore context does not identify a retained save")
+	}
+	active := *owner.PriorAccepted.Record
+	activeIdentity, err := brokercontracts.PlanningSavePayloadIdentity(original.Caller, original.PinnedRevisionKey, active)
+	if err != nil || activeIdentity != *owner.PriorIdentity || owner.PriorAccepted.Recipient != original.Caller.PrincipalId ||
+		owner.PriorAccepted.RequestId != original.PlanningRequestId || owner.PriorAccepted.Pending != planningcontracts.CallRouteSaveRetry ||
+		active.Closed || active.RequestId != original.PlanningRequestId || active.CallerId != original.Caller.PrincipalId ||
+		active.Plan == nil || len(active.Plan.Tasks) == 0 || len(active.UnresolvedSelections) != 0 ||
+		!samePlanningJSON(owner.Work.Accepted, &active) || !samePlanningJSON(&owner.Work.SaveIntent.Record, &active) ||
+		!samePlanningJSON(owner.Work.CandidateForEffect, &owner.Work.SaveIntent.Candidate) ||
+		!samePlanningJSON(&owner.Work.SaveIntent.Candidate, active.Plan) {
+		return emptyContext, admission, emptyRecord, "", emptyRecord, errors.New("Planning restore retained inputs do not match the checkpoint")
+	}
+	live, durable := admitted.Observations.Live, admitted.Observations.Durable
+	if live == nil || live.Status != planningcontracts.AcquisitionStatusEstablished || !live.BoundToAdmittedCall || live.Record != nil ||
+		durable == nil || durable.Status != planningcontracts.AcquisitionStatusEstablished || !durable.BoundToAdmittedCall ||
+		durable.Record == nil || !samePlanningJSON(durable.Record, &active) || durable.AcceptedStateIdentity == nil ||
+		*durable.AcceptedStateIdentity != activeIdentity || durable.Pending != planningcontracts.CallRouteSaveRetry ||
+		!samePlanningPin(durable.PinnedRevisionKey, original.PinnedRevisionKey) ||
+		admitted.RecoveredAccepted == nil || !samePlanningJSON(admitted.RecoveredAccepted.Record, &active) ||
+		admitted.RecoveredStateIdentity == nil || *admitted.RecoveredStateIdentity != activeIdentity {
+		return emptyContext, admission, emptyRecord, "", emptyRecord, errors.New("Planning restore admission evidence does not match the retained record")
+	}
+	if len(owner.Queued) > len(checkpoint.Queued) ||
+		!samePlanningJSON(owner.Queued, checkpoint.Queued[:len(owner.Queued)]) ||
+		!validPlanningCheckpointQueue(checkpoint) {
+		return emptyContext, admission, emptyRecord, "", emptyRecord, errors.New("Planning restore retry queue does not match its checkpoint")
+	}
+	owner.Queued = checkpoint.Queued
+	completed := active
+	completed.Closed = true
+	completed.UnresolvedSelections = []string{}
+	candidate := owner.Work.SaveIntent.Candidate
+	completed.Plan = &candidate
+	payloadIdentity, err := brokercontracts.PlanningSavePayloadIdentity(original.Caller, original.PinnedRevisionKey, completed)
+	if err != nil || payloadIdentity != original.PayloadId || observation.VerifiedPayloadIdentity != payloadIdentity {
+		return emptyContext, admission, emptyRecord, "", emptyRecord, errors.New("Planning restore candidate does not match the original payload")
+	}
+	return owner, admitted, active, activeIdentity, completed, nil
+}
+
+func planningOwnerContextType(name string) any {
+	if name == (planningcontracts.TrustedPlanningContinuation{}).ModelType() {
+		return planningcontracts.TrustedPlanningContinuation{}
+	}
+	return nil
+}
+
+func validPlanningCheckpointQueue(checkpoint brokercontracts.PlanningSaveCheckpoint) bool {
+	if len(checkpoint.Queued) != len(checkpoint.QueuedDispatches) {
+		return false
+	}
+	seen := make(map[string]struct{}, len(checkpoint.Queued))
+	for index, queued := range checkpoint.Queued {
+		dispatch := checkpoint.QueuedDispatches[index]
+		if queued.InvocationId == "" || queued.InvocationId == checkpoint.Original.EffectId ||
+			queued.RequestIdentity != checkpoint.Original.PlanningRequestId ||
+			queued.AuthenticatedCaller != checkpoint.Original.Caller.PrincipalId || !queued.BoundToOwner ||
+			dispatch.InvocationId != queued.InvocationId || dispatch.Caller != checkpoint.Original.Caller {
+			return false
+		}
+		if _, duplicate := seen[queued.InvocationId]; duplicate {
+			return false
+		}
+		seen[queued.InvocationId] = struct{}{}
+		switch request := dispatch.Request.(type) {
+		case sysengcontracts.ContinuePlanning:
+			if request.RequestId != checkpoint.Original.PlanningRequestId {
+				return false
+			}
+		case *sysengcontracts.ContinuePlanning:
+			if request == nil || request.RequestId != checkpoint.Original.PlanningRequestId {
+				return false
+			}
+		default:
+			return false
+		}
+	}
+	return true
+}
