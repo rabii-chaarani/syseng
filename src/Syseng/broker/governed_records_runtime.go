@@ -36,6 +36,7 @@ func runGovernedRecords(ctx context.Context, sqlitePath string, operation func(c
 		Records:           connections.SysengBrokerGatewayRecords,
 		Plans:             connections.SysengBrokerGatewayPlans,
 		SolePlanningOwner: ownsPlanningStore,
+		PlanningLifetime:  runCtx,
 	}
 	operationDone := startGovernedOperation(runCtx, operation, gateway)
 	return waitForGovernedServices(ctx, cancel, operationDone, recordsDone, planningDone)

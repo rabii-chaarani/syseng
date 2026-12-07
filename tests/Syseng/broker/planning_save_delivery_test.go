@@ -35,7 +35,6 @@ func checkGovernedPlanningDelivery(t *testing.T, failApplication bool) {
 	}
 	path := filepath.Join(t.TempDir(), "records.sqlite")
 	connections := syseng.NewConnections()
-	firstObserved := make(chan contracts.PlanningReply, 1)
 	done := make(chan error, 1)
 	go func() {
 		done <- broker.WithGovernedRecords(ctx, path,
@@ -81,14 +80,7 @@ func checkGovernedPlanningDelivery(t *testing.T, failApplication bool) {
 					if _, err := db.ExecContext(ctx, "DROP TRIGGER stop_owner_application"); err != nil {
 						return err
 					}
-					select {
-					case observed := <-firstObserved:
-						if err := edge.ObservePlanningDelivery(ctx, caller, observed); err != nil {
-							return fmt.Errorf("replay independently observed delivery: %w", err)
-						}
-					case <-ctx.Done():
-						return ctx.Err()
-					}
+
 				} else if err := broker.DispatchContinuePlanning(ctx, connections.SysengBrokerEngineerWorkflows, caller, edge); err != nil {
 					return fmt.Errorf("original delivery: %w", err)
 				}
@@ -112,9 +104,6 @@ func checkGovernedPlanningDelivery(t *testing.T, failApplication bool) {
 			}
 			if (reply.ReturnedPlan != nil) != (expected == "plan") {
 				t.Fatalf("unexpected plan projection: %+v", reply)
-			}
-			if failApplication && expected == "plan" {
-				firstObserved <- reply
 			}
 		case err := <-done:
 			t.Fatalf("broker stopped before delivering %q: %v", expected, err)

@@ -229,6 +229,77 @@ func TestRetirePlanningSaveIsDefinitiveOnceAndDoesNotWritePlanning(t *testing.T)
 	}
 }
 
+func TestMalformedPlanningDiagnosticDoesNotOccupyImmutableReceipt(t *testing.T) {
+	ctx := context.Background()
+	db := newPlanningSaveTestDB(t)
+	caller, _, _, exchange, checkpoint := planningSaveFixture(t, db)
+	if receipt, err := commitPlanningCheckpoint(ctx, db, caller, checkpoint); err != nil || receipt == nil || !receipt.Committed {
+		t.Fatalf("checkpoint receipt = %+v, err = %v", receipt, err)
+	}
+	tx, err := db.BeginTx(ctx, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if receipt, err := persistNotCommittedTx(ctx, tx, caller, *exchange, string([]byte{0xff})); err == nil || receipt != nil {
+		t.Fatalf("malformed diagnostic receipt = %+v, err = %v, want validation failure", receipt, err)
+	}
+	if err := tx.Commit(); err != nil {
+		t.Fatal(err)
+	}
+	stored, _, err := loadPlanningSaveReceipt(ctx, db, caller, exchange.EffectId)
+	if err != nil || stored != nil {
+		t.Fatalf("invalid diagnostic occupied immutable receipt: %+v, err = %v", stored, err)
+	}
+	retired, err := retirePlanningSave(ctx, db, caller, exchange)
+	if err != nil || retired == nil || retired.PlanningResult == nil {
+		t.Fatalf("authoritative retirement after invalid diagnostic = %+v, err = %v", retired, err)
+	}
+	if disposition, err := brokercontracts.VerifiedPlanningStoreOutcome(*exchange, retired); err != nil || disposition != brokercontracts.PlanningStoreDispositionNotCommitted {
+		t.Fatalf("retirement disposition = %q, err = %v", disposition, err)
+	}
+}
+
+func TestInvalidSQLiteDiagnosticLeavesOriginalEffectRetireable(t *testing.T) {
+	ctx := context.Background()
+	db := newPlanningSaveTestDB(t)
+	caller, open, completed, exchange, checkpoint := planningSaveFixture(t, db)
+	if receipt, err := commitPlanningCheckpoint(ctx, db, caller, checkpoint); err != nil || receipt == nil || !receipt.Committed {
+		t.Fatalf("checkpoint receipt = %+v, err = %v", receipt, err)
+	}
+	if _, err := db.Exec(`CREATE TRIGGER controlled_invalid_diagnostic BEFORE UPDATE ON project_records
+		WHEN NEW.record_type = 'planning'
+		BEGIN SELECT RAISE(ABORT, CAST(X'FF' AS TEXT)); END`); err != nil {
+		t.Fatal(err)
+	}
+	failed, err := commitPlanningSave(ctx, db, caller, completed, exchange)
+	if err == nil || failed != nil {
+		t.Fatalf("SQLite invalid diagnostic result = %+v, err = %v, want unresolved failure", failed, err)
+	}
+	stored, _, err := loadPlanningSaveReceipt(ctx, db, caller, exchange.EffectId)
+	if err != nil || stored != nil {
+		t.Fatalf("invalid SQLite diagnostic occupied receipt slot: %+v, err = %v", stored, err)
+	}
+	query := brokercontracts.PlanningSaveRead{
+		Exchange: brokercontracts.EvidenceExchange{InvocationId: "invalid-diagnostic-read", RequestId: "reconcile"},
+		Original: *exchange,
+	}
+	read, record, err := readPlanningSave(ctx, db, caller, query)
+	if err != nil || read == nil || read.CurrentCheckpoint == nil || read.OriginalReceipt != nil || record == nil || record.Closed ||
+		!reflect.DeepEqual(*record, *open) {
+		t.Fatalf("read after invalid diagnostic = %+v, Planning=%+v, err=%v", read, record, err)
+	}
+	if _, err := db.Exec("DROP TRIGGER controlled_invalid_diagnostic"); err != nil {
+		t.Fatal(err)
+	}
+	retired, err := retirePlanningSave(ctx, db, caller, exchange)
+	if err != nil || retired == nil || retired.PlanningResult == nil {
+		t.Fatalf("retirement after invalid diagnostic = %+v, err = %v", retired, err)
+	}
+	if disposition, err := brokercontracts.VerifiedPlanningStoreOutcome(*exchange, retired); err != nil || disposition != brokercontracts.PlanningStoreDispositionNotCommitted {
+		t.Fatalf("retired disposition = %q, err = %v", disposition, err)
+	}
+}
+
 func TestPlanningRetryReplacementConsumesOnlyAppliedQueueHead(t *testing.T) {
 	ctx := context.Background()
 	db := newPlanningSaveTestDB(t)

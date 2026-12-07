@@ -46,8 +46,8 @@ func TestGovernedPlanningRefusesDurablyQueuedCallAfterDelivery(t *testing.T) {
 			return err
 		}
 		request := contracts.ContinuePlanning{RequestId: record.RequestId}
-		delivered, err := edge.ContinuePlanning(ctx, caller, request)
-		if err != nil || delivered.Outcome != "plan" || delivered.ReturnedPlan == nil {
+		delivered, observe, err := edge.ContinuePlanningForDelivery(ctx, caller, request)
+		if err != nil || delivered.Outcome != "plan" || delivered.ReturnedPlan == nil || observe == nil {
 			return fmt.Errorf("original save did not produce the exact staged plan: %+v, %v", delivered, err)
 		}
 		other := caller
@@ -80,7 +80,7 @@ func TestGovernedPlanningRefusesDurablyQueuedCallAfterDelivery(t *testing.T) {
 		case <-queued:
 			close(relay)
 		}
-		if err := edge.ObservePlanningDelivery(ctx, caller, delivered); err != nil {
+		if err := observe(ctx, delivered); err != nil {
 			return err
 		}
 		settled, err := readPlanningRecoveryFixture(ctx, edge, caller, request.RequestId)

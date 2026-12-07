@@ -13,9 +13,7 @@ type planningReplyKey struct {
 	request string
 }
 
-// ObservePlanningDelivery is called by the protected local delivery boundary
-// once its authenticated receiver has consumed the actual typed reply.
-func (gateway *OperationGateway) ObservePlanningDelivery(ctx context.Context, caller contracts.AuthenticatedCaller, reply contracts.PlanningReply) error {
+func (gateway *OperationGateway) observePlanningDelivery(ctx context.Context, original *planningSaveOperation, reply contracts.PlanningReply) error {
 	if ctx == nil || gateway == nil {
 		return errors.New("planning delivery requires a gateway and context")
 	}
@@ -26,10 +24,13 @@ func (gateway *OperationGateway) ObservePlanningDelivery(ctx context.Context, ca
 	if err := gateway.discardPendingPlanningReply(ctx); err != nil {
 		return err
 	}
-	key := planningReplyKey{caller: caller, request: reply.RequestId}
+	key := planningReplyKey{caller: original.expected.Caller, request: original.expected.PlanningRequestId}
 	operation := gateway.pendingPlanningDelivery[key]
 	if operation == nil {
 		return nil
+	}
+	if operation != original {
+		return errors.New("planning delivery does not match the active original effect")
 	}
 	if _, err := operation.verifyReply(reply); err != nil {
 		return err
@@ -44,7 +45,12 @@ func (gateway *OperationGateway) ObservePlanningDelivery(ctx context.Context, ca
 			AcceptedStateIdentity: operation.expected.PayloadId, DeliveredToAdmittedCaller: true,
 			DeliveredRequestId: reply.RequestId, DeliveredPlan: reply.ReturnedPlan,
 		}
-		if err := gateway.retainPlanningPublication(ctx, operation, outcome.Publication); err != nil {
+		identity, err := gateway.retainPlanningPublication(ctx, operation, outcome.Publication)
+		if err != nil {
+			return err
+		}
+		recovered, err := gateway.reconcileObservedPlanningPublication(ctx, key, operation, identity)
+		if err != nil || recovered {
 			return err
 		}
 	} else {
@@ -65,22 +71,49 @@ func (gateway *OperationGateway) ObservePlanningDelivery(ctx context.Context, ca
 	return nil
 }
 
-func (gateway *OperationGateway) retainPlanningPublication(ctx context.Context, operation *planningSaveOperation, publication *brokercontracts.PlanningReplyPublicationEvidence) error {
+func (gateway *OperationGateway) retainPlanningPublication(ctx context.Context, operation *planningSaveOperation, publication *brokercontracts.PlanningReplyPublicationEvidence) (string, error) {
 	identity, err := brokercontracts.VerifiedPlanningPublication(operation.expected, operation.storeReceipt, &operation.completed, publication)
 	if err != nil {
-		return err
+		return "", err
 	}
 	ack, err := gateway.writePlanningRecords(ctx, &brokercontracts.ProjectRecordUpdate{
 		Caller: operation.expected.Caller, PlanningPublication: publication,
 	})
 	if err != nil {
-		return err
+		return "", err
 	}
 	if ack == nil || !ack.Committed || ack.Blocker != nil || ack.PlanningPublicationIdentity == nil ||
 		*ack.PlanningPublicationIdentity != identity {
-		return errors.New("independently observed Planning publication was not durably acknowledged")
+		return "", errors.New("independently observed Planning publication was not durably acknowledged")
 	}
-	return nil
+	return identity, nil
+}
+
+// A lost append or application acknowledgement can leave live owner state
+// behind SQLite. Compare the current fence before applying observed delivery.
+func (gateway *OperationGateway) reconcileObservedPlanningPublication(ctx context.Context, key planningReplyKey, operation *planningSaveOperation, observedIdentity string) (bool, error) {
+	current, err := gateway.readOriginalPlanningEffect(ctx, operation.expected)
+	if err != nil {
+		return false, err
+	}
+	actual := current.PlanningSaveRead
+	retainedIdentity, err := brokercontracts.VerifiedPlanningPublication(operation.expected, actual.OriginalReceipt, current.Planning, actual.RetainedPublication)
+	if err != nil || retainedIdentity != observedIdentity {
+		return false, errors.New("the retained Planning publication differs from the observed delivery")
+	}
+	checkpoint := actual.CurrentCheckpoint.CheckpointIdentity
+	if actual.OwnerApplication != nil {
+		if !validRecoveredPlanningApplication(actual, checkpoint, brokercontracts.PlanningStoreDispositionCommitted, current.Planning) {
+			return false, errors.New("planning owner application does not match the original effect")
+		}
+		gateway.finishPlanningDelivery(key, actual.OwnerApplication)
+		return true, nil
+	}
+	if operation.checkpoint.CheckpointIdentity == checkpoint {
+		return false, nil
+	}
+	_, err = gateway.restorePlanningSave(ctx, actual, current.Planning)
+	return err == nil, err
 }
 
 func (gateway *OperationGateway) finishPlanningDelivery(key planningReplyKey, application *brokercontracts.PlanningSaveApplicationReceipt) {

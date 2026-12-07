@@ -22,7 +22,7 @@ type planningSaveOperation struct {
 	deliveryObserved bool
 }
 
-func (gateway *OperationGateway) continueRetainedPlanning(ctx context.Context, caller contracts.AuthenticatedCaller, request contracts.ContinuePlanning) (contracts.PlanningReply, error) {
+func (gateway *OperationGateway) continueRetainedPlanning(ctx context.Context, caller contracts.AuthenticatedCaller, request contracts.ContinuePlanning, staged **planningSaveOperation) (contracts.PlanningReply, error) {
 	dispatch := brokercontracts.WorkflowDispatch{
 		InvocationId: rand.Text(),
 		Caller:       caller,
@@ -90,7 +90,11 @@ func (gateway *OperationGateway) continueRetainedPlanning(ctx context.Context, c
 	if err := gateway.sendReceiptBoundPlanningDispatch(ctx, dispatch, admission); err != nil {
 		return contracts.PlanningReply{}, err
 	}
-	return gateway.awaitGovernedPlanningSave(ctx, operation)
+	reply, err := gateway.awaitGovernedPlanningSave(ctx, operation)
+	if err == nil && staged != nil {
+		*staged = operation
+	}
+	return reply, err
 }
 
 func newPlanningSaveOperation(dispatch brokercontracts.WorkflowDispatch, active brokercontracts.RequestEvidence, pin *string) (*planningSaveOperation, error) {

@@ -80,9 +80,7 @@ func restorePlanningSave(ctx context.Context, port brokercontracts.WorkflowDispa
 		}
 		if state != "awaitingTrustedOutcome" && state != "reconcilingTrustedEffect" ||
 			!brokercontracts.SamePlanningSaveExchange(previous.expected, checkpoint.Original) ||
-			previous.checkpoint.CheckpointIdentity != checkpoint.CheckpointIdentity ||
-			previous.checkpoint.OwnerContextBase64 != checkpoint.OwnerContextBase64 ||
-			!samePlanningJSON(previous.checkpoint.Queued, checkpoint.Queued) || previous.receipt == nil ||
+			!sameLiveCheckpointOrVerifiedAppend(previous, checkpoint, ownerContext) || previous.receipt == nil ||
 			!samePlanningJSON(previous.receipt, read.OriginalReceipt) {
 			return errors.New("live Planning save owner does not match the independently confirmed non-commit")
 		}
@@ -136,6 +134,35 @@ func restorePlanningSave(ctx context.Context, port brokercontracts.WorkflowDispa
 	// have both been independently matched.
 	pending[checkpoint.Original.EffectId] = attempt
 	return nil
+}
+
+func sameLiveCheckpointOrVerifiedAppend(previous *planningSaveAttempt, current brokercontracts.PlanningSaveCheckpoint, currentContext planningcontracts.RecordedPlanningSaveContext) bool {
+	prior := previous.checkpoint
+	if prior.CheckpointIdentity == "" || !brokercontracts.SamePlanningSaveExchange(prior.Original, current.Original) ||
+		!samePlanningJSON(prior.Queued, previous.ownerContext.Queued) ||
+		!samePlanningJSON(current.Queued, currentContext.Queued) ||
+		!sameOwnerContextOutsideQueue(previous.ownerContext, currentContext) ||
+		!knownPlanningDispatchPrefixMatches(prior.QueuedDispatches, current.QueuedDispatches) {
+		return false
+	}
+	if current.CheckpointIdentity == prior.CheckpointIdentity {
+		return prior.OwnerContextBase64 == current.OwnerContextBase64 && samePlanningJSON(prior.Queued, current.Queued)
+	}
+	return current.PreviousCheckpointIdentity != nil && *current.PreviousCheckpointIdentity != "" &&
+		len(current.Queued) > len(prior.Queued) && samePlanningJSON(prior.Queued, current.Queued[:len(prior.Queued)])
+}
+
+func sameOwnerContextOutsideQueue(previous, current planningcontracts.RecordedPlanningSaveContext) bool {
+	previous.Queued = nil
+	current.Queued = nil
+	return samePlanningJSON(previous, current)
+}
+
+func knownPlanningDispatchPrefixMatches(previous, current []brokercontracts.RecordedQueuedPlanningDispatch) bool {
+	if len(previous) > len(current) {
+		return false
+	}
+	return len(previous) == 0 || samePlanningJSON(previous, current[:len(previous)])
 }
 
 func validatePlanningRestoreContext(checkpoint brokercontracts.PlanningSaveCheckpoint, observation *brokercontracts.PlanningSaveCheckpointObservation, owner planningcontracts.RecordedPlanningSaveContext) (planningcontracts.RecordedPlanningSaveContext, planningcontracts.TrustedPlanningContinuation, brokercontracts.RequestEvidence, string, brokercontracts.RequestEvidence, error) {

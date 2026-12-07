@@ -18,6 +18,8 @@ type OperationGateway struct {
 	Plans             brokercontracts.WorkflowDispatchPortPeer
 	ToolAvailable     func(context.Context, string) (bool, error)
 	SolePlanningOwner bool
+	// PlanningLifetime owns settlement after the authenticated caller has received its reply.
+	PlanningLifetime context.Context
 	// BindAgentCall derives the catalog operation and fingerprint from the typed request.
 	BindAgentCall func(contracts.AgentCall) (operation, fingerprint string, err error)
 

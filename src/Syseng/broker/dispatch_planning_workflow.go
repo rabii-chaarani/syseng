@@ -18,6 +18,7 @@ func DispatchContinuePlanning(
 ) error {
 	var dispatchErr error
 	var observed contracts.PlanningReply
+	var observe func(context.Context, contracts.PlanningReply) error
 	err := DispatchEngineerWorkflow(ctx, port, func(ctx context.Context, call contracts.EngineerCall) contracts.WorkflowReply {
 		request, ok := call.(contracts.ContinuePlanning)
 		if !ok {
@@ -28,12 +29,13 @@ func DispatchContinuePlanning(
 				return nil
 			}
 		}
-		reply, err := gateway.ContinuePlanning(ctx, caller, request)
+		reply, callback, err := gateway.ContinuePlanningForDelivery(ctx, caller, request)
 		if err != nil {
 			dispatchErr = err
 			return nil
 		}
-		if cap(port.Reply) == 0 && (reply.Outcome == "plan" || reply.Outcome == "saveBlocker") {
+		if cap(port.Reply) == 0 && callback != nil {
+			observe = callback
 			// Keep independent evidence when the receiver owns the sent value.
 			raw, err := json.Marshal(reply)
 			if err == nil {
@@ -54,8 +56,8 @@ func DispatchContinuePlanning(
 	}
 	// A rendezvous confirms that the protected caller received the typed value.
 	// A buffered send or native socket write requires its own delivery evidence.
-	if cap(port.Reply) == 0 && (observed.Outcome == "plan" || observed.Outcome == "saveBlocker") {
-		return gateway.ObservePlanningDelivery(ctx, caller, observed)
+	if observe != nil {
+		return observe(ctx, observed)
 	}
 	return nil
 }

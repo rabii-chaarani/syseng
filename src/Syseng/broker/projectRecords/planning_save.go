@@ -459,6 +459,9 @@ func persistNotCommittedTx(ctx context.Context, tx *sql.Tx, caller sysengcontrac
 			DiagnosticBytesBase64: &diagnostic,
 		},
 	}
+	if _, err := brokercontracts.VerifiedPlanningStoreOutcome(exchange, receipt); err != nil {
+		return nil, err
+	}
 	return receipt, insertRecordTx(ctx, tx, caller, planningSaveReceiptRecord, exchange.EffectId, receipt)
 }
 
