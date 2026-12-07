@@ -27,7 +27,8 @@ fi
 
 scratch=$(mktemp -d)
 trap 'rm -rf -- "$scratch"' EXIT
-git -C "$upstream" archive "$base" | tar -x -C "$scratch"
+# The child has no dependency on the unrelated client projects or their symlinks.
+git -C "$upstream" archive "$base" -- go.mod go.sum api internal | tar -x -C "$scratch"
 git -C "$scratch" apply "$script_dir/../src/opensysml/uc08-provider.patch"
 (
     cd "$scratch"
