@@ -1,0 +1,3 @@
+874c6ce3969af56ea84f30a218930221b4a3ba012af9ac73ac5a1db08b735bab  scripts/build-uc08-provider.sh
+a8c8235ef8b39dfd625b17a797f3a9fe3b6f0d043e5c2902211772e5f1af600e  src/opensysml/uc08-provider.patch
+1f215cfe9a8d55868966ff753e8250bc2d81ff1eb234a753e53b6f3465aa2563  src/opensysml/check-uc08-provider.py

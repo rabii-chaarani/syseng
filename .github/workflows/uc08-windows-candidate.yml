@@ -1,0 +1,89 @@
+name: UC08 Windows candidate qualification
+
+on:
+  push:
+    branches: [codex/uc08-windows-candidate-66f3]
+
+permissions:
+  contents: read
+
+jobs:
+  native-candidate:
+    runs-on: windows-2025
+    timeout-minutes: 25
+    env:
+      UC08_OPENSYSML_SOURCE: df402e904b2d227aef4718b908adcf3630241706
+      GIT_CONFIG_COUNT: '1'
+      GIT_CONFIG_KEY_0: core.autocrlf
+      GIT_CONFIG_VALUE_0: 'false'
+      GOTOOLCHAIN: local
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: Open-MBEE/OpenSysML
+          ref: ${{ env.UC08_OPENSYSML_SOURCE }}
+          path: opensysml-upstream
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: '1.27.4'
+          cache: false
+      - name: Build the frozen production candidate
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git -C opensysml-upstream rev-parse HEAD)" = "$UC08_OPENSYSML_SOURCE"
+          test "$(go version)" = 'go version go1.27.4 windows/amd64'
+          mkdir -p evidence
+          workspace=$PWD
+          cd .github/uc08-windows-candidate
+          sha256sum --check candidate-inputs.sha256 | tee "$workspace/evidence/input-check.log"
+          cp candidate-inputs.sha256 candidate-source.txt "$workspace/evidence/"
+          bash scripts/build-uc08-provider.sh "$workspace/opensysml-upstream" windows amd64 "$workspace/evidence/syseng-uc08-provider.exe" 2>&1 | tee "$workspace/evidence/build.log"
+      - name: Identify the native executable and its inputs
+        shell: pwsh
+        run: |
+          $exe = 'evidence/syseng-uc08-provider.exe'
+          @'
+          from pathlib import Path
+          from struct import unpack
+          import sys
+          with Path(sys.argv[1]).open('rb') as pe:
+              assert pe.read(2) == b'MZ'
+              pe.seek(0x3c)
+              pe.seek(unpack('<I', pe.read(4))[0])
+              assert pe.read(4) == b'PE\0\0'
+              assert unpack('<H', pe.read(2))[0] == 0x8664
+          '@ | python - $exe
+          if ($LASTEXITCODE) { throw 'Native binary is not an AMD64 PE' }
+          $metadata = go version -m $exe
+          if ($LASTEXITCODE -or (-not ($metadata -match '\bpath\s+github.com/Open-MBEE/OpenSysML/cmd/syseng-uc08-provider$'))) {
+            throw 'Native executable metadata lacks the standalone candidate command'
+          }
+          @(
+            "Syseng CI revision $env:GITHUB_SHA"
+            "OpenSysML revision $env:UC08_OPENSYSML_SOURCE"
+            "GitHub run $env:GITHUB_RUN_ID attempt $env:GITHUB_RUN_ATTEMPT"
+            "GitHub image $env:ImageOS $env:ImageVersion"
+            "AMD64 PE SHA-256 $((Get-FileHash $exe).Hash.ToLowerInvariant())"
+            (Get-Content -Path 'evidence/candidate-source.txt', 'evidence/candidate-inputs.sha256')
+            $metadata
+          ) | Tee-Object -FilePath 'evidence/provenance.log'
+      - name: Exercise production-candidate child controls
+        shell: pwsh
+        timeout-minutes: 4
+        run: |
+          $env:SYSENG_UC08_NATIVE_EVIDENCE_DIR = (Resolve-Path 'evidence').Path
+          python -B '.github/uc08-windows-candidate/src/opensysml/check-uc08-provider.py' 'evidence/syseng-uc08-provider.exe' 2>&1 | Tee-Object -FilePath 'evidence/controls.log'
+          $result = $LASTEXITCODE
+          "Candidate collector exit $result" | Tee-Object -FilePath 'evidence/controls.log' -Append
+          if ($result) { throw "Candidate controls exit $result" }
+      - name: Preserve executable and evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: uc08-windows-production-candidate
+          path: evidence/
