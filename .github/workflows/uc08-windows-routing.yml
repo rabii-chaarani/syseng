@@ -1,0 +1,126 @@
+name: UC08 controlled Windows broker routing
+
+on:
+  push:
+    branches: [codex/uc08-windows-routing-66f3]
+
+permissions:
+  contents: read
+
+jobs:
+  protected-routing:
+    runs-on: windows-2025
+    timeout-minutes: 15
+    env:
+      UC08_BASE: b71f11f0430a7a0b46a4e33ca7aa4c04e03226d8
+      WINDOWS_IPC: a3424e4b4f43741cf9071ea1b6a60859200b47a5
+      GIT_CONFIG_COUNT: '1'
+      GIT_CONFIG_KEY_0: core.autocrlf
+      GIT_CONFIG_VALUE_0: 'false'
+      GOTOOLCHAIN: local
+      GOWORK: 'off'
+      CGO_ENABLED: '0'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ env.UC08_BASE }}
+          path: source
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: '1.27.4'
+          cache: false
+      - name: Compose the frozen sources and only the Windows test overlay
+        shell: bash
+        run: |
+          set -euo pipefail
+          workspace=$PWD
+          inputs=$workspace/.github/uc08-windows-routing
+          evidence=$workspace/evidence
+          mkdir -p "$evidence"
+          test "$(git -C source rev-parse HEAD)" = "$UC08_BASE"
+          git -C source fetch --no-tags --depth=2 origin "$WINDOWS_IPC"
+          precursor=$workspace/windows-ipc-a3424e4.patch
+          git -C source -c core.quotePath=true show --no-ext-diff --no-color --no-renames --diff-algorithm=myers --format= --binary --full-index "$WINDOWS_IPC" > "$precursor"
+          (
+            cd "$inputs"
+            printf '%s  %s\n' \
+              eb6f8457229a702a55a4f99c0182e4eca9e992554297463f1ae7399772f3bf79 uc08-composed-candidate-f.patch \
+              6ed19b9e85d523111bd5bba181f019f3e8a8bbc7a46f0238a3868afcb8978c5b engineer_uc08_admission_windows_amd64_test.go \
+              dece80694183e99082198cd6d55f75b89df026f3aa0181e8f4577f2cbc650136 "$precursor" | sha256sum -c -
+          ) | tee "$evidence/input-check.log"
+          cd source
+          git apply --index --check --whitespace=nowarn "$inputs/uc08-composed-candidate-f.patch"
+          git apply --index --whitespace=nowarn "$inputs/uc08-composed-candidate-f.patch"
+          git apply --index --check "$precursor"
+          git apply --index "$precursor"
+          for file in $(git diff-tree --no-commit-id --name-only -r "$WINDOWS_IPC"); do
+            test "$(git hash-object "$file")" = "$(git rev-parse "$WINDOWS_IPC:$file")"
+          done
+          printf '%s  %s\n' \
+            53e19f37e1f877f114c3efc9eb81f3730f49ca8745c7b2bc0d021f6a72c5ddf2 tests/Syseng/broker/native_ipc_windows_amd64_test.go \
+            10a06b9bf12bc441a373d4733c6b0956b4a2cf8163e9169bf90f1dd3828570bd tests/Syseng/broker/native_ipc_client_windows_amd64_test.go | sha256sum -c - | tee -a "$evidence/input-check.log"
+          overlay=tests/Syseng/broker/engineer_uc08_admission_windows_amd64_test.go
+          test ! -e "$overlay"
+          cp "$inputs/engineer_uc08_admission_windows_amd64_test.go" "$overlay"
+          git add -- "$overlay"
+          tree=$(git write-tree)
+          printf 'CI revision %s\nSyseng baseline %s\nWindows IPC %s\nComposed tree %s\n' "$GITHUB_SHA" "$UC08_BASE" "$WINDOWS_IPC" "$tree" | tee "$evidence/source.log"
+          test "$tree" = ba35cd86f437ff97fbeb1d171d7984fa39fa32e4
+          git diff --cached --name-only -z | while IFS= read -r -d '' path; do sha256sum "$path"; done > "$evidence/source-files.sha256"
+      - name: Exercise the exact protected named pipe with disposable accounts
+        shell: pwsh
+        working-directory: source
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $evidence = Join-Path $env:GITHUB_WORKSPACE 'evidence'
+          $version = go version
+          if ($LASTEXITCODE -or $version -ne 'go version go1.27.4 windows/amd64') { throw "Unexpected native target ($version)" }
+          $client = 'syseng-ipc-client'
+          $denied = 'syseng-ipc-denied'
+          $fixtureDir = Join-Path $env:PUBLIC ("syseng-uc08-{0}-{1}" -f $env:GITHUB_RUN_ID, $env:GITHUB_RUN_ATTEMPT)
+          $testExe = Join-Path $fixtureDir 'ipc.test.exe'
+          $secret = 'aA9!' + [Guid]::NewGuid().ToString('N')
+          Write-Host "::add-mask::$secret"
+          $pass = ConvertTo-SecureString $secret -AsPlainText -Force
+          try {
+              New-LocalUser -Name $client -Password $pass | Out-Null
+              New-LocalUser -Name $denied -Password $pass | Out-Null
+              $clientSID = (Get-LocalUser -Name $client).SID.Value
+              $deniedSID = (Get-LocalUser -Name $denied).SID.Value
+              if ($clientSID -eq $deniedSID) { throw 'The native controls require distinct accounts' }
+              Start-Service seclogon
+              New-Item -ItemType Directory -Path $fixtureDir | Out-Null
+              & icacls.exe $fixtureDir /grant ("*{0}:(OI)(CI)(RX)" -f $clientSID) ("*{0}:(OI)(CI)(RX)" -f $deniedSID)
+              if ($LASTEXITCODE) { throw 'Unable to grant access to the test executable' }
+              go test -c -o $testExe ./tests/Syseng/broker 2>&1 | Tee-Object -FilePath (Join-Path $evidence 'build.log')
+              if ($LASTEXITCODE) { throw 'Native broker test build failed' }
+              Copy-Item -LiteralPath $testExe -Destination $evidence
+              @(
+                "GitHub image $env:ImageOS $env:ImageVersion"
+                $version
+                "AMD64 test PE SHA-256 $((Get-FileHash $testExe).Hash.ToLowerInvariant())"
+              ) | Tee-Object -FilePath (Join-Path $evidence 'provenance.log')
+              $env:SYSENG_IPC_FIXTURE_DIR = $fixtureDir
+              $env:SYSENG_IPC_FIXTURE_CLIENT = $client
+              $env:SYSENG_IPC_FIXTURE_DENIED = $denied
+              $env:SYSENG_IPC_FIXTURE_PASSWORD = $secret
+              & $testExe '-test.run=^Test(WindowsNamedPipeSeparatesHostAndEngineerChannels|WindowsEngineerUC08KeepsOneAdmittedProviderSession)$' '-test.v' '-test.count=1' '-test.timeout=120s' 2>&1 | Tee-Object -FilePath (Join-Path $evidence 'named-pipe.log')
+              $result = $LASTEXITCODE
+              "Native test process exit $result" | Tee-Object -FilePath (Join-Path $evidence 'named-pipe.log') -Append
+              if ($result) { throw "Native protected-routing assertions exited $result" }
+          } finally {
+              Remove-Item Env:SYSENG_IPC_FIXTURE_PASSWORD -ErrorAction SilentlyContinue
+              Remove-LocalUser -Name $client -ErrorAction SilentlyContinue
+              Remove-LocalUser -Name $denied -ErrorAction SilentlyContinue
+              Remove-Item -LiteralPath $fixtureDir -Recurse -Force -ErrorAction SilentlyContinue
+          }
+      - name: Preserve exact native test evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: uc08-windows-controlled-routing
+          path: evidence/

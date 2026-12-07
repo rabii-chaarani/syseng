@@ -1,0 +1,2 @@
+*.patch -text
+*.go text eol=lf
