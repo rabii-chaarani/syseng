@@ -130,6 +130,12 @@ func TestTypedPlanningReadIsScopedAndAvoidsLegacyReads(t *testing.T) {
 	if err != nil || *result.PlanningRead.PayloadIdentity != expected {
 		t.Fatalf("payload identity = %v, want %s, err = %v", result.PlanningRead.PayloadIdentity, expected, err)
 	}
+	foreign := caller
+	foreign.PrincipalId = "agent-2"
+	unauthorized, err := readRecords(ctx, db, &brokercontracts.RecordSelection{Caller: foreign, PlanningRead: &key})
+	if err != nil || unauthorized == nil || unauthorized.Blocker == nil || unauthorized.Planning != nil || unauthorized.PlanningRead != nil {
+		t.Fatalf("foreign typed read = %+v, err = %v, want refusal without record", unauthorized, err)
+	}
 
 	missing := key
 	missing.PlanningRequestId = "missing-request"

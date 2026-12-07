@@ -237,8 +237,7 @@ func planningReadPin(read *brokercontracts.PlanningInputReadReceipt, caller syse
 		return nil, errors.New("Planning durable accepted read is not scoped to the admitted save")
 	}
 	identity, err := brokercontracts.PlanningSavePayloadIdentity(caller, read.EstablishedPin, active)
-	if err != nil || *read.PayloadIdentity != identity || *read.AcceptedStateIdentity != identity ||
-		(read.EstablishedPin != nil && *read.EstablishedPin != active.ModelRevision) {
+	if err != nil || *read.PayloadIdentity != identity || *read.AcceptedStateIdentity != identity {
 		return nil, errors.New("Planning durable accepted read does not match the retained record and pin")
 	}
 	return read.EstablishedPin, nil

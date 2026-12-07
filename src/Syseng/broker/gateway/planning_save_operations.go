@@ -94,7 +94,7 @@ func newPlanningSaveOperation(dispatch brokercontracts.WorkflowDispatch, active 
 		activeID: activeID, completed: completed,
 		expected: brokercontracts.PlanningSaveExchange{
 			Exchange: brokercontracts.EvidenceExchange{InvocationId: dispatch.InvocationId, RequestId: "save"},
-			Caller:   dispatch.Caller, EffectId: dispatch.InvocationId, PlanningRequestId: active.RequestId, PayloadId: payload,
+			Caller:   dispatch.Caller, EffectId: dispatch.InvocationId, PlanningRequestId: active.RequestId, PayloadId: payload, PinnedRevisionKey: pin,
 		},
 	}, nil
 }
