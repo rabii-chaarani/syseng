@@ -73,7 +73,6 @@ func (gateway *OperationGateway) awaitPlanningQueueAppend(ctx context.Context, o
 					if ack != nil && ack.Committed && ack.Blocker == nil && ack.PlanningCheckpointIdentity != nil &&
 						*ack.PlanningCheckpointIdentity == checkpoint.CheckpointIdentity {
 						stored = checkpoint
-						operation.checkpoint = checkpoint
 					} else {
 						rejected = errors.New("Project Records did not acknowledge the current Planning queue checkpoint")
 						ack = nil
@@ -92,6 +91,8 @@ func (gateway *OperationGateway) awaitPlanningQueueAppend(ctx context.Context, o
 				}
 				return errors.New("the original Planning continuation was not durably queued")
 			}
+			// Advance the live checkpoint only after SQLite and Planning both acknowledge it.
+			operation.checkpoint = stored
 			return nil
 		}
 	}

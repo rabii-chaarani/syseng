@@ -162,6 +162,15 @@ func (gateway *OperationGateway) writePlanningRecords(ctx context.Context, updat
 			return nil, err
 		}
 	}
+	if gateway.recordsPending {
+		open, err := gateway.discardPendingRecordRead(ctx)
+		if err != nil {
+			return nil, err
+		}
+		if !open {
+			return nil, errors.New("project records result port is closed")
+		}
+	}
 	if err := sendPlanningValue(ctx, gateway.Records.Update, update); err != nil {
 		return nil, err
 	}

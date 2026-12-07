@@ -15,6 +15,15 @@ import (
 )
 
 func TestGovernedPlanningSettlesAfterCanceledQueueAcknowledgement(t *testing.T) {
+	checkPlanningSettlesAfterInterruptedQueue(t, false)
+}
+
+func TestGovernedPlanningSettlesAfterCanceledOwnerQueueAcknowledgement(t *testing.T) {
+	checkPlanningSettlesAfterInterruptedQueue(t, true)
+}
+
+func checkPlanningSettlesAfterInterruptedQueue(t *testing.T, holdOwnerReceipt bool) {
+	t.Helper()
 	t.Setenv("SYSENG_ENABLE_PLANNING_SAVE_RECEIPTS", "1")
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
@@ -42,7 +51,15 @@ func TestGovernedPlanningSettlesAfterCanceledQueueAcknowledgement(t *testing.T) 
 		committed, release := make(chan struct{}), make(chan struct{})
 		relayCtx, stopRelay := context.WithCancel(ctx)
 		defer stopRelay()
-		edge.Records.Commit = delayPlanningPortResponse(relayCtx, edge.Records.Commit, 1, committed, release)
+		if holdOwnerReceipt {
+			owner := edge.Plans.CommitReceipt
+			held := make(chan *brokercontracts.StoreReceipt)
+			edge.Plans.CommitReceipt = held
+			go forwardPlanningReceiptsAfter(relayCtx, held, owner, release)
+			edge.Records.Commit = signalFirstForwardedPlanningReceipt(relayCtx, edge.Records.Commit, committed)
+		} else {
+			edge.Records.Commit = delayPlanningPortResponse(relayCtx, edge.Records.Commit, 1, committed, release)
+		}
 		waitCtx, cancelWait := context.WithCancel(ctx)
 		defer cancelWait()
 		waiting := make(chan error, 1)
@@ -82,5 +99,54 @@ func TestGovernedPlanningSettlesAfterCanceledQueueAcknowledgement(t *testing.T) 
 	})
 	if err != nil {
 		t.Fatal(err)
+	}
+}
+
+func signalFirstForwardedPlanningReceipt(ctx context.Context, source <-chan *brokercontracts.StoreReceipt, forwarded chan<- struct{}) <-chan *brokercontracts.StoreReceipt {
+	relay := make(chan *brokercontracts.StoreReceipt)
+	go func() {
+		defer close(relay)
+		select {
+		case <-ctx.Done():
+			return
+		case receipt, ok := <-source:
+			if !ok {
+				return
+			}
+			select {
+			case <-ctx.Done():
+				return
+			case relay <- receipt:
+				close(forwarded)
+			}
+		}
+		relayPlanningReceipts(ctx, source, relay)
+	}()
+	return relay
+}
+
+func forwardPlanningReceiptsAfter(ctx context.Context, source <-chan *brokercontracts.StoreReceipt, destination chan<- *brokercontracts.StoreReceipt, release <-chan struct{}) {
+	select {
+	case <-ctx.Done():
+	case <-release:
+		relayPlanningReceipts(ctx, source, destination)
+	}
+}
+
+func relayPlanningReceipts(ctx context.Context, source <-chan *brokercontracts.StoreReceipt, destination chan<- *brokercontracts.StoreReceipt) {
+	for {
+		select {
+		case <-ctx.Done():
+			return
+		case receipt, ok := <-source:
+			if !ok {
+				return
+			}
+			select {
+			case <-ctx.Done():
+				return
+			case destination <- receipt:
+			}
+		}
 	}
 }

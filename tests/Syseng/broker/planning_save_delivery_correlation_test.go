@@ -279,3 +279,73 @@ func TestGovernedPlanningReplaysTheSameDeliveryCallbackAfterApplicationFailure(t
 		t.Fatal(err)
 	}
 }
+
+func TestGovernedPlanningPublishesAfterAnotherCallerCancelsARecordRead(t *testing.T) {
+	t.Setenv("SYSENG_ENABLE_PLANNING_SAVE_RECEIPTS", "1")
+	ctx, cancel := context.WithTimeout(context.Background(), 4*time.Second)
+	defer cancel()
+	caller := contracts.AuthenticatedCaller{ProjectId: "project", PrincipalId: "owner", Role: contracts.CallerRoleEngineer}
+	record := brokercontracts.RequestEvidence{
+		RequestId: "publish-after-canceled-read", CallerId: caller.PrincipalId, ModelRevision: "original",
+		ScenarioSelections: []string{"Publish"},
+		Plan:               &brokercontracts.ImplementationPlan{Tasks: []brokercontracts.ImplementationTask{{SourceElement: "Publish"}}},
+	}
+	request := contracts.ContinuePlanning{RequestId: record.RequestId}
+	err := broker.WithGovernedRecords(ctx, filepath.Join(t.TempDir(), "records.sqlite"), func(ctx context.Context, edge *gateway.OperationGateway) error {
+		if err := seedPlanningDeliveryFixture(ctx, edge, caller, &record); err != nil {
+			return err
+		}
+		plan, delivered, err := edge.ContinuePlanningForDelivery(ctx, caller, request)
+		if err != nil || plan.Outcome != "plan" || delivered == nil {
+			return fmt.Errorf("stage the authenticated caller's plan: %+v, %v", plan, err)
+		}
+		originalSelect := edge.Records.Selection
+		originalReply := edge.Records.Records
+		selectRelay := make(chan *brokercontracts.RecordSelection)
+		selected := make(chan struct{})
+		edge.Records.Selection = selectRelay
+		edge.Records.Records = make(chan *brokercontracts.ProjectRecordsResult)
+		go func() {
+			select {
+			case <-ctx.Done():
+				return
+			case selection := <-selectRelay:
+				select {
+				case <-ctx.Done():
+					return
+				case originalSelect <- selection:
+					close(selected)
+				}
+			}
+		}()
+		readCtx, cancelRead := context.WithCancel(ctx)
+		defer cancelRead()
+		readDone := make(chan error, 1)
+		go func() {
+			_, err := edge.ContinuePlanning(readCtx, caller, contracts.ContinuePlanning{RequestId: "another-request"})
+			readDone <- err
+		}()
+		select {
+		case <-selected:
+			cancelRead()
+		case <-ctx.Done():
+			return ctx.Err()
+		}
+		if err := <-readDone; !errors.Is(err, context.Canceled) {
+			return fmt.Errorf("canceled record read: %v", err)
+		}
+		edge.Records.Selection = originalSelect
+		edge.Records.Records = originalReply
+		if err := delivered(ctx, plan); err != nil {
+			return fmt.Errorf("the completed delivery could not persist after the other read was canceled: %w", err)
+		}
+		reply, err := edge.ContinuePlanning(ctx, caller, request)
+		if err != nil || reply.Outcome != "refused" || reply.RequestId != request.RequestId {
+			return fmt.Errorf("published caller did not observe durable closure: %+v, %v", reply, err)
+		}
+		return nil
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+}
