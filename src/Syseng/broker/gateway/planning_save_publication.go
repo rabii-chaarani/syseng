@@ -32,6 +32,7 @@ func (gateway *OperationGateway) ObservePlanningDelivery(ctx context.Context, ca
 		return err
 	}
 
+	operation.deliveryObserved = true
 	outcome := &brokercontracts.PlanningSettlementProof{Saved: operation.expected}
 	receipt := operation.storeReceipt.PlanningResult
 	if receipt.Disposition == brokercontracts.PlanningStoreDispositionCommitted {
@@ -55,6 +56,13 @@ func (gateway *OperationGateway) ObservePlanningDelivery(ctx context.Context, ca
 		return err
 	}
 	delete(gateway.pendingPlanningDelivery, key)
+	if operation.application != nil {
+		for _, refusal := range operation.application.RefusedRetries {
+			if waiter := operation.waiting[refusal.InvocationId]; waiter != nil {
+				waiter <- contracts.PlanningReply{RequestId: refusal.RequestIdentity, Outcome: "refused"}
+			}
+		}
+	}
 	return nil
 }
 
@@ -68,6 +76,7 @@ func (gateway *OperationGateway) awaitPlanningApplication(ctx context.Context, o
 			if !ok {
 				return errors.New("planning owner application port is closed")
 			}
+			gateway.planningOwnerResponse = planningOwnerNeedsReceipt
 			var receipt *brokercontracts.StoreReceipt
 			if !persisted && operation.matchesOwnerApplication(update, proof) {
 				var err error
@@ -77,8 +86,11 @@ func (gateway *OperationGateway) awaitPlanningApplication(ctx context.Context, o
 				}
 				persisted = receipt != nil && receipt.Committed && receipt.Blocker == nil &&
 					receipt.PlanningCheckpointIdentity != nil && *receipt.PlanningCheckpointIdentity == operation.checkpoint.CheckpointIdentity
+				if persisted {
+					operation.application = update.PlanningApplication
+				}
 			}
-			if err := sendPlanningValue(ctx, gateway.Plans.CommitReceipt, receipt); err != nil {
+			if err := gateway.sendPlanningCommitResponse(ctx, receipt); err != nil {
 				return err
 			}
 		case staged, ok := <-gateway.Plans.Staged:

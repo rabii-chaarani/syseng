@@ -69,6 +69,7 @@ func (gateway *OperationGateway) awaitPlanningRestore(ctx context.Context, origi
 			if !ok {
 				return errors.New("planning restore record port is closed")
 			}
+			gateway.planningOwnerResponse = planningOwnerNeedsRecords
 			var result *brokercontracts.ProjectRecordsResult
 			if selectRead != nil && selectRead.Caller == original.Caller && selectRead.PlanningSaveRead != nil &&
 				selectRead.PlanningSaveRead.Exchange.InvocationId != "" &&
@@ -87,7 +88,7 @@ func (gateway *OperationGateway) awaitPlanningRestore(ctx context.Context, origi
 					receiptRead = true
 				}
 			}
-			if err := sendPlanningValue(ctx, gateway.Plans.ProjectRecords, result); err != nil {
+			if err := gateway.sendPlanningRecordsResponse(ctx, result); err != nil {
 				return err
 			}
 		case staged, ok := <-gateway.Plans.Staged:

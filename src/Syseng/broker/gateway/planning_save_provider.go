@@ -2,6 +2,7 @@ package gateway
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 
 	brokercontracts "github.com/rabii-chaarani/syseng/src/Syseng/broker/contracts"
@@ -17,22 +18,24 @@ func (gateway *OperationGateway) awaitGovernedPlanningSave(ctx context.Context, 
 			if !ok {
 				return contracts.PlanningReply{}, errors.New("planning record selection port is closed")
 			}
+			gateway.planningOwnerResponse = planningOwnerNeedsRecords
 			result, err := gateway.readAuthenticatedSaveCandidate(ctx, operation, selection)
 			if err != nil {
 				return contracts.PlanningReply{}, err
 			}
-			if err := sendPlanningValue(ctx, gateway.Plans.ProjectRecords, result); err != nil {
+			if err := gateway.sendPlanningRecordsResponse(ctx, result); err != nil {
 				return contracts.PlanningReply{}, err
 			}
 		case update, ok := <-gateway.Plans.RecordUpdate:
 			if !ok {
 				return contracts.PlanningReply{}, errors.New("planning record update port is closed")
 			}
+			gateway.planningOwnerResponse = planningOwnerNeedsReceipt
 			receipt, err := gateway.applyGovernedPlanningUpdate(ctx, operation, update)
 			if err != nil {
 				return contracts.PlanningReply{}, err
 			}
-			if err := sendPlanningValue(ctx, gateway.Plans.CommitReceipt, receipt); err != nil {
+			if err := gateway.sendPlanningCommitResponse(ctx, receipt); err != nil {
 				return contracts.PlanningReply{}, err
 			}
 		case staged, ok := <-gateway.Plans.Staged:
@@ -42,14 +45,24 @@ func (gateway *OperationGateway) awaitGovernedPlanningSave(ctx context.Context, 
 				return contracts.PlanningReply{}, errors.New("planning owner did not stage a verified reply")
 			}
 			reply, err := operation.verifyReply(staged.Reply)
-			if err == nil {
-				if gateway.pendingPlanningDelivery == nil {
-					gateway.pendingPlanningDelivery = make(map[planningReplyKey]*planningSaveOperation)
-				}
-				key := planningReplyKey{caller: operation.expected.Caller, request: reply.RequestId}
-				gateway.pendingPlanningDelivery[key] = operation
+			if err != nil {
+				return contracts.PlanningReply{}, err
 			}
-			return reply, err
+			// The recipient must not share mutable slices with the retained owner.
+			wire, err := json.Marshal(reply)
+			if err != nil {
+				return contracts.PlanningReply{}, err
+			}
+			var detached contracts.PlanningReply
+			if err := json.Unmarshal(wire, &detached); err != nil {
+				return contracts.PlanningReply{}, err
+			}
+			if gateway.pendingPlanningDelivery == nil {
+				gateway.pendingPlanningDelivery = make(map[planningReplyKey]*planningSaveOperation)
+			}
+			key := planningReplyKey{caller: operation.expected.Caller, request: reply.RequestId}
+			gateway.pendingPlanningDelivery[key] = operation
+			return detached, nil
 		}
 	}
 }
@@ -61,16 +74,13 @@ func (gateway *OperationGateway) readAuthenticatedSaveCandidate(ctx context.Cont
 		selection.Attempt != nil || selection.PlanningRead != nil || selection.PlanningSaveRead != nil {
 		return nil, nil
 	}
-	requestID := expected.PlanningRequestId
-	result, open, err := gateway.readRecords(ctx, &brokercontracts.RecordSelection{Caller: expected.Caller, RequestId: &requestID})
+	result, err := gateway.readPlanningRequest(ctx, expected.Caller, expected.PlanningRequestId, expected.Exchange.InvocationId, "owner-record")
 	if err != nil {
 		return nil, err
 	}
-	if !open || result == nil || result.Blocker != nil || result.Planning == nil || result.Planning.Closed {
-		return nil, nil
-	}
-	id, err := brokercontracts.PlanningSavePayloadIdentity(expected.Caller, expected.PinnedRevisionKey, *result.Planning)
-	if err != nil || id != operation.activeID {
+	if result.Planning == nil || result.Planning.Closed ||
+		result.PlanningRead.AcceptedStateIdentity == nil || *result.PlanningRead.AcceptedStateIdentity != operation.activeID ||
+		!equalCheckpointPin(result.PlanningRead.EstablishedPin, expected.PinnedRevisionKey) {
 		return nil, nil
 	}
 	if result.PlanningSaveRead != nil && result.PlanningSaveRead.CurrentCheckpoint != nil {

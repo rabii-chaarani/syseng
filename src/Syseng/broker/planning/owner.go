@@ -65,6 +65,19 @@ func RunPlanningOperationOwner(ctx context.Context, port brokercontracts.Workflo
 					}
 				}
 			}
+		case submission, ok := <-port.PlanningRetrySubmission:
+			if !ok {
+				port.PlanningRetrySubmission = nil
+				continue
+			}
+			if submission != nil {
+				if err := appendPlanningRetry(ctx, port, pending, submission); err != nil {
+					if ctx.Err() != nil {
+						return ctx.Err()
+					}
+					_ = sendPlanningResult(ctx, port.Staged, nil)
+				}
+			}
 		case restore, ok := <-port.PlanningRestore:
 			if !ok {
 				port.PlanningRestore = nil

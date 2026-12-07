@@ -10,35 +10,34 @@ import (
 )
 
 type planningSaveOperation struct {
-	expected     brokercontracts.PlanningSaveExchange
-	activeID     string
-	completed    brokercontracts.RequestEvidence
-	checkpoint   *brokercontracts.PlanningSaveCheckpoint
-	storeReceipt *brokercontracts.StoreReceipt
-	previous     *brokercontracts.PlanningSaveExchange
+	expected         brokercontracts.PlanningSaveExchange
+	activeID         string
+	completed        brokercontracts.RequestEvidence
+	checkpoint       *brokercontracts.PlanningSaveCheckpoint
+	storeReceipt     *brokercontracts.StoreReceipt
+	previous         *brokercontracts.PlanningSaveExchange
+	waiting          map[string]chan contracts.PlanningReply
+	application      *brokercontracts.PlanningSaveApplicationReceipt
+	deliveryObserved bool
 }
 
 func (gateway *OperationGateway) continueRetainedPlanning(ctx context.Context, caller contracts.AuthenticatedCaller, request contracts.ContinuePlanning) (contracts.PlanningReply, error) {
-	read := &brokercontracts.RecordSelection{Caller: caller, RequestId: &request.RequestId}
-	current, open, err := gateway.readRecords(ctx, read)
-	if err != nil {
-		return contracts.PlanningReply{}, err
-	}
-	if !open || current == nil || current.Blocker != nil {
-		return contracts.PlanningReply{}, errors.New("planning continuation is unavailable")
-	}
-	var appliedFailure *brokercontracts.PlanningSaveExchange
-	if current.PlanningSaveRead != nil && current.PlanningSaveRead.CurrentCheckpoint != nil {
-		reply, settled, err := gateway.readFencedPlanningContinuation(ctx, caller, request, current.Planning, current.PlanningSaveRead.CurrentCheckpoint)
-		if err != nil || settled {
-			return reply, err
-		}
-		appliedFailure = &current.PlanningSaveRead.CurrentCheckpoint.Original
-	}
 	dispatch := brokercontracts.WorkflowDispatch{
 		InvocationId: rand.Text(),
 		Caller:       caller,
 		Request:      request,
+	}
+	current, err := gateway.readPlanningRequest(ctx, dispatch.Caller, request.RequestId, dispatch.InvocationId, "preflight-record")
+	if err != nil {
+		return contracts.PlanningReply{}, err
+	}
+	var appliedFailure *brokercontracts.PlanningSaveExchange
+	if current.PlanningSaveRead != nil && current.PlanningSaveRead.CurrentCheckpoint != nil {
+		reply, settled, err := gateway.readFencedPlanningContinuation(ctx, caller, request, current.PlanningSaveRead.CurrentCheckpoint)
+		if err != nil || settled {
+			return reply, err
+		}
+		appliedFailure = &current.PlanningSaveRead.CurrentCheckpoint.Original
 	}
 	if current.Planning == nil {
 		if err := gateway.sendReceiptBoundPlanningDispatch(ctx, dispatch, nil); err != nil {
@@ -58,9 +57,16 @@ func (gateway *OperationGateway) continueRetainedPlanning(ctx context.Context, c
 		gateway.Plans.CommitReceipt == nil || gateway.Plans.RecordSelection == nil || gateway.Plans.ProjectRecords == nil {
 		return contracts.PlanningReply{}, errors.New("governed planning record ports are incomplete")
 	}
-	operation, err := newPlanningSaveOperation(dispatch, *active)
+	read := current.PlanningRead
+	if read.AcceptedPhase != brokercontracts.AcceptedPlanningReadPhaseAwaitingSave || read.AcceptedStateIdentity == nil {
+		return contracts.PlanningReply{}, errors.New("the retained save phase is not independently established")
+	}
+	operation, err := newPlanningSaveOperation(dispatch, *active, read.EstablishedPin)
 	if err != nil {
 		return contracts.PlanningReply{}, err
+	}
+	if operation.activeID != *read.AcceptedStateIdentity {
+		return contracts.PlanningReply{}, errors.New("the retained record does not match its durable identity")
 	}
 	operation.previous = appliedFailure
 	admission := &brokercontracts.PlanningAdmissionProof{
@@ -73,14 +79,14 @@ func (gateway *OperationGateway) continueRetainedPlanning(ctx context.Context, c
 	return gateway.awaitGovernedPlanningSave(ctx, operation)
 }
 
-func newPlanningSaveOperation(dispatch brokercontracts.WorkflowDispatch, active brokercontracts.RequestEvidence) (*planningSaveOperation, error) {
-	activeID, err := brokercontracts.PlanningSavePayloadIdentity(dispatch.Caller, nil, active)
+func newPlanningSaveOperation(dispatch brokercontracts.WorkflowDispatch, active brokercontracts.RequestEvidence, pin *string) (*planningSaveOperation, error) {
+	activeID, err := brokercontracts.PlanningSavePayloadIdentity(dispatch.Caller, pin, active)
 	if err != nil {
 		return nil, err
 	}
 	completed := active
 	completed.Closed = true
-	payload, err := brokercontracts.PlanningSavePayloadIdentity(dispatch.Caller, nil, completed)
+	payload, err := brokercontracts.PlanningSavePayloadIdentity(dispatch.Caller, pin, completed)
 	if err != nil {
 		return nil, err
 	}

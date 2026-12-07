@@ -77,12 +77,16 @@ func handleReceiptBoundContinuation(ctx context.Context, port brokercontracts.Wo
 		return nil, errors.New("the authenticated request has no available retained save")
 	}
 	active := *selected.Planning
-	activeIdentity, err := brokercontracts.PlanningSavePayloadIdentity(dispatch.Caller, nil, active)
+	pin, err := planningReadPin(selected.PlanningRead, dispatch.Caller, dispatch.InvocationId, request.RequestId, active)
+	if err != nil {
+		return nil, err
+	}
+	activeIdentity, err := brokercontracts.PlanningSavePayloadIdentity(dispatch.Caller, pin, active)
 	if err != nil || activeIdentity != proof.OwnerIdentity {
 		return nil, errors.New("planning admission does not identify the retained request")
 	}
 
-	admission := trustedContinuation(dispatch, request, proof, active, activeIdentity)
+	admission := trustedContinuation(dispatch, request, proof, active, activeIdentity, pin)
 	lifecycle, err := newUnknownPlanningLifecycle()
 	if err != nil {
 		return nil, fmt.Errorf("create trusted UC02 lifecycle: %w", err)
@@ -101,7 +105,7 @@ func handleReceiptBoundContinuation(ctx context.Context, port brokercontracts.Wo
 	completed := active
 	completed.Closed = true
 	completed.UnresolvedSelections = []string{}
-	payloadID, err := brokercontracts.PlanningSavePayloadIdentity(dispatch.Caller, nil, completed)
+	payloadID, err := brokercontracts.PlanningSavePayloadIdentity(dispatch.Caller, pin, completed)
 	if err != nil {
 		return nil, err
 	}
@@ -111,6 +115,7 @@ func handleReceiptBoundContinuation(ctx context.Context, port brokercontracts.Wo
 		EffectId:          dispatch.InvocationId,
 		PlanningRequestId: request.RequestId,
 		PayloadId:         payloadID,
+		PinnedRevisionKey: pin,
 	}
 	ownerBytes, err := encodePlanningOwnerContext(ownerContext)
 	if err != nil {
@@ -190,7 +195,7 @@ func handleReceiptBoundContinuation(ctx context.Context, port brokercontracts.Wo
 	return attempt, nil
 }
 
-func trustedContinuation(dispatch brokercontracts.WorkflowDispatch, request sysengcontracts.ContinuePlanning, proof *brokercontracts.PlanningAdmissionProof, active brokercontracts.RequestEvidence, activeIdentity string) planningcontracts.TrustedPlanningContinuation {
+func trustedContinuation(dispatch brokercontracts.WorkflowDispatch, request sysengcontracts.ContinuePlanning, proof *brokercontracts.PlanningAdmissionProof, active brokercontracts.RequestEvidence, activeIdentity string, pin *string) planningcontracts.TrustedPlanningContinuation {
 	open := false
 	accepted := planningcontracts.PlanningCallResult{
 		Recipient: dispatch.Caller.PrincipalId, RequestId: request.RequestId, Outcome: "plan",
@@ -203,7 +208,7 @@ func trustedContinuation(dispatch brokercontracts.WorkflowDispatch, request syse
 	durable := &planningcontracts.ScopedPlanningObservation{
 		Status: planningcontracts.AcquisitionStatusEstablished, BoundToAdmittedCall: true,
 		AcceptedClosureEstablished: &open, Record: &active, AcceptedStateIdentity: &activeIdentity,
-		Pending: planningcontracts.CallRouteSaveRetry,
+		Pending: planningcontracts.CallRouteSaveRetry, PinnedRevisionKey: pin,
 	}
 	return planningcontracts.TrustedPlanningContinuation{
 		RequestId: request.RequestId, Corrections: request.Corrections,
@@ -214,6 +219,29 @@ func trustedContinuation(dispatch brokercontracts.WorkflowDispatch, request syse
 		Observations:        planningcontracts.PlanningWorkflowObservations{Live: live, Durable: durable},
 		RecoveredAccepted:   &accepted, RecoveredStateIdentity: &activeIdentity,
 	}
+}
+
+func planningReadPin(read *brokercontracts.PlanningInputReadReceipt, caller sysengcontracts.AuthenticatedCaller, invocationID, requestID string, active brokercontracts.RequestEvidence) (*string, error) {
+	if read == nil {
+		return nil, errors.New("Planning continuation has no scoped durable accepted read")
+	}
+	expected := brokercontracts.PlanningInputReadKey{
+		Exchange: brokercontracts.EvidenceExchange{InvocationId: invocationID, RequestId: "owner-record"},
+		Caller:   caller, PlanningRequestId: requestID,
+		Kind: brokercontracts.PlanningInputReadKindDurableAcceptedRequest,
+	}
+	if read.Read != expected || read.Status != brokercontracts.PlanningInputReadStatusObserved ||
+		read.AcceptedPhase != brokercontracts.AcceptedPlanningReadPhaseAwaitingSave ||
+		read.PayloadIdentity == nil || read.AcceptedStateIdentity == nil ||
+		(read.EstablishedPin != nil && *read.EstablishedPin == "") || read.EstablishedConfiguration != nil {
+		return nil, errors.New("Planning durable accepted read is not scoped to the admitted save")
+	}
+	identity, err := brokercontracts.PlanningSavePayloadIdentity(caller, read.EstablishedPin, active)
+	if err != nil || *read.PayloadIdentity != identity || *read.AcceptedStateIdentity != identity ||
+		(read.EstablishedPin != nil && *read.EstablishedPin != active.ModelRevision) {
+		return nil, errors.New("Planning durable accepted read does not match the retained record and pin")
+	}
+	return read.EstablishedPin, nil
 }
 
 func recordedSaveContext(snapshot modelruntime.Snapshot, admission planningcontracts.TrustedPlanningContinuation, active brokercontracts.RequestEvidence, identity string) (planningcontracts.RecordedPlanningSaveContext, error) {

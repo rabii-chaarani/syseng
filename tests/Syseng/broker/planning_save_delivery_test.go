@@ -53,12 +53,18 @@ func checkGovernedPlanningDelivery(t *testing.T, failApplication bool) {
 				case <-ctx.Done():
 					return ctx.Err()
 				}
+				db, err := sql.Open("sqlite", path)
+				if err != nil {
+					return err
+				}
+				defer db.Close()
+				// An unreadable current rule row must not prevent a retained save or closed-ID refusal.
+				if _, err := db.ExecContext(ctx, `INSERT INTO project_records
+					(project_id, principal_id, role, record_type, record_key, payload)
+					VALUES (?, '', '', 'planning-rules', 'current', ?)`, caller.ProjectId, []byte{0xff}); err != nil {
+					return err
+				}
 				if failApplication {
-					db, err := sql.Open("sqlite", path)
-					if err != nil {
-						return err
-					}
-					defer db.Close()
 					if _, err := db.ExecContext(ctx, `CREATE TRIGGER stop_owner_application BEFORE INSERT ON project_records
 						WHEN NEW.record_type = 'planning-save-application'
 						BEGIN SELECT RAISE(ABORT, 'controlled owner application failure'); END`); err != nil {

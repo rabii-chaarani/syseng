@@ -22,9 +22,6 @@ func restorePlanningSave(ctx context.Context, port brokercontracts.WorkflowDispa
 		checkpointIdentity != observation.VerifiedContextIdentity || observation.VerifiedPayloadIdentity != checkpoint.Original.PayloadId {
 		return errors.New("Planning restore checkpoint identity is unverified")
 	}
-	if pending[checkpoint.Original.EffectId] != nil {
-		return errors.New("Planning restore duplicates an in-memory save owner")
-	}
 	encoded, err := brokercontracts.DecodePlanningOwnerContext(checkpoint.OwnerContextBase64)
 	if err != nil {
 		return fmt.Errorf("decode Planning save owner context: %w", err)
@@ -79,6 +76,20 @@ func restorePlanningSave(ctx context.Context, port brokercontracts.WorkflowDispa
 	if disposition != brokercontracts.PlanningStoreDispositionNotCommitted {
 		return errors.New("cold committed Planning save remains fenced without publication proof")
 	}
+	if previous := pending[checkpoint.Original.EffectId]; previous != nil {
+		state := ""
+		if previous.lifecycle != nil {
+			state = previous.lifecycle.Snapshot().State
+		}
+		if state != "awaitingTrustedOutcome" && state != "reconcilingTrustedEffect" ||
+			!brokercontracts.SamePlanningSaveExchange(previous.expected, checkpoint.Original) ||
+			previous.checkpoint.CheckpointIdentity != checkpoint.CheckpointIdentity ||
+			previous.checkpoint.OwnerContextBase64 != checkpoint.OwnerContextBase64 ||
+			!samePlanningJSON(previous.checkpoint.Queued, checkpoint.Queued) || previous.receipt == nil ||
+			!samePlanningJSON(previous.receipt, read.OriginalReceipt) {
+			return errors.New("live Planning save owner does not match the independently confirmed non-commit")
+		}
+	}
 
 	receipt := read.OriginalReceipt
 	if receipt == nil || receipt.Blocker == nil || receipt.PlanningResult == nil {
@@ -97,6 +108,8 @@ func restorePlanningSave(ctx context.Context, port brokercontracts.WorkflowDispa
 	if err := sendPlanningResult(ctx, port.Staged, &brokercontracts.StagedWorkflowResult{Effects: []brokercontracts.StagedEffect{}}); err != nil {
 		return err
 	}
+	// Replace volatile state only after the current checkpoint and its receipt
+	// have both been independently matched.
 	pending[checkpoint.Original.EffectId] = attempt
 	return nil
 }

@@ -27,6 +27,7 @@ type OperationGateway struct {
 	planningPending          bool
 	planningAdmissionPending bool
 	planningReceiptFlow      bool
+	planningOwnerResponse    planningOwnerResponse
 	planningCommitPending    bool
 	pendingPlanningDelivery  map[planningReplyKey]*planningSaveOperation
 }

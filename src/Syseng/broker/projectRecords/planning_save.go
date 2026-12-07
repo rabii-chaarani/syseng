@@ -9,9 +9,11 @@ import (
 	"encoding/hex"
 	"errors"
 	"reflect"
+	"slices"
 
 	brokercontracts "github.com/rabii-chaarani/syseng/src/Syseng/broker/contracts"
 	sysengcontracts "github.com/rabii-chaarani/syseng/src/Syseng/contracts"
+	"github.com/rabii-chaarani/syseng/src/Syseng/modelvalue"
 )
 
 const (
@@ -54,6 +56,14 @@ func validatePlanningCheckpoint(caller sysengcontracts.AuthenticatedCaller, chec
 	}
 	identity, err := brokercontracts.PlanningCheckpointIdentity(checkpoint)
 	if err != nil || identity == "" || identity != checkpoint.CheckpointIdentity {
+		return false
+	}
+	ownerContext, err := brokercontracts.DecodePlanningOwnerContext(checkpoint.OwnerContextBase64)
+	if err != nil {
+		return false
+	}
+	ownerQueue, err := modelvalue.ToGo[modelvalue.List[brokercontracts.TrustedPlanningRetryRequest]](ownerContext.Fields["queued"], nil)
+	if err != nil || !slices.Equal(ownerQueue, checkpoint.Queued) {
 		return false
 	}
 	seen := make(map[string]struct{}, len(checkpoint.Queued))
@@ -120,7 +130,7 @@ func commitPlanningCheckpoint(ctx context.Context, db *sql.DB, caller sysengcont
 		if err != nil {
 			return nil, err
 		}
-		receiptExists, err := recordExists(ctx, tx, caller, planningSaveReceiptRecord, checkpoint.Original.EffectId)
+		receipt, _, err := loadPlanningSaveReceipt(ctx, tx, caller, checkpoint.Original.EffectId)
 		if err != nil {
 			return nil, err
 		}
@@ -128,15 +138,15 @@ func commitPlanningCheckpoint(ctx context.Context, db *sql.DB, caller sysengcont
 		if err != nil {
 			return nil, err
 		}
-		open, err := hasOpenPlanningRecord(ctx, tx, caller, checkpoint.Original)
+		record, _, err := loadPlanningRecord(ctx, tx, caller, checkpoint.Original.PlanningRequestId)
 		if err != nil {
 			return nil, err
 		}
 		if previous == nil || !validStoredCheckpoint(*previous, current.Original) || checkpoint.PreviousCheckpointIdentity == nil ||
 			*checkpoint.PreviousCheckpointIdentity != previous.CheckpointIdentity ||
-			previous.OwnerContextBase64 != checkpoint.OwnerContextBase64 ||
+			!samePlanningContextOutsideQueue(*previous, *checkpoint) ||
 			!planningQueueAppend(previous, checkpoint) ||
-			!open || receiptExists || applicationExists {
+			!planningRecordAllowsQueueAppend(caller, record, checkpoint.Original, receipt) || applicationExists {
 			return blockedReceipt(storeWriteBlocker), nil
 		}
 		if err := replaceRecordTx(ctx, tx, caller, planningSaveCheckpointRecord, checkpoint.Original.EffectId, previousBytes, checkpoint); err != nil {
@@ -196,6 +206,43 @@ func sameOrderedPrefix[T any](previous, next []T) bool {
 	return len(previous) <= len(next) && (len(previous) == 0 || reflect.DeepEqual(previous, next[:len(previous)]))
 }
 
+func samePlanningContextOutsideQueue(previous, next brokercontracts.PlanningSaveCheckpoint) bool {
+	prior, err := brokercontracts.DecodePlanningOwnerContext(previous.OwnerContextBase64)
+	if err != nil {
+		return false
+	}
+	later, err := brokercontracts.DecodePlanningOwnerContext(next.OwnerContextBase64)
+	if err != nil {
+		return false
+	}
+	priorQueue, err := modelvalue.ToGo[modelvalue.List[brokercontracts.TrustedPlanningRetryRequest]](prior.Fields["queued"], nil)
+	if err != nil || !slices.Equal(priorQueue, previous.Queued) {
+		return false
+	}
+	laterQueue, err := modelvalue.ToGo[modelvalue.List[brokercontracts.TrustedPlanningRetryRequest]](later.Fields["queued"], nil)
+	if err != nil || !slices.Equal(laterQueue, next.Queued) {
+		return false
+	}
+	delete(prior.Fields, "queued")
+	delete(later.Fields, "queued")
+	return reflect.DeepEqual(prior, later)
+}
+
+func planningRecordAllowsQueueAppend(caller sysengcontracts.AuthenticatedCaller, record *brokercontracts.RequestEvidence, original brokercontracts.PlanningSaveExchange, receipt *brokercontracts.StoreReceipt) bool {
+	if receipt == nil {
+		return openPlanningRecordMatchesCandidate(record, caller, original)
+	}
+	disposition, err := brokercontracts.VerifiedPlanningStoreOutcome(original, receipt)
+	if err != nil {
+		return false
+	}
+	if disposition == brokercontracts.PlanningStoreDispositionCommitted {
+		return validAppliedPlanningRecord(caller, record, original, disposition)
+	}
+	return disposition == brokercontracts.PlanningStoreDispositionNotCommitted &&
+		openPlanningRecordMatchesCandidate(record, caller, original)
+}
+
 func samePlanningRetry(previous, next brokercontracts.PlanningSaveExchange) bool {
 	return previous.Caller == next.Caller && previous.PlanningRequestId == next.PlanningRequestId &&
 		previous.PayloadId == next.PayloadId && samePlanningRevisionPin(previous.PinnedRevisionKey, next.PinnedRevisionKey) &&
@@ -217,8 +264,7 @@ func hasOpenPlanningRecord(ctx context.Context, query rowQuerier, caller sysengc
 func validOpenPlanningRecord(record *brokercontracts.RequestEvidence, caller sysengcontracts.AuthenticatedCaller, original brokercontracts.PlanningSaveExchange) bool {
 	return record != nil && !record.Closed && record.RequestId == original.PlanningRequestId &&
 		record.CallerId == caller.PrincipalId && record.ModelRevision != "" && len(record.ScenarioSelections) != 0 &&
-		len(record.UnresolvedSelections) == 0 &&
-		(original.PinnedRevisionKey == nil || *original.PinnedRevisionKey == record.ModelRevision)
+		len(record.UnresolvedSelections) == 0
 }
 
 func openPlanningRecordMatchesCandidate(record *brokercontracts.RequestEvidence, caller sysengcontracts.AuthenticatedCaller, original brokercontracts.PlanningSaveExchange) bool {
@@ -232,6 +278,51 @@ func openPlanningRecordMatchesCandidate(record *brokercontracts.RequestEvidence,
 	completed.Closed = true
 	identity, err := brokercontracts.PlanningSavePayloadIdentity(caller, original.PinnedRevisionKey, completed)
 	return err == nil && identity == original.PayloadId
+}
+
+func retirePlanningSave(ctx context.Context, db *sql.DB, caller sysengcontracts.AuthenticatedCaller, original *brokercontracts.PlanningSaveExchange) (*brokercontracts.StoreReceipt, error) {
+	if original == nil || !validPlanningSaveExchange(caller, *original) {
+		return blockedReceipt(invalidCallerBlocker), nil
+	}
+	tx, err := db.BeginTx(ctx, nil)
+	if err != nil {
+		return nil, err
+	}
+	defer tx.Rollback()
+
+	fence, _, err := loadPlanningSaveFence(ctx, tx, caller, original.PlanningRequestId)
+	if err != nil {
+		return nil, err
+	}
+	checkpoint, _, err := loadPlanningSaveCheckpoint(ctx, tx, caller, original.EffectId)
+	if err != nil {
+		return nil, err
+	}
+	previousReceipt, _, err := loadPlanningSaveReceipt(ctx, tx, caller, original.EffectId)
+	if err != nil {
+		return nil, err
+	}
+	applicationExists, err := recordExists(ctx, tx, caller, planningSaveApplicationRecord, original.EffectId)
+	if err != nil {
+		return nil, err
+	}
+	record, _, err := loadPlanningRecord(ctx, tx, caller, original.PlanningRequestId)
+	if err != nil {
+		return nil, err
+	}
+	if fence == nil || !brokercontracts.SamePlanningSaveExchange(fence.Original, *original) ||
+		checkpoint == nil || !validStoredCheckpoint(*checkpoint, *original) || previousReceipt != nil || applicationExists ||
+		!openPlanningRecordMatchesCandidate(record, caller, *original) {
+		return blockedReceipt(storeWriteBlocker), nil
+	}
+	receipt, err := persistNotCommittedTx(ctx, tx, caller, *original, storeWriteBlocker)
+	if err != nil {
+		return nil, err
+	}
+	if err := tx.Commit(); err != nil {
+		return nil, err
+	}
+	return receipt, nil
 }
 
 func commitPlanningSave(ctx context.Context, db *sql.DB, caller sysengcontracts.AuthenticatedCaller, request *brokercontracts.RequestEvidence, exchange *brokercontracts.PlanningSaveExchange) (*brokercontracts.StoreReceipt, error) {
@@ -450,8 +541,7 @@ func sameOpenPlanningInputs(current, update *brokercontracts.RequestEvidence, ca
 
 func validAppliedPlanningRecord(caller sysengcontracts.AuthenticatedCaller, record *brokercontracts.RequestEvidence, exchange brokercontracts.PlanningSaveExchange, disposition brokercontracts.PlanningStoreDisposition) bool {
 	if record == nil || record.RequestId != exchange.PlanningRequestId || record.CallerId != caller.PrincipalId ||
-		record.ModelRevision == "" || len(record.UnresolvedSelections) != 0 || record.Plan == nil || len(record.Plan.Tasks) == 0 ||
-		(exchange.PinnedRevisionKey != nil && *exchange.PinnedRevisionKey != record.ModelRevision) {
+		record.ModelRevision == "" || len(record.UnresolvedSelections) != 0 || record.Plan == nil || len(record.Plan.Tasks) == 0 {
 		return false
 	}
 	if disposition == brokercontracts.PlanningStoreDispositionCommitted {
@@ -525,40 +615,171 @@ func planningSaveDiscoveryHint(ctx context.Context, db *sql.DB, caller sysengcon
 	}, nil
 }
 
-func readPlanningSave(ctx context.Context, db *sql.DB, caller sysengcontracts.AuthenticatedCaller, query brokercontracts.PlanningSaveRead) (*brokercontracts.PlanningSaveReadReceipt, error) {
+func validPlanningInputRead(caller sysengcontracts.AuthenticatedCaller, read brokercontracts.PlanningInputReadKey) bool {
+	return sameCaller(caller, read.Caller) && read.Kind == brokercontracts.PlanningInputReadKindDurableAcceptedRequest &&
+		read.PlanningRequestId != "" && read.Exchange.InvocationId != "" && read.Exchange.RequestId != "" &&
+		read.RevisionKey == nil && read.PinnedRevisionKey == nil && read.ConfigurationIdentity == nil
+}
+
+func readDurablePlanningRequest(ctx context.Context, db *sql.DB, caller sysengcontracts.AuthenticatedCaller, key brokercontracts.PlanningInputReadKey) (*brokercontracts.ProjectRecordsResult, error) {
+	if !validPlanningInputRead(caller, key) {
+		return blockedRecords(invalidCallerBlocker), nil
+	}
 	tx, err := db.BeginTx(ctx, &sql.TxOptions{ReadOnly: true})
 	if err != nil {
 		return nil, err
 	}
 	defer tx.Rollback()
 
-	result := &brokercontracts.PlanningSaveReadReceipt{Query: query}
-	checkpoint, _, err := loadPlanningSaveCheckpoint(ctx, tx, caller, query.Original.EffectId)
+	result := &brokercontracts.ProjectRecordsResult{ConfiguredRules: []brokercontracts.ConfiguredPlanningRule{}}
+	receipt := &brokercontracts.PlanningInputReadReceipt{Read: key, Status: brokercontracts.PlanningInputReadStatusUnestablished}
+	result.PlanningRead = receipt
+	record, _, err := loadPlanningRecord(ctx, tx, caller, key.PlanningRequestId)
 	if err != nil {
 		return nil, err
 	}
-	if checkpoint != nil && validStoredCheckpoint(*checkpoint, query.Original) {
-		result.CurrentCheckpoint = checkpoint
-		receipt, _, err := loadPlanningSaveReceipt(ctx, tx, caller, query.Original.EffectId)
+	if record == nil {
+		receipt.Status = brokercontracts.PlanningInputReadStatusVerifiedAbsent
+		if err := tx.Commit(); err != nil {
+			return nil, err
+		}
+		return result, nil
+	}
+	result.Planning = record
+	receipt.Status = brokercontracts.PlanningInputReadStatusObserved
+
+	fence, _, err := loadPlanningSaveFence(ctx, tx, caller, key.PlanningRequestId)
+	if err != nil {
+		return nil, err
+	}
+	var checkpoint *brokercontracts.PlanningSaveCheckpoint
+	var storeReceipt *brokercontracts.StoreReceipt
+	var application *brokercontracts.PlanningSaveApplicationReceipt
+	if fence != nil && sameCaller(caller, fence.Original.Caller) &&
+		validPlanningSaveExchange(caller, fence.Original) {
+		checkpoint, _, err = loadPlanningSaveCheckpoint(ctx, tx, caller, fence.Original.EffectId)
 		if err != nil {
 			return nil, err
 		}
-		if validStoredReceipt(query.Original, receipt) {
-			result.OriginalReceipt = receipt
-			application, _, err := loadPlanningSaveApplication(ctx, tx, caller, query.Original.EffectId)
+		if checkpoint != nil && validStoredCheckpoint(*checkpoint, fence.Original) {
+			result.PlanningSaveRead = &brokercontracts.PlanningSaveReadReceipt{
+				Query: brokercontracts.PlanningSaveRead{Original: fence.Original}, CurrentCheckpoint: checkpoint,
+			}
+			storeReceipt, _, err = loadPlanningSaveReceipt(ctx, tx, caller, fence.Original.EffectId)
 			if err != nil {
 				return nil, err
 			}
-			disposition, _ := brokercontracts.VerifiedPlanningStoreOutcome(query.Original, receipt)
-			if application != nil && validPlanningApplication(*application, *checkpoint, receipt, nil, disposition) {
-				result.OwnerApplication = application
+			if validStoredReceipt(fence.Original, storeReceipt) {
+				result.PlanningSaveRead.OriginalReceipt = storeReceipt
+				application, _, err = loadPlanningSaveApplication(ctx, tx, caller, fence.Original.EffectId)
+				if err != nil {
+					return nil, err
+				}
 			}
+		}
+	}
+
+	var pin *string
+	verifiedNonCommit := false
+	if checkpoint != nil && fence != nil && storeReceipt != nil && application != nil {
+		disposition, outcomeErr := brokercontracts.VerifiedPlanningStoreOutcome(fence.Original, storeReceipt)
+		if outcomeErr == nil && validAppliedPlanningRecord(caller, record, fence.Original, disposition) &&
+			validPlanningApplication(*application, *checkpoint, storeReceipt, record, disposition) {
+			pin = copyPlanningPin(fence.Original.PinnedRevisionKey)
+			receipt.EstablishedPin = copyPlanningPin(pin)
+			verifiedNonCommit = disposition == brokercontracts.PlanningStoreDispositionNotCommitted
+		}
+	}
+	var identity *string
+	if record.Plan != nil && len(record.Plan.Tasks) != 0 {
+		acceptedIdentity, err := brokercontracts.PlanningSavePayloadIdentity(caller, pin, *record)
+		if err == nil {
+			identity = &acceptedIdentity
+			receipt.PayloadIdentity = copyPlanningPin(identity)
+		}
+	}
+
+	fenced := result.PlanningSaveRead != nil && result.PlanningSaveRead.CurrentCheckpoint != nil
+	if !record.Closed {
+		if fenced && !verifiedNonCommit {
+			// An unresolved fence with an unknown pin has no admitted owner identity yet.
+		} else if len(record.UnresolvedSelections) != 0 {
+			receipt.AcceptedPhase = brokercontracts.AcceptedPlanningReadPhaseAwaitingCorrection
+		} else if identity == nil {
+			receipt.AcceptedPhase = brokercontracts.AcceptedPlanningReadPhaseAwaitingRules
+		} else {
+			receipt.AcceptedPhase = brokercontracts.AcceptedPlanningReadPhaseAwaitingSave
+			receipt.AcceptedStateIdentity = copyPlanningPin(identity)
+		}
+	} else if storeReceipt != nil && application != nil && checkpoint != nil {
+		disposition, err := brokercontracts.VerifiedPlanningStoreOutcome(fence.Original, storeReceipt)
+		if err == nil && disposition == brokercontracts.PlanningStoreDispositionCommitted &&
+			validAppliedPlanningRecord(caller, record, fence.Original, disposition) &&
+			validPlanningApplication(*application, *checkpoint, storeReceipt, record, disposition) {
+			receipt.AcceptedPhase = brokercontracts.AcceptedPlanningReadPhaseClosed
+			receipt.AcceptedStateIdentity = copyPlanningPin(identity)
 		}
 	}
 	if err := tx.Commit(); err != nil {
 		return nil, err
 	}
 	return result, nil
+}
+
+func copyPlanningPin(pin *string) *string {
+	if pin == nil {
+		return nil
+	}
+	value := *pin
+	return &value
+}
+
+func readPlanningSave(ctx context.Context, db *sql.DB, caller sysengcontracts.AuthenticatedCaller, query brokercontracts.PlanningSaveRead) (*brokercontracts.PlanningSaveReadReceipt, *brokercontracts.RequestEvidence, error) {
+	tx, err := db.BeginTx(ctx, &sql.TxOptions{ReadOnly: true})
+	if err != nil {
+		return nil, nil, err
+	}
+	defer tx.Rollback()
+
+	result := &brokercontracts.PlanningSaveReadReceipt{Query: query}
+	var planning *brokercontracts.RequestEvidence
+	fence, _, err := loadPlanningSaveFence(ctx, tx, caller, query.Original.PlanningRequestId)
+	if err != nil {
+		return nil, nil, err
+	}
+	if fence != nil && brokercontracts.SamePlanningSaveExchange(fence.Original, query.Original) {
+		checkpoint, _, err := loadPlanningSaveCheckpoint(ctx, tx, caller, query.Original.EffectId)
+		if err != nil {
+			return nil, nil, err
+		}
+		if checkpoint != nil && validStoredCheckpoint(*checkpoint, query.Original) {
+			planning, _, err = loadPlanningRecord(ctx, tx, caller, query.Original.PlanningRequestId)
+			if err != nil {
+				return nil, nil, err
+			}
+			result.CurrentCheckpoint = checkpoint
+			receipt, _, err := loadPlanningSaveReceipt(ctx, tx, caller, query.Original.EffectId)
+			if err != nil {
+				return nil, nil, err
+			}
+			if validStoredReceipt(query.Original, receipt) {
+				result.OriginalReceipt = receipt
+				application, _, err := loadPlanningSaveApplication(ctx, tx, caller, query.Original.EffectId)
+				if err != nil {
+					return nil, nil, err
+				}
+				disposition, _ := brokercontracts.VerifiedPlanningStoreOutcome(query.Original, receipt)
+				if application != nil && validAppliedPlanningRecord(caller, planning, query.Original, disposition) &&
+					validPlanningApplication(*application, *checkpoint, receipt, planning, disposition) {
+					result.OwnerApplication = application
+				}
+			}
+		}
+	}
+	if err := tx.Commit(); err != nil {
+		return nil, nil, err
+	}
+	return result, planning, nil
 }
 
 func loadPlanningSaveFence(ctx context.Context, query rowQuerier, caller sysengcontracts.AuthenticatedCaller, requestID string) (*planningSaveFence, []byte, error) {
