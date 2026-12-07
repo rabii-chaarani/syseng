@@ -9,7 +9,7 @@ permissions:
 
 jobs:
   protected-routing:
-    runs-on: windows-2025
+    runs-on: windows-2022
     timeout-minutes: 15
     env:
       UC08_BASE: b71f11f0430a7a0b46a4e33ca7aa4c04e03226d8
