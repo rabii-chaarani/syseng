@@ -1,6 +1,8 @@
 package gateway
 
 import (
+	"slices"
+
 	brokercontracts "github.com/rabii-chaarani/syseng/src/Syseng/broker/contracts"
 	"github.com/rabii-chaarani/syseng/src/Syseng/modelvalue"
 )
@@ -8,6 +10,10 @@ import (
 func (operation *planningSaveOperation) matchesCheckpointContext(checkpoint *brokercontracts.PlanningSaveCheckpoint) bool {
 	context, err := brokercontracts.DecodePlanningOwnerContext(checkpoint.OwnerContextBase64)
 	if err != nil {
+		return false
+	}
+	queued, err := modelvalue.ToGo[modelvalue.List[brokercontracts.TrustedPlanningRetryRequest]](context.Fields["queued"], nil)
+	if err != nil || !slices.Equal(queued, checkpoint.Queued) {
 		return false
 	}
 	admission, validAdmission := context.Fields["admission"].(modelvalue.Record)

@@ -23,7 +23,9 @@ func (gateway *OperationGateway) queuePlanningContinuation(ctx context.Context, 
 	if err := json.Unmarshal(wire, &original); err != nil {
 		return nil, err
 	}
-	id := rand.Text()
+	// The compact owner message routes by the exact original effect, even
+	// when another project uses the same request and principal IDs.
+	id := operation.expected.EffectId + "/" + rand.Text()
 	next := &brokercontracts.TrustedPlanningRetryRequest{
 		InvocationId: id, RequestIdentity: request.RequestId,
 		AuthenticatedCaller: operation.expected.Caller.PrincipalId, BoundToOwner: true,

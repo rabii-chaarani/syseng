@@ -5,6 +5,7 @@ import (
 	"encoding/base64"
 	"errors"
 	"fmt"
+	"strings"
 
 	brokercontracts "github.com/rabii-chaarani/syseng/src/Syseng/broker/contracts"
 	planningcontracts "github.com/rabii-chaarani/syseng/src/Syseng/broker/planning/contracts"
@@ -15,17 +16,11 @@ func appendPlanningRetry(ctx context.Context, port brokercontracts.WorkflowDispa
 	if submission == nil || !submission.BoundToOwner || submission.InvocationId == "" {
 		return errors.New("planning retry submission is not bound to its owner")
 	}
-	var attempt *planningSaveAttempt
-	for _, candidate := range pending {
-		if candidate.expected.PlanningRequestId != submission.RequestIdentity ||
-			candidate.expected.Caller.PrincipalId != submission.AuthenticatedCaller {
-			continue
-		}
-		if attempt != nil {
-			return errors.New("planning retry submission matches multiple pending effects")
-		}
-		attempt = candidate
+	split := strings.LastIndexByte(submission.InvocationId, '/')
+	if split < 1 || split == len(submission.InvocationId)-1 {
+		return errors.New("planning retry submission lacks its original effect")
 	}
+	attempt := pending[submission.InvocationId[:split]]
 	if attempt == nil || submission.InvocationId == attempt.expected.EffectId ||
 		submission.RequestIdentity != attempt.expected.PlanningRequestId ||
 		submission.AuthenticatedCaller != attempt.expected.Caller.PrincipalId {

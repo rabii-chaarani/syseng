@@ -26,23 +26,38 @@ func TestGovernedPlanningRefusesDurablyQueuedCallAfterDelivery(t *testing.T) {
 		Plan:               &brokercontracts.ImplementationPlan{Tasks: []brokercontracts.ImplementationTask{{SourceElement: "PublishPlan"}}},
 	}
 	err := broker.WithGovernedRecords(ctx, path, func(ctx context.Context, edge *gateway.OperationGateway) error {
-		select {
-		case edge.Records.Update <- &brokercontracts.ProjectRecordUpdate{Caller: caller, Planning: &record}:
-		case <-ctx.Done():
-			return ctx.Err()
-		}
-		select {
-		case receipt := <-edge.Records.Commit:
-			if receipt == nil || !receipt.Committed {
-				return errors.New("fixture could not seed the open retained request")
+		seed := func(scope contracts.AuthenticatedCaller) error {
+			select {
+			case edge.Records.Update <- &brokercontracts.ProjectRecordUpdate{Caller: scope, Planning: &record}:
+			case <-ctx.Done():
+				return ctx.Err()
 			}
-		case <-ctx.Done():
-			return ctx.Err()
+			select {
+			case receipt := <-edge.Records.Commit:
+				if receipt == nil || !receipt.Committed {
+					return errors.New("fixture could not seed the open retained request")
+				}
+			case <-ctx.Done():
+				return ctx.Err()
+			}
+			return nil
+		}
+		if err := seed(caller); err != nil {
+			return err
 		}
 		request := contracts.ContinuePlanning{RequestId: record.RequestId}
 		delivered, err := edge.ContinuePlanning(ctx, caller, request)
 		if err != nil || delivered.Outcome != "plan" || delivered.ReturnedPlan == nil {
 			return fmt.Errorf("original save did not produce the exact staged plan: %+v, %v", delivered, err)
+		}
+		other := caller
+		other.ProjectId = "another-project"
+		if err := seed(other); err != nil {
+			return err
+		}
+		otherReply, err := edge.ContinuePlanning(ctx, other, request)
+		if err != nil || otherReply.Outcome != "plan" {
+			return fmt.Errorf("seed second scoped original effect with the same principal and request: %v", err)
 		}
 		queued, relay := make(chan struct{}), make(chan struct{})
 		relayCtx, stopRelay := context.WithCancel(ctx)

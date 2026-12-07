@@ -211,6 +211,150 @@ func TestRetirePlanningSaveIsDefinitiveOnceAndDoesNotWritePlanning(t *testing.T)
 	}
 }
 
+func TestPlanningRetryReplacementConsumesOnlyAppliedQueueHead(t *testing.T) {
+	ctx := context.Background()
+	db := newPlanningSaveTestDB(t)
+	caller, open, completed, exchange, checkpoint := planningSaveFixture(t, db)
+	queue := []brokercontracts.TrustedPlanningRetryRequest{
+		{InvocationId: "queue-head", RequestIdentity: open.RequestId, AuthenticatedCaller: caller.PrincipalId, BoundToOwner: true},
+		{InvocationId: "queue-tail", RequestIdentity: open.RequestId, AuthenticatedCaller: caller.PrincipalId, BoundToOwner: true},
+	}
+	dispatches := []brokercontracts.RecordedQueuedPlanningDispatch{
+		{InvocationId: "queue-head", Caller: caller, Request: sysengcontracts.ContinuePlanning{RequestId: open.RequestId}},
+		{InvocationId: "queue-tail", Caller: caller, Request: sysengcontracts.ContinuePlanning{RequestId: open.RequestId}},
+	}
+	checkpoint.Queued = queue
+	checkpoint.QueuedDispatches = dispatches
+	checkpoint.OwnerContextBase64 = encodePlanningSaveContext(t, queue)
+	checkpoint.CheckpointIdentity, _ = brokercontracts.PlanningCheckpointIdentity(*checkpoint)
+	if receipt, err := commitPlanningCheckpoint(ctx, db, caller, checkpoint); err != nil || receipt == nil || !receipt.Committed {
+		t.Fatalf("checkpoint receipt = %+v, err = %v", receipt, err)
+	}
+	if _, err := db.Exec(`CREATE TRIGGER abort_queued_planning_save BEFORE UPDATE ON project_records
+		WHEN OLD.record_type = 'planning' BEGIN SELECT RAISE(ABORT, 'queued save blocker'); END`); err != nil {
+		t.Fatal(err)
+	}
+	storeReceipt, err := commitPlanningSave(ctx, db, caller, completed, exchange)
+	if err != nil || storeReceipt == nil || storeReceipt.PlanningResult == nil ||
+		storeReceipt.PlanningResult.Disposition != brokercontracts.PlanningStoreDispositionNotCommitted {
+		t.Fatalf("store receipt = %+v, err = %v", storeReceipt, err)
+	}
+	acceptedIdentity, err := brokercontracts.PlanningSavePayloadIdentity(caller, exchange.PinnedRevisionKey, *open)
+	if err != nil {
+		t.Fatal(err)
+	}
+	application := &brokercontracts.PlanningSaveApplicationReceipt{
+		Original: *exchange, StoreReceiptId: storeReceipt.PlanningResult.ReceiptId,
+		CheckpointIdentity: checkpoint.CheckpointIdentity, AcceptedStateIdentity: acceptedIdentity,
+		PendingRetries: queue, RefusedRetries: []brokercontracts.TrustedQueuedPlanningRefusal{},
+	}
+	application.QueueDispositionIdentity, err = brokercontracts.PlanningQueueDispositionIdentity(*application)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if receipt, err := commitPlanningApplication(ctx, db, caller, nil, application); err != nil || receipt == nil || !receipt.Committed {
+		t.Fatalf("application receipt = %+v, err = %v", receipt, err)
+	}
+
+	remainder := queue[1:]
+	dispatchRemainder := dispatches[1:]
+	for _, effectID := range []string{"queue-tail", "substitute-effect"} {
+		original := *exchange
+		original.EffectId = effectID
+		original.Exchange.InvocationId = effectID
+		candidate := replacementPlanningCheckpoint(t, checkpoint, original, remainder, dispatchRemainder)
+		if receipt, err := commitPlanningCheckpoint(ctx, db, caller, candidate); err != nil || receipt == nil || receipt.Committed {
+			t.Fatalf("replacement that skipped/substituted the queue head committed: %+v, err = %v", receipt, err)
+		}
+	}
+	duplicate := *exchange
+	duplicate.EffectId = "queue-head"
+	duplicate.Exchange.InvocationId = duplicate.EffectId
+	duplicateCheckpoint := replacementPlanningCheckpoint(t, checkpoint, duplicate, queue, dispatches)
+	if receipt, err := commitPlanningCheckpoint(ctx, db, caller, duplicateCheckpoint); err != nil || receipt == nil || receipt.Committed {
+		t.Fatalf("replacement that retained the admitted head committed: %+v, err = %v", receipt, err)
+	}
+
+	head := *exchange
+	head.EffectId = "queue-head"
+	head.Exchange.InvocationId = head.EffectId
+	accepted := replacementPlanningCheckpoint(t, checkpoint, head, remainder, dispatchRemainder)
+	if receipt, err := commitPlanningCheckpoint(ctx, db, caller, accepted); err != nil || receipt == nil || !receipt.Committed ||
+		receipt.PlanningCheckpointIdentity == nil || *receipt.PlanningCheckpointIdentity != accepted.CheckpointIdentity {
+		t.Fatalf("oldest queued continuation replacement = %+v, err = %v", receipt, err)
+	}
+}
+
+func TestPlanningRetryReplacementAcceptsNilEmptyRemainder(t *testing.T) {
+	ctx := context.Background()
+	db := newPlanningSaveTestDB(t)
+	caller, open, completed, exchange, checkpoint := planningSaveFixture(t, db)
+	queue := []brokercontracts.TrustedPlanningRetryRequest{{
+		InvocationId: "only-queued-call", RequestIdentity: open.RequestId,
+		AuthenticatedCaller: caller.PrincipalId, BoundToOwner: true,
+	}}
+	dispatches := []brokercontracts.RecordedQueuedPlanningDispatch{{
+		InvocationId: "only-queued-call", Caller: caller,
+		Request: sysengcontracts.ContinuePlanning{RequestId: open.RequestId},
+	}}
+	checkpoint.Queued = queue
+	checkpoint.QueuedDispatches = dispatches
+	checkpoint.OwnerContextBase64 = encodePlanningSaveContext(t, queue)
+	checkpoint.CheckpointIdentity, _ = brokercontracts.PlanningCheckpointIdentity(*checkpoint)
+	if receipt, err := commitPlanningCheckpoint(ctx, db, caller, checkpoint); err != nil || receipt == nil || !receipt.Committed {
+		t.Fatalf("checkpoint receipt = %+v, err = %v", receipt, err)
+	}
+	if _, err := db.Exec(`CREATE TRIGGER abort_single_queue_save BEFORE UPDATE ON project_records
+		WHEN OLD.record_type = 'planning' BEGIN SELECT RAISE(ABORT, 'single queue save blocker'); END`); err != nil {
+		t.Fatal(err)
+	}
+	storeReceipt, err := commitPlanningSave(ctx, db, caller, completed, exchange)
+	if err != nil || storeReceipt == nil || storeReceipt.PlanningResult == nil ||
+		storeReceipt.PlanningResult.Disposition != brokercontracts.PlanningStoreDispositionNotCommitted {
+		t.Fatalf("store receipt = %+v, err = %v", storeReceipt, err)
+	}
+	application := &brokercontracts.PlanningSaveApplicationReceipt{
+		Original: *exchange, StoreReceiptId: storeReceipt.PlanningResult.ReceiptId,
+		CheckpointIdentity: checkpoint.CheckpointIdentity,
+		PendingRetries:     queue, RefusedRetries: []brokercontracts.TrustedQueuedPlanningRefusal{},
+	}
+	application.AcceptedStateIdentity, err = brokercontracts.PlanningSavePayloadIdentity(caller, exchange.PinnedRevisionKey, *open)
+	if err != nil {
+		t.Fatal(err)
+	}
+	application.QueueDispositionIdentity, err = brokercontracts.PlanningQueueDispositionIdentity(*application)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if receipt, err := commitPlanningApplication(ctx, db, caller, nil, application); err != nil || receipt == nil || !receipt.Committed {
+		t.Fatalf("application receipt = %+v, err = %v", receipt, err)
+	}
+
+	retry := *exchange
+	retry.EffectId = queue[0].InvocationId
+	retry.Exchange.InvocationId = queue[0].InvocationId
+	checkpoint = replacementPlanningCheckpoint(t, checkpoint, retry, nil, nil)
+	if receipt, err := commitPlanningCheckpoint(ctx, db, caller, checkpoint); err != nil || receipt == nil || !receipt.Committed {
+		t.Fatalf("single queued head replacement = %+v, err = %v", receipt, err)
+	}
+}
+
+func replacementPlanningCheckpoint(t *testing.T, previous *brokercontracts.PlanningSaveCheckpoint, original brokercontracts.PlanningSaveExchange, queued []brokercontracts.TrustedPlanningRetryRequest, dispatches []brokercontracts.RecordedQueuedPlanningDispatch) *brokercontracts.PlanningSaveCheckpoint {
+	t.Helper()
+	checkpoint := *previous
+	checkpoint.Original = original
+	checkpoint.PreviousCheckpointIdentity = nil
+	checkpoint.Queued = append([]brokercontracts.TrustedPlanningRetryRequest(nil), queued...)
+	checkpoint.QueuedDispatches = append([]brokercontracts.RecordedQueuedPlanningDispatch(nil), dispatches...)
+	checkpoint.OwnerContextBase64 = encodePlanningSaveContext(t, checkpoint.Queued)
+	var err error
+	checkpoint.CheckpointIdentity, err = brokercontracts.PlanningCheckpointIdentity(checkpoint)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return &checkpoint
+}
+
 func TestPlanningSaveReconcilesAbortAndAllowsAppliedRetry(t *testing.T) {
 	ctx := context.Background()
 	db := newPlanningSaveTestDB(t)

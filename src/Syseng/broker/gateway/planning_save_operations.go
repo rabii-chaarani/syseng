@@ -4,6 +4,7 @@ import (
 	"context"
 	"crypto/rand"
 	"errors"
+	"slices"
 
 	brokercontracts "github.com/rabii-chaarani/syseng/src/Syseng/broker/contracts"
 	"github.com/rabii-chaarani/syseng/src/Syseng/contracts"
@@ -15,7 +16,7 @@ type planningSaveOperation struct {
 	completed        brokercontracts.RequestEvidence
 	checkpoint       *brokercontracts.PlanningSaveCheckpoint
 	storeReceipt     *brokercontracts.StoreReceipt
-	previous         *brokercontracts.PlanningSaveExchange
+	previous         *brokercontracts.PlanningSaveReadReceipt
 	waiting          map[string]chan contracts.PlanningReply
 	application      *brokercontracts.PlanningSaveApplicationReceipt
 	deliveryObserved bool
@@ -31,13 +32,26 @@ func (gateway *OperationGateway) continueRetainedPlanning(ctx context.Context, c
 	if err != nil {
 		return contracts.PlanningReply{}, err
 	}
-	var appliedFailure *brokercontracts.PlanningSaveExchange
+	var appliedFailure *brokercontracts.PlanningSaveReadReceipt
 	if current.PlanningSaveRead != nil && current.PlanningSaveRead.CurrentCheckpoint != nil {
-		reply, settled, err := gateway.readFencedPlanningContinuation(ctx, caller, request, current.PlanningSaveRead.CurrentCheckpoint)
-		if err != nil || settled {
+		reply, priorFailure, err := gateway.readFencedPlanningContinuation(ctx, caller, request, current.PlanningSaveRead.CurrentCheckpoint)
+		if err != nil || priorFailure == nil {
 			return reply, err
 		}
-		appliedFailure = &current.PlanningSaveRead.CurrentCheckpoint.Original
+		appliedFailure = priorFailure
+		if queued := priorFailure.CurrentCheckpoint.QueuedDispatches; len(priorFailure.OwnerApplication.PendingRetries) != 0 {
+			if len(queued) != len(priorFailure.OwnerApplication.PendingRetries) {
+				return contracts.PlanningReply{}, errors.New("the original Planning queue could not be verified")
+			}
+			head := queued[0]
+			body, ok := head.Request.(contracts.ContinuePlanning)
+			if !ok || head.Caller != caller || head.InvocationId != priorFailure.OwnerApplication.PendingRetries[0].InvocationId ||
+				body.RequestId != request.RequestId || !slices.Equal(body.Corrections, request.Corrections) {
+				return contracts.PlanningReply{}, errors.New("the request does not match the oldest durable Planning continuation")
+			}
+			dispatch.InvocationId = head.InvocationId
+			dispatch.Request = body
+		}
 	}
 	if current.Planning == nil {
 		if err := gateway.sendReceiptBoundPlanningDispatch(ctx, dispatch, nil); err != nil {

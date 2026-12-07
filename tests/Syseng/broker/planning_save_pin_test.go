@@ -3,6 +3,7 @@ package broker_test
 import (
 	"context"
 	"encoding/base64"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"path/filepath"
@@ -12,10 +13,21 @@ import (
 	"github.com/rabii-chaarani/syseng/src/Syseng/broker"
 	brokercontracts "github.com/rabii-chaarani/syseng/src/Syseng/broker/contracts"
 	"github.com/rabii-chaarani/syseng/src/Syseng/broker/gateway"
+	planningcontracts "github.com/rabii-chaarani/syseng/src/Syseng/broker/planning/contracts"
 	"github.com/rabii-chaarani/syseng/src/Syseng/contracts"
+	"github.com/rabii-chaarani/syseng/src/Syseng/modelvalue"
 )
 
 func TestGovernedPlanningRetainsAnIndependentlyEstablishedPin(t *testing.T) {
+	checkGovernedPlanningReadmission(t, false)
+}
+
+func TestGovernedPlanningReadmitsTheDurableQueueHeadAfterNonCommit(t *testing.T) {
+	checkGovernedPlanningReadmission(t, true)
+}
+
+func checkGovernedPlanningReadmission(t *testing.T, queued bool) {
+	t.Helper()
 	t.Setenv("SYSENG_ENABLE_PLANNING_SAVE_RECEIPTS", "1")
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
@@ -67,6 +79,43 @@ func TestGovernedPlanningRetainsAnIndependentlyEstablishedPin(t *testing.T) {
 		if err != nil || out == nil || !out.Committed {
 			return fmt.Errorf("seed independently pinned checkpoint: %+v, %v", out, err)
 		}
+		if queued {
+			for _, id := range []string{"oldest-invocation", "next-invocation"} {
+				compact := brokercontracts.TrustedPlanningRetryRequest{
+					InvocationId: id, RequestIdentity: record.RequestId, AuthenticatedCaller: caller.PrincipalId, BoundToOwner: true,
+				}
+				previous := checkpoint.CheckpointIdentity
+				checkpoint.PreviousCheckpointIdentity = &previous
+				checkpoint.Queued = append(checkpoint.Queued, compact)
+				checkpoint.QueuedDispatches = append(checkpoint.QueuedDispatches, brokercontracts.RecordedQueuedPlanningDispatch{
+					InvocationId: id, Caller: caller, Request: contracts.ContinuePlanning{RequestId: record.RequestId},
+				})
+				context, err := brokercontracts.DecodePlanningOwnerContext(checkpoint.OwnerContextBase64)
+				if err != nil {
+					return err
+				}
+				context.Fields["queued"], err = modelvalue.FromGo(checkpoint.Queued)
+				if err != nil {
+					return err
+				}
+				data, err := json.Marshal(struct {
+					Version string            `json:"version"`
+					Context modelvalue.Record `json:"context"`
+				}{"syseng-planning-save-context-v1", context})
+				if err != nil {
+					return err
+				}
+				checkpoint.OwnerContextBase64 = base64.StdEncoding.EncodeToString(data)
+				checkpoint.CheckpointIdentity, err = brokercontracts.PlanningCheckpointIdentity(checkpoint)
+				if err != nil {
+					return err
+				}
+				ack, err := update(&brokercontracts.ProjectRecordUpdate{PlanningCheckpoint: &checkpoint})
+				if err != nil || ack == nil || !ack.Committed {
+					return fmt.Errorf("append authenticated dispatch %s: %+v, %v", id, ack, err)
+				}
+			}
+		}
 		out, err = update(&brokercontracts.ProjectRecordUpdate{PlanningSave: &original})
 		if err != nil || out == nil || out.PlanningResult == nil || out.PlanningResult.Disposition != brokercontracts.PlanningStoreDispositionNotCommitted {
 			return fmt.Errorf("establish the original pinned non-commit: %+v, %v", out, err)
@@ -77,7 +126,7 @@ func TestGovernedPlanningRetainsAnIndependentlyEstablishedPin(t *testing.T) {
 		}
 		applied := brokercontracts.PlanningSaveApplicationReceipt{
 			Original: original, StoreReceiptId: out.PlanningResult.ReceiptId,
-			CheckpointIdentity: checkpoint.CheckpointIdentity, AcceptedStateIdentity: openID,
+			CheckpointIdentity: checkpoint.CheckpointIdentity, AcceptedStateIdentity: openID, PendingRetries: checkpoint.Queued,
 		}
 		applied.QueueDispositionIdentity, err = brokercontracts.PlanningQueueDispositionIdentity(applied)
 		if err != nil {
@@ -86,6 +135,15 @@ func TestGovernedPlanningRetainsAnIndependentlyEstablishedPin(t *testing.T) {
 		out, err = update(&brokercontracts.ProjectRecordUpdate{PlanningApplication: &applied})
 		if err != nil || out == nil || !out.Committed {
 			return fmt.Errorf("seed prior durable owner application: %+v, %v", out, err)
+		}
+		if queued {
+			changed := contracts.ContinuePlanning{
+				RequestId:   record.RequestId,
+				Corrections: []planningcontracts.ScenarioSelectionCorrection{{UnresolvedSelection: "A", ReplacementSelection: "B"}},
+			}
+			if _, err := edge.ContinuePlanning(ctx, caller, changed); err == nil {
+				return errors.New("a different request body displaced the original queue head")
+			}
 		}
 		reply, err := edge.ContinuePlanning(ctx, caller, contracts.ContinuePlanning{RequestId: record.RequestId})
 		if err != nil || reply.RequestId != record.RequestId || reply.Outcome != "plan" || reply.ReturnedPlan == nil ||
@@ -96,7 +154,15 @@ func TestGovernedPlanningRetainsAnIndependentlyEstablishedPin(t *testing.T) {
 		if err != nil {
 			return err
 		}
-		saved := current.PlanningSaveRead.CurrentCheckpoint.Original
+		next := current.PlanningSaveRead.CurrentCheckpoint
+		saved := next.Original
+		if queued {
+			if saved.EffectId != "oldest-invocation" || len(next.Queued) != 1 || len(next.QueuedDispatches) != 1 ||
+				next.Queued[0].InvocationId != "next-invocation" || next.QueuedDispatches[0].InvocationId != "next-invocation" ||
+				next.QueuedDispatches[0].Caller != caller {
+				return fmt.Errorf("the save did not readmit only the original queue head: %+v", next)
+			}
+		}
 		if saved.PinnedRevisionKey == nil || *saved.PinnedRevisionKey != pin || saved.PayloadId != payload || saved.EffectId == original.EffectId {
 			return errors.New("authorized continuation substituted the immutable pin or prior effect")
 		}

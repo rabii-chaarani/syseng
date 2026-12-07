@@ -9,14 +9,14 @@ import (
 	"github.com/rabii-chaarani/syseng/src/Syseng/contracts"
 )
 
-func (gateway *OperationGateway) readFencedPlanningContinuation(ctx context.Context, caller contracts.AuthenticatedCaller, request contracts.ContinuePlanning, discovered *brokercontracts.PlanningSaveCheckpoint) (contracts.PlanningReply, bool, error) {
+func (gateway *OperationGateway) readFencedPlanningContinuation(ctx context.Context, caller contracts.AuthenticatedCaller, request contracts.ContinuePlanning, discovered *brokercontracts.PlanningSaveCheckpoint) (contracts.PlanningReply, *brokercontracts.PlanningSaveReadReceipt, error) {
 	original := discovered.Original
 	if original.Caller != caller || original.PlanningRequestId != request.RequestId || original.EffectId == "" {
-		return contracts.PlanningReply{}, false, errors.New("planning save fence does not match the authenticated request")
+		return contracts.PlanningReply{}, nil, errors.New("planning save fence does not match the authenticated request")
 	}
 	snapshot, err := gateway.readOriginalPlanningEffect(ctx, original)
 	if err != nil {
-		return contracts.PlanningReply{}, false, err
+		return contracts.PlanningReply{}, nil, err
 	}
 	actual := snapshot.PlanningSaveRead
 	if actual.OriginalReceipt == nil && actual.OwnerApplication == nil && gateway.SolePlanningOwner {
@@ -26,15 +26,15 @@ func (gateway *OperationGateway) readFencedPlanningContinuation(ctx context.Cont
 			Caller: caller, PlanningSave: &original,
 		})
 		if err != nil {
-			return contracts.PlanningReply{}, false, err
+			return contracts.PlanningReply{}, nil, err
 		}
 		if disposition, err := brokercontracts.VerifiedPlanningStoreOutcome(original, receipt); err != nil ||
 			disposition != brokercontracts.PlanningStoreDispositionNotCommitted {
-			return contracts.PlanningReply{}, false, errors.New("planning save outcome remains unresolved")
+			return contracts.PlanningReply{}, nil, errors.New("planning save outcome remains unresolved")
 		}
 		snapshot, err = gateway.readOriginalPlanningEffect(ctx, original)
 		if err != nil {
-			return contracts.PlanningReply{}, false, err
+			return contracts.PlanningReply{}, nil, err
 		}
 		actual = snapshot.PlanningSaveRead
 	}
@@ -42,22 +42,23 @@ func (gateway *OperationGateway) readFencedPlanningContinuation(ctx context.Cont
 	checkpoint := actual.CurrentCheckpoint.CheckpointIdentity
 	disposition, err := brokercontracts.VerifiedPlanningStoreOutcome(original, actual.OriginalReceipt)
 	if err != nil {
-		return contracts.PlanningReply{}, false, errors.New("planning save outcome remains unresolved")
+		return contracts.PlanningReply{}, nil, errors.New("planning save outcome remains unresolved")
 	}
 	if actual.OwnerApplication == nil {
 		if disposition != brokercontracts.PlanningStoreDispositionNotCommitted {
-			return contracts.PlanningReply{}, false, errors.New("the original planning save remains fenced pending independently observed publication")
+			return contracts.PlanningReply{}, nil, errors.New("the original planning save remains fenced pending independently observed publication")
 		}
 		reply, err := gateway.restoreFailedPlanningSave(ctx, actual, record)
-		return reply, err == nil, err
+		return reply, nil, err
 	}
 	if !validRecoveredPlanningApplication(actual, checkpoint, disposition, record) {
-		return contracts.PlanningReply{}, false, errors.New("planning owner application does not match the original effect")
+		return contracts.PlanningReply{}, nil, errors.New("planning owner application does not match the original effect")
 	}
 	if disposition == brokercontracts.PlanningStoreDispositionCommitted {
-		return contracts.PlanningReply{Outcome: "refused", RequestId: request.RequestId}, true, nil
+		gateway.finishPlanningDelivery(planningReplyKey{caller: caller, request: request.RequestId}, actual.OwnerApplication)
+		return contracts.PlanningReply{Outcome: "refused", RequestId: request.RequestId}, nil, nil
 	}
-	return contracts.PlanningReply{}, false, nil
+	return contracts.PlanningReply{}, actual, nil
 }
 
 func (gateway *OperationGateway) readOriginalPlanningEffect(ctx context.Context, original brokercontracts.PlanningSaveExchange) (*brokercontracts.ProjectRecordsResult, error) {

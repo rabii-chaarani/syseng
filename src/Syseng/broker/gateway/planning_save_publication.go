@@ -23,6 +23,9 @@ func (gateway *OperationGateway) ObservePlanningDelivery(ctx context.Context, ca
 		return err
 	}
 	defer gateway.releaseAdmission()
+	if err := gateway.discardPendingPlanningReply(ctx); err != nil {
+		return err
+	}
 	key := planningReplyKey{caller: caller, request: reply.RequestId}
 	operation := gateway.pendingPlanningDelivery[key]
 	if operation == nil {
@@ -55,15 +58,21 @@ func (gateway *OperationGateway) ObservePlanningDelivery(ctx context.Context, ca
 	if err := gateway.awaitPlanningApplication(ctx, operation, outcome); err != nil {
 		return err
 	}
+	gateway.finishPlanningDelivery(key, operation.application)
+	return nil
+}
+
+func (gateway *OperationGateway) finishPlanningDelivery(key planningReplyKey, application *brokercontracts.PlanningSaveApplicationReceipt) {
+	operation := gateway.pendingPlanningDelivery[key]
+	if operation == nil || application == nil || !brokercontracts.SamePlanningSaveExchange(operation.expected, application.Original) {
+		return
+	}
 	delete(gateway.pendingPlanningDelivery, key)
-	if operation.application != nil {
-		for _, refusal := range operation.application.RefusedRetries {
-			if waiter := operation.waiting[refusal.InvocationId]; waiter != nil {
-				waiter <- contracts.PlanningReply{RequestId: refusal.RequestIdentity, Outcome: "refused"}
-			}
+	for _, refusal := range application.RefusedRetries {
+		if waiter := operation.waiting[refusal.InvocationId]; waiter != nil {
+			waiter <- contracts.PlanningReply{RequestId: refusal.RequestIdentity, Outcome: "refused"}
 		}
 	}
-	return nil
 }
 
 func (gateway *OperationGateway) awaitPlanningApplication(ctx context.Context, operation *planningSaveOperation, proof *brokercontracts.PlanningSettlementProof) error {

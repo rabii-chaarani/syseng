@@ -176,6 +176,7 @@ func commitPlanningCheckpoint(ctx context.Context, db *sql.DB, caller sysengcont
 		if previous == nil || receipt == nil || application == nil ||
 			!appliedNonCommit(ctx, tx, caller, current.Original, previous, receipt, application) ||
 			!samePlanningRetry(current.Original, checkpoint.Original) ||
+			!planningRetryReadmissionMatches(previous, *application, *checkpoint) ||
 			!open {
 			return blockedReceipt(storeWriteBlocker), nil
 		}
@@ -247,6 +248,24 @@ func samePlanningRetry(previous, next brokercontracts.PlanningSaveExchange) bool
 	return previous.Caller == next.Caller && previous.PlanningRequestId == next.PlanningRequestId &&
 		previous.PayloadId == next.PayloadId && samePlanningRevisionPin(previous.PinnedRevisionKey, next.PinnedRevisionKey) &&
 		previous.EffectId != next.EffectId && previous.Exchange.InvocationId != next.Exchange.InvocationId
+}
+
+func planningRetryReadmissionMatches(previous *brokercontracts.PlanningSaveCheckpoint, application brokercontracts.PlanningSaveApplicationReceipt, next brokercontracts.PlanningSaveCheckpoint) bool {
+	if previous == nil || len(application.PendingRetries) != len(previous.Queued) ||
+		!slices.Equal(application.PendingRetries, previous.Queued) {
+		return false
+	}
+	if len(application.PendingRetries) == 0 {
+		return len(next.Queued) == 0 && len(next.QueuedDispatches) == 0
+	}
+	head := application.PendingRetries[0]
+	if next.Original.EffectId != head.InvocationId || next.Original.Exchange.InvocationId != head.InvocationId ||
+		len(previous.QueuedDispatches) != len(previous.Queued) ||
+		len(next.Queued) != len(previous.Queued)-1 || len(next.QueuedDispatches) != len(previous.QueuedDispatches)-1 {
+		return false
+	}
+	return slices.Equal(next.Queued, previous.Queued[1:]) &&
+		sameOrderedPrefix(next.QueuedDispatches, previous.QueuedDispatches[1:])
 }
 
 func samePlanningRevisionPin(left, right *string) bool {

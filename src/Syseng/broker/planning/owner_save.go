@@ -72,8 +72,7 @@ func handleReceiptBoundContinuation(ctx context.Context, port brokercontracts.Wo
 	}
 	if selected == nil || selected.Blocker != nil || selected.Planning == nil || selected.Planning.Closed ||
 		selected.Planning.RequestId != request.RequestId || selected.Planning.CallerId != dispatch.Caller.PrincipalId ||
-		selected.Planning.Plan == nil || len(selected.Planning.Plan.Tasks) == 0 || len(selected.Planning.UnresolvedSelections) != 0 ||
-		(selected.PlanningSaveRead != nil && selected.PlanningSaveRead.CurrentCheckpoint != nil) {
+		selected.Planning.Plan == nil || len(selected.Planning.Plan.Tasks) == 0 || len(selected.Planning.UnresolvedSelections) != 0 {
 		return nil, errors.New("the authenticated request has no available retained save")
 	}
 	active := *selected.Planning
@@ -84,6 +83,10 @@ func handleReceiptBoundContinuation(ctx context.Context, port brokercontracts.Wo
 	activeIdentity, err := brokercontracts.PlanningSavePayloadIdentity(dispatch.Caller, pin, active)
 	if err != nil || activeIdentity != proof.OwnerIdentity {
 		return nil, errors.New("planning admission does not identify the retained request")
+	}
+	queued, queuedDispatches, err := priorAppliedPlanningQueueRemainder(selected, dispatch, request, pin, activeIdentity)
+	if err != nil {
+		return nil, err
 	}
 
 	admission := trustedContinuation(dispatch, request, proof, active, activeIdentity, pin)
@@ -98,7 +101,16 @@ func handleReceiptBoundContinuation(ctx context.Context, port brokercontracts.Wo
 	if err != nil {
 		return nil, fmt.Errorf("select trusted UC02 save work: %w", err)
 	}
-	ownerContext, err := recordedSaveContext(snapshot, admission, active, activeIdentity)
+	for _, submission := range queued {
+		snapshot, err = lifecycle.SendTrustedPlanningRetryRequest(ctx, submission)
+		if err != nil {
+			return nil, fmt.Errorf("restore authorized UC02 retry queue: %w", err)
+		}
+		if !snapshot.Accepted || snapshot.State != "awaitingTrustedOutcome" {
+			return nil, errors.New("Planning rejected its authorized retry queue remainder")
+		}
+	}
+	ownerContext, err := recordedSaveContext(snapshot, admission, active, activeIdentity, queued)
 	if err != nil {
 		return nil, err
 	}
@@ -124,8 +136,8 @@ func handleReceiptBoundContinuation(ctx context.Context, port brokercontracts.Wo
 	checkpoint := brokercontracts.PlanningSaveCheckpoint{
 		Original:           expected,
 		OwnerContextBase64: base64.StdEncoding.EncodeToString(ownerBytes),
-		Queued:             []brokercontracts.TrustedPlanningRetryRequest{},
-		QueuedDispatches:   []brokercontracts.RecordedQueuedPlanningDispatch{},
+		Queued:             queued,
+		QueuedDispatches:   queuedDispatches,
 	}
 	checkpoint.CheckpointIdentity, err = brokercontracts.PlanningCheckpointIdentity(checkpoint)
 	if err != nil {
@@ -243,7 +255,79 @@ func planningReadPin(read *brokercontracts.PlanningInputReadReceipt, caller syse
 	return read.EstablishedPin, nil
 }
 
-func recordedSaveContext(snapshot modelruntime.Snapshot, admission planningcontracts.TrustedPlanningContinuation, active brokercontracts.RequestEvidence, identity string) (planningcontracts.RecordedPlanningSaveContext, error) {
+func priorAppliedPlanningQueueRemainder(selected *brokercontracts.ProjectRecordsResult, dispatch brokercontracts.WorkflowDispatch, request sysengcontracts.ContinuePlanning, pin *string, activeIdentity string) (modelvalue.List[brokercontracts.TrustedPlanningRetryRequest], modelvalue.List[brokercontracts.RecordedQueuedPlanningDispatch], error) {
+	emptyQueue := modelvalue.List[brokercontracts.TrustedPlanningRetryRequest]{}
+	emptyDispatches := modelvalue.List[brokercontracts.RecordedQueuedPlanningDispatch]{}
+	if selected == nil || selected.PlanningSaveRead == nil || selected.PlanningSaveRead.CurrentCheckpoint == nil {
+		return emptyQueue, emptyDispatches, nil
+	}
+	read := selected.PlanningSaveRead
+	checkpoint := read.CurrentCheckpoint
+	if len(checkpoint.Queued) == 0 {
+		return emptyQueue, emptyDispatches, nil
+	}
+	if read.OriginalReceipt == nil || read.OwnerApplication == nil {
+		return emptyQueue, emptyDispatches, errors.New("queued Planning call has no verified prior application")
+	}
+	if checkpoint.Original.Caller != dispatch.Caller || checkpoint.Original.PlanningRequestId != request.RequestId ||
+		!brokercontracts.SamePlanningSaveExchange(read.Query.Original, checkpoint.Original) {
+		return emptyQueue, emptyDispatches, errors.New("prior Planning save hint does not match the authenticated request")
+	}
+	checkpointIdentity, err := brokercontracts.PlanningCheckpointIdentity(*checkpoint)
+	if err != nil || checkpointIdentity == "" || checkpointIdentity != checkpoint.CheckpointIdentity {
+		return emptyQueue, emptyDispatches, errors.New("prior Planning queue checkpoint identity is invalid")
+	}
+	previousDisposition, err := brokercontracts.VerifiedPlanningStoreOutcome(checkpoint.Original, read.OriginalReceipt)
+	if err != nil || previousDisposition != brokercontracts.PlanningStoreDispositionNotCommitted {
+		return emptyQueue, emptyDispatches, errors.New("prior Planning queue has no confirmed non-commit")
+	}
+	application := *read.OwnerApplication
+	queueIdentity, err := brokercontracts.PlanningQueueDispositionIdentity(application)
+	if err != nil || !brokercontracts.SamePlanningSaveExchange(application.Original, checkpoint.Original) ||
+		application.StoreReceiptId != read.OriginalReceipt.PlanningResult.ReceiptId ||
+		application.CheckpointIdentity != checkpointIdentity || application.AcceptedStateIdentity != activeIdentity ||
+		application.QueueDispositionIdentity == "" || queueIdentity != application.QueueDispositionIdentity ||
+		!brokercontracts.PlanningQueueMatchesApplication(*checkpoint, application, previousDisposition) ||
+		!validPlanningCheckpointQueue(*checkpoint) || !samePlanningPin(checkpoint.Original.PinnedRevisionKey, pin) {
+		return emptyQueue, emptyDispatches, errors.New("prior Planning queue application is not independently established")
+	}
+	completed := *selected.Planning
+	completed.Closed = true
+	identity, err := brokercontracts.PlanningSavePayloadIdentity(dispatch.Caller, pin, completed)
+	if err != nil || identity != checkpoint.Original.PayloadId {
+		return emptyQueue, emptyDispatches, errors.New("prior Planning queue does not match the retained open candidate")
+	}
+	head := checkpoint.Queued[0]
+	headDispatch := checkpoint.QueuedDispatches[0]
+	if head.InvocationId != dispatch.InvocationId || head.RequestIdentity != request.RequestId ||
+		head.AuthenticatedCaller != dispatch.Caller.PrincipalId || !head.BoundToOwner ||
+		headDispatch.InvocationId != dispatch.InvocationId || headDispatch.Caller != dispatch.Caller ||
+		!samePlanningContinueBody(headDispatch.Request, dispatch.Request) {
+		return emptyQueue, emptyDispatches, errors.New("admitted Planning continuation is not the original durable queue head")
+	}
+	return append(modelvalue.List[brokercontracts.TrustedPlanningRetryRequest]{}, checkpoint.Queued[1:]...),
+		append(modelvalue.List[brokercontracts.RecordedQueuedPlanningDispatch]{}, checkpoint.QueuedDispatches[1:]...), nil
+}
+
+func samePlanningContinueBody(stored, supplied any) bool {
+	original, originalOK := planningContinuationValue(stored)
+	request, requestOK := planningContinuationValue(supplied)
+	return originalOK && requestOK && samePlanningJSON(original, request)
+}
+
+func planningContinuationValue(value any) (sysengcontracts.ContinuePlanning, bool) {
+	switch request := value.(type) {
+	case sysengcontracts.ContinuePlanning:
+		return request, true
+	case *sysengcontracts.ContinuePlanning:
+		if request != nil {
+			return *request, true
+		}
+	}
+	return sysengcontracts.ContinuePlanning{}, false
+}
+
+func recordedSaveContext(snapshot modelruntime.Snapshot, admission planningcontracts.TrustedPlanningContinuation, active brokercontracts.RequestEvidence, identity string, expectedQueue modelvalue.List[brokercontracts.TrustedPlanningRetryRequest]) (planningcontracts.RecordedPlanningSaveContext, error) {
 	var context planningcontracts.RecordedPlanningSaveContext
 	work, err := modelvalue.ToGo[planningcontracts.TrustedPlanningWorkSelection](snapshot.Slots["selectedWork"], nil)
 	if err != nil {
@@ -279,7 +363,8 @@ func recordedSaveContext(snapshot modelruntime.Snapshot, admission planningcontr
 		work.CandidateForEffect == nil || !samePlanningJSON(work.Accepted, &active) ||
 		!samePlanningJSON(&work.SaveIntent.Record, &active) || !samePlanningJSON(work.CandidateForEffect, active.Plan) ||
 		accepted.Record == nil || !samePlanningJSON(accepted.Record, &active) || acceptedIdentity != identity ||
-		!samePlanningPin(priorPin, work.Pin) || !containsString(consumed, admission.InvocationId) || len(queued) != 0 {
+		!samePlanningPin(priorPin, work.Pin) || !containsString(consumed, admission.InvocationId) ||
+		!samePlanningJSON(queued, expectedQueue) {
 		return context, errors.New("trusted UC02 save context does not match the admitted retained request")
 	}
 	context = planningcontracts.RecordedPlanningSaveContext{

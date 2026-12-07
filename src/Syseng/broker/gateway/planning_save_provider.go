@@ -4,6 +4,8 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"reflect"
+	"slices"
 
 	brokercontracts "github.com/rabii-chaarani/syseng/src/Syseng/broker/contracts"
 	"github.com/rabii-chaarani/syseng/src/Syseng/contracts"
@@ -85,11 +87,14 @@ func (gateway *OperationGateway) readAuthenticatedSaveCandidate(ctx context.Cont
 	}
 	if result.PlanningSaveRead != nil && result.PlanningSaveRead.CurrentCheckpoint != nil {
 		current := result.PlanningSaveRead.CurrentCheckpoint.Original
-		if operation.previous == nil || !brokercontracts.SamePlanningSaveExchange(*operation.previous, current) {
+		if operation.previous == nil || !brokercontracts.SamePlanningSaveExchange(operation.previous.CurrentCheckpoint.Original, current) {
 			return nil, nil
 		}
 		// Preflight already re-read and verified this prior application.
 		result.PlanningSaveRead = nil
+		if len(operation.previous.OwnerApplication.PendingRetries) != 0 {
+			result.PlanningSaveRead = operation.previous
+		}
 	}
 	return result, nil
 }
@@ -101,7 +106,7 @@ func (gateway *OperationGateway) applyGovernedPlanningUpdate(ctx context.Context
 	}
 	if checkpoint := update.PlanningCheckpoint; checkpoint != nil {
 		if operation.checkpoint != nil || update.Planning != nil || update.PlanningSave != nil ||
-			checkpoint.PreviousCheckpointIdentity != nil || len(checkpoint.Queued) != 0 || len(checkpoint.QueuedDispatches) != 0 ||
+			checkpoint.PreviousCheckpointIdentity != nil || !operation.matchesRetryRemainder(checkpoint) ||
 			!brokercontracts.SamePlanningSaveExchange(operation.expected, checkpoint.Original) || !operation.matchesCheckpointContext(checkpoint) {
 			return nil, nil
 		}
@@ -138,6 +143,17 @@ func (gateway *OperationGateway) applyGovernedPlanningUpdate(ctx context.Context
 	}
 	operation.storeReceipt = receipt
 	return receipt, nil
+}
+
+func (operation *planningSaveOperation) matchesRetryRemainder(checkpoint *brokercontracts.PlanningSaveCheckpoint) bool {
+	if operation.previous == nil || len(operation.previous.OwnerApplication.PendingRetries) == 0 {
+		return len(checkpoint.Queued) == 0 && len(checkpoint.QueuedDispatches) == 0
+	}
+	previous := operation.previous.CurrentCheckpoint
+	return slices.Equal(checkpoint.Queued, previous.Queued[1:]) &&
+		slices.EqualFunc(checkpoint.QueuedDispatches, previous.QueuedDispatches[1:], func(left, right brokercontracts.RecordedQueuedPlanningDispatch) bool {
+			return reflect.DeepEqual(left, right)
+		})
 }
 
 func (gateway *OperationGateway) writePlanningRecords(ctx context.Context, update *brokercontracts.ProjectRecordUpdate) (*brokercontracts.StoreReceipt, error) {
