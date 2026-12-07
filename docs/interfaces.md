@@ -288,6 +288,14 @@ settlement. A receipt may be definitive before the owner restores. Preserve
 and replay that same proof after each restart until matching owner application
 is durable. The provider can report definitive non-commit after expiry only
 when it has established that the retired write cannot commit later.
+To retire the original exchange, the independently established sole gateway
+owner issues a governed record update with the exact `planningSave`
+association and an absent `planning` record. After ruling out an outstanding
+write, Project Records atomically checks the current fenced association and
+absence of an authoritative settled result. It records the terminal original
+non-commit receipt without writing or reissuing the plan. A conflicting or
+already settled exchange preserves the existing result. Recovery then uses a
+new independently matched read of the original effect.
 
 Persist accepted state and dispositions of acknowledged waiting submissions
 together with `planningApplication`. If the owner has already applied the
