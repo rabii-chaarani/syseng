@@ -33,6 +33,8 @@ jobs:
           cache: false
       - name: Build the frozen production candidate
         shell: bash
+        env:
+          MSYS: winsymlinks:nativestrict
         run: |
           set -euo pipefail
           test "$(git -C opensysml-upstream rev-parse HEAD)" = "$UC08_OPENSYSML_SOURCE"
