@@ -175,9 +175,14 @@ func (a Adapter) load(ctx context.Context, call contracts.ModelEvidenceCall) con
 	if err != nil {
 		return blocked(call.Scope, err.Error())
 	}
+	tempDir, err := os.MkdirTemp(tempParent, "syseng-model-adapter-")
+	if err != nil {
+		return blocked(call.Scope, fmt.Sprintf("create resolved-model output directory: %v", err))
+	}
+	defer os.RemoveAll(tempDir)
 	validationArgs := []string{"-no-record-cache", "-validate", "-format", "json"}
 	validationArgs = append(validationArgs, sources...)
-	validationOutput, validationStderr, validationErr := run(ctx, root, sysml, validationArgs...)
+	validationOutput, validationStderr, validationErr := run(ctx, root, tempDir, sysml, validationArgs...)
 	var validation validationReport
 	if err := json.Unmarshal(validationOutput, &validation); err != nil {
 		return blocked(call.Scope, commandFailure("OpenSysML model resolution report", validationStderr, err))
@@ -185,15 +190,10 @@ func (a Adapter) load(ctx context.Context, call contracts.ModelEvidenceCall) con
 	if validationErr != nil || validation.Status != "holds" {
 		return blocked(call.Scope, commandFailure("OpenSysML model resolution", validationStderr, validationErr))
 	}
-	tempDir, err := os.MkdirTemp(tempParent, "syseng-model-adapter-")
-	if err != nil {
-		return blocked(call.Scope, fmt.Sprintf("create resolved-model output directory: %v", err))
-	}
-	defer os.RemoveAll(tempDir)
 	output := filepath.Join(tempDir, "resolved.json")
 	args := []string{"-no-record-cache", "-convert", "api-json", "-o", output}
 	args = append(args, sources...)
-	_, stderr, err := run(ctx, root, sysml, args...)
+	_, stderr, err := run(ctx, root, tempDir, sysml, args...)
 	if err != nil {
 		return blocked(call.Scope, commandFailure("OpenSysML resolved export", stderr, err))
 	}
@@ -321,7 +321,7 @@ func (a Adapter) validate(ctx context.Context, call contracts.ModelEvidenceCall)
 	if draftRoot != "" {
 		validationRoot = draftRoot
 	}
-	stdout, stderr, runErr := run(ctx, validationRoot, sysml, args...)
+	stdout, stderr, runErr := run(ctx, validationRoot, "", sysml, args...)
 	var report validationReport
 	if err := json.Unmarshal(stdout, &report); err != nil {
 		result.Blocker = stringPointer(commandFailure("OpenSysML validation report", stderr, err))
@@ -722,16 +722,6 @@ func draftFingerprint(draft modelvalue.List[contracts.SourceFile]) string {
 	data, _ := json.Marshal(draft)
 	hash := sha256.Sum256(data)
 	return hex.EncodeToString(hash[:])
-}
-
-func run(ctx context.Context, dir, executable string, args ...string) ([]byte, []byte, error) {
-	command := exec.CommandContext(ctx, executable, args...)
-	command.Dir = dir
-	var stdout, stderr bytes.Buffer
-	command.Stdout = &stdout
-	command.Stderr = &stderr
-	err := command.Run()
-	return stdout.Bytes(), stderr.Bytes(), err
 }
 
 func commandFailure(operation string, stderr []byte, err error) string {
