@@ -7,12 +7,16 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"flag"
 	"fmt"
 	"os"
+	"path/filepath"
 	"reflect"
+	"strings"
 	"sync/atomic"
 	"testing"
 	"time"
+	"unsafe"
 
 	"github.com/rabii-chaarani/syseng/src/Syseng/broker"
 	brokercontracts "github.com/rabii-chaarani/syseng/src/Syseng/broker/contracts"
@@ -21,7 +25,18 @@ import (
 	"golang.org/x/sys/windows"
 )
 
+type windowsUC08ClientStarter func(*testing.T, string, ...string) windows.ProcessInformation
+
 func TestWindowsEngineerUC08KeepsOneAdmittedProviderSession(t *testing.T) {
+	checkWindowsEngineerUC08Routing(t, startWindowsIPCClient)
+}
+
+func TestWindowsEngineerUC08NativeAccessDiagnostic(t *testing.T) {
+	checkWindowsEngineerUC08Routing(t, startWindowsUC08DiagnosticClient)
+}
+
+func checkWindowsEngineerUC08Routing(t *testing.T, startClient windowsUC08ClientStarter) {
+	t.Helper()
 	clientAccount := os.Getenv("SYSENG_IPC_FIXTURE_CLIENT")
 	deniedAccount := os.Getenv("SYSENG_IPC_FIXTURE_DENIED")
 	if clientAccount == "" || deniedAccount == "" {
@@ -193,7 +208,7 @@ func TestWindowsEngineerUC08KeepsOneAdmittedProviderSession(t *testing.T) {
 				}
 				want = string(reply)
 			}
-			resolutions := exchangeWindowsUC08(t, ctx, clientSID, account, grant, test.revokedGrant, handler, channel, string(wire), want)
+			resolutions := exchangeWindowsUC08(t, ctx, startClient, clientSID, account, grant, test.revokedGrant, handler, channel, string(wire), want)
 			wantResolutions := int32(1)
 			if test.deniedAccount {
 				wantResolutions = 0
@@ -213,7 +228,7 @@ func TestWindowsEngineerUC08KeepsOneAdmittedProviderSession(t *testing.T) {
 	}
 }
 
-func exchangeWindowsUC08(t *testing.T, ctx context.Context, clientSID *windows.SID, account string, caller *contracts.AuthenticatedCaller, revoked bool,
+func exchangeWindowsUC08(t *testing.T, ctx context.Context, startClient windowsUC08ClientStarter, clientSID *windows.SID, account string, caller *contracts.AuthenticatedCaller, revoked bool,
 	handler func(context.Context, contracts.AuthenticatedCaller, json.RawMessage) (json.RawMessage, error), channel, wire, want string,
 ) int32 {
 	t.Helper()
@@ -258,7 +273,7 @@ func exchangeWindowsUC08(t *testing.T, ctx context.Context, clientSID *windows.S
 			t.Error("broker did not stop after cancellation")
 		}
 	}()
-	process := startWindowsIPCClient(t, account, name, channel, wire, want, "")
+	process := startClient(t, account, name, channel, wire, want, "")
 	if caller != nil {
 		var created, exit, kernel, user windows.Filetime
 		if err := windows.GetProcessTimes(process.Process, &created, &exit, &kernel, &user); err != nil {
@@ -273,4 +288,146 @@ func exchangeWindowsUC08(t *testing.T, ctx context.Context, clientSID *windows.S
 	}
 	finishWindowsIPCClient(t, process)
 	return resolutions.Load()
+}
+
+func startWindowsUC08DiagnosticClient(t *testing.T, account string, args ...string) windows.ProcessInformation {
+	t.Helper()
+	dir := os.Getenv("SYSENG_IPC_FIXTURE_DIR")
+	password := os.Getenv("SYSENG_IPC_FIXTURE_PASSWORD")
+	if dir == "" || password == "" || account == "" {
+		t.Fatal("native IPC test requires disposable accounts and an accessible fixture directory")
+	}
+	app := filepath.Join(dir, "ipc.test.exe")
+	cmd := windows.ComposeCommandLine(append([]string{app, "-test.run=^TestWindowsUC08DiagnosticClientProcess$", "--"}, args...))
+	var startup windows.StartupInfo
+	startup.Cb = uint32(unsafe.Sizeof(startup))
+	var process windows.ProcessInformation
+	// Keep strings in local pointer variables for the duration of the native call.
+	user := windows.StringToUTF16Ptr(account)
+	domain := windows.StringToUTF16Ptr(".")
+	secret := windows.StringToUTF16Ptr(password)
+	application := windows.StringToUTF16Ptr(app)
+	command := windows.StringToUTF16Ptr(cmd)
+	directory := windows.StringToUTF16Ptr(dir)
+	result, _, callErr := createIPCClientProcess.Call(
+		uintptr(unsafe.Pointer(user)), uintptr(unsafe.Pointer(domain)), uintptr(unsafe.Pointer(secret)), 0,
+		uintptr(unsafe.Pointer(application)), uintptr(unsafe.Pointer(command)),
+		windows.CREATE_SUSPENDED|windows.CREATE_NO_WINDOW, 0, uintptr(unsafe.Pointer(directory)),
+		uintptr(unsafe.Pointer(&startup)), uintptr(unsafe.Pointer(&process)),
+	)
+	if result == 0 {
+		t.Fatalf("start disposable client %q: %v", account, callErr)
+	}
+	t.Cleanup(func() {
+		_ = windows.TerminateProcess(process.Process, 255)
+		_, _ = windows.WaitForSingleObject(process.Process, 2000)
+		_ = windows.CloseHandle(process.Thread)
+		_ = windows.CloseHandle(process.Process)
+	})
+	return process
+}
+
+func TestWindowsUC08DiagnosticClientProcess(t *testing.T) {
+	args := flag.Args()
+	if len(args) == 0 {
+		return
+	}
+	if len(args) != 5 {
+		os.Exit(30)
+	}
+	if code := runWindowsUC08DiagnosticClient(args[0], args[1], args[2], args[3]); code != 0 {
+		os.Exit(code)
+	}
+}
+
+func runWindowsUC08DiagnosticClient(pipe, channel, payload, want string) int {
+	suffix, ok := strings.CutPrefix(pipe, `\\.\pipe\syseng-uc08-`)
+	if !ok || suffix == "" || strings.ContainsAny(suffix, `\/:`) {
+		return 31
+	}
+	win32Name, err := windows.UTF16PtrFromString(pipe)
+	if err != nil {
+		return 32
+	}
+	nativeName, err := windows.NewNTUnicodeString(`\??\pipe\syseng-uc08-` + suffix)
+	if err != nil {
+		return 33
+	}
+	quality := windows.SECURITY_QUALITY_OF_SERVICE{ImpersonationLevel: windows.SecurityIdentification}
+	quality.Length = uint32(unsafe.Sizeof(quality))
+	attr := windows.OBJECT_ATTRIBUTES{
+		ObjectName: nativeName, Attributes: windows.OBJ_CASE_INSENSITIVE | windows.OBJ_FORCE_ACCESS_CHECK, SecurityQoS: &quality,
+	}
+	attr.Length = uint32(unsafe.Sizeof(attr))
+	open := func(access uint32) (windows.Handle, error) {
+		var handle windows.Handle
+		var status windows.IO_STATUS_BLOCK
+		err := windows.NtCreateFile(&handle, access, &attr, &status, nil, 0, 0,
+			windows.FILE_OPEN, windows.FILE_SYNCHRONOUS_IO_NONALERT, 0, 0)
+		return handle, err
+	}
+	access := uint32(windows.FILE_READ_DATA | windows.FILE_WRITE_DATA | windows.SYNCHRONIZE)
+	deadline := time.Now().Add(3 * time.Second)
+	for {
+		attributeHandle, err := open(access | windows.FILE_READ_ATTRIBUTES)
+		if err == nil {
+			_ = windows.CloseHandle(attributeHandle)
+			return 34
+		}
+		if errors.Is(err, windows.STATUS_ACCESS_DENIED) {
+			break
+		}
+		if time.Now().After(deadline) || (!errors.Is(err, windows.STATUS_OBJECT_NAME_NOT_FOUND) &&
+			!errors.Is(err, windows.STATUS_PIPE_NOT_AVAILABLE) && !errors.Is(err, windows.STATUS_PIPE_BUSY)) {
+			return 35
+		}
+		time.Sleep(10 * time.Millisecond)
+	}
+	win32Handle, err := windows.CreateFile(win32Name, access, 0, nil, windows.OPEN_EXISTING,
+		windows.SECURITY_SQOS_PRESENT|windows.SECURITY_IDENTIFICATION, 0)
+	if err == nil {
+		_ = windows.CloseHandle(win32Handle)
+		return 36
+	}
+	if !errors.Is(err, windows.ERROR_ACCESS_DENIED) {
+		return 37
+	}
+
+	// Only the requested Windows rights differ from the first native open; the DACL is unchanged.
+	handle, err := open(access)
+	if want == "windows:access-denied" {
+		if errors.Is(err, windows.STATUS_ACCESS_DENIED) {
+			return 0
+		}
+		if err == nil {
+			_ = windows.CloseHandle(handle)
+		}
+		return 38
+	}
+	if err != nil {
+		if errors.Is(err, windows.STATUS_ACCESS_DENIED) {
+			return 39
+		}
+		return 40
+	}
+	conn := os.NewFile(uintptr(handle), pipe)
+	defer conn.Close()
+	request := struct {
+		Channel string          `json:"channel"`
+		Payload json.RawMessage `json:"payload"`
+	}{Channel: channel, Payload: json.RawMessage(payload)}
+	if err := json.NewEncoder(conn).Encode(request); err != nil {
+		return 41
+	}
+	var reply struct {
+		Payload json.RawMessage `json:"payload"`
+		Error   string          `json:"error"`
+	}
+	if err := json.NewDecoder(conn).Decode(&reply); err != nil {
+		return 42
+	}
+	if reply.Error == want && len(reply.Payload) == 0 || string(reply.Payload) == want && reply.Error == "" {
+		return 0
+	}
+	return 43
 }

@@ -1,4 +1,4 @@
-name: UC08 controlled Windows broker routing
+name: UC08 controlled Windows broker access diagnostic
 
 on:
   push:
@@ -49,7 +49,7 @@ jobs:
             cd "$inputs"
             printf '%s  %s\n' \
               eb6f8457229a702a55a4f99c0182e4eca9e992554297463f1ae7399772f3bf79 uc08-composed-candidate-f.patch \
-              6ed19b9e85d523111bd5bba181f019f3e8a8bbc7a46f0238a3868afcb8978c5b engineer_uc08_admission_windows_amd64_test.go \
+              d88527eee4372e8746fd1211f649545ae5acb25d47dd96d9bfa40d455c0e203d engineer_uc08_admission_windows_amd64_test.go \
               dece80694183e99082198cd6d55f75b89df026f3aa0181e8f4577f2cbc650136 "$precursor" | sha256sum -c -
           ) | tee "$evidence/input-check.log"
           cd source
@@ -69,7 +69,7 @@ jobs:
           git add -- "$overlay"
           tree=$(git write-tree)
           printf 'CI revision %s\nSyseng baseline %s\nWindows IPC %s\nComposed tree %s\n' "$GITHUB_SHA" "$UC08_BASE" "$WINDOWS_IPC" "$tree" | tee "$evidence/source.log"
-          test "$tree" = ba35cd86f437ff97fbeb1d171d7984fa39fa32e4
+          test "$tree" = 7ddd78890916abe5db86dfbf9f12c051882184ca
           git diff --cached --name-only -z | while IFS= read -r -d '' path; do sha256sum "$path"; done > "$evidence/source-files.sha256"
       - name: Exercise the exact protected named pipe with disposable accounts
         shell: pwsh
@@ -108,10 +108,19 @@ jobs:
               $env:SYSENG_IPC_FIXTURE_CLIENT = $client
               $env:SYSENG_IPC_FIXTURE_DENIED = $denied
               $env:SYSENG_IPC_FIXTURE_PASSWORD = $secret
-              & $testExe '-test.run=^Test(WindowsNamedPipeSeparatesHostAndEngineerChannels|WindowsEngineerUC08KeepsOneAdmittedProviderSession)$' '-test.v' '-test.count=1' '-test.timeout=120s' 2>&1 | Tee-Object -FilePath (Join-Path $evidence 'named-pipe.log')
+              $win32Log = Join-Path $evidence 'win32-acceptance.log'
+              & $testExe '-test.run=^Test(WindowsNamedPipeSeparatesHostAndEngineerChannels|WindowsEngineerUC08KeepsOneAdmittedProviderSession)$' '-test.v' '-test.count=1' '-test.timeout=120s' 2>&1 | Tee-Object -FilePath $win32Log
+              $win32Result = $LASTEXITCODE
+              "Ordinary Win32 acceptance exit $win32Result" | Tee-Object -FilePath $win32Log -Append
+              if ($win32Result -ne 1 -or -not (Select-String -LiteralPath $win32Log -Pattern 'exit=20005' -Quiet)) {
+                  throw 'Expected to reproduce the ordinary Win32 ERROR_ACCESS_DENIED finding'
+              }
+              $diagnosticLog = Join-Path $evidence 'named-pipe.log'
+              & $testExe '-test.run=^TestWindowsEngineerUC08NativeAccessDiagnostic$' '-test.v' '-test.count=1' '-test.timeout=120s' 2>&1 | Tee-Object -FilePath $diagnosticLog
               $result = $LASTEXITCODE
-              "Native test process exit $result" | Tee-Object -FilePath (Join-Path $evidence 'named-pipe.log') -Append
-              if ($result) { throw "Native protected-routing assertions exited $result" }
+              "Native test process exit $result" | Tee-Object -FilePath $diagnosticLog -Append
+              if ($result) { throw "Native exact-access diagnostic assertions exited $result" }
+              'Validated native STATUS_ACCESS_DENIED (0xC0000022) with FILE_READ_ATTRIBUTES and Win32 ERROR_ACCESS_DENIED (5). With exact DACL rights, the named pipe admitted only the authorized account.' | Tee-Object -FilePath $diagnosticLog -Append
           } finally {
               Remove-Item Env:SYSENG_IPC_FIXTURE_PASSWORD -ErrorAction SilentlyContinue
               Remove-LocalUser -Name $client -ErrorAction SilentlyContinue
