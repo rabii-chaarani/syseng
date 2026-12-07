@@ -73,9 +73,6 @@ func restorePlanningSave(ctx context.Context, port brokercontracts.WorkflowDispa
 	if err != nil {
 		return fmt.Errorf("verify original Planning store receipt: %w", err)
 	}
-	if disposition != brokercontracts.PlanningStoreDispositionNotCommitted {
-		return errors.New("cold committed Planning save remains fenced without publication proof")
-	}
 	if previous := pending[checkpoint.Original.EffectId]; previous != nil {
 		state := ""
 		if previous.lifecycle != nil {
@@ -92,18 +89,45 @@ func restorePlanningSave(ctx context.Context, port brokercontracts.WorkflowDispa
 	}
 
 	receipt := read.OriginalReceipt
-	if receipt == nil || receipt.Blocker == nil || receipt.PlanningResult == nil {
-		return errors.New("confirmed Planning non-commit has no original diagnostic")
-	}
-	result := planningcontracts.PlanningCallResult{
-		Recipient: checkpoint.Original.Caller.PrincipalId, RequestId: checkpoint.Original.PlanningRequestId,
-		Outcome: "saveBlocker", Details: []string{*receipt.Blocker}, Record: &active,
-		Pending: planningcontracts.CallRouteSaveRetry,
+	var result planningcontracts.PlanningCallResult
+	var retainedPublicationIdentity string
+	switch disposition {
+	case brokercontracts.PlanningStoreDispositionNotCommitted:
+		if receipt.Blocker == nil || read.RetainedPublication != nil || selected.Planning == nil ||
+			selected.Planning.Closed {
+			return errors.New("confirmed Planning non-commit does not retain the original open request")
+		}
+		storedIdentity, err := brokercontracts.PlanningSavePayloadIdentity(checkpoint.Original.Caller, checkpoint.Original.PinnedRevisionKey, *selected.Planning)
+		if err != nil || storedIdentity != activeIdentity {
+			return errors.New("confirmed Planning non-commit record differs from the retained open payload")
+		}
+		active = *selected.Planning
+		result = planningcontracts.PlanningCallResult{
+			Recipient: checkpoint.Original.Caller.PrincipalId, RequestId: checkpoint.Original.PlanningRequestId,
+			Outcome: "saveBlocker", Details: []string{*receipt.Blocker}, Record: &active,
+			Pending: planningcontracts.CallRouteSaveRetry,
+		}
+	case brokercontracts.PlanningStoreDispositionCommitted:
+		retainedPublicationIdentity, err = brokercontracts.VerifiedPlanningPublication(
+			checkpoint.Original, receipt, selected.Planning, read.RetainedPublication,
+		)
+		if err != nil {
+			return fmt.Errorf("committed Planning recovery: %w", err)
+		}
+		completed = *selected.Planning
+		result = planningcontracts.PlanningCallResult{
+			Recipient: checkpoint.Original.Caller.PrincipalId, RequestId: checkpoint.Original.PlanningRequestId,
+			Outcome: "plan", Details: []string{}, ReturnedPlan: read.RetainedPublication.DeliveredPlan,
+			Record: selected.Planning, Pending: planningcontracts.CallRouteSaveRetry,
+		}
+	default:
+		return errors.New("Planning recovery store receipt is unresolved")
 	}
 	attempt := &planningSaveAttempt{
 		lifecycle: lifecycle, admission: admission, ownerContext: ownerContext,
 		active: active, activeIdentity: activeIdentity, expected: checkpoint.Original,
-		completed: completed, checkpoint: checkpoint, receipt: receipt, result: result,
+		completed: completed, checkpoint: checkpoint, receipt: receipt,
+		retainedPublicationIdentity: retainedPublicationIdentity, result: result,
 	}
 	if err := sendPlanningResult(ctx, port.Staged, &brokercontracts.StagedWorkflowResult{Effects: []brokercontracts.StagedEffect{}}); err != nil {
 		return err

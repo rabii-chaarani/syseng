@@ -8,18 +8,20 @@ import (
 	"github.com/rabii-chaarani/syseng/src/Syseng/contracts"
 )
 
-func (gateway *OperationGateway) restoreFailedPlanningSave(ctx context.Context, store *brokercontracts.PlanningSaveReadReceipt, active *brokercontracts.RequestEvidence) (contracts.PlanningReply, error) {
+func (gateway *OperationGateway) restorePlanningSave(ctx context.Context, store *brokercontracts.PlanningSaveReadReceipt, record *brokercontracts.RequestEvidence) (contracts.PlanningReply, error) {
 	checkpoint := store.CurrentCheckpoint
 	original := checkpoint.Original
-	if !gateway.SolePlanningOwner || active == nil || active.Closed || active.RequestId != original.PlanningRequestId ||
-		active.CallerId != original.Caller.PrincipalId {
+	receipt := store.OriginalReceipt
+	committed := receipt.Committed
+	if !gateway.SolePlanningOwner || record == nil || record.Closed != committed || record.RequestId != original.PlanningRequestId ||
+		record.CallerId != original.Caller.PrincipalId {
 		return contracts.PlanningReply{}, errors.New("the original Planning owner cannot be independently restored")
 	}
-	activeID, err := brokercontracts.PlanningSavePayloadIdentity(original.Caller, original.PinnedRevisionKey, *active)
+	activeID, err := brokercontracts.PlanningSavePayloadIdentity(original.Caller, original.PinnedRevisionKey, *record)
 	if err != nil {
 		return contracts.PlanningReply{}, err
 	}
-	completed := *active
+	completed := *record
 	completed.Closed = true
 	payload, err := brokercontracts.PlanningSavePayloadIdentity(original.Caller, original.PinnedRevisionKey, completed)
 	if err != nil || payload != original.PayloadId {
@@ -37,14 +39,16 @@ func (gateway *OperationGateway) restoreFailedPlanningSave(ctx context.Context, 
 	if err := gateway.awaitPlanningRestore(ctx, original); err != nil {
 		return contracts.PlanningReply{}, err
 	}
-	receipt := store.OriginalReceipt
-	detail := *receipt.Blocker
-	proof := &brokercontracts.PlanningSettlementProof{
-		Saved: original,
-		Diagnostic: &brokercontracts.PlanningDiagnosticVerification{
+	proof := &brokercontracts.PlanningSettlementProof{Saved: original, Publication: store.RetainedPublication}
+	reply := contracts.PlanningReply{RequestId: original.PlanningRequestId, Outcome: "refused"}
+	if !committed {
+		detail := *receipt.Blocker
+		proof.Diagnostic = &brokercontracts.PlanningDiagnosticVerification{
 			ReceiptId: receipt.PlanningResult.ReceiptId, OriginalDetail: detail,
 			OriginalBytesBase64: *receipt.PlanningResult.DiagnosticBytesBase64, ValidOriginalUTF8: true, HasReportableContent: true,
-		},
+		}
+		reply.Outcome = "saveBlocker"
+		reply.Details = []string{detail}
 	}
 	operation := &planningSaveOperation{
 		expected: original, activeID: activeID, completed: completed, storeReceipt: receipt,
@@ -56,7 +60,8 @@ func (gateway *OperationGateway) restoreFailedPlanningSave(ctx context.Context, 
 	if err := gateway.awaitPlanningApplication(ctx, operation, proof); err != nil {
 		return contracts.PlanningReply{}, err
 	}
-	return contracts.PlanningReply{RequestId: original.PlanningRequestId, Outcome: "saveBlocker", Details: []string{detail}}, nil
+	gateway.finishPlanningDelivery(planningReplyKey{caller: original.Caller, request: original.PlanningRequestId}, operation.application)
+	return reply, nil
 }
 
 func (gateway *OperationGateway) awaitPlanningRestore(ctx context.Context, original brokercontracts.PlanningSaveExchange) error {

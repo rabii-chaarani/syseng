@@ -44,11 +44,15 @@ func (gateway *OperationGateway) readFencedPlanningContinuation(ctx context.Cont
 	if err != nil {
 		return contracts.PlanningReply{}, nil, errors.New("planning save outcome remains unresolved")
 	}
-	if actual.OwnerApplication == nil {
-		if disposition != brokercontracts.PlanningStoreDispositionNotCommitted {
+	if disposition == brokercontracts.PlanningStoreDispositionCommitted {
+		if _, err := brokercontracts.VerifiedPlanningPublication(original, actual.OriginalReceipt, record, actual.RetainedPublication); err != nil {
 			return contracts.PlanningReply{}, nil, errors.New("the original planning save remains fenced pending independently observed publication")
 		}
-		reply, err := gateway.restoreFailedPlanningSave(ctx, actual, record)
+	} else if actual.RetainedPublication != nil {
+		return contracts.PlanningReply{}, nil, errors.New("the original planning non-commit conflicts with retained publication")
+	}
+	if actual.OwnerApplication == nil {
+		reply, err := gateway.restorePlanningSave(ctx, actual, record)
 		return reply, nil, err
 	}
 	if !validRecoveredPlanningApplication(actual, checkpoint, disposition, record) {

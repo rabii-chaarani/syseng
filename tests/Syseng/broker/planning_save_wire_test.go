@@ -61,3 +61,31 @@ func TestPlanningStoreOutcomeRequiresExactOriginalDiagnostic(t *testing.T) {
 		t.Fatal("a different authorized payload was accepted")
 	}
 }
+
+func TestPlanningPublicationIdentityUsesTheApprovedCompactTuple(t *testing.T) {
+	caller := contracts.AuthenticatedCaller{ProjectId: "p", PrincipalId: "c", Role: contracts.CallerRoleEngineer}
+	record := brokercontracts.RequestEvidence{
+		RequestId: "q", CallerId: "c", ModelRevision: "r", Closed: true,
+		Plan: &brokercontracts.ImplementationPlan{Tasks: []brokercontracts.ImplementationTask{{SourceElement: "A"}}},
+	}
+	payload, err := brokercontracts.PlanningSavePayloadIdentity(caller, nil, record)
+	if err != nil {
+		t.Fatal(err)
+	}
+	original := brokercontracts.PlanningSaveExchange{
+		Exchange: brokercontracts.EvidenceExchange{InvocationId: "call", RequestId: "save"},
+		Caller:   caller, EffectId: "call", PlanningRequestId: "q", PayloadId: payload,
+	}
+	receipt := &brokercontracts.StoreReceipt{Committed: true, PlanningResult: &brokercontracts.PlanningStoreResult{
+		Saved: original, ReceiptId: "receipt", Disposition: brokercontracts.PlanningStoreDispositionCommitted,
+	}}
+	publication := &brokercontracts.PlanningReplyPublicationEvidence{
+		Saved: original, StoreReceiptId: "receipt", AcceptedStateIdentity: payload, DeliveredToAdmittedCaller: true,
+		DeliveredRequestId: "q", DeliveredPlan: record.Plan,
+	}
+	got, err := brokercontracts.VerifiedPlanningPublication(original, receipt, &record, publication)
+	const expected = "b829d91639e9a0310dd737b11d8f40030b792cb49b57ec3f9f480c0dcd303fda"
+	if err != nil || got != expected {
+		t.Fatalf("publication identity = %q, %v, want %q", got, err, expected)
+	}
+}

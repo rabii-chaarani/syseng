@@ -101,7 +101,7 @@ func verifiedPlanningQueueAppend(operation *planningSaveOperation, update *broke
 	prior := operation.checkpoint
 	if prior == nil || update == nil || update.Caller != operation.expected.Caller ||
 		update.PlanningCheckpoint == nil || update.Planning != nil || update.PlanningApplication != nil ||
-		update.PlanningSave != nil || update.Design != nil || update.Examination != nil || update.PlanningRules != nil {
+		update.PlanningSave != nil || update.Design != nil || update.Examination != nil || update.PlanningRules != nil || update.PlanningPublication != nil {
 		return nil, errors.New("unexpected Planning queue update")
 	}
 	checkpoint := *update.PlanningCheckpoint

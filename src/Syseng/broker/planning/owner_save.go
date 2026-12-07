@@ -22,16 +22,17 @@ const (
 )
 
 type planningSaveAttempt struct {
-	lifecycle      *PlanningRequest
-	admission      planningcontracts.TrustedPlanningContinuation
-	ownerContext   planningcontracts.RecordedPlanningSaveContext
-	active         brokercontracts.RequestEvidence
-	activeIdentity string
-	expected       brokercontracts.PlanningSaveExchange
-	completed      brokercontracts.RequestEvidence
-	checkpoint     brokercontracts.PlanningSaveCheckpoint
-	receipt        *brokercontracts.StoreReceipt
-	result         planningcontracts.PlanningCallResult
+	lifecycle                   *PlanningRequest
+	admission                   planningcontracts.TrustedPlanningContinuation
+	ownerContext                planningcontracts.RecordedPlanningSaveContext
+	active                      brokercontracts.RequestEvidence
+	activeIdentity              string
+	expected                    brokercontracts.PlanningSaveExchange
+	completed                   brokercontracts.RequestEvidence
+	checkpoint                  brokercontracts.PlanningSaveCheckpoint
+	receipt                     *brokercontracts.StoreReceipt
+	retainedPublicationIdentity string
+	result                      planningcontracts.PlanningCallResult
 }
 
 func receivePlanningAdmission(ctx context.Context, port brokercontracts.WorkflowDispatchPort) (*brokercontracts.PlanningAdmissionProof, error) {
@@ -555,14 +556,16 @@ func planningSettlementEvidence(attempt *planningSaveAttempt, proof *brokercontr
 	evidence.Reply = &callResult
 	switch disposition {
 	case brokercontracts.PlanningStoreDispositionCommitted:
-		publication := proof.Publication
-		if proof.Diagnostic != nil || publication == nil ||
-			!brokercontracts.SamePlanningSaveExchange(attempt.expected, publication.Saved) ||
-			publication.StoreReceiptId != result.ReceiptId || publication.AcceptedStateIdentity != attempt.expected.PayloadId ||
-			!publication.DeliveredToAdmittedCaller || publication.DeliveredRequestId != attempt.expected.PlanningRequestId ||
-			publication.DeliveredPlan == nil || callResult.ReturnedPlan == nil ||
-			!samePlanningJSON(publication.DeliveredPlan, callResult.ReturnedPlan) {
-			return evidence, "", errors.New("planning publication proof does not match the delivered save")
+		returnedRecord := attempt.completed
+		returnedRecord.Plan = callResult.ReturnedPlan
+		identity, err := brokercontracts.VerifiedPlanningPublication(
+			attempt.expected, attempt.receipt, &returnedRecord, proof.Publication,
+		)
+		if err != nil || proof.Diagnostic != nil {
+			return evidence, "", errors.New("planning outcome publication is not independently verified")
+		}
+		if attempt.retainedPublicationIdentity != "" && attempt.retainedPublicationIdentity != identity {
+			return evidence, "", errors.New("planning outcome differs from the retained publication evidence")
 		}
 		evidence.Observation = planningcontracts.PlanningEffectObservationSavedAndReturnedConfirmed
 		return evidence, attempt.expected.PayloadId, nil

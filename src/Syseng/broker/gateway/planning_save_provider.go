@@ -101,7 +101,7 @@ func (gateway *OperationGateway) readAuthenticatedSaveCandidate(ctx context.Cont
 
 func (gateway *OperationGateway) applyGovernedPlanningUpdate(ctx context.Context, operation *planningSaveOperation, update *brokercontracts.ProjectRecordUpdate) (*brokercontracts.StoreReceipt, error) {
 	if update == nil || update.Caller != operation.expected.Caller ||
-		update.Design != nil || update.PlanningRules != nil || update.Examination != nil || update.PlanningApplication != nil {
+		update.Design != nil || update.PlanningRules != nil || update.Examination != nil || update.PlanningApplication != nil || update.PlanningPublication != nil {
 		return nil, nil
 	}
 	if checkpoint := update.PlanningCheckpoint; checkpoint != nil {

@@ -80,6 +80,8 @@ func RunWithReadiness(ctx context.Context, sqlitePath string, port brokercontrac
 			ON project_records (project_id, record_key) WHERE record_type = 'planning-save-receipt'`,
 		`CREATE UNIQUE INDEX IF NOT EXISTS project_records_planning_save_application_id
 			ON project_records (project_id, record_key) WHERE record_type = 'planning-save-application'`,
+		`CREATE UNIQUE INDEX IF NOT EXISTS project_records_planning_save_publication_id
+			ON project_records (project_id, record_key) WHERE record_type = 'planning-save-publication'`,
 	} {
 		if _, err := db.ExecContext(ctx, statement); err != nil {
 			return err
@@ -225,13 +227,13 @@ func commitUpdate(ctx context.Context, db *sql.DB, update *brokercontracts.Proje
 		return blockedReceipt(invalidCallerBlocker), nil
 	}
 	if update.PlanningCheckpoint != nil {
-		if update.Design != nil || update.Planning != nil || update.PlanningSave != nil || update.PlanningApplication != nil || update.PlanningRules != nil || update.Examination != nil {
+		if update.Design != nil || update.Planning != nil || update.PlanningSave != nil || update.PlanningApplication != nil || update.PlanningPublication != nil || update.PlanningRules != nil || update.Examination != nil {
 			return blockedReceipt(invalidUpdateBlocker), nil
 		}
 		return commitPlanningCheckpoint(ctx, db, update.Caller, update.PlanningCheckpoint)
 	}
 	if update.PlanningSave != nil {
-		if update.Design != nil || update.PlanningApplication != nil || update.PlanningRules != nil || update.Examination != nil {
+		if update.Design != nil || update.PlanningApplication != nil || update.PlanningPublication != nil || update.PlanningRules != nil || update.Examination != nil {
 			return blockedReceipt(invalidUpdateBlocker), nil
 		}
 		if update.Planning == nil {
@@ -240,10 +242,16 @@ func commitUpdate(ctx context.Context, db *sql.DB, update *brokercontracts.Proje
 		return commitPlanningSave(ctx, db, update.Caller, update.Planning, update.PlanningSave)
 	}
 	if update.PlanningApplication != nil {
-		if update.Design != nil || update.PlanningSave != nil || update.PlanningCheckpoint != nil || update.PlanningRules != nil || update.Examination != nil {
+		if update.Design != nil || update.PlanningSave != nil || update.PlanningCheckpoint != nil || update.PlanningPublication != nil || update.PlanningRules != nil || update.Examination != nil {
 			return blockedReceipt(invalidUpdateBlocker), nil
 		}
 		return commitPlanningApplication(ctx, db, update.Caller, update.Planning, update.PlanningApplication)
+	}
+	if update.PlanningPublication != nil {
+		if update.Design != nil || update.Planning != nil || update.PlanningSave != nil || update.PlanningCheckpoint != nil || update.PlanningApplication != nil || update.PlanningRules != nil || update.Examination != nil {
+			return blockedReceipt(invalidUpdateBlocker), nil
+		}
+		return commitPlanningPublication(ctx, db, update.Caller, update.PlanningPublication)
 	}
 	count := 0
 	for _, present := range []bool{update.Design != nil, update.Planning != nil, update.PlanningRules != nil, update.Examination != nil} {

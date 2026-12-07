@@ -44,6 +44,9 @@ func (gateway *OperationGateway) ObservePlanningDelivery(ctx context.Context, ca
 			AcceptedStateIdentity: operation.expected.PayloadId, DeliveredToAdmittedCaller: true,
 			DeliveredRequestId: reply.RequestId, DeliveredPlan: reply.ReturnedPlan,
 		}
+		if err := gateway.retainPlanningPublication(ctx, operation, outcome.Publication); err != nil {
+			return err
+		}
 	} else {
 		outcome.Diagnostic = &brokercontracts.PlanningDiagnosticVerification{
 			ReceiptId: receipt.ReceiptId, OriginalDetail: *operation.storeReceipt.Blocker,
@@ -59,6 +62,24 @@ func (gateway *OperationGateway) ObservePlanningDelivery(ctx context.Context, ca
 		return err
 	}
 	gateway.finishPlanningDelivery(key, operation.application)
+	return nil
+}
+
+func (gateway *OperationGateway) retainPlanningPublication(ctx context.Context, operation *planningSaveOperation, publication *brokercontracts.PlanningReplyPublicationEvidence) error {
+	identity, err := brokercontracts.VerifiedPlanningPublication(operation.expected, operation.storeReceipt, &operation.completed, publication)
+	if err != nil {
+		return err
+	}
+	ack, err := gateway.writePlanningRecords(ctx, &brokercontracts.ProjectRecordUpdate{
+		Caller: operation.expected.Caller, PlanningPublication: publication,
+	})
+	if err != nil {
+		return err
+	}
+	if ack == nil || !ack.Committed || ack.Blocker != nil || ack.PlanningPublicationIdentity == nil ||
+		*ack.PlanningPublicationIdentity != identity {
+		return errors.New("independently observed Planning publication was not durably acknowledged")
+	}
 	return nil
 }
 
@@ -116,7 +137,7 @@ func (gateway *OperationGateway) awaitPlanningApplication(ctx context.Context, o
 func (operation *planningSaveOperation) matchesOwnerApplication(update *brokercontracts.ProjectRecordUpdate, proof *brokercontracts.PlanningSettlementProof) bool {
 	if update == nil || update.Caller != operation.expected.Caller || update.PlanningApplication == nil ||
 		update.Design != nil || update.Examination != nil || update.PlanningRules != nil ||
-		update.Planning != nil || update.PlanningSave != nil || update.PlanningCheckpoint != nil {
+		update.Planning != nil || update.PlanningSave != nil || update.PlanningCheckpoint != nil || update.PlanningPublication != nil {
 		return false
 	}
 	application := *update.PlanningApplication

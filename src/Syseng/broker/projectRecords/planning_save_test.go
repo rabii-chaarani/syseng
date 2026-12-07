@@ -57,6 +57,21 @@ func TestPlanningSavePersistsFenceReceiptAndExactRead(t *testing.T) {
 		t.Fatalf("post-receipt checkpoint receipt = %+v, err = %v", queuedReceipt, err)
 	}
 	checkpoint = &queuedCheckpoint
+	acceptedIdentity, err := brokercontracts.PlanningSavePayloadIdentity(caller, exchange.PinnedRevisionKey, *completed)
+	if err != nil {
+		t.Fatal(err)
+	}
+	publication := &brokercontracts.PlanningReplyPublicationEvidence{
+		Saved: *exchange, StoreReceiptId: receipt.PlanningResult.ReceiptId,
+		AcceptedStateIdentity: acceptedIdentity, DeliveredToAdmittedCaller: true,
+		DeliveredRequestId: exchange.PlanningRequestId, DeliveredPlan: completed.Plan,
+	}
+	publicationAck, err := commitUpdate(ctx, db, &brokercontracts.ProjectRecordUpdate{Caller: caller, PlanningPublication: publication})
+	publicationIdentity, proofErr := brokercontracts.VerifiedPlanningPublication(*exchange, receipt, completed, publication)
+	if err != nil || proofErr != nil || publicationAck == nil || !publicationAck.Committed ||
+		publicationAck.PlanningPublicationIdentity == nil || *publicationAck.PlanningPublicationIdentity != publicationIdentity {
+		t.Fatalf("publication receipt = %+v, err = %v, proof err = %v", publicationAck, err, proofErr)
+	}
 
 	query := brokercontracts.PlanningSaveRead{
 		Exchange: brokercontracts.EvidenceExchange{InvocationId: "read-invocation", RequestId: "reconcile"},
@@ -76,6 +91,9 @@ func TestPlanningSavePersistsFenceReceiptAndExactRead(t *testing.T) {
 	}
 	if !result.Planning.Closed || !reflect.DeepEqual(*result.Planning, *completed) {
 		t.Fatalf("same-read planning record = %+v, want %+v", result.Planning, completed)
+	}
+	if read.RetainedPublication == nil || !reflect.DeepEqual(*read.RetainedPublication, *publication) {
+		t.Fatalf("same-read retained publication = %+v, want %+v", read.RetainedPublication, publication)
 	}
 	application := committedPlanningApplication(t, caller, *exchange, checkpoint, receipt, completed, queued)
 	ack, err := commitPlanningApplication(ctx, db, caller, completed, application)
