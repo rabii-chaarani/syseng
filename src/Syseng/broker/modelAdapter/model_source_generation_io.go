@@ -42,9 +42,13 @@ func readSourceGenerationEntry(ctx context.Context, scope contracts.EvidenceScop
 		return nil
 	}
 	return &contracts.ModelEvidenceResult{
-		Scope: scope,
-		SourceGenerationReadFailure: &contracts.ModelSelectionReadFailure{
-			Scope: scope, Reason: fmt.Sprintf("read confined model entry: %v", readErr),
-		},
+		Scope:                       scope,
+		SourceGenerationReadFailure: confinedModelReadFailure(scope, readErr),
+	}
+}
+
+func confinedModelReadFailure(scope contracts.EvidenceScope, readErr error) *contracts.ModelSelectionReadFailure {
+	return &contracts.ModelSelectionReadFailure{
+		Scope: scope, Reason: fmt.Sprintf("read confined model entry: %v", readErr),
 	}
 }

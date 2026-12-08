@@ -64,7 +64,7 @@ func (a *Adapter) run(ctx context.Context, port contracts.ModelEvidencePort) err
 				}
 				continue
 			}
-			result := a.resolveSelection(call)
+			result := a.resolveSelection(ctx, call)
 			select {
 			case <-ctx.Done():
 				return ctx.Err()
@@ -98,7 +98,7 @@ func (a *Adapter) run(ctx context.Context, port contracts.ModelEvidencePort) err
 	}
 }
 
-func (a Adapter) resolveSelection(call *contracts.ModelSelectionResolutionCall) *contracts.ModelSelectionResolutionResult {
+func (a Adapter) resolveSelection(ctx context.Context, call *contracts.ModelSelectionResolutionCall) *contracts.ModelSelectionResolutionResult {
 	result := &contracts.ModelSelectionResolutionResult{}
 	if call == nil {
 		result.Blocker = stringPointer("model selection call is required")
@@ -141,8 +141,7 @@ func (a Adapter) resolveSelection(call *contracts.ModelSelectionResolutionCall) 
 	if _, err := modelSourceRoot(root, entryRel); err != nil {
 		return blocked(err.Error())
 	}
-	result.Bound = &contracts.BoundModelSelection{Scope: a.Scope, ModelEntry: filepath.ToSlash(entryRel)}
-	return result
+	return a.completeModelSelection(ctx, *call, root, filepath.ToSlash(entryRel), result)
 }
 
 func (a *Adapter) handle(ctx context.Context, call contracts.ModelEvidenceCall) (result contracts.ModelEvidenceResult) {
