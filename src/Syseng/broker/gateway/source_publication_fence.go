@@ -9,7 +9,7 @@ import (
 
 const sourceEffectProduced = "effect produced"
 
-func (authority *sourcePublicationAuthority) publishWithinPolicy(ctx context.Context, policy CurrentSourcePolicy, payload []byte, write func(context.Context, []byte) error) (string, error) {
+func (authority *sourcePublicationAuthority) publishWithinPolicy(ctx context.Context, policy CurrentSourcePolicy, payload []byte, write func(context.Context, []byte) (SourceWriteDisposition, error), evidence *SourcePublicationEvidence) (string, error) {
 	var outcome string
 	var evaluated bool
 	found, err := policy.WithCurrentPolicy(ctx, authority.attempt, func(fence context.Context, current brokercontracts.StoredAttemptPolicy) error {
@@ -18,7 +18,7 @@ func (authority *sourcePublicationAuthority) publishWithinPolicy(ctx context.Con
 		}
 		evaluated = true
 		var err error
-		outcome, err = authority.writeUnderCurrentPolicy(ctx, fence, current, payload, write)
+		outcome, err = authority.writeUnderCurrentPolicy(ctx, fence, current, payload, write, evidence)
 		return err
 	})
 	if err != nil {

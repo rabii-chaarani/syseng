@@ -15,10 +15,23 @@ type CurrentSourcePolicy interface {
 
 // Publish consumes the admission and invokes write under a current policy fence.
 func (publication *SourcePublication) Publish(ctx context.Context, staged *brokercontracts.StagedWorkflowResult, policy CurrentSourcePolicy, write func(context.Context, []byte) error) (string, error) {
+	if write == nil {
+		return publication.PublishNative(ctx, staged, policy, nil)
+	}
+	return publication.PublishNative(ctx, staged, policy, func(ctx context.Context, payload []byte) (SourceWriteDisposition, error) {
+		err := write(ctx, payload)
+		return SourceWriteDisposition{Attempted: true, Confirmed: err == nil}, err
+	})
+}
+
+// PublishNative records the protected writer's observed disposition.
+func (publication *SourcePublication) PublishNative(ctx context.Context, staged *brokercontracts.StagedWorkflowResult, policy CurrentSourcePolicy, write func(context.Context, []byte) (SourceWriteDisposition, error)) (string, error) {
 	authority, err := publication.consume()
 	if err != nil {
 		return "", err
 	}
+	evidence := SourcePublicationEvidence{AdmittedRevision: authority.revision}
+	defer authority.evidence.Store(&evidence)
 	if ctx == nil || policy == nil || write == nil {
 		return "", errors.New("source publication requires a context, current policy, and writer")
 	}
@@ -36,5 +49,5 @@ func (publication *SourcePublication) Publish(ctx context.Context, staged *broke
 	if payload == nil {
 		return "independent denial", nil
 	}
-	return authority.publishWithinPolicy(ctx, policy, payload, write)
+	return authority.publishWithinPolicy(ctx, policy, payload, write, &evidence)
 }

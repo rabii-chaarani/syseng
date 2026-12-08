@@ -46,6 +46,16 @@ failures use a tool error result. A valid modeled blocker, partial result, or
 inconclusive verdict carries its defined reply and diagnostics.
 [MCP tools specification](https://modelcontextprotocol.io/specification/2025-11-25/server/tools)
 
+The macOS arm64 UC05 Go launch uses `syseng host -config <absolute JSON>` as
+the Codex stdio command. Its trusted deployment configuration supplies the
+enrolled caller and profile, registered Git snapshots, provider tool paths,
+SQLite policy store, and invocation timeout. The `Enabled` field defaults to
+false. When enabled, the host supervises separate broker and SDK adapter
+processes and uses both protected channels for each source request. The
+native acceptance fixture checks discovery, exact Go bytes, compiled behavior,
+and policy across launches.
+[Native acceptance fixture](../tests/Syseng/nativeGo/verify_native_go.py)
+
 ## Distinctions that affect a call
 
 - **UC01.** Design Control builds the workflow request from authoring input and

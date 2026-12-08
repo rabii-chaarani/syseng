@@ -27,11 +27,5 @@ func (routes *CodexAttemptRoutes) Observe(ctx context.Context, host contracts.Ho
 	if err != nil {
 		return err
 	}
-	detach := context.AfterFunc(ctx, slot.cancel)
-	defer detach()
-	if err := slot.reportObservation(ctx, host.Report, written); err != nil {
-		routes.retireAttempt(attempt.AttemptId, slot)
-		return err
-	}
-	return nil
+	return routes.completeObservedAttempt(ctx, host, attempt, slot, written)
 }

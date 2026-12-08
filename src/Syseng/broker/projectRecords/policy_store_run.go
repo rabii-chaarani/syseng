@@ -49,7 +49,7 @@ func RunWithPolicyReadiness(
 		return err
 	}
 	defer func() { err = errors.Join(err, store.Close()) }()
-	if err := store.ReplaceCurrentPolicies(ctx, policies); err != nil {
+	if err := store.InitializeCurrentPolicies(ctx, policies); err != nil {
 		return err
 	}
 	return store.RunWithReadiness(ctx, port, ready)

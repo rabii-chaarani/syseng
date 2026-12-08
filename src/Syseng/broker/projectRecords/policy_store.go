@@ -8,6 +8,7 @@ import (
 )
 
 const currentAttemptPolicyRecord = "attempt-policy-current"
+const currentAttemptPolicyInitializedRecord = "attempt-policy-initialized"
 
 // CurrentAttemptPolicyConfig is trusted broker startup configuration for one
 // authorized agent, operation, and active workflow policy revision.

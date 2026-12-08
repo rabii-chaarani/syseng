@@ -23,6 +23,7 @@ type sourcePublicationAuthority struct {
 	passed       gatewaycontracts.AttemptConditions
 	revision     string
 	used         atomic.Bool
+	evidence     atomic.Pointer[SourcePublicationEvidence]
 }
 
 // AdmitSourcePublication checks the independently observed source attempt before provider work.

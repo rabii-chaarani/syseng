@@ -22,7 +22,7 @@ func writeUnixHandlerReply(ctx context.Context, conn *net.UnixConn, handler unix
 		_ = encoder.Encode(unixReply{Error: "channel did not return a valid reply"})
 		return
 	}
-	if result != nil && ctx.Err() != nil {
+	if writeError = result.prepareReply(ctx, conn); writeError != nil {
 		return
 	}
 	writeError = encoder.Encode(unixReply{Payload: payload})

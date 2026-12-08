@@ -26,6 +26,7 @@ type UnixHandlers struct {
 	EngineerReview   unixHandler
 
 	dedicatedAgentDispatch bool
+	liveSourceDispatch     bool
 }
 
 type unixRequest struct {
@@ -64,6 +65,10 @@ func NewEngineerUC06WorkflowHandler(admit func(context.Context, json.RawMessage)
 // ServeUnix serves one request per connection. Resolve supplies trusted identity
 // independently of the request and owns any deployment-specific authentication.
 func ServeUnix(ctx context.Context, socketPath string, resolve func(context.Context, *net.UnixConn) (contracts.AuthenticatedCaller, error), handlers UnixHandlers) error {
+	return serveUnix(ctx, socketPath, resolve, handlers, nil)
+}
+
+func serveUnix(ctx context.Context, socketPath string, resolve unixPeerResolver, handlers UnixHandlers, ready func()) error {
 	if ctx == nil || resolve == nil || !filepath.IsAbs(socketPath) {
 		return errors.New("Unix ingress requires a context, trusted resolver, and absolute socket path")
 	}
@@ -114,6 +119,9 @@ func ServeUnix(ctx context.Context, socketPath string, resolve func(context.Cont
 	if err := os.Remove(bound); err != nil {
 		return fmt.Errorf("remove staged Unix socket name: %w", err)
 	}
+	if ready != nil {
+		ready()
+	}
 	return serveUnixPeers(ctx, listener, resolve, handlers)
 }
 
@@ -159,7 +167,7 @@ func serveUnixConnection(ctx context.Context, conn *net.UnixConn, resolve func(c
 		defer stop()
 		ctx = requestCtx
 	}
-	writeUnixHandlerReply(ctx, conn, handler, caller, request)
+	writeUnixResponse(ctx, conn, handler, caller, request, handlers.liveSourceDispatch)
 }
 
 func superviseUnixRequest(parent context.Context, conn *net.UnixConn) (context.Context, func(), error) {

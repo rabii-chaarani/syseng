@@ -16,7 +16,7 @@ func (slot *codexAttemptSlot) reportObservation(ctx context.Context, replies cha
 		return ctx.Err()
 	case report = <-slot.report:
 	}
-	if err := errors.Join(ctx.Err(), slot.ctx.Err(), slot.dispatchCtx.Err()); err != nil {
+	if err := errors.Join(ctx.Err(), slot.ctx.Err(), slot.reportDispatchError()); err != nil {
 		return err
 	}
 	written.active = slot.active

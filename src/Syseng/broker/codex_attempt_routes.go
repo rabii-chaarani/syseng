@@ -4,6 +4,8 @@ import (
 	"context"
 	"errors"
 	"sync"
+	"sync/atomic"
+	"time"
 
 	"github.com/rabii-chaarani/syseng/src/Syseng/broker/gateway"
 	"github.com/rabii-chaarani/syseng/src/Syseng/contracts"
@@ -12,23 +14,26 @@ import (
 // CodexAttemptRoutes connects the two independently authenticated ports to
 // the gateway for one enrolled profile session.
 type CodexAttemptRoutes struct {
-	lifetime context.Context
-	scope    CodexAttemptSession
-	owner    *gateway.OperationGateway
-	reply    func(context.Context, contracts.AgentDispatch) (contracts.WorkflowReply, error)
+	lifetime               context.Context
+	scope                  CodexAttemptSession
+	owner                  *gateway.OperationGateway
+	reply                  func(context.Context, contracts.AgentDispatch) (contracts.WorkflowReply, error)
+	observationPairTimeout time.Duration
 
 	mutex sync.Mutex
 	slots map[string]*codexAttemptSlot
 }
 
 type codexAttemptSlot struct {
-	ctx         context.Context
-	cancel      context.CancelFunc
-	observation *codexObservedAttempt
-	dispatch    bool
-	dispatchCtx context.Context
-	observed    chan struct{}
-	report      chan contracts.AttemptReport
+	ctx                 context.Context
+	cancel              context.CancelFunc
+	observation         *codexObservedAttempt
+	dispatch            bool
+	dispatchCtx         context.Context
+	paired              chan struct{}
+	observed            chan struct{}
+	report              chan contracts.AttemptReport
+	terminalNativeWrite atomic.Bool
 }
 
 type codexObservedAttempt struct {

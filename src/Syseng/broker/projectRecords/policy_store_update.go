@@ -49,5 +49,8 @@ func writeCurrentAttemptPolicy(ctx context.Context, tx *sql.Tx, config CurrentAt
 		ON CONFLICT (project_id,principal_id,role,record_type,record_key)
 		DO UPDATE SET payload=excluded.payload`,
 		config.Caller.ProjectId, config.Caller.PrincipalId, string(config.Caller.Role), currentAttemptPolicyRecord, config.Operation, payload)
-	return err
+	if err != nil {
+		return err
+	}
+	return markCurrentPolicyInitialized(ctx, tx, config.Caller, config.Operation)
 }

@@ -32,6 +32,7 @@ func (routes *CodexAttemptRoutes) registerDispatch(ctx context.Context, attempt 
 	}
 	slot.dispatch = true
 	slot.dispatchCtx = ctx
+	close(slot.paired)
 	return slot, nil
 }
 
@@ -41,7 +42,7 @@ func (routes *CodexAttemptRoutes) reserveAttempt(id string) *codexAttemptSlot {
 	}
 	ctx, cancel := context.WithCancel(routes.lifetime)
 	slot := &codexAttemptSlot{
-		ctx: ctx, cancel: cancel, observed: make(chan struct{}),
+		ctx: ctx, cancel: cancel, observed: make(chan struct{}), paired: make(chan struct{}),
 		report: make(chan contracts.AttemptReport, 1),
 	}
 	routes.slots[id] = slot
