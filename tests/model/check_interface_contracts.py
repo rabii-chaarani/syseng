@@ -167,7 +167,9 @@ def check_catalog(by_id):
         assert (agent_base in roles) == is_agent, request
         assert (engineer_base in roles) == is_engineer, request
         assert not is_agent or uc in AGENT_UCS, request
-        assert not is_engineer or uc in ENGINEER_UCS, request
+        assert not is_engineer or uc in ENGINEER_UCS or (
+            uc == 1 and request_type["qualifiedName"] == "SysengUC01EarlySimulationInterface::RequestEarlySimulation"
+        ), request
         assert reply_base in ancestors(reply_type["@id"]), reply
         assert f"R-UC{uc:02}" in trace and f"VC-UC{uc:02}" in trace, use
         check_caller_fields(request_type)

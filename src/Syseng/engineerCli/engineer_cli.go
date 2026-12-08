@@ -34,6 +34,14 @@ func Run(ctx context.Context, args []string, peer contracts.EngineerWorkflowPort
 			commandArgs = 2
 		}
 	}
+	if command == contracts.EarlySimulationOperation {
+		return runEarlySimulation(ctx, args[commandArgs:], func(ctx context.Context, request contracts.RequestEarlySimulation) (contracts.WorkflowReply, error) {
+			if peer.Request == nil || peer.Reply == nil {
+				return nil, fmt.Errorf("engineer workflow peer is incomplete")
+			}
+			return exchange(ctx, peer, request)
+		}, writer)
+	}
 	if command != "investigate" && command != "review-design" && command != "exercise" && command != "trace" && command != "verify" && command != "plan start" {
 		return fmt.Errorf("unsupported engineer command")
 	}

@@ -15,7 +15,8 @@ import go_compiler_binding_check as verifier
 import check_traceability
 
 
-CURRENT_MODEL_SHA256 = "710df4d46eba6378b59b5999aa6fd2316f4fc3c97ce233300f1893200d3a104a"
+CURRENT_MODEL_SHA256 = "42801e38e68d7fe3557d50b18e93b89669be9e844e6bd64b7b323a375a52866e"
+UC02_UC08_MODEL_SHA256 = "710df4d46eba6378b59b5999aa6fd2316f4fc3c97ce233300f1893200d3a104a"
 UC08_MODEL_SHA256 = "76373458a3dc008d611fbe2759c23c0aeb9221a3e33438c53d1f54bacfab9d63"
 PR1_MODEL_SHA256 = "9af7d00cc3709ecc34f5fb422a950e9812d860e32a37cc1a3c5123767e7c944b"
 CURRENT_RUNTIME_SHA256 = "5f35f9ba71f8a9c76d97feaca60cef96ad4a78e7e73835bfa66ee6758b5f88f9"
@@ -72,6 +73,7 @@ class ReviewedRuntimeInputsTest(unittest.TestCase):
     def test_runtime_pin_uses_the_legacy_hash_only_for_its_exact_model(self):
         self.assertEqual(verifier._runtime_fingerprint_for_model(PR1_MODEL_SHA256), PR1_RUNTIME_SHA256)
         self.assertEqual(verifier._runtime_fingerprint_for_model(CURRENT_MODEL_SHA256), CURRENT_RUNTIME_SHA256)
+        self.assertEqual(verifier._runtime_fingerprint_for_model(UC02_UC08_MODEL_SHA256), CURRENT_RUNTIME_SHA256)
         self.assertEqual(verifier._runtime_fingerprint_for_model(UC08_MODEL_SHA256), CURRENT_RUNTIME_SHA256)
         self.assertEqual(verifier._runtime_fingerprint_for_model(PR1_MODEL_SHA256[:-1] + "0"), HISTORICAL_RUNTIME_SHA256)
 

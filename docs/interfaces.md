@@ -3,7 +3,7 @@
 Revision A is the interface draft for UC01–UC15. The engineer workflows and
 review decisions use separate, authenticated logical channels over the same
 protected local broker endpoint. The engineer workflow channel serves
-engineer-originated UC02 and UC06–UC10 calls. UC15 evaluates independently
+engineer-originated UC01 early simulation, UC02 and UC06–UC10 calls. UC15 evaluates independently
 observed agent attempts.
 
 ## Workflow operations
@@ -15,6 +15,7 @@ reply. The operation names are the candidate wire mapping for this draft.
 | Use case | Channel | Operation | Request item | Reply item | Requirements and verification |
 |---|---|---|---|---|---|
 | UC01 | MCP | `syseng_design` | `SysengUC01Interface::DesignCall` | `SysengUC01Interface::DesignReply` | [R-UC01-01–11](../model/requirements/UC01_requirements.sysml) · [VC-UC01-01–11, E2E](../model/verification/UC01_verification.sysml) |
+| UC01 | CLI | `syseng simulate-early` | `SysengUC01EarlySimulationInterface::RequestEarlySimulation` | `SysengUC01EarlySimulationInterface::EarlySimulationReply` | [R-UC01-09](../model/requirements/UC01_requirements.sysml#L152) · [VC-UC01-09](../model/verification/UC01_verification.sysml#L251) |
 | UC02 | MCP and CLI | `syseng_plan_start` and `syseng plan start` | `SysengUC02Interface::StartPlanning` | `SysengUC02Interface::PlanningReply` | [R-UC02-01–04, 06–11](../model/requirements/UC02_requirements.sysml) · [VC-UC02-01–11, 13–14](../model/verification/UC02_verification.sysml) |
 | UC02 | MCP and CLI | `syseng_plan_continue` and `syseng plan continue` | `SysengUC02Interface::ContinuePlanning` | `SysengUC02Interface::PlanningReply` | [R-UC02-01–04, 10–11](../model/requirements/UC02_requirements.sysml) · [VC-UC02-02–05, 10–11, 13–14](../model/verification/UC02_verification.sysml) |
 | UC02 | CLI | `syseng plan rules` | `SysengUC02Interface::ConfigurePlanningRules` | `SysengUC02Interface::PlanningRuleReply` | [R-UC02-01, 04](../model/requirements/UC02_requirements.sysml) · [VC-UC02-04, 13](../model/verification/UC02_verification.sysml) |
@@ -127,6 +128,68 @@ effects, the gateway resolves the
 controlling workflow, tool and step from the approved project configuration.
 The final check and effect share the broker's policy synchronization boundary.
 Independent edit rules apply to each affected operation.
+
+### UC01 early simulation
+
+`syseng simulate-early --stage <stage> --revision <key> --fingerprint <fingerprint> --scenario <id>`
+selects a retained revision and one agreed scenario. The request contains
+`revision` with `stageName`, `revisionKey` and `fingerprint`, plus `scenarioId`.
+The native `engineer.workflow` request payload uses operation
+`simulate-early` and the typed request as `request`. The current UC06 payload
+and other channel contracts retain their existing wire shape. The gateway
+accepts the operation from verified engineer ingress and uses the
+broker-assigned workflow invocation ID as the early attempt ID. The current
+authenticated project, caller, route, exact call and invocation determine
+the `observeIntent` evidence. Design Control binds a single retained occurrence
+to that invocation and resolves `selectScenario` from the current design authority.
+A stale or ambiguous choice follows the model's blocked or unavailable paths.
+
+Design Control uses the existing gateway dispatch connection for typed
+`EarlySimulationCall` and `EarlySimulationReceipt` exchanges. The gateway
+matches each to the outstanding request, its typed operation and the
+retained invocation and target. Design Control assigns each owner request ID
+within the gateway-assigned invocation. The gateway registers it once on
+the admitted Design Control route. A call carries exactly one of `admission`,
+`launch` and `terminalLookup`. A receipt carries exactly the corresponding
+member, even if its observation is unavailable. Absent, conflicting and
+mismatched members cannot authorize an effect. The gateway retains the
+successful admission under the authenticated invocation and exact selection.
+A supplied admitted target alone establishes no prior gateway admission.
+At launch, the gateway matches its own retained admission, rechecks the
+engineer authority, current revision, agreed scenario and simulator
+prerequisites in its governing synchronization boundary, and consumes the
+attempt's single launch before dispatch. The shared `modelRequest` lane
+rejects both early simulation operations for every owner. Generic forwarding
+and any owner other than Design Control cannot enter this route. Duplicate
+submissions, late replies and unknown launch outcomes cannot dispatch a
+second time or trigger a new attempt automatically.
+
+The gateway allocates a separate gateway-owned provider exchange and sends
+`launchEarlySimulation` to ModelAdapter through the existing model evidence
+port. The call identifies the authenticated project, the immutable model
+materialization and canonical entry resolved from the retained revision,
+and the agreed simulator target and scenario. Before full assembly, this
+materialization can differ from the base snapshot. The adapter reports
+`earlySimulationStart` only from independently observed entry to the selected
+scenario. The gateway requires the observed bytes' retained revision
+fingerprint, canonical entry, immutable scope and actual scenario to match
+the bound request. A dispatched request or started worker process alone
+supplies no simulator start. A verified gateway denial and an unknown
+entry outcome remain distinct in the launch receipt. For a
+confirmed run, `observeEarlySimulation` reads terminal evidence for that
+exact run and target without dispatching a simulator. Each response carries
+its verified scope and matches the outstanding exchange. The gateway passes
+only the matching start or terminal observation to Design Control.
+
+The typed reply reports the target and modeled outcome. It retains a
+confirmed start when terminal evidence is unavailable. A fresh explicit
+engineer request is required after failed or uncertain submission and receives
+a new attempt ID and current checks. Transports surface uncertain submission
+without automatically assigning a new attempt. Early
+invocations leave the retained design approvals and scheduled final-validation
+record intact. A malformed request, absent authentication or disabled
+operation uses the workflow channel error. A valid refusal or unavailable
+result on a dispatched invocation returns the typed reply.
 
 ### Snapshot resolution and evidence exchange
 
@@ -631,7 +694,7 @@ Follow-on effects require their own authorized path.
 |---|---|---|
 | Open source at a UC13 edit location | The approved project's required read tool and permitting step for a target from the complete reply at the pinned snapshot. | Gateway and scoped repository access |
 | Apply a UC03–UC05 structure, scaffold or generated file | The approved project's required apply tool and permitting step for the exact artifact. Applicable independent edit rules are checked at commit. | Gateway |
-| Start a model exercise or linked check | The authenticated engineer's UC08 or UC10 command selects the exercise or linked case. An agent-triggered execution, such as an authorized UC01 simulation, requires its applicable approved tool and step. | Gateway and model adapter or isolated test runner |
+| Start a model exercise or linked check | The authenticated engineer's UC08 or UC10 command selects the exercise or linked case. The agent-triggered UC01 scheduled simulation requires its applicable approved tool and step. The engineer's UC01 early simulation uses the separate governed launch contract above. | Gateway and model adapter or isolated test runner |
 
 The draft assigns each effect an owner and a source for its permitted route.
 An effect with an unresolved tool or step remains blocked. Stage 8 qualification
