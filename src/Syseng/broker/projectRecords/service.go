@@ -50,6 +50,13 @@ func RunWithReadiness(ctx context.Context, sqlitePath string, port brokercontrac
 	}
 	defer db.Close()
 	db.SetMaxOpenConns(1)
+	if err := initializeProjectRecords(ctx, db); err != nil {
+		return err
+	}
+	return runProjectRecords(ctx, db, nil, port, ready)
+}
+
+func initializeProjectRecords(ctx context.Context, db *sql.DB) error {
 	if err := db.PingContext(ctx); err != nil {
 		return err
 	}
@@ -87,6 +94,10 @@ func RunWithReadiness(ctx context.Context, sqlitePath string, port brokercontrac
 			return err
 		}
 	}
+	return nil
+}
+
+func runProjectRecords(ctx context.Context, db *sql.DB, policyStore *PolicyStore, port brokercontracts.ProjectRecordsPort, ready chan<- struct{}) error {
 	if ready != nil {
 		close(ready)
 	}
@@ -104,7 +115,7 @@ func RunWithReadiness(ctx context.Context, sqlitePath string, port brokercontrac
 				}
 				continue
 			}
-			result, err := readRecords(ctx, db, request)
+			result, err := readRecordsForMode(ctx, db, policyStore, request)
 			if err != nil {
 				if ctx.Err() != nil {
 					return ctx.Err()
