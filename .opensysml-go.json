@@ -1073,7 +1073,7 @@
     },
     {
       "kind": "interpreted",
-      "model": "SysengUC05Generation__GenerateSupportedFiles__markIncomplete",
+      "model": "SysengUC05Generation__GenerateSupportedFiles__reportEmissionFault",
       "occurrence": [
         "SysengSystem__Syseng",
         "SysengSystem__Syseng__broker",
@@ -1085,6 +1085,60 @@
         "location": [
           "nodes",
           7
+        ],
+        "scope": "SysengUC05Generation::GenerateSupportedFiles::reportEmissionFault"
+      },
+      "table": {
+        "path": "src/Syseng/broker/artifactGeneration/workflow/action_generate_supported_files.gen.go",
+        "symbol": "TableActionGenerateSupportedFiles"
+      },
+      "target": {
+        "package": "github.com/rabii-chaarani/syseng/src/Syseng/modelruntime",
+        "path": "src/Syseng/modelruntime/run.go",
+        "symbol": "(*execution).perform"
+      }
+    },
+    {
+      "kind": "interpreted",
+      "model": "SysengUC05Generation__GenerateSupportedFiles__collectFiles",
+      "occurrence": [
+        "SysengSystem__Syseng",
+        "SysengSystem__Syseng__broker",
+        "SysengBrokerArchitecture__LocalBroker__artifactGeneration"
+      ],
+      "route": "SysengArtifactGeneration__ArtifactGeneration__sourceGenerationInvocation__lifecycle",
+      "site": {
+        "graph": "SysengUC05Generation::GenerateSupportedFiles",
+        "location": [
+          "nodes",
+          9
+        ],
+        "scope": "SysengUC05Generation::GenerateSupportedFiles::collectFiles"
+      },
+      "table": {
+        "path": "src/Syseng/broker/artifactGeneration/workflow/action_generate_supported_files.gen.go",
+        "symbol": "TableActionGenerateSupportedFiles"
+      },
+      "target": {
+        "package": "github.com/rabii-chaarani/syseng/src/Syseng/modelruntime",
+        "path": "src/Syseng/modelruntime/run.go",
+        "symbol": "(*execution).perform"
+      }
+    },
+    {
+      "kind": "interpreted",
+      "model": "SysengUC05Generation__GenerateSupportedFiles__markIncomplete",
+      "occurrence": [
+        "SysengSystem__Syseng",
+        "SysengSystem__Syseng__broker",
+        "SysengBrokerArchitecture__LocalBroker__artifactGeneration"
+      ],
+      "route": "SysengArtifactGeneration__ArtifactGeneration__sourceGenerationInvocation__lifecycle",
+      "site": {
+        "graph": "SysengUC05Generation::GenerateSupportedFiles",
+        "location": [
+          "nodes",
+          11
         ],
         "scope": "SysengUC05Generation::GenerateSupportedFiles::markIncomplete"
       },
@@ -1111,7 +1165,7 @@
         "graph": "SysengUC05Generation::GenerateSupportedFiles",
         "location": [
           "nodes",
-          8
+          12
         ],
         "scope": "SysengUC05Generation::GenerateSupportedFiles::deliver"
       },
@@ -11171,319 +11225,320 @@
   ],
   "coverage": {
     "actions": 73,
-    "calculations": 83,
+    "calculations": 84,
     "components": 18,
-    "expressionSites": 1020,
+    "expressionSites": 1033,
     "lifecycles": 16,
-    "transitions": 81
+    "transitions": 82
   },
   "files": {
-    "src/Syseng/broker/artifactGeneration/behavior_api.gen.go": "1885c8a5195d54b4dc6eb03b735aaa1984f8be009a640c3f56a7da94363af402",
-    "src/Syseng/broker/artifactGeneration/behavior_program.gen.go": "6f1d9cecc45c77292f567615a334940680f1a27f90ded0e9b2f912b51a326a86",
-    "src/Syseng/broker/artifactGeneration/contracts/types.gen.go": "20245252bbfe108ad6101de470a9e77fb35e9b1aca339f8394298a7f29631254",
-    "src/Syseng/broker/artifactGeneration/internal/expressions/expressions_assess_component.gen.go": "5611f0e22047031456f887604365fed5a4312e1a6e56dbfdcef34acaa3f84c07",
-    "src/Syseng/broker/artifactGeneration/internal/expressions/expressions_files_delivered.gen.go": "0b0e59f393ebcfb723459e34f37855f9a97d49e9e122a0fb3839b413385f0072",
-    "src/Syseng/broker/artifactGeneration/internal/expressions/expressions_generate_component_structure_workflow.gen.go": "59417f04b581fcf3213caea23d4cfbed746d5ba1163862fce0647ede92c3c95d",
-    "src/Syseng/broker/artifactGeneration/internal/expressions/expressions_generate_repository_scaffold_workflow.gen.go": "4037a87485cf48c64bbf575c99c5b120085c029df09ce60403192720262c87ed",
-    "src/Syseng/broker/artifactGeneration/internal/expressions/expressions_generate_source_code_workflow.gen.go": "be9f21eabba129a92879796d4fa19d95e4778f7cca2ec4288ab0cac403417f8d",
-    "src/Syseng/broker/artifactGeneration/internal/expressions/expressions_generate_supported_files.gen.go": "c928974c08fc88c1b7e72c403a91f1f2e4e32338c2439ebe20862deb2f117235",
-    "src/Syseng/broker/artifactGeneration/internal/expressions/expressions_identify_component.gen.go": "32d77c592d808708943a3b082a8a7637963418f50e99c112bc8ed7d3d45c1a81",
-    "src/Syseng/broker/artifactGeneration/internal/expressions/expressions_syseng_uc05_evidence.gen.go": "3b24ca612ffc8947df19870c62d78526c7131eb41127fd82210c17ae9f63c30d",
-    "src/Syseng/broker/artifactGeneration/internal/expressions/expressions_uc03_invocation_lifecycle.gen.go": "5ff971dcb632b3fa76ea57c5270f6fec6550886f45e58ec3b1a563e541eed467",
-    "src/Syseng/broker/artifactGeneration/internal/expressions/expressions_uc04_invocation_lifecycle.gen.go": "da09635964a717d2ff8e1b631c0883eb826e2d7c6ec69b99ba82128e3aa229c5",
-    "src/Syseng/broker/artifactGeneration/internal/expressions/expressions_uc05_invocation_lifecycle.gen.go": "73f99a37c31b41aaf8160cda6aac115d58e12bc1ce5a2c4d3b9eef3c5dac8ff6",
-    "src/Syseng/broker/artifactGeneration/internal/expressions/expressions_unresolved_categories.gen.go": "2faa3d7dfd6a316362e4099c4ed1b1f6f6c64649f0627490e22a10c7b92e60bd",
-    "src/Syseng/broker/artifactGeneration/internal/expressions/table.gen.go": "7cf92fb60d4b8eb42f9f06403df1171cda7bb2cd87dd7281134e2661ae40ddb3",
-    "src/Syseng/broker/artifactGeneration/lifecycle/lifecycle_component_structure_invocation.gen.go": "e1ec2691511a1603501c02f13b17e9c2ac028a0b9ca147b513cded9170fdbe82",
-    "src/Syseng/broker/artifactGeneration/lifecycle/lifecycle_repository_scaffold_invocation.gen.go": "0266465a6db41ad35ee56b3b381c4ee929f6e719e3c791b161a843425169df36",
-    "src/Syseng/broker/artifactGeneration/lifecycle/lifecycle_source_generation_invocation.gen.go": "617bf093d0c0b6c7846bb1b2950e72f8cf90d8c5ed7ddc9677a05d23213b8c5a",
-    "src/Syseng/broker/artifactGeneration/workflow/action_assess_component.gen.go": "4efba5ee3e28b6a6b194a77bfc6fbca6a421cbf09a7cc6b2932053d095ff058d",
-    "src/Syseng/broker/artifactGeneration/workflow/action_generate_supported_files.gen.go": "c914c92c8c6a22c5281d20df68efac4c97191b7ef0110d27b31c861632101d8c",
-    "src/Syseng/broker/artifactGeneration/workflow/action_identify_component.gen.go": "6170996acbbb6b8c5b4e6ee27dd9d9de3518db08f8837c48b0a9351a36dbd44c",
-    "src/Syseng/broker/artifactGeneration/workflow/contract_values.gen.go": "f76ff57e384e18f85b70ddf11798c4f6c0b080082659c8e423243e7ebc7f9636",
-    "src/Syseng/broker/artifactGeneration/workflow/workflow_generate_component_structure_workflow.gen.go": "8bed1fb0649b5766746785fc718efaf25cdb73c3059777b997bbe598b23e50f7",
-    "src/Syseng/broker/artifactGeneration/workflow/workflow_generate_repository_scaffold_workflow.gen.go": "ff228561cb52a20faded929a6f708ed78b4d696e1bd8c5e353b716c9d5e02f55",
-    "src/Syseng/broker/artifactGeneration/workflow/workflow_generate_source_code_workflow.gen.go": "64bd71ee7f3aac45348ed4c28acea5ba7909336a07c75df7b924b0250b29efc7",
-    "src/Syseng/broker/codeEvidence/behavior_api.gen.go": "425ad826399d796675c2fb6a04a175a50ed44252420a0212bbf7934ece99d47a",
-    "src/Syseng/broker/codeEvidence/behavior_program.gen.go": "9a0fc5aee178ce37cce43a4a7b43c963ff278b0bbb31d3f675b15131b9c0017c",
-    "src/Syseng/broker/codeEvidence/contracts/types.gen.go": "4143ee3c034cf7eb8a081ebbcbc552fc375d4d5f62f317b5aaa243d72abe015c",
-    "src/Syseng/broker/codeEvidence/internal/expressions/expressions_append_relation.gen.go": "321de799b15287262887dad32a583bf3e0e4ea6ba96bb2379aa73496b9881589",
-    "src/Syseng/broker/codeEvidence/internal/expressions/expressions_assess_code_change_impact_workflow.gen.go": "ff9cf7c2c98fa731cc9d5541adb5eeffbc1a10a89fbe8ee8b4029ebf752fff2c",
-    "src/Syseng/broker/codeEvidence/internal/expressions/expressions_assess_dependencies.gen.go": "43543f159bf50e7d77004c8e82fcc43e8a61d48c76eafbcc55e32f932da36b3c",
-    "src/Syseng/broker/codeEvidence/internal/expressions/expressions_assess_resolved_trace.gen.go": "812b4f0a95b72cbd8c85178837dd3d206706dbc342c6986be412ab9e4806133e",
-    "src/Syseng/broker/codeEvidence/internal/expressions/expressions_build_context.gen.go": "26464101e6d0ed689e905e15dc50d316d0dd62d0784072dc8eb66c77b116f79a",
-    "src/Syseng/broker/codeEvidence/internal/expressions/expressions_correspondences.gen.go": "969b7db7823efa8ae81613fe0a2780a4b7e9ac528c65661981a2b8692879154c",
-    "src/Syseng/broker/codeEvidence/internal/expressions/expressions_edit_target_invocation.gen.go": "45bd4786d137c8bf4c32c2d29df242cc4329adc80e4f0313bbd094f846ee4d3b",
-    "src/Syseng/broker/codeEvidence/internal/expressions/expressions_examine_sources.gen.go": "99c8e0bd9ff923437ac2b4ada99447d0284c0c14d033c559e3c7fd8fe71c5a19",
-    "src/Syseng/broker/codeEvidence/internal/expressions/expressions_explain_unresolved_path.gen.go": "f9a603baf6671beaa71b4291c372ab29797996fbba26f1c54a50674e4c4fa51d",
-    "src/Syseng/broker/codeEvidence/internal/expressions/expressions_extend_impact.gen.go": "36b3d6ebccf3ab195c7efe58a2b8d4cbd9f088cbf2d1d5e8ff7e2a1fe25bfe4b",
-    "src/Syseng/broker/codeEvidence/internal/expressions/expressions_group_test_links.gen.go": "36303ff77ba68be780df814f621fde4c710de5abb7796809f91a8c6e80343d3f",
-    "src/Syseng/broker/codeEvidence/internal/expressions/expressions_investigate_feature_workflow.gen.go": "9b71731e89cf1b1e1ef098f33f7707c14baeec841ec0dfb154834d0e25bd7300",
-    "src/Syseng/broker/codeEvidence/internal/expressions/expressions_investigation_invocation_lifecycle.gen.go": "f5d9d50371714f5dba0c1bf41f059c994e5ddef141d6cc6faccab3e1b1c22354",
-    "src/Syseng/broker/codeEvidence/internal/expressions/expressions_locate_edit_targets.gen.go": "4fec3143089476693462d60d32f6582450f78ba7535d2a3f94737befb43dc894",
-    "src/Syseng/broker/codeEvidence/internal/expressions/expressions_model_existing_codebase_workflow.gen.go": "17b53d83014fa568907b9fe2fe23a1cff9e7d05ea783f92499b8628106a11480",
-    "src/Syseng/broker/codeEvidence/internal/expressions/expressions_resolve_edit_targets.gen.go": "11855a033630129ee980325c9b0eb5b07471d2018d33d81e8285d4b3effab9ce",
-    "src/Syseng/broker/codeEvidence/internal/expressions/expressions_resolve_feature.gen.go": "31c4bba601519d41cb53d83e4dc584aecdcc0a06662afb9b4c0978018f023882",
-    "src/Syseng/broker/codeEvidence/internal/expressions/expressions_resolve_impact_inputs.gen.go": "2cae4ab97469cf8a82181e7c26459dd88af8a06f92ec7d627523ac48b8de0707",
-    "src/Syseng/broker/codeEvidence/internal/expressions/expressions_select_tests_for_change.gen.go": "1da35286789fd47f2c9e26cd9e53419a91fb077ec00b6751d453803777ac7095",
-    "src/Syseng/broker/codeEvidence/internal/expressions/expressions_trace_selection_workflow.gen.go": "0f0ef8842b124c72528bd4943b5dec858d7b2ff483dd93857fed2683b7beecc5",
-    "src/Syseng/broker/codeEvidence/internal/expressions/expressions_uc09_invocation_lifecycle.gen.go": "3a07d807f561afd2110ce529c6f5ffd9cb7c7aa1af0bbbc88844e3c5a1cd8622",
-    "src/Syseng/broker/codeEvidence/internal/expressions/expressions_uc11_invocation_lifecycle.gen.go": "86557a45b1aae8cf67053cd85bb92c3294c4a5f30a740b0e29c772133fa1c581",
-    "src/Syseng/broker/codeEvidence/internal/expressions/expressions_uc12_invocation_lifecycle.gen.go": "f86e4221da445e9d4c277e08a9bd49ea39bdcb8ae376439ba311293c1ad5cf46",
-    "src/Syseng/broker/codeEvidence/internal/expressions/expressions_uc14_invocation_lifecycle.gen.go": "2ffe0dde015749e956db29b3af6403a910a1c2729b361d0cdc758eb3480a3519",
-    "src/Syseng/broker/codeEvidence/internal/expressions/expressions_validate_submission.gen.go": "2436405b8c7c4597c9df9b9e8cc95188cbfb85ff3c5d314d63a93613cf3bf426",
-    "src/Syseng/broker/codeEvidence/internal/expressions/table.gen.go": "542121740ee70f1a02040e8e8db8488ff8f5f9e796c710cad154dbf4a3067b0e",
-    "src/Syseng/broker/codeEvidence/lifecycle/lifecycle_change_impact_invocation.gen.go": "370c75d865500cd2fee66194dfd6bb02c5b95954f9efbb8e77a34590046a99c7",
-    "src/Syseng/broker/codeEvidence/lifecycle/lifecycle_codebase_modelling_invocation.gen.go": "246e2e235fc8a78cf1d9c622892d3d344938bf783065ff7e29917140df122f08",
-    "src/Syseng/broker/codeEvidence/lifecycle/lifecycle_edit_target_invocation.gen.go": "531635fc18d6ef7c9293f7a3cc7ae592c45c0c2ad721ad3989ab69d775c8a655",
-    "src/Syseng/broker/codeEvidence/lifecycle/lifecycle_investigation_invocation.gen.go": "22f2ce6a0715d1be99ee7251446a99e29747781872f04a7ab3ec6e41d2fd61f1",
-    "src/Syseng/broker/codeEvidence/lifecycle/lifecycle_test_selection_invocation.gen.go": "5b1466b58aeced041fe9d4141f9c387df66b9c1734fdea1142108ef28fdb6622",
-    "src/Syseng/broker/codeEvidence/lifecycle/lifecycle_trace_invocation.gen.go": "e762b10c0a5c082531408eb9b2a68fb7f1c0f099b2db69d17a9dc68842c31808",
-    "src/Syseng/broker/codeEvidence/workflow/action_assess_dependencies.gen.go": "ef05d5ca00c060841667bbd796c03b54597cdb597510cca2fe561756c80cdda9",
-    "src/Syseng/broker/codeEvidence/workflow/action_assess_resolved_trace.gen.go": "90bea09e0353f46e85c4a24b4e45f6704965a6912fe2e07b41135e696ebc70b7",
-    "src/Syseng/broker/codeEvidence/workflow/action_build_context.gen.go": "f7dd7afc90d25a0f8718bee6bc29ee74680cc99cde489c866e8bce473cc65dd5",
-    "src/Syseng/broker/codeEvidence/workflow/action_examine_sources.gen.go": "0da051051cac87ae26e117ba29b51aa8c05d9a94b9f5cc9ac3f98b7b63915f1e",
-    "src/Syseng/broker/codeEvidence/workflow/action_resolve_edit_targets.gen.go": "fc20538c28b7e095e0d8aa696a6852e98c31abad5bdc036da9aa01f4248d6f96",
-    "src/Syseng/broker/codeEvidence/workflow/action_resolve_feature.gen.go": "bd3d2d874679236842f2c012d18f69cb4772251d8caddc30e056b11716d13a34",
-    "src/Syseng/broker/codeEvidence/workflow/action_resolve_impact_inputs.gen.go": "a169416edb3ecaf4086d72cc540b45d4fb9f76440ba72e8a29a471f85f1cd1b2",
-    "src/Syseng/broker/codeEvidence/workflow/action_validate_submission.gen.go": "9ea9746b405b6ec460db4005c38ececbf02b1e58c0488adea68f369d62c2168e",
-    "src/Syseng/broker/codeEvidence/workflow/contract_values.gen.go": "5d10f4b060967abba70c81c69fcb1f8d824682f7ac7ec79ffbbcffd8cf94e179",
-    "src/Syseng/broker/codeEvidence/workflow/workflow_assess_code_change_impact_workflow.gen.go": "931f491bc088b1c13c816506400978c7b42e0207cd42836b004653fb68d0b290",
-    "src/Syseng/broker/codeEvidence/workflow/workflow_investigate_feature_workflow.gen.go": "3c7e554acc94cd285dab92e3fe69cd58e5946fb922013a5ebefc2628f2934c46",
-    "src/Syseng/broker/codeEvidence/workflow/workflow_locate_edit_targets.gen.go": "d37232be5c17d527d9e7a0f6506aa701921977445d005248a343a2f8147bf90a",
-    "src/Syseng/broker/codeEvidence/workflow/workflow_model_existing_codebase_workflow.gen.go": "71e5d90be1a2d152f5b19a31890b3077d6bb3c90fd09ffac893a91a850f13200",
-    "src/Syseng/broker/codeEvidence/workflow/workflow_select_tests_for_change.gen.go": "a74ba6de72d5c0b254b8f227f0d643118cd19c66ec7f511a11b97519e80bce62",
-    "src/Syseng/broker/codeEvidence/workflow/workflow_trace_selection_workflow.gen.go": "24ffd855696f4072c6971dfb83adf9259902697f32dab341b3cf82a7c0fbdc8e",
-    "src/Syseng/broker/connections.gen.go": "9b97dbb63582119064a7ad5cd025a7607a70bba82c2a7dfcb7f16be5356e5cd3",
-    "src/Syseng/broker/contracts/types.gen.go": "abe3a72d58a26ccc39fd9f51638568756fb4a5b5e58928eb8cba4ee245ed711e",
-    "src/Syseng/broker/designControl/behavior_api.gen.go": "9ca9acb7ef8d37b2d49d59567061b28889bd0059c22c514377836d5ad893767e",
-    "src/Syseng/broker/designControl/behavior_program.gen.go": "fe75f0535acf1d24ad8b265085988a39e60a9afc48027286047f899ea94424db",
-    "src/Syseng/broker/designControl/contracts/types.gen.go": "4c547727610d91bce1e271387401cdbf9db27625ab2df454ed6d68f09f706d7f",
-    "src/Syseng/broker/designControl/internal/expressions/expressions_accept_stage_approval.gen.go": "26565549adafec911e45f713a141257fd5b490c59529ef67d67cdec2e2d415e8",
-    "src/Syseng/broker/designControl/internal/expressions/expressions_approval_matches.gen.go": "6e69d0a317faabbd8591464c2e4f7235bbbc4dc9993a7068e02ba383a14311cd",
-    "src/Syseng/broker/designControl/internal/expressions/expressions_approved_offer.gen.go": "afccda2deaae747ceda4f5bb72a40d9accb11f3f11df89d8a5843d0d286e05e3",
-    "src/Syseng/broker/designControl/internal/expressions/expressions_assembly_contains.gen.go": "eb8f76bcbb13d80914c6b8229e91d2da75cd8034d635bd8ec5288eb57391fbfb",
-    "src/Syseng/broker/designControl/internal/expressions/expressions_assembly_has_current_approvals.gen.go": "a4e773c56eca5936e2b3ac22d51589bfd144d2e46033de834a58b932c503859e",
-    "src/Syseng/broker/designControl/internal/expressions/expressions_capture_needs.gen.go": "a15ac62e13c0c2d46ef2a434993af3f640d5f1f5fa631faa529a24f523fa21c5",
-    "src/Syseng/broker/designControl/internal/expressions/expressions_checked_inputs_match.gen.go": "27d38f10b5b518fb5f6c95b14dac75fb8ce6da35a3b15e4f7c92cbe850ce7e20",
-    "src/Syseng/broker/designControl/internal/expressions/expressions_contains_slice.gen.go": "5e2f142c72ffcc7cbb7e21d7392d1ea9f0b85b4067db9a6c9261f9534304046b",
-    "src/Syseng/broker/designControl/internal/expressions/expressions_design_new_system_workflow.gen.go": "df6fd131107afaac32d95353789ced762525a250b861205daea3100893d3fa8d",
-    "src/Syseng/broker/designControl/internal/expressions/expressions_distinct_text.gen.go": "5d36e80522d8504d14fa85c91f7bdcc155b752f9ad47f15573e3cdf0288fd202",
-    "src/Syseng/broker/designControl/internal/expressions/expressions_draft_at_stage.gen.go": "bffbfb0aca2d1597609f44abb027c69002b6a82acc39652ee6cc435e6be26c82",
-    "src/Syseng/broker/designControl/internal/expressions/expressions_draft_is_assembled.gen.go": "1ab98f6b3c6fd054b79d2997a14b08c1c2fc90c3b5ae58b286ff9790579d4d08",
-    "src/Syseng/broker/designControl/internal/expressions/expressions_draft_is_identified.gen.go": "91df8d577d435718f5a3ccecadabb478a4aafe21a98891a25c88ec392cdba9b4",
-    "src/Syseng/broker/designControl/internal/expressions/expressions_draft_preparation_blocker.gen.go": "43feaf212caf4b967af602c0882c4bb20e1fe25068bb7573169e2d4505f4ad5c",
-    "src/Syseng/broker/designControl/internal/expressions/expressions_earlier_stage.gen.go": "6d79a83ce687e5036138623d4abc64fbd6c7f84f7f20f9b00b0c763c289d5cb9",
-    "src/Syseng/broker/designControl/internal/expressions/expressions_evaluate_final_validation.gen.go": "27986cb2c856403a89b8dd20ffd5c5bc6e03a12f7a2182c94fa8ae892ee73074",
-    "src/Syseng/broker/designControl/internal/expressions/expressions_every_model_part_present.gen.go": "8a8891592c5b60dc0984b15ca516a500b38fabd0e43174d8d170aee85c8a5fa5",
-    "src/Syseng/broker/designControl/internal/expressions/expressions_execute_agreed_scenarios.gen.go": "a60c00166e687bd06c5d10d9970039ac999e92e3188ee010f4197f819c7829d4",
-    "src/Syseng/broker/designControl/internal/expressions/expressions_execute_simulation.gen.go": "ebef3169af2a9a6a9d5d687b9c853098431af7dd23ea3d4c34f5213c09f1ac9e",
-    "src/Syseng/broker/designControl/internal/expressions/expressions_follows_revision.gen.go": "e9c1d43686d4073a4302d2e9a4bfcf1afc26fefdf16ce9359f27f1d0a7b303d6",
-    "src/Syseng/broker/designControl/internal/expressions/expressions_has_detailed_findings.gen.go": "25ab6264b8ceda0d3c158332dd9d0aa5972ecc5c0740c84ae074504e3f924459",
-    "src/Syseng/broker/designControl/internal/expressions/expressions_has_early_identity.gen.go": "ac0b2b792907954e5c3b7188ffe9526953e02401470adeea3b9a5c7b940f7eaa",
-    "src/Syseng/broker/designControl/internal/expressions/expressions_has_text.gen.go": "2be07b6f4520509992d1c9297962347215fba66f861f6830687f610ac38d96e8",
-    "src/Syseng/broker/designControl/internal/expressions/expressions_impact_at_stage.gen.go": "5f6ead6edaae344b8c0c6f75fdbdb61cf3b58add78267ac9076ece292fddef48",
-    "src/Syseng/broker/designControl/internal/expressions/expressions_inputs_are_approved.gen.go": "65e9a54931e7880ee479f903b1c6ae28e1ff76bed51c1d987f6c46642681c597",
-    "src/Syseng/broker/designControl/internal/expressions/expressions_is_identified_early_target.gen.go": "98f4fdd2400c80c1173bfa90f17947212bcd438b741b47e88db09ec202d498cb",
-    "src/Syseng/broker/designControl/internal/expressions/expressions_pending_after_review.gen.go": "39126681b7f0c00c31706a693cafbc69f066408458e2818334485ca3d864e72a",
-    "src/Syseng/broker/designControl/internal/expressions/expressions_prepare_agent_edit.gen.go": "9a2ce1f78fde135959d55b7bc69eabbc4d0b833a1218829863bd530c8783dfea",
-    "src/Syseng/broker/designControl/internal/expressions/expressions_prior_matches.gen.go": "45dd34aaa98ddfec01ef37781c2bb42c2f7c160ba2df67a4fb4477260e96d46d",
-    "src/Syseng/broker/designControl/internal/expressions/expressions_protected_slice.gen.go": "1f35f965cfac544164f647253f53152d24ce0052ed7c0998e76c5028348c5ab3",
-    "src/Syseng/broker/designControl/internal/expressions/expressions_reads_revision.gen.go": "dfdeef3ecc5032a057df026b7eb6a1cd9f37dfb4f65b4404d7bd6d28b23cbed1",
-    "src/Syseng/broker/designControl/internal/expressions/expressions_reassess_dependent_drafts.gen.go": "d69d0ad4efa8ffd96706bb48deb26d4142288d5484cac3c2bb0f36782651b5c6",
-    "src/Syseng/broker/designControl/internal/expressions/expressions_respond_to_withheld_approval.gen.go": "dce4d22d32c2a1572020a5863b4c4d49671c7958570144f26b33c710014b5460",
-    "src/Syseng/broker/designControl/internal/expressions/expressions_review_current_stage.gen.go": "4d4e07479777ef637e85f036dd5289de6daadf5996bede3ab80e92e712902478",
-    "src/Syseng/broker/designControl/internal/expressions/expressions_review_stage_sequence.gen.go": "ffb1b8c8723415336a6f655010f230a4c0617138057d29c1df054b788ecad7bb",
-    "src/Syseng/broker/designControl/internal/expressions/expressions_run_early_simulation.gen.go": "6c8596d6f09bd5566467897b15eea92a2d5dbe820aa67317894fe210a7289bf9",
-    "src/Syseng/broker/designControl/internal/expressions/expressions_run_for_id.gen.go": "e06273f1e4acd4dad6866c8c26c6d46564a445610da0c47a5003ab5d4c302a09",
-    "src/Syseng/broker/designControl/internal/expressions/expressions_run_requested_early_simulation.gen.go": "7edee7c3fbc587090463d00ed243516c0605d4ce3e70e65b5799eb01e3070cfb",
-    "src/Syseng/broker/designControl/internal/expressions/expressions_run_uc01_workflow.gen.go": "006f49f7eb03bed3c6e03e6451146cfee63654d91b193e9c3529402fc3881584",
-    "src/Syseng/broker/designControl/internal/expressions/expressions_same_early_target.gen.go": "ae2fb7b1e5592b9a3b6c452373dc8820dc56a8c85092e55081ee9ae585967e4b",
-    "src/Syseng/broker/designControl/internal/expressions/expressions_same_revision.gen.go": "b7f2dfddd7303df2eb4455a5e4b696e78aa68d5152c98de625f19eceb1a9eb43",
-    "src/Syseng/broker/designControl/internal/expressions/expressions_same_scope.gen.go": "45763f0164a2bbb849ddef12818978202a1239afdeb8c3456187ca2e2e2d51f7",
-    "src/Syseng/broker/designControl/internal/expressions/expressions_select_stage_order.gen.go": "a722e0e653e403956b99de40dd9d3635ba2de2296f905018f1534d97e5d9c703",
-    "src/Syseng/broker/designControl/internal/expressions/expressions_slice_belongs_to_work.gen.go": "0f954bae79c19c5e274831e27dcdb1f38aad40d2a786722ba91071a49fe03062",
-    "src/Syseng/broker/designControl/internal/expressions/expressions_slice_is_approved.gen.go": "c7f7924119d1a4581a4a76e3b88f6b9c70f3e3908a848c65a9d6ca1776126afa",
-    "src/Syseng/broker/designControl/internal/expressions/expressions_stage_question.gen.go": "22b8bbb74d7b4eaf2c3105215d1436e515f4ec0c2441a2c03ac24fb951fd8971",
-    "src/Syseng/broker/designControl/internal/expressions/expressions_start_governed_early_simulation.gen.go": "a012042f43cb71510a01450cf1816c39ca6b222cdc49c3986fc7879f1e3bcd2a",
-    "src/Syseng/broker/designControl/internal/expressions/expressions_syseng_uc01_drafts.gen.go": "2eebb47aa7df41518fff1097299f3530c9ee601f2d0a3488e4c130d428804b5d",
-    "src/Syseng/broker/designControl/internal/expressions/expressions_text_occurs_once.gen.go": "b45ce264bfcd67b72ba33551d03ffe18a820f99560047f9f4d827faf2d4ec11c",
-    "src/Syseng/broker/designControl/internal/expressions/expressions_uc01_early_evaluation.gen.go": "f3e5383aa4576cafdd840bcdb22f0529ebdf43c3157a9e103e6049147efaae86",
-    "src/Syseng/broker/designControl/internal/expressions/expressions_uc01_early_invocation.gen.go": "09409b62704ca7c4ab08a5a4309d4708251c95d1a9488155272083b09be22692",
-    "src/Syseng/broker/designControl/internal/expressions/expressions_uc01_submission_evaluation.gen.go": "66a54eb7b7225aafd0bd45b02d13384cb9a07a120e64cb10cafab01f3c4fc0e5",
-    "src/Syseng/broker/designControl/internal/expressions/expressions_uc01_workflow_lifecycle.gen.go": "ef438caf2fcda7f47274e02bd1e77068353cb1166a483c124696369c06d488ba",
-    "src/Syseng/broker/designControl/internal/expressions/expressions_valid_write_scope.gen.go": "cfa1edd4edf6bd8c3cde8558906b62b14e828c53d214284a74304d47a1443036",
-    "src/Syseng/broker/designControl/internal/expressions/expressions_validate_draft_for_review.gen.go": "68136f63e5c0335dab32b39ed510c39df5a99844bd445d8528967c234bde1209",
-    "src/Syseng/broker/designControl/internal/expressions/table.gen.go": "726bcacff791ec88d1fadca7363be41098794bb58929932947348166d4b9cdce",
-    "src/Syseng/broker/designControl/lifecycle/lifecycle_design_invocation.gen.go": "2196d7a894b76af6a3fb627a1b23018201c7c0475db8df9e0466d5558f1cfc5d",
-    "src/Syseng/broker/designControl/lifecycle/lifecycle_early_simulation_invocation.gen.go": "704761e37471b6d1ce2f74edb9eb656e7d27d950da31a7a20a923d2ed5b4c019",
-    "src/Syseng/broker/designControl/workflow/action_accept_stage_approval.gen.go": "592d289180ef090ff983899d0c79bedac4bf58d2a2e324c6b48018e585403f8d",
-    "src/Syseng/broker/designControl/workflow/action_admit_early_simulation.gen.go": "1e6837cad9c6026f646b15a966e0cb6b9e290ee66402c1f0decd4a9aeabf624c",
-    "src/Syseng/broker/designControl/workflow/action_capture_needs.gen.go": "31b8c060a01074a28ad359b928507eefcfb23fc283144d21ea5bb5b52a0f676e",
-    "src/Syseng/broker/designControl/workflow/action_evaluate_final_validation.gen.go": "09759fc061915d4e8de2dd90f8e141642b1ce33ca8c9f915448debafde0af9da",
-    "src/Syseng/broker/designControl/workflow/action_execute_agreed_scenarios.gen.go": "5d4499fe5dedb5728b48662acb05f82a9acfc4e1982ee713cd6e1002dd1c53cc",
-    "src/Syseng/broker/designControl/workflow/action_execute_simulation.gen.go": "8f98dac5ba73d206a8c7b0a8393723b1d8f5590c4aed77bb5cb4ccb363c02244",
-    "src/Syseng/broker/designControl/workflow/action_observe_early_engineer_intent.gen.go": "6f3ce45a58b52ec06a907e3bd8d3bdd8bc9b720dbd8cfa26f7c843b2f5f48ec7",
-    "src/Syseng/broker/designControl/workflow/action_observe_early_simulation_terminal.gen.go": "63f0bcd29cb8e313947777fe5343b807c2e7764a0503e01879842030fb8dbef9",
-    "src/Syseng/broker/designControl/workflow/action_prepare_agent_edit.gen.go": "e8d7d9cc82e2b111a523e2724d675152079c6ff24d740c673729807646454a56",
-    "src/Syseng/broker/designControl/workflow/action_reassess_dependent_drafts.gen.go": "ced34b708514564beac57da5582a0d376a582363b744a4518f698215b15371af",
-    "src/Syseng/broker/designControl/workflow/action_respond_to_withheld_approval.gen.go": "62a33630fce7f8c521c382ca32ac0ad95b113f24e038124ea2451fabe776b79d",
-    "src/Syseng/broker/designControl/workflow/action_review_current_stage.gen.go": "816e06085925dd3effd1e87d41479a035c2f1d0cd179c5a984ed4ea42a7b337a",
-    "src/Syseng/broker/designControl/workflow/action_review_stage_sequence.gen.go": "e76f7d3dcfae3b2e1ecf275d75fd250affd9f6c15528677f473435c145463c00",
-    "src/Syseng/broker/designControl/workflow/action_run_early_simulation.gen.go": "95040542ad1d7256385324ace115ced1d6cf74685c973d20b25acf06b083c76c",
-    "src/Syseng/broker/designControl/workflow/action_run_uc01_workflow.gen.go": "64643c8601afbc4d381e0376f06b89fb8fe2f39f2b2be4afa116fb40b132e7c2",
-    "src/Syseng/broker/designControl/workflow/action_select_current_early_scenario.gen.go": "eca10b6e2486b8ac4a5c51ce6825f04a27ced185ea0a3cfbdaac245ecd7e9b10",
-    "src/Syseng/broker/designControl/workflow/action_select_stage_order.gen.go": "eece2cc063296078114aa60a71ec630f3678ce7b617a4ed57d2eb05ebbb267f9",
-    "src/Syseng/broker/designControl/workflow/action_start_governed_early_simulation.gen.go": "80bf8cbf3068ba830655a5ff299388ecfd3fb46b8e879d44c115c586aa52d4ff",
-    "src/Syseng/broker/designControl/workflow/action_validate_draft_for_review.gen.go": "2cee61cb8c05ab14c9e98e43b7a69e2967693d9aab40c5f19d82cff399f9c037",
-    "src/Syseng/broker/designControl/workflow/contract_values.gen.go": "b7182c95bb47ae40626f34d79d2b60d7d28bfffab83ed321bb370f0c17b097b2",
-    "src/Syseng/broker/designControl/workflow/provider_bindings.gen.go": "644682d8f55154133ef1f6132106f5c74e2d5cabf1cda9b416193f7436aa14d5",
-    "src/Syseng/broker/designControl/workflow/workflow_design_new_system_workflow.gen.go": "56db5a7578cf5c810b47dff7848c42f6c3afec14caed4544a1c10ffc41705be7",
-    "src/Syseng/broker/designControl/workflow/workflow_run_requested_early_simulation.gen.go": "800d9bc32008ff14c9ff37e5362c9b2d0271dbe4296fb659caced7cb5bbd144b",
-    "src/Syseng/broker/gateway/behavior_api.gen.go": "5d2ca17d7761bfa45eeca4714c3fba0ec06c00e633e1e77cba959d1e7de73adb",
-    "src/Syseng/broker/gateway/behavior_program.gen.go": "0309409cd027951347a5d9d881f034194ff8594e6c4f2bde86f0893110709d9a",
-    "src/Syseng/broker/gateway/contracts/types.gen.go": "1a8739bad836ae10269390b636f18bfb7dd54fb66514cb0d20a9a0252807f41a",
-    "src/Syseng/broker/gateway/internal/expressions/expressions_assess_attempt.gen.go": "7f50fdaf32d274b73e5aef9f1628b7e73b2a373cea4e7754df7f45983a06183f",
-    "src/Syseng/broker/gateway/internal/expressions/expressions_check_effect.gen.go": "950d5c51838efc24d91db9e3f95af6f277d50be9b42f81d58064d7b7c5500cc0",
-    "src/Syseng/broker/gateway/internal/expressions/expressions_enforce_operation_workflow.gen.go": "202ba47f182f0c73be6eef06771224adf58206987826737b87ba7e466dc61073",
-    "src/Syseng/broker/gateway/internal/expressions/expressions_process_effects.gen.go": "ce08650da8233ddfd73e5cea26b06d450c6cc78998befddff2ee93d24164eee3",
-    "src/Syseng/broker/gateway/internal/expressions/expressions_uc15_attempt_lifecycle.gen.go": "423842e1fb7e1c06aba2df4cb64768e2eabe1d0a24f7b313bb5c8c850431eb30",
-    "src/Syseng/broker/gateway/internal/expressions/table.gen.go": "925669db7bc9279d9875554a832a7ff636bf070908e843dc236323f37529b151",
-    "src/Syseng/broker/gateway/lifecycle/lifecycle_operation_attempt.gen.go": "041b8086ce34d274056f4558d37e90fd24294014440f7c117cd3738c14103895",
-    "src/Syseng/broker/gateway/workflow/action_assess_attempt.gen.go": "693afa78bcd0a40405afd0f6b70fdc8d8d1e813917f49b243c0b776fdc7fa195",
-    "src/Syseng/broker/gateway/workflow/action_check_effect.gen.go": "9d0884b2a33cc52a9d23a0fe4e014b8b0cbedba406ee34613fcb2cc688e33b67",
-    "src/Syseng/broker/gateway/workflow/action_process_effects.gen.go": "ab47e77937c670d2d995f8186ca0ca19e6fd39a05543dcc20c899ee1c2394219",
-    "src/Syseng/broker/gateway/workflow/contract_values.gen.go": "51a8c5db18d94d39622f2932d14b47024505376a497de12f86fd83f4e3cb756e",
-    "src/Syseng/broker/gateway/workflow/workflow_enforce_operation_workflow.gen.go": "7c3760fa96886cee6cfa888f7d1ef79eba9e9cfbe4837ce8187df2c28a3738eb",
-    "src/Syseng/broker/modelAdapter/scenarioExecution/contracts/types.gen.go": "d8fcd30dd22b9ea78e30e5ccdf32d0d7a3fae7731b1db43ab6c7c242d4f0c783",
-    "src/Syseng/broker/modelReviewAndExecution/behavior_api.gen.go": "d8498fedfeb28c605f172275a7ee3e61054927e39850552b4c290b804c028012",
-    "src/Syseng/broker/modelReviewAndExecution/behavior_program.gen.go": "2b3a0237e303064d6807a42b3ee4cc7300f01bd354c2203b4bc6f035d14919c4",
-    "src/Syseng/broker/modelReviewAndExecution/contracts/types.gen.go": "deeb800f80362a01a4a515ad8f22e9292c954e9ec5565a3493b6a0fde7f29996",
-    "src/Syseng/broker/modelReviewAndExecution/internal/expressions/expressions_assess_execution.gen.go": "19b081f114dbf2e8fb3b63f2c404315c705c8525dd6fa2f942bf13aad4505ece",
-    "src/Syseng/broker/modelReviewAndExecution/internal/expressions/expressions_execute_selected_check.gen.go": "4c1c634e672fbd3184cbcc415c12dd52e27e6e967732f81665e2027cf93323b2",
-    "src/Syseng/broker/modelReviewAndExecution/internal/expressions/expressions_exercise_invocation_lifecycle.gen.go": "d781e97276ce4f29e025eb3646acae417bca7c4d088345e37eec41cc8a618732",
-    "src/Syseng/broker/modelReviewAndExecution/internal/expressions/expressions_exercise_scenario_workflow.gen.go": "03ee1132dd5229338c6cc5e32f6f7f1925c180ba52d1225d8b9fe2697b057ca5",
-    "src/Syseng/broker/modelReviewAndExecution/internal/expressions/expressions_inconclusive_reply.gen.go": "d3af1fed4914d5ba37c1259cc157e7bdb983094646443a0ed7e45497b10c094c",
-    "src/Syseng/broker/modelReviewAndExecution/internal/expressions/expressions_missing_entries.gen.go": "ab8466dd38157edfea40c93b7384d2f625149e1329a1e2c3c12d636471b29d52",
-    "src/Syseng/broker/modelReviewAndExecution/internal/expressions/expressions_report_ended_execution.gen.go": "3f5e135953ae782993c8813368eb33629ccb7f2a6442f850d7d5020b9864100b",
-    "src/Syseng/broker/modelReviewAndExecution/internal/expressions/expressions_resolve_selection.gen.go": "d5a0ca07b416504a52df00ea906e7a9c150841109971a1b0b4579c0b26cc8180",
-    "src/Syseng/broker/modelReviewAndExecution/internal/expressions/expressions_review_existing_design_workflow.gen.go": "a674f51d42eb76904867cd8e69a460519186c1b349c3a1fc9f96209023d1c8c6",
-    "src/Syseng/broker/modelReviewAndExecution/internal/expressions/expressions_review_invocation.gen.go": "a6e3150fb29f020b1b5fac841db63d3c1b3dce6b6bf2444f5b04f5b62ff6276e",
-    "src/Syseng/broker/modelReviewAndExecution/internal/expressions/expressions_verification_attempt_lifecycle.gen.go": "d8d17c02d85452f77d47430997b2b5e1763d8169f961e33a582b2a9deea7ec53",
-    "src/Syseng/broker/modelReviewAndExecution/internal/expressions/expressions_verify_linked_behaviour_workflow.gen.go": "9a0311bb530fa4735f564c35f76d8c989b832ede9aab14cd1339f24fe3f8d17d",
-    "src/Syseng/broker/modelReviewAndExecution/internal/expressions/table.gen.go": "f453be56f1c3bcc13bebf18b6dc6f936c356f22e761d5f70bbfd1a1540410484",
-    "src/Syseng/broker/modelReviewAndExecution/lifecycle/lifecycle_design_review_invocation.gen.go": "ea2a1f2cd6ddf010bc622774155569207df015cddf57adb9a190764020242746",
-    "src/Syseng/broker/modelReviewAndExecution/lifecycle/lifecycle_linked_verification_attempt.gen.go": "f3ffb676eace6475e22ab71c809b1918dbbdda331f9cbeabddd65d1014cfe724",
-    "src/Syseng/broker/modelReviewAndExecution/lifecycle/lifecycle_scenario_exercise_invocation.gen.go": "bd81302b46bade58cf0018aa37dabcc933e9ff8134a44a8d46cf7cf7fa2f579b",
-    "src/Syseng/broker/modelReviewAndExecution/workflow/action_assess_execution.gen.go": "37976055269a32480a06dbabf984518589385b002b93031287fdaae1ab981b0c",
-    "src/Syseng/broker/modelReviewAndExecution/workflow/action_check_exercise_prerequisite.gen.go": "fd6e769bb9e7bb379d630ce3bc1d8fe30bc674a2d5cb15b7c5706dc4f2d6aa9f",
-    "src/Syseng/broker/modelReviewAndExecution/workflow/action_check_scenario_start.gen.go": "32419837c3b40dfa5c5c7fd2ce47e76c11c429ad17e0fd816d5944b5e3ce63a8",
-    "src/Syseng/broker/modelReviewAndExecution/workflow/action_execute_scenario.gen.go": "bfbfea9657339092173d8eb5f6776045bf6a3074ffc23ac5dd41ffb225856727",
-    "src/Syseng/broker/modelReviewAndExecution/workflow/action_execute_selected_check.gen.go": "2525d9b829de9564e882ce3c922a8fd7d44240776d69b4be71c320b662bf0c3b",
-    "src/Syseng/broker/modelReviewAndExecution/workflow/action_report_ended_execution.gen.go": "27a9d16cf36c792b306b012c1d1f563230526f8a10412e10915e16ff5d7a8847",
-    "src/Syseng/broker/modelReviewAndExecution/workflow/action_resolve_scenario.gen.go": "7f70a63c7e248f8809ce584b6604667705c1d281ea860ff7ee2464ac91a88ac0",
-    "src/Syseng/broker/modelReviewAndExecution/workflow/action_resolve_selection.gen.go": "0d501c6f9f1f3d399f17202d2776d0cd4f70168c4713f234d1c78fa140633652",
-    "src/Syseng/broker/modelReviewAndExecution/workflow/contract_values.gen.go": "cb916dd071edb44a4d1e6161a89b6831b6ffaf08de2b488ee5ba7a1e36119224",
-    "src/Syseng/broker/modelReviewAndExecution/workflow/provider_bindings.gen.go": "eb7ba27262366ddb2fc6b63b72b2571c87acd51eae70700a9e83cc2d68bca634",
-    "src/Syseng/broker/modelReviewAndExecution/workflow/workflow_exercise_scenario_workflow.gen.go": "221aed8de5777e1dde0e6f481e06537e32ba83975246aa2d8bc844fd72c0b505",
-    "src/Syseng/broker/modelReviewAndExecution/workflow/workflow_review_existing_design_workflow.gen.go": "bb1b799159647960c97527c3ecbb847372007520fc0e95f88d327cdc57eca001",
-    "src/Syseng/broker/modelReviewAndExecution/workflow/workflow_verify_linked_behaviour_workflow.gen.go": "6c18ac4e2b375e50a04b9d9d3642b90d5fe3e5a64faf50e0e73da22302615abb",
-    "src/Syseng/broker/planning/behavior_api.gen.go": "48c1dacd3e41d5a84ffe073f3e045aeb20aad2ae0e2d15390ef1772d57411054",
-    "src/Syseng/broker/planning/behavior_program.gen.go": "083dbccef78f8c2d8039fe7ab251ff87e8de647ff65cf18d277767e5e801f310",
-    "src/Syseng/broker/planning/contracts/types.gen.go": "7c1fb6c97bd1a55ae43cf14f14afd07504c2052a71f9319fdec3ee98f265074c",
-    "src/Syseng/broker/planning/internal/expressions/expressions_acquire_planning_revision_evidence.gen.go": "e8c96b8b452799a35d1c0d387c5476f30240a45e6f5064c3ecf0ad421c309787",
-    "src/Syseng/broker/planning/internal/expressions/expressions_acquire_planning_rules_evidence.gen.go": "ce1b8519c931f34aa894395aa108776189e18767fb1ff6f0bc0eb1d551f41fe0",
-    "src/Syseng/broker/planning/internal/expressions/expressions_admit_planning_call.gen.go": "8b488b0080707f380ae51ef81c2a5dca45ca423f178b75c629942732b5b1419d",
-    "src/Syseng/broker/planning/internal/expressions/expressions_after_queued_retry_admission.gen.go": "9ed3deccb96207ae566f752348d3840eb784b3fbf8d6530e68e6f1859465e12a",
-    "src/Syseng/broker/planning/internal/expressions/expressions_attempt_for_call.gen.go": "fedf29ba6ef3f711669ed826b7e83b10950a18cefea4d5efb8ecd7aa9011c4e9",
-    "src/Syseng/broker/planning/internal/expressions/expressions_blocking_gaps.gen.go": "448994ad4232347fec77a2181c62f4ca5c62b0b743d506d9e9c29c7f7913a58c",
-    "src/Syseng/broker/planning/internal/expressions/expressions_build_candidate.gen.go": "5734e93670a14e25d9606b821d501bcc04df646f63f924c3eda703b2d2ad81dc",
-    "src/Syseng/broker/planning/internal/expressions/expressions_check_trusted_plan_inputs.gen.go": "01c90c35628d2c2f5031430ea7b499328940923f23f47b7fedcbe4bc7b524fbe",
-    "src/Syseng/broker/planning/internal/expressions/expressions_checks_selections.gen.go": "b1ac6a3ebc47f274241b587cef80020378bd23bc635fbbec309132fa95ebc2da",
-    "src/Syseng/broker/planning/internal/expressions/expressions_choose_trusted_planning_work.gen.go": "398122bab0aab78775272aecf4e47190e3dd37d53516ec89a2331ad495c01245",
-    "src/Syseng/broker/planning/internal/expressions/expressions_classify_observed_planning_result.gen.go": "e5f79732a34db42b687a3d5def4b45175440b8cd61f94347d161a07de2a5e19b",
-    "src/Syseng/broker/planning/internal/expressions/expressions_classify_planning_domain_reply.gen.go": "8ce96b6933efa2c7253171d57b4d12ac4daa3ede6b296285512d5d312b553d7c",
-    "src/Syseng/broker/planning/internal/expressions/expressions_compare_trusted_scenario_selections.gen.go": "c2e752ac88155aa4c0792d7cb69c52b9b370dce6703a898772400899e83dbf89",
-    "src/Syseng/broker/planning/internal/expressions/expressions_complete_rule_evidence.gen.go": "2c247a8f13963fdbe342bafaf9af5b7061f85475153269553eea5bf4059f6db1",
-    "src/Syseng/broker/planning/internal/expressions/expressions_dependencies.gen.go": "122be9c0eeda28c2215ba47b51b3852faba72cda76e9ac72f446184fcd294c7c",
-    "src/Syseng/broker/planning/internal/expressions/expressions_describe_task.gen.go": "203a3b9e782313b2423ac6d957bbe4beedec327cf9f1937a2b9ab2d9b194cd51",
-    "src/Syseng/broker/planning/internal/expressions/expressions_established_scoped_view.gen.go": "16a15379070928461fc852e542ce0d14ea6121105165a12ac78cf593541e76f4",
-    "src/Syseng/broker/planning/internal/expressions/expressions_generate_implementation_plan_workflow.gen.go": "3516ce02b84f8c460329d2f7be819657e8f54ca9cda2340453d2098b00274f96",
-    "src/Syseng/broker/planning/internal/expressions/expressions_has_reportable_blocker.gen.go": "75ce9c5fb837615ce1cdd582946354c520a99cd7dea38a3752958af4eba678c8",
-    "src/Syseng/broker/planning/internal/expressions/expressions_hold_at_settled_owner.gen.go": "c06ad3d6f6e2a42a09fb0498152ac6ed4c9651f43c3b07d57dc2028c87651e9a",
-    "src/Syseng/broker/planning/internal/expressions/expressions_hold_planning_retry.gen.go": "58b556f5dba9e783aab3f496798d728fb5c6d4e3e75c6d4a0cd80c680f3394cc",
-    "src/Syseng/broker/planning/internal/expressions/expressions_inspect_scope.gen.go": "40a56b3c9c843fcd4dec212eb790ff770b8e02001dcfedb1dae2e10dfa911af4",
-    "src/Syseng/broker/planning/internal/expressions/expressions_inspect_trusted_planning_work.gen.go": "1358eaf8f969e99ade8c821bf425720d2ef24f17ae5e8bdea95ebe58d47235b0",
-    "src/Syseng/broker/planning/internal/expressions/expressions_judge_trusted_planning_settlement.gen.go": "1bdb83261829beec718a89c6b66fd1921913f3530579d09209b917777fdd55da",
-    "src/Syseng/broker/planning/internal/expressions/expressions_matches_accepted_owner.gen.go": "d5a24beb8269ab719734646ebef3e2ab315ef777241a83d11c6198112c8f5352",
-    "src/Syseng/broker/planning/internal/expressions/expressions_matches_accepted_phase.gen.go": "1945d2702edb5ba0e99ae6cb000e60430a59c1ed6c817b5e2bd2d9c181c1e5c4",
-    "src/Syseng/broker/planning/internal/expressions/expressions_matches_accepted_planning_candidate.gen.go": "77d98f9c0e032a19a28275945d7c20744858c66dd0874d5ccdb9bd10883028d8",
-    "src/Syseng/broker/planning/internal/expressions/expressions_matches_accepted_planning_inputs.gen.go": "834067102c514fdfe698f166ca1dd7d6aada51555b0f7ac034a0d64841dd9536",
-    "src/Syseng/broker/planning/internal/expressions/expressions_matches_held_identity.gen.go": "b5e78d2aa036460361e58302bba5461fff6dc13e47f95906862780d7d6beee28",
-    "src/Syseng/broker/planning/internal/expressions/expressions_matches_inspected_planning_result.gen.go": "23546e6d5bf3ba032f0723258880e7bb9e500c11ae1e1021f80fa5937f9020af",
-    "src/Syseng/broker/planning/internal/expressions/expressions_matches_selected_planning_result.gen.go": "2be927b1faef767365e6a3c0ece854d15989fcbddb75e91769f03d9ea355fdab",
-    "src/Syseng/broker/planning/internal/expressions/expressions_matches_verified_recovery.gen.go": "557df3e4931e1690ba90803e28dcd40b39ef3ec7611b2ed7e7dd7979f0533543",
-    "src/Syseng/broker/planning/internal/expressions/expressions_may_admit_queued_retry.gen.go": "b521f4495e3a4cf48601b15beb297f838f6bef1e4b2a54065ed007c2d5ecaefb",
-    "src/Syseng/broker/planning/internal/expressions/expressions_may_restore_planning_save.gen.go": "457d05b45d6d19dd91060c9389f659cecf9853027a0a3a07e71c1efc5e8a0036",
-    "src/Syseng/broker/planning/internal/expressions/expressions_order_tasks.gen.go": "f6d7cf9bd1136052dc735d097f5f218814622f2797ecf1b751633bc24792990d",
-    "src/Syseng/broker/planning/internal/expressions/expressions_order_trusted_planning_call.gen.go": "d11adc630dd10e0c921f8ff8ed19ae8e96cbe7e63d025599ed8730ca094c2034",
-    "src/Syseng/broker/planning/internal/expressions/expressions_pinned_revision.gen.go": "cb41573e2d1cea16654013e54f9e6708898f8b520be75efa344fc2ffd386553c",
-    "src/Syseng/broker/planning/internal/expressions/expressions_planning_call_evaluation.gen.go": "613052356587ae96bb1633f927be1a246cba49373de70d2ada954bfbd84cd7ee",
-    "src/Syseng/broker/planning/internal/expressions/expressions_planning_continuations.gen.go": "e5f827ce07f19df2cbd2c4f8881184102a0d0e71259e8b7acdb07029fb60494f",
-    "src/Syseng/broker/planning/internal/expressions/expressions_planning_disposition_for_rules.gen.go": "47b19d0befba4b3fef14ce9f61c251c0d8e0a09eb680da968fba7b87c817293d",
-    "src/Syseng/broker/planning/internal/expressions/expressions_prepare_selections.gen.go": "8f3ad231030bb2128d3efb636beaf80ee40df39b22e9faeb964f0ea7797dbb0e",
-    "src/Syseng/broker/planning/internal/expressions/expressions_previously_valid_selections.gen.go": "a63d7962d2d03b3a1335ca6d0e2b108c520e0767c20f73f360e32e1aee47c802",
-    "src/Syseng/broker/planning/internal/expressions/expressions_reach.gen.go": "6eb37160b5947cd616ae0aff9ea8548a1ab5f0379b91978a9dc1b90fe8c91d6c",
-    "src/Syseng/broker/planning/internal/expressions/expressions_resolve_rules_for_request.gen.go": "57cf3581d261a023d68852b21349183d8c3733d6a0bae4599ec7e619891c2a6a",
-    "src/Syseng/broker/planning/internal/expressions/expressions_resolve_scoped_planning_record.gen.go": "db15b56b4ff3996cb5d3d53dcfa8dc982dffd7506a1ac7aaf65bb527ea44109c",
-    "src/Syseng/broker/planning/internal/expressions/expressions_retry_submission_for.gen.go": "83ee8973d2b342c3145da6e824651de2777c76e0adcb8dbda499ea1ba4d48811",
-    "src/Syseng/broker/planning/internal/expressions/expressions_route_call.gen.go": "b2da8da9bff4bd9627bacd0718869b6f3ac86c67bc632df8e80a6a8578df4ec7",
-    "src/Syseng/broker/planning/internal/expressions/expressions_same_planning_plan.gen.go": "abb6fa2e48d037fd33996f00ca6ddfcb2eba7de53e1a8c4489c56aadefd9e2b2",
-    "src/Syseng/broker/planning/internal/expressions/expressions_same_planning_rule.gen.go": "70d2192c21feed29ac93709f30d403e4e7f102f20dbb7318980b6654fb529de5",
-    "src/Syseng/broker/planning/internal/expressions/expressions_same_planning_rules.gen.go": "38e9b1726c717fbf69d9ff10ae86c130a1f32ac0346c31645e46cdbca4d7ceaa",
-    "src/Syseng/broker/planning/internal/expressions/expressions_same_planning_rules_at.gen.go": "71a0d425772ba01d44a2d3ad2540f54d07d9717747602858517b885717b0724b",
-    "src/Syseng/broker/planning/internal/expressions/expressions_same_planning_task.gen.go": "f385c208b16b3f04e47f5bbbd09217f533271e768d302baba9c4296131020156",
-    "src/Syseng/broker/planning/internal/expressions/expressions_same_planning_tasks_at.gen.go": "4fc34deee43cb9db80792d6f428b66dcbba767e9a8200cfa130360553c640768",
-    "src/Syseng/broker/planning/internal/expressions/expressions_save_and_return.gen.go": "bcde33c4c39c4d8cd470912f9c31d5c55e86b6422c4cebb3170672b59a0e07b6",
-    "src/Syseng/broker/planning/internal/expressions/expressions_save_planning_candidate.gen.go": "d244a9913318af3c8b1b8f54e46e8464728933147d163b76d0ca66df691e1109",
-    "src/Syseng/broker/planning/internal/expressions/expressions_select_trusted_planning_route.gen.go": "67a37cea5258e0c5d33798cad0b7fecc0fc83e5345e7bf7b01d15122ec261c2d",
-    "src/Syseng/broker/planning/internal/expressions/expressions_selected_scenarios.gen.go": "21858daaed7b417a6e6348e6a50297843b2b1e6728be8c441710e125e29eb961",
-    "src/Syseng/broker/planning/internal/expressions/expressions_trusted_planning_application.gen.go": "685e478069ed95d15cbf05870eb6da758eabb1d7b83e3e79eb77dbd121a620cc",
-    "src/Syseng/broker/planning/internal/expressions/expressions_trusted_planning_completion.gen.go": "8e5390971ae16ac60c2d73e67e29d21a4a080941d4779da7b43c52df1458f933",
-    "src/Syseng/broker/planning/internal/expressions/expressions_trusted_planning_evaluation.gen.go": "fe99bf64618267109909ae713c96cc733f9b4317efd2d305569fe95f0979402c",
-    "src/Syseng/broker/planning/internal/expressions/expressions_trusted_planning_lanes.gen.go": "180a99016d9b41ff431c3d864dcdf0948293f54ff3f2e3a4fd5748a2466a35ab",
-    "src/Syseng/broker/planning/internal/expressions/expressions_trusted_planning_memory.gen.go": "bc1155b203cd5d7d0a8160b61dbebb01716f6d8404223a2c248ad3ce14697185",
-    "src/Syseng/broker/planning/internal/expressions/expressions_trusted_planning_recovery.gen.go": "9f4703521a6f8b31f93450e22e1eaf68ebcf4963fbc0d21aebc2ca57082f8708",
-    "src/Syseng/broker/planning/internal/expressions/expressions_trusted_planning_retry_ingress.gen.go": "6ea1355d3760822340a6508ee1f3b2082e3899a120ff509c64693ab80beeaae0",
-    "src/Syseng/broker/planning/internal/expressions/expressions_trusted_planning_retry_queue.gen.go": "396ff51a6f3d75abb37bad49c8a44355c3a058e1f3c6a021b63c2bdd81c12f88",
-    "src/Syseng/broker/planning/internal/expressions/expressions_uc02_request_lifecycle.gen.go": "130d8a94d5cee16a95ff6c31ff055c6021d44cdebea0529fc92357200b137f4a",
-    "src/Syseng/broker/planning/internal/expressions/expressions_unique_keys.gen.go": "1dbd54f4ff8e0270d5c03a8f78378b66b741b942bf50cae2e27b012d9f826b55",
-    "src/Syseng/broker/planning/internal/expressions/expressions_unresolved_at_verified_revision.gen.go": "8afeee4d60c0e9b2782767771b449a5cada1db67d011dbfd69a128da43ce108c",
-    "src/Syseng/broker/planning/internal/expressions/expressions_verified_continuation_route.gen.go": "84575f28b7721991ceb6ae82c879fc483d3fd5733caa32015f194c27302cedc4",
-    "src/Syseng/broker/planning/internal/expressions/table.gen.go": "73181db2281da1119982ce09cbfd86ed6e01f309e8426edfab0979d8d133c717",
-    "src/Syseng/broker/planning/lifecycle/lifecycle_planning_request.gen.go": "759cc0b91e073f46876c7bbdebba58cd4c6d90c815ddef5283e5d37bfaa1b106",
-    "src/Syseng/broker/planning/workflow/action_acquire_planning_revision_evidence.gen.go": "8c03064cf9bd4e33bfe47dea23fc6c6f30c2561758a2720d9d2a603cc7b06826",
-    "src/Syseng/broker/planning/workflow/action_acquire_planning_rules_evidence.gen.go": "a2cb59d99212bdd22fbdd3e8554b44152ecc2bf71fd13072610213b80f083208",
-    "src/Syseng/broker/planning/workflow/action_admit_planning_call.gen.go": "1905cb8c2ad4a50e41357407741de0fd14a1c09edca411066c23bdca44c985d9",
-    "src/Syseng/broker/planning/workflow/action_build_candidate.gen.go": "d4eb68e7424668e2ca866a4044fc3716b3b870f53f9cbfa188f822cf35eb843d",
-    "src/Syseng/broker/planning/workflow/action_check_trusted_plan_inputs.gen.go": "6b655cac3b04f444078d4ff5f33c8d059978ea9687624626aa9a798bfc62e506",
-    "src/Syseng/broker/planning/workflow/action_compare_trusted_scenario_selections.gen.go": "a0e566dc6a61c9ddc8aa4a8e02130a05d505328cd0cb1677d9039d9660317863",
-    "src/Syseng/broker/planning/workflow/action_inspect_scope.gen.go": "4d20e2cebad98d5df8fa9e50384b626aa7c3684b7dd8479032e7c53eb227c1c9",
-    "src/Syseng/broker/planning/workflow/action_inspect_trusted_planning_work.gen.go": "cb8c6f4a6851303e8563444dfe5eac0d03c190f858dee4a163c206465ba29eac",
-    "src/Syseng/broker/planning/workflow/action_order_trusted_planning_call.gen.go": "34cd287339d72ae495cdf6b8562ea02eb430bb9a9ec7feb1d414224e87dd318d",
-    "src/Syseng/broker/planning/workflow/action_prepare_selections.gen.go": "4471af7cded921c28091634357ae4164745ad922ac58b171cc2dfeed7f21a74c",
-    "src/Syseng/broker/planning/workflow/action_resolve_rules_for_request.gen.go": "fb6e5c9153fe7bb037cf2eaf13f5c1b419abb1417b3a131f3e2a94a52c4251c0",
-    "src/Syseng/broker/planning/workflow/action_resolve_scoped_planning_record.gen.go": "5e66468ccadf42de84a41625a882240695a9d140c7f1688cac28c3a2f81e490c",
-    "src/Syseng/broker/planning/workflow/action_save_and_return.gen.go": "85a29ac9f096fa089be838a778e9869300d4627ec096334d6cfe1a163a53609a",
-    "src/Syseng/broker/planning/workflow/action_save_planning_candidate.gen.go": "8ed6afa42445c557d79475a4496c2cf84633dff056d446e05fc77d3924af443f",
-    "src/Syseng/broker/planning/workflow/action_select_trusted_planning_route.gen.go": "7533a59583c9966410517caf4b2b408c94bc83ef833b02cbb765d1192058f427",
-    "src/Syseng/broker/planning/workflow/contract_values.gen.go": "d0d893ae38574ffae358747e55dc56e2910f05fb215c4183a5affe00494dc050",
-    "src/Syseng/broker/planning/workflow/provider_bindings.gen.go": "319487aeb6f2b51a138b08cc44c19ff2c9420ec13efc620799efa108874c8639",
-    "src/Syseng/broker/planning/workflow/workflow_choose_trusted_planning_work.gen.go": "14bbaac0545e25f5ea4825966ecdbb5b259ee28b58a24e69e8de2a8ca07898f3",
-    "src/Syseng/broker/planning/workflow/workflow_generate_implementation_plan_workflow.gen.go": "4e2a8918e508553f94c207edcc90cbce30a30fa7ab5eec6213a621143f2bbe8b",
-    "src/Syseng/connections.gen.go": "5b317c35d6e36ae8435426ee090abee943e0efa482ae7ad76e34d0b4ed22ddcf",
-    "src/Syseng/contracts/types.gen.go": "0ad51c781292e90c73a18dd8cc0013b491be6405178990840a70d650c84d1c64",
-    "src/Syseng/internal/contractbase/types.gen.go": "41fea9b92b53e381b996878e04b0fd8861e52c6e9f27ad96cc6c189b3970536d",
+    "src/Syseng/broker/artifactGeneration/behavior_api.gen.go": "973cfe4f257d785869efa6250436ceb0ef100bc5c1d66cf4dea4be5c4a3c3ec0",
+    "src/Syseng/broker/artifactGeneration/behavior_program.gen.go": "5c825ab081470b1f1139c7ed997b48d78a14d7d52602a2d75ea217f3add38df9",
+    "src/Syseng/broker/artifactGeneration/contracts/types.gen.go": "cbac2e9886422d6e65c8d6691f954e710893efd1dda01a019ebb94be44cfc2d9",
+    "src/Syseng/broker/artifactGeneration/internal/expressions/expressions_assess_component.gen.go": "a14a707aa97fb11613deccff1c287211fb5353d68e3f66a60725b9b314f6f5d3",
+    "src/Syseng/broker/artifactGeneration/internal/expressions/expressions_files_delivered.gen.go": "1649708435cce49d16e40992e4801cd322d4b0801a2628025cbe2451d1e07703",
+    "src/Syseng/broker/artifactGeneration/internal/expressions/expressions_generate_component_structure_workflow.gen.go": "150d4d474db58def8256891f423e16c5aeb7e47c519cc0422c1cebfa91ccdf32",
+    "src/Syseng/broker/artifactGeneration/internal/expressions/expressions_generate_repository_scaffold_workflow.gen.go": "efd02f7aad757a44b5ac3755cdc8880d2050edaa076ac63ef7975d8e7394eb8a",
+    "src/Syseng/broker/artifactGeneration/internal/expressions/expressions_generate_source_code_workflow.gen.go": "11190b44526038ed30abd3c9f562298b8c19955120b9258725b69f9ddd9ac9b3",
+    "src/Syseng/broker/artifactGeneration/internal/expressions/expressions_generate_supported_files.gen.go": "133fc633a27abea254f4c3d49dd648a820f786fe87e4e7c52ce7ad95b1a49bc8",
+    "src/Syseng/broker/artifactGeneration/internal/expressions/expressions_identify_component.gen.go": "d2d20b234c136ea2a5d8166c8d062a7066ce3daa16284de522cfe6981dfef556",
+    "src/Syseng/broker/artifactGeneration/internal/expressions/expressions_source_emission_fault.gen.go": "9caffdc7f096b3807ecc58d136130e1ef7a4e221143086d73c129e1270ae8c86",
+    "src/Syseng/broker/artifactGeneration/internal/expressions/expressions_syseng_uc05_evidence.gen.go": "828c875dd0c4e056cf9db31330c07d297c410dfeb3147b3a09e25cfdbc1ca24c",
+    "src/Syseng/broker/artifactGeneration/internal/expressions/expressions_uc03_invocation_lifecycle.gen.go": "6aa4aa33e599ee0162bdbcbeac285e4ab4f4ea604098eb371699f39cd867ff54",
+    "src/Syseng/broker/artifactGeneration/internal/expressions/expressions_uc04_invocation_lifecycle.gen.go": "f5cf8f72840b5686b32ddaefa5abe0d61f860b6331255454904de4e030882af2",
+    "src/Syseng/broker/artifactGeneration/internal/expressions/expressions_uc05_invocation_lifecycle.gen.go": "04fa1121630bf82ae0cbabec41dd3d3ad5f04b9dc9f197c444a82544c49f0c1e",
+    "src/Syseng/broker/artifactGeneration/internal/expressions/expressions_unresolved_categories.gen.go": "562b809ab79f8e6d83c2be594e0b361093b0e969d4e51ee671b3b1b082eccf7c",
+    "src/Syseng/broker/artifactGeneration/internal/expressions/table.gen.go": "bc55eef61b034b93eae9ded54a6de14fc3f73c61f0a04bd5730103d09eed04d8",
+    "src/Syseng/broker/artifactGeneration/lifecycle/lifecycle_component_structure_invocation.gen.go": "efc9ef521aca546f8322432bf5f5f3862402b7a61185b911be1f3faa260707dd",
+    "src/Syseng/broker/artifactGeneration/lifecycle/lifecycle_repository_scaffold_invocation.gen.go": "41b0bb4093bcc75b42824b7844e18e6656525248cbd5010f72df2be41bad9865",
+    "src/Syseng/broker/artifactGeneration/lifecycle/lifecycle_source_generation_invocation.gen.go": "0e112439d1637e088c4e67367f04af113db831d407eada3b1eb071a10354dafb",
+    "src/Syseng/broker/artifactGeneration/workflow/action_assess_component.gen.go": "73eed2af5ae827691260e5bdaa54cf6d421562dd8f97bdce35baeefad9213a15",
+    "src/Syseng/broker/artifactGeneration/workflow/action_generate_supported_files.gen.go": "61efeacef61a0bfc23855bbf282a21ff82d3b7f61b842095cbadf89a41d7c462",
+    "src/Syseng/broker/artifactGeneration/workflow/action_identify_component.gen.go": "7a48bb9efc70056d40de3ec48ab7dc3de9aeb0e1b822ae95ac9d4581a15ccc9d",
+    "src/Syseng/broker/artifactGeneration/workflow/contract_values.gen.go": "944a2bfa1895be15906ef15b59860649b90d8b49f3405417accc6fe5041ca7ea",
+    "src/Syseng/broker/artifactGeneration/workflow/workflow_generate_component_structure_workflow.gen.go": "4a5044f816f415c019f9056a9153fb3b52bd7ddfaf8fb9aea02ca9d6af359242",
+    "src/Syseng/broker/artifactGeneration/workflow/workflow_generate_repository_scaffold_workflow.gen.go": "240ac04ed680e0ccf06520037e3668a8e6437efcd859848d09b1b749f78d70be",
+    "src/Syseng/broker/artifactGeneration/workflow/workflow_generate_source_code_workflow.gen.go": "d245d1ee718822a44ab4a5fb5190d8cf083f4165f73036ce00c4880f15b99ac7",
+    "src/Syseng/broker/codeEvidence/behavior_api.gen.go": "f360bb98c5eb8f60b574c29d23c5bc3d48483e3bfe799a6c42b540a9559c72c4",
+    "src/Syseng/broker/codeEvidence/behavior_program.gen.go": "88cef24fdb50fb02d6aae5b6dd8ade39eca7cf57eb941cec62d80c2a45ea41fd",
+    "src/Syseng/broker/codeEvidence/contracts/types.gen.go": "78c05447669aced46222a53293efa626c9f8cebb2bd3b00b7dcd4271cb30a1ec",
+    "src/Syseng/broker/codeEvidence/internal/expressions/expressions_append_relation.gen.go": "efac2d33708a68b427149132d041494c1c5da7b1a0caa818e62829641e9ba22c",
+    "src/Syseng/broker/codeEvidence/internal/expressions/expressions_assess_code_change_impact_workflow.gen.go": "e93eacdc9d36a8af349573aa9b3ffed0111e40914f8620cf82784a3b26e4888f",
+    "src/Syseng/broker/codeEvidence/internal/expressions/expressions_assess_dependencies.gen.go": "69f976b3bcf79083f62ca2e958832160d04257914a2a2ad9e3ab4f7276a19c29",
+    "src/Syseng/broker/codeEvidence/internal/expressions/expressions_assess_resolved_trace.gen.go": "663e8cf33dba8a0c98dbefed7e0b407ed30b5b59c1b6b115d5cf9590626cb6eb",
+    "src/Syseng/broker/codeEvidence/internal/expressions/expressions_build_context.gen.go": "60f4555440f1c88d77233fec3c5f433625f2abc430e761d10b69a4cc6b95feb3",
+    "src/Syseng/broker/codeEvidence/internal/expressions/expressions_correspondences.gen.go": "7e0856d989cad00b2b609aa48daa0d3b9114aad22a852a68e5f5939b0bffb4f7",
+    "src/Syseng/broker/codeEvidence/internal/expressions/expressions_edit_target_invocation.gen.go": "f157a1eb69670d782b25112065e36f6805623ee7caf109f4d3c0719b31ace4f5",
+    "src/Syseng/broker/codeEvidence/internal/expressions/expressions_examine_sources.gen.go": "082b385b8a4bd3ea57566d58229d228516e4d13637cbaeb3527f82949df08676",
+    "src/Syseng/broker/codeEvidence/internal/expressions/expressions_explain_unresolved_path.gen.go": "784755ed03f55b1d1dd903391fb03c3c9389957e101057500f92e896d356fa84",
+    "src/Syseng/broker/codeEvidence/internal/expressions/expressions_extend_impact.gen.go": "a269349c5c685ca8d2f6a48f13484d53cd92d92da920e7c2393978b44e16232e",
+    "src/Syseng/broker/codeEvidence/internal/expressions/expressions_group_test_links.gen.go": "cac4f7cbfa9eb15ae512eae59c3049c733c20b9668001f8e521148ccda294131",
+    "src/Syseng/broker/codeEvidence/internal/expressions/expressions_investigate_feature_workflow.gen.go": "551fce2444b970a96d7b2796f84ae9df9972df88e09b2c8350272943d531ba44",
+    "src/Syseng/broker/codeEvidence/internal/expressions/expressions_investigation_invocation_lifecycle.gen.go": "1bd983144b00d563cbb0f0e2e2e15ab9730b6547c23cf2610b339f1c1937f816",
+    "src/Syseng/broker/codeEvidence/internal/expressions/expressions_locate_edit_targets.gen.go": "ae00c7342073dbc48af621274b94d5672c07c1b49a3b27e4fca3854a6b54b52b",
+    "src/Syseng/broker/codeEvidence/internal/expressions/expressions_model_existing_codebase_workflow.gen.go": "b091a77ce5d8d838a395068bdb20dacf3c953cc3e5bea0b89d5c8789020063dd",
+    "src/Syseng/broker/codeEvidence/internal/expressions/expressions_resolve_edit_targets.gen.go": "4ecc441118d423ea36f075065a139243f385c236ebd4fe7c8ca7d678f5734289",
+    "src/Syseng/broker/codeEvidence/internal/expressions/expressions_resolve_feature.gen.go": "8ec2656bf96e63afe1f6feeead52279223445dfee2b719d8821f6e6c34bfd9bc",
+    "src/Syseng/broker/codeEvidence/internal/expressions/expressions_resolve_impact_inputs.gen.go": "1d67233cb2c2bf97c96decd593808c3f6d96f85b912ba03ade4dbfb8819a40e5",
+    "src/Syseng/broker/codeEvidence/internal/expressions/expressions_select_tests_for_change.gen.go": "1fa3d3527a6fc4fb76ae2be67a1b6551508c1595ed9e7b95668c8911d2b59fe7",
+    "src/Syseng/broker/codeEvidence/internal/expressions/expressions_trace_selection_workflow.gen.go": "0daca2397c097a9f187af8a5a811359da1333e6744f5f68b4244e486c18d8159",
+    "src/Syseng/broker/codeEvidence/internal/expressions/expressions_uc09_invocation_lifecycle.gen.go": "cecf6201de162ddb995e2bcf3d35b302454c4c27f77849f038d036338c12251b",
+    "src/Syseng/broker/codeEvidence/internal/expressions/expressions_uc11_invocation_lifecycle.gen.go": "12c630c6e4fb1fc692fbf43fd07e78478f3ed265bc28a6d66a1e16096139d648",
+    "src/Syseng/broker/codeEvidence/internal/expressions/expressions_uc12_invocation_lifecycle.gen.go": "16339b3a8d794db625be6f3d4888055e106fd9b052292f457df01d5805250a28",
+    "src/Syseng/broker/codeEvidence/internal/expressions/expressions_uc14_invocation_lifecycle.gen.go": "a1c46259b7d25fcad1fbc6f7eba88573ae6cf21a3cced44542fcbb49193b9161",
+    "src/Syseng/broker/codeEvidence/internal/expressions/expressions_validate_submission.gen.go": "8f3f771671620fd8ab8dac8571e3443c445844d2bee4f780c1a97c4d9fc9cab2",
+    "src/Syseng/broker/codeEvidence/internal/expressions/table.gen.go": "3d8bf04e2e4c357844a8a38e5f912ad14535129b61aefe154a41f868f614bf03",
+    "src/Syseng/broker/codeEvidence/lifecycle/lifecycle_change_impact_invocation.gen.go": "79fef66cd7c993fbe637c1f8158f5c08648f835e00257e972e007f649a93f2f4",
+    "src/Syseng/broker/codeEvidence/lifecycle/lifecycle_codebase_modelling_invocation.gen.go": "6139ecd6aec5669e809af34e12ac85a06bac916a9d201274f78f425e3f4b2f01",
+    "src/Syseng/broker/codeEvidence/lifecycle/lifecycle_edit_target_invocation.gen.go": "c208081374601b60467a86d6ef5478a2ee8cf2415a8b33a68523e1dccdb964d7",
+    "src/Syseng/broker/codeEvidence/lifecycle/lifecycle_investigation_invocation.gen.go": "d82507174791010ca1296d941c7d4c013bc385b02a51b6dc04f34cce48e5fdb0",
+    "src/Syseng/broker/codeEvidence/lifecycle/lifecycle_test_selection_invocation.gen.go": "e53e904511e20778d09366bebe4bdbe85a714ece11cb99e9b55aa34d2418b29e",
+    "src/Syseng/broker/codeEvidence/lifecycle/lifecycle_trace_invocation.gen.go": "d69e23a28683efd3aa87698a68530bce61953c1969d742b10cb34a6f09cf5c90",
+    "src/Syseng/broker/codeEvidence/workflow/action_assess_dependencies.gen.go": "0a2d8f9b78c47a92cad5b9d4912370a8a6380a81431ae1893d224be4666908b5",
+    "src/Syseng/broker/codeEvidence/workflow/action_assess_resolved_trace.gen.go": "b14f39b07183adf737470a22d6c19f11aa936dc3ead181b1951125cb2d9159ee",
+    "src/Syseng/broker/codeEvidence/workflow/action_build_context.gen.go": "d3e5ac416896def2dc36fb84bd1feb8c94e84f388d08032dae05ed37e3b6983b",
+    "src/Syseng/broker/codeEvidence/workflow/action_examine_sources.gen.go": "529f7771a4fb0a1bd1ad344c8bf8d2bc234e692330738272bb9c715cf8681caa",
+    "src/Syseng/broker/codeEvidence/workflow/action_resolve_edit_targets.gen.go": "1e09d3962668735e942763550149bdc11ec8e2cbefb792374579b9d58cc53370",
+    "src/Syseng/broker/codeEvidence/workflow/action_resolve_feature.gen.go": "93188ad72a78fda94c6d9b83681c408902f0397634552ea07a0a5a839d05733a",
+    "src/Syseng/broker/codeEvidence/workflow/action_resolve_impact_inputs.gen.go": "23cbb5319b0faad88e2fd95881e3c5f1dd7a7ea23271e66bf79260bcc38ca077",
+    "src/Syseng/broker/codeEvidence/workflow/action_validate_submission.gen.go": "5f756db1dc9a37d0dc82a25ec2237307e26c051e97cef32818cfe21cf0275571",
+    "src/Syseng/broker/codeEvidence/workflow/contract_values.gen.go": "0c9b8967f73b06247d5b8fe6a69aa84b2ffb0b5f25dc8016035596e85eb0d05f",
+    "src/Syseng/broker/codeEvidence/workflow/workflow_assess_code_change_impact_workflow.gen.go": "a0d275882f736fbdbe0d3a047178482d905ee3dd073806383adfd82405a6e995",
+    "src/Syseng/broker/codeEvidence/workflow/workflow_investigate_feature_workflow.gen.go": "fa547902fcc55a98c96f33028066c09012bfc935674a6ca024bb78a1e900eb28",
+    "src/Syseng/broker/codeEvidence/workflow/workflow_locate_edit_targets.gen.go": "36a4293d47bc37dbdee0eb1669515025ee077e300c9a889952cf384ef4d4bad4",
+    "src/Syseng/broker/codeEvidence/workflow/workflow_model_existing_codebase_workflow.gen.go": "cc79c89e6b0960d441b7d7250358ad1dd518dfcfe7dded894641946d8dc69be6",
+    "src/Syseng/broker/codeEvidence/workflow/workflow_select_tests_for_change.gen.go": "4a5e3629b812c75a37ec01fb1f548142df713f9be1f13ffc79d158433f0d7920",
+    "src/Syseng/broker/codeEvidence/workflow/workflow_trace_selection_workflow.gen.go": "b71638fa254f2c32ce82a2e9a1b7ce6d61e17f7380349dd4c5ac9058b97592a4",
+    "src/Syseng/broker/connections.gen.go": "625476a15f5489958aa4512d6114c2a40d677cbfb3f7638b1b8cd9670e8dc7c1",
+    "src/Syseng/broker/contracts/types.gen.go": "2f556d32be3f4dbf5d0b7a6172de25292f64a2fa22721bd91c6e2b5c5e02a048",
+    "src/Syseng/broker/designControl/behavior_api.gen.go": "8a5bf0b0fefd4ce27bf1eebb3ecc8d8e5ecdb10acbee749e0a5e716da518be7f",
+    "src/Syseng/broker/designControl/behavior_program.gen.go": "e3aae99ddefbc646300ec6139538dec7f9dda0071e15f777593b5814ae3af3cf",
+    "src/Syseng/broker/designControl/contracts/types.gen.go": "344308f0c908a52d323d677658228526b69dd530d3a69ce4a8a5f39f0c5be5a3",
+    "src/Syseng/broker/designControl/internal/expressions/expressions_accept_stage_approval.gen.go": "69746b55b042469c4ec90e7439907b280ff26f93e7226ae5f69e6fba70841146",
+    "src/Syseng/broker/designControl/internal/expressions/expressions_approval_matches.gen.go": "a63ecfe7905492eeecdf8eb388166da59b6ddae012fe4cd974953779675e7e94",
+    "src/Syseng/broker/designControl/internal/expressions/expressions_approved_offer.gen.go": "aec27391fcc4171dad14363a2e84b45fbfd1850c0fdfd81dfaba1f78fa7b0cc2",
+    "src/Syseng/broker/designControl/internal/expressions/expressions_assembly_contains.gen.go": "47afe902ababf66da00c9cae5c2c7dd9aec60dc69d29dd7c5e179f39c2eb0c37",
+    "src/Syseng/broker/designControl/internal/expressions/expressions_assembly_has_current_approvals.gen.go": "0072ce3f21e7c37bae0431d88e7d8c5709970af5a00ab72e62f7c1995043e302",
+    "src/Syseng/broker/designControl/internal/expressions/expressions_capture_needs.gen.go": "6e211a62c299b51892773ec3be1e6ed0c1512f25f705e06ba98f4ae3d4099435",
+    "src/Syseng/broker/designControl/internal/expressions/expressions_checked_inputs_match.gen.go": "e0481dd29b88a76f6bfa2fb2fa6b37a82724ce4b3bbab73aed6aa57cffaac130",
+    "src/Syseng/broker/designControl/internal/expressions/expressions_contains_slice.gen.go": "6fbc1bb0660d9bd951e1510212ffc42d37513da96a4a331921089f22bd29471b",
+    "src/Syseng/broker/designControl/internal/expressions/expressions_design_new_system_workflow.gen.go": "41b274bdf4cd03fde14a6dd62fc854aa726eeffde385a5ef36b114f7f18c570e",
+    "src/Syseng/broker/designControl/internal/expressions/expressions_distinct_text.gen.go": "02dc2cfaba3eafd431da5947276683040279e03e9a39e16ce5575962fdb207b1",
+    "src/Syseng/broker/designControl/internal/expressions/expressions_draft_at_stage.gen.go": "f9e266ebda0775652c670c085a0872af672c3eb243e688c8c0b3c348b36bc96a",
+    "src/Syseng/broker/designControl/internal/expressions/expressions_draft_is_assembled.gen.go": "c1e048c6686111a46095608f2e0e7ae972a4c6d1079584ddffa0809f2b0cb70b",
+    "src/Syseng/broker/designControl/internal/expressions/expressions_draft_is_identified.gen.go": "8df79614c7b01efc1dc3237d4b4b50ca987a201896c412fdeb63dc1181b55f16",
+    "src/Syseng/broker/designControl/internal/expressions/expressions_draft_preparation_blocker.gen.go": "208a445c968f19523419c1a0400f5a5e239ac76ede630eea1ba57dc3d1744d21",
+    "src/Syseng/broker/designControl/internal/expressions/expressions_earlier_stage.gen.go": "094fa9a223c6f7eaaeb51a63fd7b20a6500fc433a8b4b770d00e6809b9bf2ae0",
+    "src/Syseng/broker/designControl/internal/expressions/expressions_evaluate_final_validation.gen.go": "055016d6cd9c50956118ec69f34431c1b50da1bc94892dd108498b3b49d8bcc0",
+    "src/Syseng/broker/designControl/internal/expressions/expressions_every_model_part_present.gen.go": "5638514981fd93d6d106a41e176031f20d26bb16534027de11ccdb500a618491",
+    "src/Syseng/broker/designControl/internal/expressions/expressions_execute_agreed_scenarios.gen.go": "5cabab9465ec2dbe0c54e9cd9d08dbc7facd262330f748450369120538b20077",
+    "src/Syseng/broker/designControl/internal/expressions/expressions_execute_simulation.gen.go": "87a1ece67e0d8e7a9cd0be9a67bebfcc67264d1315b9df3e90441b039ba3a362",
+    "src/Syseng/broker/designControl/internal/expressions/expressions_follows_revision.gen.go": "ab7838b3d800272ff3e10a9dffcd24fda25e2187a4d5c05bfff78b8bf09e9997",
+    "src/Syseng/broker/designControl/internal/expressions/expressions_has_detailed_findings.gen.go": "f62ebf166a63f7a220aff7c1289258616515a4437f0d13006c93138f1c19c80d",
+    "src/Syseng/broker/designControl/internal/expressions/expressions_has_early_identity.gen.go": "1e3f7c739de6488c924298aeefbe3f830ea4047aac6fef94d905d709a7e6693e",
+    "src/Syseng/broker/designControl/internal/expressions/expressions_has_text.gen.go": "a58b5f205802e7dda0305908fe75244d291c05c337ae0bab04b753767fa4ba67",
+    "src/Syseng/broker/designControl/internal/expressions/expressions_impact_at_stage.gen.go": "8e771e6e4b8438fc2064a42064b78977eebdc6559f8e08f7c869d3c35d48dbd0",
+    "src/Syseng/broker/designControl/internal/expressions/expressions_inputs_are_approved.gen.go": "345f60b1844a034083779b3b1319956dd58f4eed6a659d16be814357f36d6d79",
+    "src/Syseng/broker/designControl/internal/expressions/expressions_is_identified_early_target.gen.go": "070798ebb0a820c693571cbab3fd43a2e224ee6bd5818f784a6706c99417a3f7",
+    "src/Syseng/broker/designControl/internal/expressions/expressions_pending_after_review.gen.go": "72aa3a29b84327e0d8c4e4d00d74062f4334915a634438653ccbd6ae16fa0261",
+    "src/Syseng/broker/designControl/internal/expressions/expressions_prepare_agent_edit.gen.go": "44e7406305e228e1acf3a3716bf08df598cfcc6cc2072d51d649702712b60d94",
+    "src/Syseng/broker/designControl/internal/expressions/expressions_prior_matches.gen.go": "3aa97b42729aee54196a9bb55805451a89d99df085a877cc8a36b943273bd4b6",
+    "src/Syseng/broker/designControl/internal/expressions/expressions_protected_slice.gen.go": "e36a107437b66e55359ce3acfa5f1d04c58a9d41803f796f4e96f0bf50a5c52e",
+    "src/Syseng/broker/designControl/internal/expressions/expressions_reads_revision.gen.go": "1c0a0fc75ce4eac0b80151ccb5d9e02ddc1d7a4e747653da1d4cb0e03c5e11a2",
+    "src/Syseng/broker/designControl/internal/expressions/expressions_reassess_dependent_drafts.gen.go": "4ae93bec81e07a56098a5feb880db7ae515d54877f8246ea129e6f167fa7bc90",
+    "src/Syseng/broker/designControl/internal/expressions/expressions_respond_to_withheld_approval.gen.go": "0b1e7263de0e1632c5a7d86800eaa025c805c0538d374c68034a1e3464ea8b3f",
+    "src/Syseng/broker/designControl/internal/expressions/expressions_review_current_stage.gen.go": "6c072bc11ece771d19dbd8d3398bcbe5acdf849d40d1d86ce0c7ec7c2fb79d6b",
+    "src/Syseng/broker/designControl/internal/expressions/expressions_review_stage_sequence.gen.go": "3d8c56b357e54da30900451595f7f3aa81dd2d356ee7bf12e8f5bd50c9c21c51",
+    "src/Syseng/broker/designControl/internal/expressions/expressions_run_early_simulation.gen.go": "011153005b93c3ce5cdd036b855b1a214aa9e5a32ba9323f341506ab09112cb4",
+    "src/Syseng/broker/designControl/internal/expressions/expressions_run_for_id.gen.go": "40e3cbecb13f3ad49f7a31a41d02878d9cea8445153014d7825e934f73a2e342",
+    "src/Syseng/broker/designControl/internal/expressions/expressions_run_requested_early_simulation.gen.go": "884b11e7884bca3ccc7b6b66275cbd4987b35261b22171d7f09e3f237a92b73e",
+    "src/Syseng/broker/designControl/internal/expressions/expressions_run_uc01_workflow.gen.go": "2492851e39ac3d876cf0ffc6f6dbccb73ce820155c00406656a3893b8f261d3a",
+    "src/Syseng/broker/designControl/internal/expressions/expressions_same_early_target.gen.go": "6b3a980dcfb47b5ffb0434f23b5288af0f0ed627002c641a70025f195d893cea",
+    "src/Syseng/broker/designControl/internal/expressions/expressions_same_revision.gen.go": "d37047efa4495e3eb7dc7ed2482e1e8f9ddc4e55b381472bd389c5e8944bae59",
+    "src/Syseng/broker/designControl/internal/expressions/expressions_same_scope.gen.go": "4a8b59ed950114886515a2e348a7861c0c0050ca447e8c8c35e10e22425af7ed",
+    "src/Syseng/broker/designControl/internal/expressions/expressions_select_stage_order.gen.go": "22d71360ca2e4a6bf7efca078801d2fc68c0115eb0e0e16d470585ad7a389661",
+    "src/Syseng/broker/designControl/internal/expressions/expressions_slice_belongs_to_work.gen.go": "5a37d6cb08fe0575c07d3140b73a990646f1099189d7026f4a2dd5e33c708238",
+    "src/Syseng/broker/designControl/internal/expressions/expressions_slice_is_approved.gen.go": "3a833916ee8e81f2ad333db15c122139aa1fda9443c428be27c61227cc6017b8",
+    "src/Syseng/broker/designControl/internal/expressions/expressions_stage_question.gen.go": "a5f78b775c03af3aa14e2673e8b00cf824a5b2df86eeb59a3af6584f5388ec91",
+    "src/Syseng/broker/designControl/internal/expressions/expressions_start_governed_early_simulation.gen.go": "0500d6a2f30e45909f73ef3e6be43ef3528775173483975430780fcbfc33539f",
+    "src/Syseng/broker/designControl/internal/expressions/expressions_syseng_uc01_drafts.gen.go": "1f43977ef61bd5a84210519f01234d972f89d72f2781e43b94779719a1b6c98c",
+    "src/Syseng/broker/designControl/internal/expressions/expressions_text_occurs_once.gen.go": "14fbecb8daae5887a9ee16ed84816abb4d5ce2205b7ee3295f8b4c9a5f5a67e1",
+    "src/Syseng/broker/designControl/internal/expressions/expressions_uc01_early_evaluation.gen.go": "bf4403154b3d1e40d89bb0e075847e89c2af469edd1b6e88429eeebb902a0621",
+    "src/Syseng/broker/designControl/internal/expressions/expressions_uc01_early_invocation.gen.go": "a2a5cd24615e98ef0154beb9481d5b9802238da291058ac3f54f6c2bd34a9f78",
+    "src/Syseng/broker/designControl/internal/expressions/expressions_uc01_submission_evaluation.gen.go": "73bc126aca64ba22c17e920adcf885cb5b026b4d93cf84d8b7fa7a05beb52200",
+    "src/Syseng/broker/designControl/internal/expressions/expressions_uc01_workflow_lifecycle.gen.go": "d063871a4df87c8698813ad2f2befb797e2bec11a0513a5479fecff33cfcd792",
+    "src/Syseng/broker/designControl/internal/expressions/expressions_valid_write_scope.gen.go": "17fcb09b3f99575cfd081e3a811b3aee1b6c47801506d8e4490112f4291e2c5c",
+    "src/Syseng/broker/designControl/internal/expressions/expressions_validate_draft_for_review.gen.go": "cd35de25cddb23856a7838798e3e1f53b32e18c5c9502c1ea35f3d74e5a7e834",
+    "src/Syseng/broker/designControl/internal/expressions/table.gen.go": "57312835736219cf53e6d426e4676e9dbf20ff0f78a3f91fb0494bb892f781d8",
+    "src/Syseng/broker/designControl/lifecycle/lifecycle_design_invocation.gen.go": "1b1680763bda6dc98f77289ee3919368aa455efa7de3a2bd749c7cb81b71e7ab",
+    "src/Syseng/broker/designControl/lifecycle/lifecycle_early_simulation_invocation.gen.go": "217497f3d62594822c916d023c04bdf49004ca86c2dd8b2ec41ccf04b3ae5134",
+    "src/Syseng/broker/designControl/workflow/action_accept_stage_approval.gen.go": "74562614d9bb94c89a958760a9312f1adec7c9c2257a94de5dd273af59036837",
+    "src/Syseng/broker/designControl/workflow/action_admit_early_simulation.gen.go": "d04556f9c5c7194f9a180e304fd317744619ba99dd5cea2c70f304292268b558",
+    "src/Syseng/broker/designControl/workflow/action_capture_needs.gen.go": "cbd0fecc2f416086c86d6c390a6d155b9ebbcfa8bbc5ff3704c34ad48a2e088b",
+    "src/Syseng/broker/designControl/workflow/action_evaluate_final_validation.gen.go": "22eea4a3eb905e9c0179cff5adc08358665f4c06229ad09d1859eefaf13f4e11",
+    "src/Syseng/broker/designControl/workflow/action_execute_agreed_scenarios.gen.go": "970cd996b605ed0be3273f7e6e4515e85b1923e38c03fa1f026fbe6ae9eef4e0",
+    "src/Syseng/broker/designControl/workflow/action_execute_simulation.gen.go": "21cdd2b057b4eebc0df676ef7d3bbcde62b2b9c511f890232601bc2cfe01c163",
+    "src/Syseng/broker/designControl/workflow/action_observe_early_engineer_intent.gen.go": "1a4d41013df9eca7623a2be6d49c276a5b536576228a2c51514bdb1edb1ad255",
+    "src/Syseng/broker/designControl/workflow/action_observe_early_simulation_terminal.gen.go": "9de19ae7ad9ba029e856d4236af3b72ce19ef2eeec74e3e38bea459a4029faa7",
+    "src/Syseng/broker/designControl/workflow/action_prepare_agent_edit.gen.go": "223e4fbb299d5246e4b797fedd43534ba3b4b418432670473e8f76b61aa31001",
+    "src/Syseng/broker/designControl/workflow/action_reassess_dependent_drafts.gen.go": "c6dadf7276cc5b39c58f50dfd39de8758bcece69fc76c5f3442e70b50791f012",
+    "src/Syseng/broker/designControl/workflow/action_respond_to_withheld_approval.gen.go": "47ae1af9ccc9bf00bc2213856911861469e6dae1725cab7c4687b2e189d44a29",
+    "src/Syseng/broker/designControl/workflow/action_review_current_stage.gen.go": "2d9ff9de61183a1abc75cc6298cf8959ec1565dacf4f0e7e3398e2b1199828f2",
+    "src/Syseng/broker/designControl/workflow/action_review_stage_sequence.gen.go": "7bfa991839a354af5daf0863c342de7a9ec68fbc1782aa512c83e04ceec3fc6b",
+    "src/Syseng/broker/designControl/workflow/action_run_early_simulation.gen.go": "1cbe7774050cd5b332ca67ced2014a248ecf51a153edde5b5455e2194c12c62e",
+    "src/Syseng/broker/designControl/workflow/action_run_uc01_workflow.gen.go": "6a38080a544a38767daf4442e97da426356bd3737808c59113e3b169f8e66eb5",
+    "src/Syseng/broker/designControl/workflow/action_select_current_early_scenario.gen.go": "243de8f9100bf2eff9461aef1464bb173665e19f6c5021028eacb89b97093943",
+    "src/Syseng/broker/designControl/workflow/action_select_stage_order.gen.go": "6ce863f4287148eb4cf80e9f66bf2eb94eb7dc6f9629202b69b46618f5f27209",
+    "src/Syseng/broker/designControl/workflow/action_start_governed_early_simulation.gen.go": "00d1e3ad7186fe27e85a600171f5786132c55843453fededbbec2b23213b49ed",
+    "src/Syseng/broker/designControl/workflow/action_validate_draft_for_review.gen.go": "a97643b03cfe3057273ef0f48f8253a778f9c382e9e01d0cddb0fe5f65afa9bd",
+    "src/Syseng/broker/designControl/workflow/contract_values.gen.go": "7b9c8e4a10e9e5f26ea8133bdc57db2737c07a03084f00c9e4b14a53db187604",
+    "src/Syseng/broker/designControl/workflow/provider_bindings.gen.go": "9a979398b1ba8d6afe5b767adcbcc8bd525ce7bfc9e40f0ff4d737529000d320",
+    "src/Syseng/broker/designControl/workflow/workflow_design_new_system_workflow.gen.go": "62a7b55b8167ccdf9623bcc8e060be410efa91fe1cf4a0f5602c2815e4cff2c6",
+    "src/Syseng/broker/designControl/workflow/workflow_run_requested_early_simulation.gen.go": "d5409d798b857eb6c8b3d4ffa8433c20fd0922252dc19c620cfa4bdb2bcfa358",
+    "src/Syseng/broker/gateway/behavior_api.gen.go": "43e854c295cd772cc5e06794adc34c452d3fff79b550c0edb4f163999a3de0e8",
+    "src/Syseng/broker/gateway/behavior_program.gen.go": "a762697f44be01348e2bd0f845210d8fcbabf77678c7742b23778a6c3d22160f",
+    "src/Syseng/broker/gateway/contracts/types.gen.go": "76102ab27e74af1b225dbbbdbf3c3a77e76f2f9e53547bbf9555f6ed3b5363a9",
+    "src/Syseng/broker/gateway/internal/expressions/expressions_assess_attempt.gen.go": "003dca75f383cbaf399b3e4019f7176dc98758e2b89b58172a3801eba137e596",
+    "src/Syseng/broker/gateway/internal/expressions/expressions_check_effect.gen.go": "42b9781c624a4dddd321f6c38d6c955e447dab7c524ac375d77d5113c040dee6",
+    "src/Syseng/broker/gateway/internal/expressions/expressions_enforce_operation_workflow.gen.go": "3aed30a43c4f822f83acd5be42c05e1ff780691b37fb674eba2bba3b86495f3c",
+    "src/Syseng/broker/gateway/internal/expressions/expressions_process_effects.gen.go": "d4d27d604211b5deba9fcca264b2bbbd98c77b9f92292f5d7a435707a6a433b9",
+    "src/Syseng/broker/gateway/internal/expressions/expressions_uc15_attempt_lifecycle.gen.go": "716cb34b5e37d19e9b9d99c8aa8ee50af6fd33d518199b7cd4132e6d3a490723",
+    "src/Syseng/broker/gateway/internal/expressions/table.gen.go": "61be421bfd4ecb5f4afffa662905c1a101a3ea257bc09561c3326a3ab1b34501",
+    "src/Syseng/broker/gateway/lifecycle/lifecycle_operation_attempt.gen.go": "5dfaca2e8070bef9885f420e1d0f92a84f76332c6b44dc8d5c05b54384d456f0",
+    "src/Syseng/broker/gateway/workflow/action_assess_attempt.gen.go": "762228b101ed1c75733f0f918bf7e7b6cb3f6bf30f420857b040fc206a881de4",
+    "src/Syseng/broker/gateway/workflow/action_check_effect.gen.go": "671cb3ec9ef9abd69d7f788b3f0b20ee8abef20bb593a6fec672fd2133a25122",
+    "src/Syseng/broker/gateway/workflow/action_process_effects.gen.go": "e2cbfaed4c6da33c3f2506cd2ca63474093f01ff37bacd12f6ab3c3886f08949",
+    "src/Syseng/broker/gateway/workflow/contract_values.gen.go": "5d00a85a1cd85a65753efc443068392fd96df29585b6329416900baab0036713",
+    "src/Syseng/broker/gateway/workflow/workflow_enforce_operation_workflow.gen.go": "2e9bd35489c97289308350d08a9f6791a423a40176c90b6a3888001c97b8fde9",
+    "src/Syseng/broker/modelAdapter/scenarioExecution/contracts/types.gen.go": "dce87bd49b4575db2f3b6a5235b29348fd316adb5f15d0f25ce55df2342e87fd",
+    "src/Syseng/broker/modelReviewAndExecution/behavior_api.gen.go": "f79b6a09a671b961d80218687ceaedf02196b35914a59b46065652959f12e810",
+    "src/Syseng/broker/modelReviewAndExecution/behavior_program.gen.go": "c2b9564785964636f4db52bf4fe3ed6e7c5ddc392896b9c514419f6512804c96",
+    "src/Syseng/broker/modelReviewAndExecution/contracts/types.gen.go": "7d9a2bb7313c4f3c312f305698ab43fc1a39bf4b4ad1229aba45df767d0a09ed",
+    "src/Syseng/broker/modelReviewAndExecution/internal/expressions/expressions_assess_execution.gen.go": "68024dc2a902c6fe9fc1ddee58393f41d35ea9b6ed36e2eb73cfee8cf2350dc7",
+    "src/Syseng/broker/modelReviewAndExecution/internal/expressions/expressions_execute_selected_check.gen.go": "9de679e4b8f2cfd192961e999d422b27170bbfa5c068d9c5c6dba9efd490615e",
+    "src/Syseng/broker/modelReviewAndExecution/internal/expressions/expressions_exercise_invocation_lifecycle.gen.go": "db3ce43f5d40d4e160315cfe09b9a609abfa80e4539e9c5c205a4fadcf2602dc",
+    "src/Syseng/broker/modelReviewAndExecution/internal/expressions/expressions_exercise_scenario_workflow.gen.go": "3bf83fe6c0a118ffb7158b2cfe46afcdc94463187a3348a5fdb399a741357bd1",
+    "src/Syseng/broker/modelReviewAndExecution/internal/expressions/expressions_inconclusive_reply.gen.go": "d88544faa5c545372cc5910041b10f45e99fe33ead83619578b302ef282ef60a",
+    "src/Syseng/broker/modelReviewAndExecution/internal/expressions/expressions_missing_entries.gen.go": "fff519d1f882ad29e3abe7783846c2580830c1440812a51238a993479e3b14bb",
+    "src/Syseng/broker/modelReviewAndExecution/internal/expressions/expressions_report_ended_execution.gen.go": "07dd50a25961eac6645387d5644cd05a2f850c801daa325be358b00ae15d6d1a",
+    "src/Syseng/broker/modelReviewAndExecution/internal/expressions/expressions_resolve_selection.gen.go": "a4546e91f13075499006e6116600e81a67668a3d5b8df88d4bf46b34987a3379",
+    "src/Syseng/broker/modelReviewAndExecution/internal/expressions/expressions_review_existing_design_workflow.gen.go": "99ab03cf32627ec000b464bd68f65d23e6a6d55762aa1eaf49c71054ea4c78b1",
+    "src/Syseng/broker/modelReviewAndExecution/internal/expressions/expressions_review_invocation.gen.go": "af5d7cf3782b676a5067ef1a7db81affff32a357d96a3d5437dc1b789e43aca2",
+    "src/Syseng/broker/modelReviewAndExecution/internal/expressions/expressions_verification_attempt_lifecycle.gen.go": "acf769cf7968223427871a66e65026e16aa0db8c2cd032d0c316853df31a144b",
+    "src/Syseng/broker/modelReviewAndExecution/internal/expressions/expressions_verify_linked_behaviour_workflow.gen.go": "41a978582d4760c7b70d637e310c66ebd115ad3e4ba537c78f08008a6b40f695",
+    "src/Syseng/broker/modelReviewAndExecution/internal/expressions/table.gen.go": "0eaf09342e2cefaccb4530282068f3c782f22c7687dd36941ae246c32d42f792",
+    "src/Syseng/broker/modelReviewAndExecution/lifecycle/lifecycle_design_review_invocation.gen.go": "f428c9aa7c8262e52b013867067a8878f2cd7556014e68e77dd53265f5f86d73",
+    "src/Syseng/broker/modelReviewAndExecution/lifecycle/lifecycle_linked_verification_attempt.gen.go": "48d845cd64aaf21a5f21ef75b0c193aa9038b4945e20cfd7fe4b26caa42815a5",
+    "src/Syseng/broker/modelReviewAndExecution/lifecycle/lifecycle_scenario_exercise_invocation.gen.go": "58bd62570bc6528e24abdc765455afc5bafff823e41fff8999fbce44cee20546",
+    "src/Syseng/broker/modelReviewAndExecution/workflow/action_assess_execution.gen.go": "2a33baaa7934cd6af9884d271b642f783bd8a02d0b045554f517abce9a972290",
+    "src/Syseng/broker/modelReviewAndExecution/workflow/action_check_exercise_prerequisite.gen.go": "95fd7e0270a3ee44518bcf4e3907c1ec75ef9bf7c6662cac1b7f77ac595d454d",
+    "src/Syseng/broker/modelReviewAndExecution/workflow/action_check_scenario_start.gen.go": "675044f32a67b032fb7e00d45877dd8ac463d310b830228e51d245979a22c223",
+    "src/Syseng/broker/modelReviewAndExecution/workflow/action_execute_scenario.gen.go": "d9939bc95738c2b2ab92fffcb87d9fcc63f0245a0d05673df1422cba2ebe29fd",
+    "src/Syseng/broker/modelReviewAndExecution/workflow/action_execute_selected_check.gen.go": "a7ba3834f6cf1636fa36c31461e73778564be0d1e4249aaee4df055d95776943",
+    "src/Syseng/broker/modelReviewAndExecution/workflow/action_report_ended_execution.gen.go": "071810a1e8eccca6813ce46c40ae8b61a5c3fd989a5df797a008054a38694cec",
+    "src/Syseng/broker/modelReviewAndExecution/workflow/action_resolve_scenario.gen.go": "134efe4695a93372fa165f96eede20bb85afe49411eb065ab3b21daa86210daf",
+    "src/Syseng/broker/modelReviewAndExecution/workflow/action_resolve_selection.gen.go": "baf82fb657f85a503f21bb09ea6da3a91b780dee26109381d2e4b9fa541f994f",
+    "src/Syseng/broker/modelReviewAndExecution/workflow/contract_values.gen.go": "6297c01609dfafa9b2ca58aa31a30a7c0e423c50f9b538daf1bb76ef026049a0",
+    "src/Syseng/broker/modelReviewAndExecution/workflow/provider_bindings.gen.go": "eeff7b14503d627ddead0569a3bfd1199daeeb3d6ba41e97ca3be1e8f9ecb9e4",
+    "src/Syseng/broker/modelReviewAndExecution/workflow/workflow_exercise_scenario_workflow.gen.go": "882fd3378b1de5b6a41666654fa8f2f30583a8f53f2c5f6d0f846e62f68387ee",
+    "src/Syseng/broker/modelReviewAndExecution/workflow/workflow_review_existing_design_workflow.gen.go": "3b6cc216ae29985d01a9bd5f8b8993ccc341a865e9fc5383b6474fbe5f035b3b",
+    "src/Syseng/broker/modelReviewAndExecution/workflow/workflow_verify_linked_behaviour_workflow.gen.go": "80f5d40a69b5215e6188e4d6fb4778daceef2c0705398a6714f41aad27df2d5d",
+    "src/Syseng/broker/planning/behavior_api.gen.go": "ea299c89fbcd1474e9abe32594ef4b5d1c65f7b0c0b3467adb52a887fd3815d9",
+    "src/Syseng/broker/planning/behavior_program.gen.go": "2ed1a8ea5cfe98158bcd47998d775fab744a67ceba572852ff7651a32fcaaba3",
+    "src/Syseng/broker/planning/contracts/types.gen.go": "7fd46e6c07d054c1f19bab70722c3db1844e1eae9e02e8ef1c2b23bc4002c935",
+    "src/Syseng/broker/planning/internal/expressions/expressions_acquire_planning_revision_evidence.gen.go": "f5800de5a320e67648d00d5f5672f5338c92bde64ea0b561598fbc8a7d2bf24a",
+    "src/Syseng/broker/planning/internal/expressions/expressions_acquire_planning_rules_evidence.gen.go": "b85a0d87806f35827af5104c5480f76160070b4c61f51c4faa5e5110a074b2f5",
+    "src/Syseng/broker/planning/internal/expressions/expressions_admit_planning_call.gen.go": "8a7fce34d09be20c60156df8112ae9550ba8316a6f35b38b739690ece24277c9",
+    "src/Syseng/broker/planning/internal/expressions/expressions_after_queued_retry_admission.gen.go": "b03cd45bb339fcfb260e983f0e7630d61deae453d563bd05561cdb79c658190e",
+    "src/Syseng/broker/planning/internal/expressions/expressions_attempt_for_call.gen.go": "fa8851b505368414c0dd83e2352451759f43fd1ef17cc77cb1bf4ef190052be8",
+    "src/Syseng/broker/planning/internal/expressions/expressions_blocking_gaps.gen.go": "1315a15c9e7617a2cfdb5f39f299a8d0f9703848046e1b47051319d5556e5373",
+    "src/Syseng/broker/planning/internal/expressions/expressions_build_candidate.gen.go": "0208412b59665a09c28eeb3dd9787da71935776680d77b1542bcccff8ea54a46",
+    "src/Syseng/broker/planning/internal/expressions/expressions_check_trusted_plan_inputs.gen.go": "3be2515e02a0dbd5ac8d39134f482a4ad11bfd821361fe91ffb8d74b9fd5844a",
+    "src/Syseng/broker/planning/internal/expressions/expressions_checks_selections.gen.go": "73ce8547f8c1750c4a162a2998874531f0b6e100f1c35b5767d68365c74c0a71",
+    "src/Syseng/broker/planning/internal/expressions/expressions_choose_trusted_planning_work.gen.go": "5892917f4b7389ac04476e6a5189bce9009ecc47b10a466e164b0e847e041355",
+    "src/Syseng/broker/planning/internal/expressions/expressions_classify_observed_planning_result.gen.go": "92808ebccbaea1d1885c77d4050823ebd1daef96e8defc8e805c5bb1c16aad99",
+    "src/Syseng/broker/planning/internal/expressions/expressions_classify_planning_domain_reply.gen.go": "c808149b36fc285eade43ee25c33399b1d3b1e9046cc6beb5f5378431cb75ecb",
+    "src/Syseng/broker/planning/internal/expressions/expressions_compare_trusted_scenario_selections.gen.go": "04d6b19d102eb6d669fe99d45e88eb1bc3b8a80c30253d77e27860fc41a7433c",
+    "src/Syseng/broker/planning/internal/expressions/expressions_complete_rule_evidence.gen.go": "6c8d905ef6f9bc894e13e3f6ff3f4fda2c269be08dd92e088daaa979073bb564",
+    "src/Syseng/broker/planning/internal/expressions/expressions_dependencies.gen.go": "0fdfa5dec770ed1272c6201693d2f6dbea15c4278e510272096b2a3f7cc2d362",
+    "src/Syseng/broker/planning/internal/expressions/expressions_describe_task.gen.go": "04ad282cacacec0484c7c294825d5405af2cbfcf1d8bbceab16e88e29c55b88e",
+    "src/Syseng/broker/planning/internal/expressions/expressions_established_scoped_view.gen.go": "d00973eab0e6943593bcdcbaac3f38d1f2e4c9445124830bd480f20072667b2d",
+    "src/Syseng/broker/planning/internal/expressions/expressions_generate_implementation_plan_workflow.gen.go": "5763cac33e23286204e64e70ec58f28dc525358f08fad9727e85791af28a3e22",
+    "src/Syseng/broker/planning/internal/expressions/expressions_has_reportable_blocker.gen.go": "dd4057a27efc43c7b16f30b846016187bef52db0142767923b025bf0a3c85ff6",
+    "src/Syseng/broker/planning/internal/expressions/expressions_hold_at_settled_owner.gen.go": "17537be6ade0190f48953f4059db0387f9155558ec6bc7e8d84533d19d6094ec",
+    "src/Syseng/broker/planning/internal/expressions/expressions_hold_planning_retry.gen.go": "15fb025a8e88ad5f697ca5a8a817f78e338bc990932359a0a2b15115e4363c64",
+    "src/Syseng/broker/planning/internal/expressions/expressions_inspect_scope.gen.go": "5a0c0255af1f0d0bf1067286c5d08312ebf848d787326c7659dbafd03c6eec91",
+    "src/Syseng/broker/planning/internal/expressions/expressions_inspect_trusted_planning_work.gen.go": "994e53e89a771aa60eb21106b66e44ae71942660fc056231878dae190e5e44d3",
+    "src/Syseng/broker/planning/internal/expressions/expressions_judge_trusted_planning_settlement.gen.go": "987a1c7cde467c26acd7093f22376031a81bcaf8628750457591097b674b000d",
+    "src/Syseng/broker/planning/internal/expressions/expressions_matches_accepted_owner.gen.go": "0593abc1084367898edf9c94404fef53a700a785b693848b1931fd2ecb79a63e",
+    "src/Syseng/broker/planning/internal/expressions/expressions_matches_accepted_phase.gen.go": "af71dea151f8b93c46618c8a50188f00f4bdb29b0abe2b1025c6e13241100ea9",
+    "src/Syseng/broker/planning/internal/expressions/expressions_matches_accepted_planning_candidate.gen.go": "368ccc3153ce12b250048d7bad723f5dd0a40c23c1a2ff585910d905048948bf",
+    "src/Syseng/broker/planning/internal/expressions/expressions_matches_accepted_planning_inputs.gen.go": "70ef9216442b16aeed75b549a360cdf3faf1bc9b58dd60f0d5ff4e18de269c4f",
+    "src/Syseng/broker/planning/internal/expressions/expressions_matches_held_identity.gen.go": "fbd09006be01f0c144b0a70d8702e228f6fc8c1c910aa874823b7f0e73506b27",
+    "src/Syseng/broker/planning/internal/expressions/expressions_matches_inspected_planning_result.gen.go": "ce9773ad6e7ce50ae973332a920e82bfcf0a2ffb195e0b96f7dddc5bdf35a994",
+    "src/Syseng/broker/planning/internal/expressions/expressions_matches_selected_planning_result.gen.go": "d64b2b09adf5f56dc56202dff4e637696e457f33755ef6c7fa1c4aaf731cd261",
+    "src/Syseng/broker/planning/internal/expressions/expressions_matches_verified_recovery.gen.go": "da3398796678e0a1f6e77b26cbdbb0b10a84561d43710ad590b7798a8d628f18",
+    "src/Syseng/broker/planning/internal/expressions/expressions_may_admit_queued_retry.gen.go": "558331bf193dba69b15256e0f7ef81cd26646ce60156e7c3b6237fdaebeed859",
+    "src/Syseng/broker/planning/internal/expressions/expressions_may_restore_planning_save.gen.go": "df01318d3fccf5f43afe16a3985f6b3833587a5e0b1f5a050174785af9a222aa",
+    "src/Syseng/broker/planning/internal/expressions/expressions_order_tasks.gen.go": "5519bdbd3b02c03bbd586270b8020c8db3cdf2e6ea4489d876bc298f5a6bd99d",
+    "src/Syseng/broker/planning/internal/expressions/expressions_order_trusted_planning_call.gen.go": "a6e4abc98c1b56007678bedec81350de21c02870fe4a1e3521ec51e4aa931f30",
+    "src/Syseng/broker/planning/internal/expressions/expressions_pinned_revision.gen.go": "7f457ec5bcdcfaba1c4c9368608886f46420e79175e94c150051f52a191d92f0",
+    "src/Syseng/broker/planning/internal/expressions/expressions_planning_call_evaluation.gen.go": "c0bafbe7060a4727329cffb78adafdf2395ac23b0b56dc77864ba15fc4731ed9",
+    "src/Syseng/broker/planning/internal/expressions/expressions_planning_continuations.gen.go": "aadb63119cf35e473e7644848d4373cb06945f16e1a12d21642ef7c04beb4429",
+    "src/Syseng/broker/planning/internal/expressions/expressions_planning_disposition_for_rules.gen.go": "611803c0714939e853dce462108f480ea74b9d8a7a8213d1067259c192636883",
+    "src/Syseng/broker/planning/internal/expressions/expressions_prepare_selections.gen.go": "5d31cfde7466dbe6adbae624536bf85857935d00a2aa0ac09e780c1abf9f7521",
+    "src/Syseng/broker/planning/internal/expressions/expressions_previously_valid_selections.gen.go": "dfa29c91ee6a51b78ee9bd6094dfc057bf6a5bae89b9770600bf32912446cd2f",
+    "src/Syseng/broker/planning/internal/expressions/expressions_reach.gen.go": "d7e3eb8a420e0c05a4c23989a918a52eb3ddd3ff501c2da74d52a3956856e08b",
+    "src/Syseng/broker/planning/internal/expressions/expressions_resolve_rules_for_request.gen.go": "c4b920c747068d72769cf9f6b3b25180a7483ba7c3f62a9cb645b6a03c4e722f",
+    "src/Syseng/broker/planning/internal/expressions/expressions_resolve_scoped_planning_record.gen.go": "325874eee74e8d5cbcbf172ce8674301ad6b141078b78f9314d39786eb22d758",
+    "src/Syseng/broker/planning/internal/expressions/expressions_retry_submission_for.gen.go": "78a04c4aaf2442f6bd288278fc766c482d5ebd267156d72245853e6725cd9ea6",
+    "src/Syseng/broker/planning/internal/expressions/expressions_route_call.gen.go": "b81ca71a5dc37a816251fb64dbe82b2453b459bbe9e6229ccc24df9dbf8c301b",
+    "src/Syseng/broker/planning/internal/expressions/expressions_same_planning_plan.gen.go": "6b1fe6b8fe6c2181c138e087bacad5d0ced9f95de361a01013eb717e8c43e544",
+    "src/Syseng/broker/planning/internal/expressions/expressions_same_planning_rule.gen.go": "94c360ad5c6ee6cef290d4d0c18f7efeb9a2712b1ed7ebb2fed226c19a1292ac",
+    "src/Syseng/broker/planning/internal/expressions/expressions_same_planning_rules.gen.go": "3d29a8cb88d1f5dda4d97fa190bacb157b306f32dffbe262b8fb3e6fe8b72010",
+    "src/Syseng/broker/planning/internal/expressions/expressions_same_planning_rules_at.gen.go": "0944fd2699117fe60b6176ea2a659ac04e228c047ef8074ba21c36109c50bffa",
+    "src/Syseng/broker/planning/internal/expressions/expressions_same_planning_task.gen.go": "dec07ae41c7dd842fcf891c0283b5a5d50feb0bf0c80bea4b4ffa88f18f90751",
+    "src/Syseng/broker/planning/internal/expressions/expressions_same_planning_tasks_at.gen.go": "a10615471e09b2cdf6b9f9900f67369e99483b30358d072690549de599bc0942",
+    "src/Syseng/broker/planning/internal/expressions/expressions_save_and_return.gen.go": "f0e1493902c9203e45973cde96472eb12086978683ba15b4d515ba2d0306e85e",
+    "src/Syseng/broker/planning/internal/expressions/expressions_save_planning_candidate.gen.go": "15f78268e0f18a8e77f3c7b6e708a71934199d5a849d8d23da4de5ae2b9c35dc",
+    "src/Syseng/broker/planning/internal/expressions/expressions_select_trusted_planning_route.gen.go": "ed539bc2aa8bef3640587d164e2e684228d2e1b861baba2f40ca5f341141fa7e",
+    "src/Syseng/broker/planning/internal/expressions/expressions_selected_scenarios.gen.go": "e58b9fbb2dbd4a841504868352e99a53852d5a31a5c5477cf09bd572e01c45fb",
+    "src/Syseng/broker/planning/internal/expressions/expressions_trusted_planning_application.gen.go": "e64e128a89f0e6da785603b787cceccadd98a99feeb18875499bd56029fe2823",
+    "src/Syseng/broker/planning/internal/expressions/expressions_trusted_planning_completion.gen.go": "198f933ad18eb6dc02ae054d59ec429473b3dd71173253118adbb63a683a3b97",
+    "src/Syseng/broker/planning/internal/expressions/expressions_trusted_planning_evaluation.gen.go": "a6d485e8b658259642687a01587951d9e8baafb92d8a36433035707827421a3e",
+    "src/Syseng/broker/planning/internal/expressions/expressions_trusted_planning_lanes.gen.go": "abcbe1ab8a5bd7d17118fcd3ac422daa1c66ea46c09ff63e4017e60468cc5b56",
+    "src/Syseng/broker/planning/internal/expressions/expressions_trusted_planning_memory.gen.go": "a3838949dcd4a31ee0d6450c6ff1a271ca7e14d6949167a1ae776c5b8b86403e",
+    "src/Syseng/broker/planning/internal/expressions/expressions_trusted_planning_recovery.gen.go": "3a2d417826c182438af33e0ed58407f4491786d4597cbb51f81e844ba7b8df1c",
+    "src/Syseng/broker/planning/internal/expressions/expressions_trusted_planning_retry_ingress.gen.go": "d24db277a69cbab469dce482f308b3f8c236aecf2e5a0e5a4a43be38038ce8e6",
+    "src/Syseng/broker/planning/internal/expressions/expressions_trusted_planning_retry_queue.gen.go": "c07086458e6a7fc9372f18d4921dc1428e0dbc34f0ec665bf0a33c5fa4480a9e",
+    "src/Syseng/broker/planning/internal/expressions/expressions_uc02_request_lifecycle.gen.go": "b77b99047fd150903d77c836709360c946ad34ab9c9f3b295e76e249eb8e23ee",
+    "src/Syseng/broker/planning/internal/expressions/expressions_unique_keys.gen.go": "a6a31d516924f17693a489e01c4c3edaeccf0ed66a0170a13d870f8293f3c29f",
+    "src/Syseng/broker/planning/internal/expressions/expressions_unresolved_at_verified_revision.gen.go": "b5e7457d774a66d4704165aaadc55c0b49abe5a2d038cdeaef2bf6b631ad911b",
+    "src/Syseng/broker/planning/internal/expressions/expressions_verified_continuation_route.gen.go": "9e0d781297d1e75fa6e8a6bad12a590264078dfa62ad1e466def510e3555d21f",
+    "src/Syseng/broker/planning/internal/expressions/table.gen.go": "bcf375c9aadf49f712083984513b2d8713a28dd1062897785aaa3171ecf40099",
+    "src/Syseng/broker/planning/lifecycle/lifecycle_planning_request.gen.go": "77bafc217a842675ed77a95239619105fafd4e89252abe87997497be66ad35fa",
+    "src/Syseng/broker/planning/workflow/action_acquire_planning_revision_evidence.gen.go": "7db8f15841a4cc759125ff6dc988317d4a18c464da5e3170fe5d6bb16123a64f",
+    "src/Syseng/broker/planning/workflow/action_acquire_planning_rules_evidence.gen.go": "30e04c77f8f0c57ce895a4238b6e03ffcd3c1afa6ba3a2f6b1ddc2124f91f553",
+    "src/Syseng/broker/planning/workflow/action_admit_planning_call.gen.go": "e6b110f350d4b1f868bf1a83be80c75d3773eecb503dec13f9c9b8f6800ce60d",
+    "src/Syseng/broker/planning/workflow/action_build_candidate.gen.go": "220829d2bc4d783cdacc76db96e00b801e56a6cd447afe7e755a6262b5a51be0",
+    "src/Syseng/broker/planning/workflow/action_check_trusted_plan_inputs.gen.go": "dae1f4858ae2b3044a557376822c16583432880f3042f4e5d5db95f43e0a9819",
+    "src/Syseng/broker/planning/workflow/action_compare_trusted_scenario_selections.gen.go": "e79be38b2c122dfacdf963a93026def35e1ecbfc9dae04185f7c1ba8ccecb36c",
+    "src/Syseng/broker/planning/workflow/action_inspect_scope.gen.go": "7845e893f4822c473974b82959e0259f6557d2e7cb2eda8ebd6f9486de291f4d",
+    "src/Syseng/broker/planning/workflow/action_inspect_trusted_planning_work.gen.go": "d30877d0aceabd26b3815412c1002fc5145c162983492ab2048be94156afd074",
+    "src/Syseng/broker/planning/workflow/action_order_trusted_planning_call.gen.go": "8d6b12fa6fa1a3078e66c9cfb22ac8296edcb0a0871c13ff810da0aabfc4b0cc",
+    "src/Syseng/broker/planning/workflow/action_prepare_selections.gen.go": "d823fc56d5b3aa6f44c7ad4a05a2a89337d54b8da5bfa666910811c666811377",
+    "src/Syseng/broker/planning/workflow/action_resolve_rules_for_request.gen.go": "d651dc8009bd21dfca7052287302b9aec269a7c11546c41f6c4542ff1fdb3c2b",
+    "src/Syseng/broker/planning/workflow/action_resolve_scoped_planning_record.gen.go": "fd77808ab3e1699aba4603ea60ceb1398a62a21cd0545b1c2affae95904fbc9b",
+    "src/Syseng/broker/planning/workflow/action_save_and_return.gen.go": "aeeff89c87118feec812e5da8af4c37e72047cd08a6bd764838f4c0f923a2612",
+    "src/Syseng/broker/planning/workflow/action_save_planning_candidate.gen.go": "5dbb8ac91bc46d86721744c683312d321a6251596659c34ff3bda479f18d2aaa",
+    "src/Syseng/broker/planning/workflow/action_select_trusted_planning_route.gen.go": "3607ecf4a3aa920f229abf42e15198bc2a3bfcae9ca33acf1f5ca9ca107ac3ae",
+    "src/Syseng/broker/planning/workflow/contract_values.gen.go": "357f8069125da1dd7d4a0b2339f045865f07c337ea8d33e01c53d95b77ad05c4",
+    "src/Syseng/broker/planning/workflow/provider_bindings.gen.go": "9a4c7381b0c287e402815c6093df8e649c07e9e13e0f85a8da9826ba19df0cd4",
+    "src/Syseng/broker/planning/workflow/workflow_choose_trusted_planning_work.gen.go": "24c8eec38358115207d8e05252f29a1d13b9170559477fa3cd8b855567d340ad",
+    "src/Syseng/broker/planning/workflow/workflow_generate_implementation_plan_workflow.gen.go": "76b83c1ec2ec405e995df5b5ecbf43b5caf2737f837131360bc7e0b9e15e7537",
+    "src/Syseng/connections.gen.go": "ae9fa471d3af01a4dac1e41947b3446387739f979e9efe6befa5d7dd203ab0be",
+    "src/Syseng/contracts/types.gen.go": "a5871db8c1396dfeb10d98ca87c700f6a1690a5e44bea9ebdcb69648030ab879",
+    "src/Syseng/internal/contractbase/types.gen.go": "a675dcbbf739c48f758cd80c87499483e2d19f5c477849c9c52cf7150e8983ee",
     "tests/Syseng/broker/artifactGeneration/UC04/vc_uc04_01_test.go": "e807fb3da8ea955710efeb7a6bbfdfb78b7c25b561bf15d30195f2d8193855d8",
     "tests/Syseng/broker/artifactGeneration/UC04/vc_uc04_02_test.go": "58ccda0b758bd09890f3c51ffe76469a2829238b25892c90c58813cf5e3120f4",
     "tests/Syseng/broker/modelReviewAndExecution/UC08/vc_uc08_01_test.go": "961cb3e81e877dac784f1ecbebb1e34403fb125c9f9101620cefe8c52afd5830",
@@ -11494,7 +11549,7 @@
     "tests/Syseng/broker/planning/UC02/vc_uc02_10_test.go": "9adf33c0fff455987f35fd330aec4e6134d8ecc7d7fadb4d22de85e4fbd9966a"
   },
   "go": "go version go1.27.4 darwin/arm64",
-  "model": "42801e38e68d7fe3557d50b18e93b89669be9e844e6bd64b7b323a375a52866e",
+  "model": "71a6602fa548b56c6d4b32187cbd9d6c5e7897bd0d2feb9b721830f37a0f3121",
   "nativeReplay": false,
   "observationBindings": [],
   "openSysML": "fd1619dd5f68586709e543d39d1f6cd7bbfcfdd6d38f1169325acf07e9d380fe",
@@ -13600,6 +13655,17 @@
     },
     {
       "kind": "contract",
+      "model": "SysengUC05Evidence__SourceEmission",
+      "occurrence": [
+        "SysengSystem__Syseng",
+        "SysengSystem__Syseng__broker",
+        "SysengBrokerArchitecture__LocalBroker__artifactGeneration"
+      ],
+      "path": "src/Syseng/broker/artifactGeneration/contracts/types.gen.go",
+      "symbol": "SourceEmission"
+    },
+    {
+      "kind": "contract",
       "model": "SysengUC05Evidence__SourceRequest",
       "occurrence": [
         "SysengSystem__Syseng",
@@ -13608,6 +13674,97 @@
       ],
       "path": "src/Syseng/broker/artifactGeneration/contracts/types.gen.go",
       "symbol": "SourceRequest"
+    },
+    {
+      "kind": "contract",
+      "model": "SysengUC05Lifecycle__SourceInvocationInput",
+      "occurrence": [
+        "SysengSystem__Syseng",
+        "SysengSystem__Syseng__broker",
+        "SysengBrokerArchitecture__LocalBroker__artifactGeneration"
+      ],
+      "path": "src/Syseng/broker/artifactGeneration/contracts/types.gen.go",
+      "symbol": "SourceInvocationInput"
+    },
+    {
+      "kind": "contract",
+      "model": "SysengUC05SourceEvidenceInterface__GoModuleObservation",
+      "occurrence": [
+        "SysengSystem__Syseng",
+        "SysengSystem__Syseng__broker"
+      ],
+      "path": "src/Syseng/broker/contracts/types.gen.go",
+      "symbol": "GoModuleObservation"
+    },
+    {
+      "kind": "contract",
+      "model": "SysengUC05SourceEvidenceInterface__GoModuleStatus",
+      "occurrence": [
+        "SysengSystem__Syseng",
+        "SysengSystem__Syseng__broker"
+      ],
+      "path": "src/Syseng/broker/contracts/types.gen.go",
+      "symbol": "GoModuleStatus"
+    },
+    {
+      "kind": "contract",
+      "model": "SysengUC05SourceEvidenceInterface__SourceDeclaration",
+      "occurrence": [
+        "SysengSystem__Syseng",
+        "SysengSystem__Syseng__broker"
+      ],
+      "path": "src/Syseng/broker/contracts/types.gen.go",
+      "symbol": "SourceDeclaration"
+    },
+    {
+      "kind": "contract",
+      "model": "SysengUC05SourceEvidenceInterface__SourceExpression",
+      "occurrence": [
+        "SysengSystem__Syseng",
+        "SysengSystem__Syseng__broker"
+      ],
+      "path": "src/Syseng/broker/contracts/types.gen.go",
+      "symbol": "SourceExpression"
+    },
+    {
+      "kind": "contract",
+      "model": "SysengUC05SourceEvidenceInterface__SourceExpressionForm",
+      "occurrence": [
+        "SysengSystem__Syseng",
+        "SysengSystem__Syseng__broker"
+      ],
+      "path": "src/Syseng/broker/contracts/types.gen.go",
+      "symbol": "SourceExpressionForm"
+    },
+    {
+      "kind": "contract",
+      "model": "SysengUC05SourceEvidenceInterface__SourceGenerationReceipt",
+      "occurrence": [
+        "SysengSystem__Syseng",
+        "SysengSystem__Syseng__broker"
+      ],
+      "path": "src/Syseng/broker/contracts/types.gen.go",
+      "symbol": "SourceGenerationReceipt"
+    },
+    {
+      "kind": "contract",
+      "model": "SysengUC05SourceEvidenceInterface__SourceGenerationUnit",
+      "occurrence": [
+        "SysengSystem__Syseng",
+        "SysengSystem__Syseng__broker"
+      ],
+      "path": "src/Syseng/broker/contracts/types.gen.go",
+      "symbol": "SourceGenerationUnit"
+    },
+    {
+      "kind": "contract",
+      "model": "SysengUC05SourceEvidenceInterface__SourceParameter",
+      "occurrence": [
+        "SysengSystem__Syseng",
+        "SysengSystem__Syseng__broker"
+      ],
+      "path": "src/Syseng/broker/contracts/types.gen.go",
+      "symbol": "SourceParameter"
     },
     {
       "kind": "contract",
@@ -14800,6 +14957,18 @@
       "symbol": "TableLifecycleSourceGenerationInvocation"
     },
     {
+      "entry": "SysengUC05Lifecycle::UC05InvocationLifecycle::reportExecutionFault",
+      "kind": "transition",
+      "model": "SysengUC05Lifecycle__UC05InvocationLifecycle__reportExecutionFault",
+      "occurrence": [
+        "SysengSystem__Syseng",
+        "SysengSystem__Syseng__broker",
+        "SysengBrokerArchitecture__LocalBroker__artifactGeneration"
+      ],
+      "path": "src/Syseng/broker/artifactGeneration/lifecycle/lifecycle_source_generation_invocation.gen.go",
+      "symbol": "TableLifecycleSourceGenerationInvocation"
+    },
+    {
       "entry": "SysengUC03Admission__IdentifyComponent___4011_pguard",
       "kind": "expression",
       "model": "SysengUC03Admission__IdentifyComponent___4011_pguard",
@@ -15244,9 +15413,9 @@
       "symbol": "modelExpr156"
     },
     {
-      "entry": "SysengUC05Generation__GenerateSupportedFiles___4011_pguard",
+      "entry": "SysengUC05Generation__GenerateSupportedFiles___4014_pguard",
       "kind": "expression",
-      "model": "SysengUC05Generation__GenerateSupportedFiles___4011_pguard",
+      "model": "SysengUC05Generation__GenerateSupportedFiles___4014_pguard",
       "occurrence": [
         "SysengSystem__Syseng",
         "SysengSystem__Syseng__broker",
@@ -15256,9 +15425,9 @@
       "symbol": "modelExpr158"
     },
     {
-      "entry": "SysengUC05Generation__GenerateSupportedFiles___4019_pguard",
+      "entry": "SysengUC05Generation__GenerateSupportedFiles___4022_pguard",
       "kind": "expression",
-      "model": "SysengUC05Generation__GenerateSupportedFiles___4019_pguard",
+      "model": "SysengUC05Generation__GenerateSupportedFiles___4022_pguard",
       "occurrence": [
         "SysengSystem__Syseng",
         "SysengSystem__Syseng__broker",
@@ -15266,6 +15435,18 @@
       ],
       "path": "src/Syseng/broker/artifactGeneration/internal/expressions/expressions_generate_supported_files.gen.go",
       "symbol": "modelExpr160"
+    },
+    {
+      "entry": "SysengUC05Generation__GenerateSupportedFiles___4030_pguard",
+      "kind": "expression",
+      "model": "SysengUC05Generation__GenerateSupportedFiles___4030_pguard",
+      "occurrence": [
+        "SysengSystem__Syseng",
+        "SysengSystem__Syseng__broker",
+        "SysengBrokerArchitecture__LocalBroker__artifactGeneration"
+      ],
+      "path": "src/Syseng/broker/artifactGeneration/internal/expressions/expressions_generate_supported_files.gen.go",
+      "symbol": "modelExpr162"
     },
     {
       "entry": "SysengUC05Generation__GenerateSupportedFiles__assessOutputs___400_pvalue",
@@ -15277,7 +15458,7 @@
         "SysengBrokerArchitecture__LocalBroker__artifactGeneration"
       ],
       "path": "src/Syseng/broker/artifactGeneration/internal/expressions/expressions_generate_supported_files.gen.go",
-      "symbol": "modelExpr162"
+      "symbol": "modelExpr164"
     },
     {
       "entry": "SysengUC05Generation__GenerateSupportedFiles__assessOutputs___401_pvalue",
@@ -15289,7 +15470,7 @@
         "SysengBrokerArchitecture__LocalBroker__artifactGeneration"
       ],
       "path": "src/Syseng/broker/artifactGeneration/internal/expressions/expressions_generate_supported_files.gen.go",
-      "symbol": "modelExpr172"
+      "symbol": "modelExpr174"
     },
     {
       "entry": "SysengUC05Generation__GenerateSupportedFiles__assessOutputs___402_ptarget_pa0",
@@ -15301,7 +15482,7 @@
         "SysengBrokerArchitecture__LocalBroker__artifactGeneration"
       ],
       "path": "src/Syseng/broker/artifactGeneration/internal/expressions/expressions_generate_supported_files.gen.go",
-      "symbol": "modelExpr182"
+      "symbol": "modelExpr184"
     },
     {
       "entry": "SysengUC05Generation__GenerateSupportedFiles__assessOutputs___402_pvalue",
@@ -15313,7 +15494,7 @@
         "SysengBrokerArchitecture__LocalBroker__artifactGeneration"
       ],
       "path": "src/Syseng/broker/artifactGeneration/internal/expressions/expressions_generate_supported_files.gen.go",
-      "symbol": "modelExpr183"
+      "symbol": "modelExpr185"
     },
     {
       "entry": "SysengUC05Generation__GenerateSupportedFiles__assessOutputs___403_ptarget_pa0",
@@ -15325,7 +15506,7 @@
         "SysengBrokerArchitecture__LocalBroker__artifactGeneration"
       ],
       "path": "src/Syseng/broker/artifactGeneration/internal/expressions/expressions_generate_supported_files.gen.go",
-      "symbol": "modelExpr185"
+      "symbol": "modelExpr187"
     },
     {
       "entry": "SysengUC05Generation__GenerateSupportedFiles__assessOutputs___403_pvalue",
@@ -15337,19 +15518,91 @@
         "SysengBrokerArchitecture__LocalBroker__artifactGeneration"
       ],
       "path": "src/Syseng/broker/artifactGeneration/internal/expressions/expressions_generate_supported_files.gen.go",
-      "symbol": "modelExpr186"
+      "symbol": "modelExpr188"
     },
     {
-      "entry": "SysengUC05Generation__GenerateSupportedFiles__generateFiles___401_ptarget_pa0",
+      "entry": "SysengUC05Generation__GenerateSupportedFiles__collectFiles___400_pvalue",
       "kind": "expression",
-      "model": "SysengUC05Generation__GenerateSupportedFiles__generateFiles___401_ptarget_pa0",
+      "model": "SysengUC05Generation__GenerateSupportedFiles__collectFiles___400_pvalue",
       "occurrence": [
         "SysengSystem__Syseng",
         "SysengSystem__Syseng__broker",
         "SysengBrokerArchitecture__LocalBroker__artifactGeneration"
       ],
       "path": "src/Syseng/broker/artifactGeneration/internal/expressions/expressions_generate_supported_files.gen.go",
-      "symbol": "modelExpr188"
+      "symbol": "modelExpr190"
+    },
+    {
+      "entry": "SysengUC05Generation__GenerateSupportedFiles__collectFiles___401_ptarget_pa0",
+      "kind": "expression",
+      "model": "SysengUC05Generation__GenerateSupportedFiles__collectFiles___401_ptarget_pa0",
+      "occurrence": [
+        "SysengSystem__Syseng",
+        "SysengSystem__Syseng__broker",
+        "SysengBrokerArchitecture__LocalBroker__artifactGeneration"
+      ],
+      "path": "src/Syseng/broker/artifactGeneration/internal/expressions/expressions_generate_supported_files.gen.go",
+      "symbol": "modelExpr192"
+    },
+    {
+      "entry": "SysengUC05Generation__GenerateSupportedFiles__collectFiles___401_pvalue",
+      "kind": "expression",
+      "model": "SysengUC05Generation__GenerateSupportedFiles__collectFiles___401_pvalue",
+      "occurrence": [
+        "SysengSystem__Syseng",
+        "SysengSystem__Syseng__broker",
+        "SysengBrokerArchitecture__LocalBroker__artifactGeneration"
+      ],
+      "path": "src/Syseng/broker/artifactGeneration/internal/expressions/expressions_generate_supported_files.gen.go",
+      "symbol": "modelExpr193"
+    },
+    {
+      "entry": "SysengUC05Generation__GenerateSupportedFiles__collectFiles___402_ptarget_pa0",
+      "kind": "expression",
+      "model": "SysengUC05Generation__GenerateSupportedFiles__collectFiles___402_ptarget_pa0",
+      "occurrence": [
+        "SysengSystem__Syseng",
+        "SysengSystem__Syseng__broker",
+        "SysengBrokerArchitecture__LocalBroker__artifactGeneration"
+      ],
+      "path": "src/Syseng/broker/artifactGeneration/internal/expressions/expressions_generate_supported_files.gen.go",
+      "symbol": "modelExpr195"
+    },
+    {
+      "entry": "SysengUC05Generation__GenerateSupportedFiles__collectFiles___402_pvalue",
+      "kind": "expression",
+      "model": "SysengUC05Generation__GenerateSupportedFiles__collectFiles___402_pvalue",
+      "occurrence": [
+        "SysengSystem__Syseng",
+        "SysengSystem__Syseng__broker",
+        "SysengBrokerArchitecture__LocalBroker__artifactGeneration"
+      ],
+      "path": "src/Syseng/broker/artifactGeneration/internal/expressions/expressions_generate_supported_files.gen.go",
+      "symbol": "modelExpr196"
+    },
+    {
+      "entry": "SysengUC05Generation__GenerateSupportedFiles__collectFiles___403_ptarget_pa0",
+      "kind": "expression",
+      "model": "SysengUC05Generation__GenerateSupportedFiles__collectFiles___403_ptarget_pa0",
+      "occurrence": [
+        "SysengSystem__Syseng",
+        "SysengSystem__Syseng__broker",
+        "SysengBrokerArchitecture__LocalBroker__artifactGeneration"
+      ],
+      "path": "src/Syseng/broker/artifactGeneration/internal/expressions/expressions_generate_supported_files.gen.go",
+      "symbol": "modelExpr197"
+    },
+    {
+      "entry": "SysengUC05Generation__GenerateSupportedFiles__collectFiles___403_pvalue",
+      "kind": "expression",
+      "model": "SysengUC05Generation__GenerateSupportedFiles__collectFiles___403_pvalue",
+      "occurrence": [
+        "SysengSystem__Syseng",
+        "SysengSystem__Syseng__broker",
+        "SysengBrokerArchitecture__LocalBroker__artifactGeneration"
+      ],
+      "path": "src/Syseng/broker/artifactGeneration/internal/expressions/expressions_generate_supported_files.gen.go",
+      "symbol": "modelExpr198"
     },
     {
       "entry": "SysengUC05Generation__GenerateSupportedFiles__generateFiles___401_pvalue",
@@ -15361,55 +15614,7 @@
         "SysengBrokerArchitecture__LocalBroker__artifactGeneration"
       ],
       "path": "src/Syseng/broker/artifactGeneration/internal/expressions/expressions_generate_supported_files.gen.go",
-      "symbol": "modelExpr189"
-    },
-    {
-      "entry": "SysengUC05Generation__GenerateSupportedFiles__generateFiles___402_ptarget_pa0",
-      "kind": "expression",
-      "model": "SysengUC05Generation__GenerateSupportedFiles__generateFiles___402_ptarget_pa0",
-      "occurrence": [
-        "SysengSystem__Syseng",
-        "SysengSystem__Syseng__broker",
-        "SysengBrokerArchitecture__LocalBroker__artifactGeneration"
-      ],
-      "path": "src/Syseng/broker/artifactGeneration/internal/expressions/expressions_generate_supported_files.gen.go",
-      "symbol": "modelExpr190"
-    },
-    {
-      "entry": "SysengUC05Generation__GenerateSupportedFiles__generateFiles___402_pvalue",
-      "kind": "expression",
-      "model": "SysengUC05Generation__GenerateSupportedFiles__generateFiles___402_pvalue",
-      "occurrence": [
-        "SysengSystem__Syseng",
-        "SysengSystem__Syseng__broker",
-        "SysengBrokerArchitecture__LocalBroker__artifactGeneration"
-      ],
-      "path": "src/Syseng/broker/artifactGeneration/internal/expressions/expressions_generate_supported_files.gen.go",
-      "symbol": "modelExpr191"
-    },
-    {
-      "entry": "SysengUC05Generation__GenerateSupportedFiles__generateFiles___403_ptarget_pa0",
-      "kind": "expression",
-      "model": "SysengUC05Generation__GenerateSupportedFiles__generateFiles___403_ptarget_pa0",
-      "occurrence": [
-        "SysengSystem__Syseng",
-        "SysengSystem__Syseng__broker",
-        "SysengBrokerArchitecture__LocalBroker__artifactGeneration"
-      ],
-      "path": "src/Syseng/broker/artifactGeneration/internal/expressions/expressions_generate_supported_files.gen.go",
-      "symbol": "modelExpr192"
-    },
-    {
-      "entry": "SysengUC05Generation__GenerateSupportedFiles__generateFiles___403_pvalue",
-      "kind": "expression",
-      "model": "SysengUC05Generation__GenerateSupportedFiles__generateFiles___403_pvalue",
-      "occurrence": [
-        "SysengSystem__Syseng",
-        "SysengSystem__Syseng__broker",
-        "SysengBrokerArchitecture__LocalBroker__artifactGeneration"
-      ],
-      "path": "src/Syseng/broker/artifactGeneration/internal/expressions/expressions_generate_supported_files.gen.go",
-      "symbol": "modelExpr193"
+      "symbol": "modelExpr211"
     },
     {
       "entry": "SysengUC05Generation__GenerateSupportedFiles__markIncomplete___400_ptarget_pa0",
@@ -15421,7 +15626,7 @@
         "SysengBrokerArchitecture__LocalBroker__artifactGeneration"
       ],
       "path": "src/Syseng/broker/artifactGeneration/internal/expressions/expressions_generate_supported_files.gen.go",
-      "symbol": "modelExpr200"
+      "symbol": "modelExpr263"
     },
     {
       "entry": "SysengUC05Generation__GenerateSupportedFiles__markIncomplete___400_pvalue",
@@ -15433,7 +15638,7 @@
         "SysengBrokerArchitecture__LocalBroker__artifactGeneration"
       ],
       "path": "src/Syseng/broker/artifactGeneration/internal/expressions/expressions_generate_supported_files.gen.go",
-      "symbol": "modelExpr201"
+      "symbol": "modelExpr264"
     },
     {
       "entry": "SysengUC05Generation__GenerateSupportedFiles__reply_pvalue",
@@ -15445,7 +15650,19 @@
         "SysengBrokerArchitecture__LocalBroker__artifactGeneration"
       ],
       "path": "src/Syseng/broker/artifactGeneration/internal/expressions/expressions_generate_supported_files.gen.go",
-      "symbol": "modelExpr202"
+      "symbol": "modelExpr265"
+    },
+    {
+      "entry": "SysengUC05Generation__GenerateSupportedFiles__reportEmissionFault___400_pvalue",
+      "kind": "expression",
+      "model": "SysengUC05Generation__GenerateSupportedFiles__reportEmissionFault___400_pvalue",
+      "occurrence": [
+        "SysengSystem__Syseng",
+        "SysengSystem__Syseng__broker",
+        "SysengBrokerArchitecture__LocalBroker__artifactGeneration"
+      ],
+      "path": "src/Syseng/broker/artifactGeneration/internal/expressions/expressions_generate_supported_files.gen.go",
+      "symbol": "modelExpr267"
     },
     {
       "entry": "SysengUC05Generation__GenerateSupportedFiles__reportZeroFiles___400_ptarget_pa0",
@@ -15457,7 +15674,7 @@
         "SysengBrokerArchitecture__LocalBroker__artifactGeneration"
       ],
       "path": "src/Syseng/broker/artifactGeneration/internal/expressions/expressions_generate_supported_files.gen.go",
-      "symbol": "modelExpr204"
+      "symbol": "modelExpr268"
     },
     {
       "entry": "SysengUC05Generation__GenerateSupportedFiles__reportZeroFiles___400_pvalue",
@@ -15469,7 +15686,7 @@
         "SysengBrokerArchitecture__LocalBroker__artifactGeneration"
       ],
       "path": "src/Syseng/broker/artifactGeneration/internal/expressions/expressions_generate_supported_files.gen.go",
-      "symbol": "modelExpr205"
+      "symbol": "modelExpr269"
     },
     {
       "entry": "SysengUC05Lifecycle__UC05InvocationLifecycle__deliverPartial_pguard",
@@ -15481,7 +15698,7 @@
         "SysengBrokerArchitecture__LocalBroker__artifactGeneration"
       ],
       "path": "src/Syseng/broker/artifactGeneration/internal/expressions/expressions_uc05_invocation_lifecycle.gen.go",
-      "symbol": "modelExpr210"
+      "symbol": "modelExpr274"
     },
     {
       "entry": "SysengUC05Lifecycle__UC05InvocationLifecycle__deliverSupported_pguard",
@@ -15493,7 +15710,7 @@
         "SysengBrokerArchitecture__LocalBroker__artifactGeneration"
       ],
       "path": "src/Syseng/broker/artifactGeneration/internal/expressions/expressions_uc05_invocation_lifecycle.gen.go",
-      "symbol": "modelExpr221"
+      "symbol": "modelExpr285"
     },
     {
       "entry": "SysengUC05Lifecycle__UC05InvocationLifecycle__evaluating___400__evaluate__retainReply___400_pvalue",
@@ -15505,7 +15722,55 @@
         "SysengBrokerArchitecture__LocalBroker__artifactGeneration"
       ],
       "path": "src/Syseng/broker/artifactGeneration/internal/expressions/expressions_uc05_invocation_lifecycle.gen.go",
-      "symbol": "modelExpr227"
+      "symbol": "modelExpr291"
+    },
+    {
+      "entry": "SysengUC05Lifecycle__UC05InvocationLifecycle__evaluating___400__evaluate__retainReply___401_pvalue",
+      "kind": "expression",
+      "model": "SysengUC05Lifecycle__UC05InvocationLifecycle__evaluating___400__evaluate__retainReply___401_pvalue",
+      "occurrence": [
+        "SysengSystem__Syseng",
+        "SysengSystem__Syseng__broker",
+        "SysengBrokerArchitecture__LocalBroker__artifactGeneration"
+      ],
+      "path": "src/Syseng/broker/artifactGeneration/internal/expressions/expressions_uc05_invocation_lifecycle.gen.go",
+      "symbol": "modelExpr293"
+    },
+    {
+      "entry": "SysengUC05Lifecycle__UC05InvocationLifecycle__evaluating___400__evaluate__retainReply___402_pvalue",
+      "kind": "expression",
+      "model": "SysengUC05Lifecycle__UC05InvocationLifecycle__evaluating___400__evaluate__retainReply___402_pvalue",
+      "occurrence": [
+        "SysengSystem__Syseng",
+        "SysengSystem__Syseng__broker",
+        "SysengBrokerArchitecture__LocalBroker__artifactGeneration"
+      ],
+      "path": "src/Syseng/broker/artifactGeneration/internal/expressions/expressions_uc05_invocation_lifecycle.gen.go",
+      "symbol": "modelExpr295"
+    },
+    {
+      "entry": "SysengUC05Lifecycle__UC05InvocationLifecycle__evaluating___400__evaluate__retainReply___403_pvalue",
+      "kind": "expression",
+      "model": "SysengUC05Lifecycle__UC05InvocationLifecycle__evaluating___400__evaluate__retainReply___403_pvalue",
+      "occurrence": [
+        "SysengSystem__Syseng",
+        "SysengSystem__Syseng__broker",
+        "SysengBrokerArchitecture__LocalBroker__artifactGeneration"
+      ],
+      "path": "src/Syseng/broker/artifactGeneration/internal/expressions/expressions_uc05_invocation_lifecycle.gen.go",
+      "symbol": "modelExpr297"
+    },
+    {
+      "entry": "SysengUC05Lifecycle__UC05InvocationLifecycle__evaluating___400__evaluate__run__emission_pvalue",
+      "kind": "expression",
+      "model": "SysengUC05Lifecycle__UC05InvocationLifecycle__evaluating___400__evaluate__run__emission_pvalue",
+      "occurrence": [
+        "SysengSystem__Syseng",
+        "SysengSystem__Syseng__broker",
+        "SysengBrokerArchitecture__LocalBroker__artifactGeneration"
+      ],
+      "path": "src/Syseng/broker/artifactGeneration/internal/expressions/expressions_uc05_invocation_lifecycle.gen.go",
+      "symbol": "modelExpr298"
     },
     {
       "entry": "SysengUC05Lifecycle__UC05InvocationLifecycle__evaluating___400__evaluate__run__request_pvalue",
@@ -15517,7 +15782,7 @@
         "SysengBrokerArchitecture__LocalBroker__artifactGeneration"
       ],
       "path": "src/Syseng/broker/artifactGeneration/internal/expressions/expressions_uc05_invocation_lifecycle.gen.go",
-      "symbol": "modelExpr229"
+      "symbol": "modelExpr299"
     },
     {
       "entry": "SysengUC05Lifecycle__UC05InvocationLifecycle__reportBlocker_pguard",
@@ -15529,7 +15794,19 @@
         "SysengBrokerArchitecture__LocalBroker__artifactGeneration"
       ],
       "path": "src/Syseng/broker/artifactGeneration/internal/expressions/expressions_uc05_invocation_lifecycle.gen.go",
-      "symbol": "modelExpr230"
+      "symbol": "modelExpr300"
+    },
+    {
+      "entry": "SysengUC05Lifecycle__UC05InvocationLifecycle__reportExecutionFault_pguard",
+      "kind": "expression",
+      "model": "SysengUC05Lifecycle__UC05InvocationLifecycle__reportExecutionFault_pguard",
+      "occurrence": [
+        "SysengSystem__Syseng",
+        "SysengSystem__Syseng__broker",
+        "SysengBrokerArchitecture__LocalBroker__artifactGeneration"
+      ],
+      "path": "src/Syseng/broker/artifactGeneration/internal/expressions/expressions_uc05_invocation_lifecycle.gen.go",
+      "symbol": "modelExpr310"
     },
     {
       "entry": "SysengUC05Lifecycle__UC05InvocationLifecycle__submit___400___400_pvalue",
@@ -15541,19 +15818,43 @@
         "SysengBrokerArchitecture__LocalBroker__artifactGeneration"
       ],
       "path": "src/Syseng/broker/artifactGeneration/internal/expressions/expressions_uc05_invocation_lifecycle.gen.go",
-      "symbol": "modelExpr240"
+      "symbol": "modelExpr312"
     },
     {
-      "entry": "SysengUC05Workflow__GenerateSourceCodeWorkflow___408_pguard",
+      "entry": "SysengUC05Lifecycle__UC05InvocationLifecycle__submit___400___401_pvalue",
       "kind": "expression",
-      "model": "SysengUC05Workflow__GenerateSourceCodeWorkflow___408_pguard",
+      "model": "SysengUC05Lifecycle__UC05InvocationLifecycle__submit___400___401_pvalue",
+      "occurrence": [
+        "SysengSystem__Syseng",
+        "SysengSystem__Syseng__broker",
+        "SysengBrokerArchitecture__LocalBroker__artifactGeneration"
+      ],
+      "path": "src/Syseng/broker/artifactGeneration/internal/expressions/expressions_uc05_invocation_lifecycle.gen.go",
+      "symbol": "modelExpr314"
+    },
+    {
+      "entry": "SysengUC05Workflow__GenerateSourceCodeWorkflow___4011_pguard",
+      "kind": "expression",
+      "model": "SysengUC05Workflow__GenerateSourceCodeWorkflow___4011_pguard",
       "occurrence": [
         "SysengSystem__Syseng",
         "SysengSystem__Syseng__broker",
         "SysengBrokerArchitecture__LocalBroker__artifactGeneration"
       ],
       "path": "src/Syseng/broker/artifactGeneration/internal/expressions/expressions_generate_source_code_workflow.gen.go",
-      "symbol": "modelExpr241"
+      "symbol": "modelExpr316"
+    },
+    {
+      "entry": "SysengUC05Workflow__GenerateSourceCodeWorkflow__generate__emission_pvalue",
+      "kind": "expression",
+      "model": "SysengUC05Workflow__GenerateSourceCodeWorkflow__generate__emission_pvalue",
+      "occurrence": [
+        "SysengSystem__Syseng",
+        "SysengSystem__Syseng__broker",
+        "SysengBrokerArchitecture__LocalBroker__artifactGeneration"
+      ],
+      "path": "src/Syseng/broker/artifactGeneration/internal/expressions/expressions_generate_source_code_workflow.gen.go",
+      "symbol": "modelExpr321"
     },
     {
       "entry": "SysengUC05Workflow__GenerateSourceCodeWorkflow__generate__parts_pvalue",
@@ -15565,7 +15866,7 @@
         "SysengBrokerArchitecture__LocalBroker__artifactGeneration"
       ],
       "path": "src/Syseng/broker/artifactGeneration/internal/expressions/expressions_generate_source_code_workflow.gen.go",
-      "symbol": "modelExpr246"
+      "symbol": "modelExpr322"
     },
     {
       "entry": "SysengUC05Workflow__GenerateSourceCodeWorkflow__generate__targetLanguage_pvalue",
@@ -15577,7 +15878,7 @@
         "SysengBrokerArchitecture__LocalBroker__artifactGeneration"
       ],
       "path": "src/Syseng/broker/artifactGeneration/internal/expressions/expressions_generate_source_code_workflow.gen.go",
-      "symbol": "modelExpr248"
+      "symbol": "modelExpr324"
     },
     {
       "entry": "SysengUC05Workflow__GenerateSourceCodeWorkflow__reportInputBlockers___400_pvalue",
@@ -15589,7 +15890,7 @@
         "SysengBrokerArchitecture__LocalBroker__artifactGeneration"
       ],
       "path": "src/Syseng/broker/artifactGeneration/internal/expressions/expressions_generate_source_code_workflow.gen.go",
-      "symbol": "modelExpr250"
+      "symbol": "modelExpr326"
     },
     {
       "entry": "SysengUC05Workflow__GenerateSourceCodeWorkflow__returnResult___400_pvalue",
@@ -15601,7 +15902,31 @@
         "SysengBrokerArchitecture__LocalBroker__artifactGeneration"
       ],
       "path": "src/Syseng/broker/artifactGeneration/internal/expressions/expressions_generate_source_code_workflow.gen.go",
-      "symbol": "modelExpr262"
+      "symbol": "modelExpr338"
+    },
+    {
+      "entry": "SysengUC05Workflow__GenerateSourceCodeWorkflow__returnResult___401_pvalue",
+      "kind": "expression",
+      "model": "SysengUC05Workflow__GenerateSourceCodeWorkflow__returnResult___401_pvalue",
+      "occurrence": [
+        "SysengSystem__Syseng",
+        "SysengSystem__Syseng__broker",
+        "SysengBrokerArchitecture__LocalBroker__artifactGeneration"
+      ],
+      "path": "src/Syseng/broker/artifactGeneration/internal/expressions/expressions_generate_source_code_workflow.gen.go",
+      "symbol": "modelExpr340"
+    },
+    {
+      "entry": "SysengUC05Workflow__GenerateSourceCodeWorkflow__returnResult___402_pvalue",
+      "kind": "expression",
+      "model": "SysengUC05Workflow__GenerateSourceCodeWorkflow__returnResult___402_pvalue",
+      "occurrence": [
+        "SysengSystem__Syseng",
+        "SysengSystem__Syseng__broker",
+        "SysengBrokerArchitecture__LocalBroker__artifactGeneration"
+      ],
+      "path": "src/Syseng/broker/artifactGeneration/internal/expressions/expressions_generate_source_code_workflow.gen.go",
+      "symbol": "modelExpr342"
     },
     {
       "entry": "SysengUC06Context::BuildContext",
