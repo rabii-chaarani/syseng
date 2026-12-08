@@ -45,5 +45,8 @@ func readModelAPIExport(path, libraryPath string) (modelAPIExport, error) {
 	if err != nil {
 		return modelAPIExport{}, err
 	}
+	for i := range libraries {
+		libraries[i].IsLibraryElement = true
+	}
 	return modelAPIExport{elements: elements, libraryReferences: libraries}, nil
 }

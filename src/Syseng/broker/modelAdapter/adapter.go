@@ -180,6 +180,8 @@ func (a *Adapter) handle(ctx context.Context, call contracts.ModelEvidenceCall) 
 		return a.prepareExercise(ctx, call)
 	case contracts.ModelEvidenceOperationExercise:
 		return a.exercise(ctx, call)
+	case contracts.ModelEvidenceOperationInspectSourceGeneration:
+		return a.inspectSourceGeneration(ctx, call)
 	default:
 		return blocked(call.Scope, "unsupported model evidence operation")
 	}
