@@ -7,7 +7,7 @@ package SysengUC01RetainedScenarioSelection {
     private import SysengUC01Drafts::SameRevision;
     private import SysengUC01EarlyObservations::*;
     private import SysengUC01ScenarioAgreement::UC01AcceptedEarlyScenario;
-    private import SysengUC01ScenarioAgreementEvidence::IsRepeatedScenarioAgreement;
+    private import SysengUC01ScenarioAgreementEvidence::MatchesCurrentScenarioAgreement;
     private import SysengUC01ScenarioAgreementEvidence::IsCurrentScenarioAgreement;
     private import SysengUC01ScenarioAgreementOwner::UC01ScenarioReviewOccurrence;
 
@@ -28,35 +28,27 @@ package SysengUC01RetainedScenarioSelection {
             ? owner.life.retainedAgreement else ();
     }
 
-    calc def RetainedAdmissionStillCurrent {
-        doc /* Re-read authority at admission and compare it with the exact
-               agreement that supplied the earlier selection. */
+    calc def RetainedSelectionStillCurrent {
+        doc /* Re-read owner authority at the admission or effect boundary and
+               compare it with the exact agreement that supplied this invocation. */
         in ref target : UC01EarlyTarget;
         in ref prior : UC01AcceptedEarlyScenario[0..1];
         in ref caller : AuthenticatedCaller[0..1];
         in ref owner : UC01ScenarioReviewOccurrence;
         ref live : UC01AcceptedEarlyScenario[0..1] = LiveRetainedAgreement(target, caller, owner);
         return attribute matches : Boolean = prior->notEmpty() and live->notEmpty() and
-            IsRepeatedScenarioAgreement(owner.life.currentReview, prior, live);
+            MatchesCurrentScenarioAgreement(owner.life.currentReview, prior, live);
     }
 
-    action def SelectRetainedEarlyScenario {
-        doc /* Project live retained authority into the existing selection type.
-               The internal agreement keeps its precise executable closure,
-               inputs and expectation for the owner. */
-        in item target : UC01EarlyTarget;
-        in item authenticatedEngineer : AuthenticatedCaller[0..1];
-        in ref part reviewOwner : UC01ScenarioReviewOccurrence;
-        out item selected : UC01EarlySelection[0..1] = ();
-        out item selectedAgreement : UC01AcceptedEarlyScenario[0..1] = ();
-
-        first start;
-        then action selectLiveAgreement {
-            assign selectedAgreement := LiveRetainedAgreement(target, authenticatedEngineer, reviewOwner);
-            assign selected := if selectedAgreement->notEmpty() ?
-                new UC01EarlySelection(target = target, scenario = selectedAgreement.verified.terms.request) else ();
-        }
-        then done;
+    calc def ProjectEarlyScenarioSelection {
+        doc /* Resolve the qualified scenario from the independently read agreement. */
+        in ref target : UC01EarlyTarget;
+        in ref agreement : UC01AcceptedEarlyScenario[0..1];
+        return item selected : UC01EarlySelection[0..1] =
+            if agreement->notEmpty() ?
+                new UC01EarlySelection(target = target, scenario = agreement.verified.terms.request) else ();
     }
-    dependency retainedProjection from SelectCurrentEarlyScenario to SelectRetainedEarlyScenario;
+
+    dependency selectionAuthority from SelectCurrentEarlyScenario to LiveRetainedAgreement, ProjectEarlyScenarioSelection;
+    dependency governedCurrentness from AdmitEarlySimulation, StartGovernedEarlySimulation to RetainedSelectionStillCurrent;
 }

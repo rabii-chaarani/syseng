@@ -7,7 +7,7 @@ from check_uc01_scenario_agreement import build_suite
 from check_uc01_workflow import invoke
 
 
-def check_interfaces(sysml, root):
+def check_interfaces(sysml, root, producer_probe=None):
     fixture, _ = build_suite()
     fixture.blocks.extend(f"private import {package}::*;" for package in (
         "SysengUC01ReviewInterface", "SysengUC01ScenarioReviewPayloads",
@@ -16,7 +16,8 @@ def check_interfaces(sysml, root):
         "SysengUC01EarlyObservations", "SysengUC01EarlySimulationInterface",
         "SysengUC01ScenarioEffectGate", "SysengRecordsInterface",
         "SysengUC01ScenarioOfferIssue", "SysengUC01ScenarioAgreementOwner",
-        "SysengUC01ScenarioRetirementOwner", "SysengUC01Feedback",
+        "SysengUC01ScenarioRetirementOwner", "SysengUC01Feedback", "SysengUC01Drafts",
+        "SysengUC01RetainedScenarioSelection",
     ))
     add = fixture.obj
     checks = {}
@@ -33,8 +34,8 @@ def check_interfaces(sysml, root):
     def check(label, expression):
         checks[label] = expression
 
-    def exchange(name, request):
-        return add(name, "EvidenceExchange", {"invocationId": "acceptedAttempt", "requestId": request})
+    def exchange(name, request, invocation="acceptedAttempt"):
+        return add(name, "EvidenceExchange", {"invocationId": invocation, "requestId": request})
 
     def verify(name, terms=exact_terms, rev=revision, inputs=("needsRevision",)):
         return add(name, "UC01VerifiedEarlyScenario",
@@ -220,8 +221,19 @@ def check_interfaces(sysml, root):
     ):
         condition = "notEmpty" if expected else "isEmpty"
         check(label, f"ReadScenarioAgreementAuthority({caller}, {target}, {actual})->{condition}()")
-    check("currentAdmission", f"HasCurrentEarlyScenarioAdmission({selection}, {reviewer}, {active})")
-    check("decoyAdmission", f"not HasCurrentEarlyScenarioAdmission({decoy_selection}, {reviewer}, {active})")
+    def read_owner(selected_target, owner):
+        return f"LiveRetainedAgreement({selected_target}, {reviewer}, {owner})"
+
+    def can_admit(chosen, witness, live, caller=reviewer, owner=acceptance):
+        return f"HasCurrentEarlyScenarioAdmission({chosen}, {witness}, {caller}, {live}, {owner})"
+
+    check("currentAdmission", can_admit(selection, acceptance, active))
+    check("decoyAdmission", f"not {can_admit(decoy_selection, acceptance, active)}")
+    check("noSelectionWitness", f"not {can_admit(selection, '()', active)}")
+    check("mismatchedSelectionClosure", f"not {can_admit(selection, conflicting_acceptance, active)}")
+    check("foreignAdmission", f"not {can_admit(selection, acceptance, active, other_project)}")
+    check("conflictingOwnerAuthority",
+          f"not {can_admit(selection, acceptance, active, owner=conflicting_acceptance)}")
     launch = add("effectRequest", "EarlySimulationLaunch", items={"selected": selection, "admitted": target})
     launch_call = add("earlyLaunch", "EarlySimulationCall", items={"exchange": exchange("effectExchange", "launch"),
                                                                  "launch": launch})
@@ -242,14 +254,14 @@ def check_interfaces(sysml, root):
         polarity = "" if expected else "not "
         check(label, f"{polarity}HasCurrentEarlyScenarioEffect({launch_call}, "
               "EarlySimulationLaunchLane::earlySimulation, true, "
-              f'"acceptedAttempt", {reviewer}, {gateway_admission}, {saved_value})')
+              f'"acceptedAttempt", {reviewer}, {gateway_admission}, {saved_value}, {acceptance})')
 
     check("cannotUseGenericLane", f"not HasCurrentEarlyScenarioEffect({launch_call}, "
           "EarlySimulationLaunchLane::genericForwarding, true, "
-          f'"acceptedAttempt", {reviewer}, {bound_admission}, {active})')
+          f'"acceptedAttempt", {reviewer}, {bound_admission}, {active}, {acceptance})')
 
     bound = (f"BindAuthorizedEarlyRunnerLaunch({launch_call}, EarlySimulationLaunchLane::earlySimulation, "
-             f'true, "acceptedAttempt", {reviewer}, {bound_admission}, {active})')
+             f'true, "acceptedAttempt", {reviewer}, {bound_admission}, {active}, {acceptance})')
     fixture.blocks.append(f"item gatewayRunnerBinding : EarlySimulationRunnerLaunch[0..1] = {bound};")
     runner = "gatewayRunnerBinding"
     check("authorizedRunnerIssued", f"{runner}->notEmpty() and MatchesBoundEarlyRunnerLaunch({runner}, {runner})")
@@ -299,10 +311,69 @@ def check_interfaces(sysml, root):
           f"CompareAndIssueScenarioOffer(persistedPending.record, {initial_issue}, {witness}, "
           f"{protected}, true, {reviewer})->isEmpty()")
     check("protectedAgreementAfterPersist",
-          "captureFromPending.agreement->notEmpty() and "
+          "captureFromPending.scenarioAgreement->notEmpty() and "
           f"CompareScenarioAgreementChange({reviewer}, persistedPending.record, "
           "new UC01ScenarioAgreementChange(expected = persistedPending.record.review, "
-          "acceptAgreement = captureFromPending.agreement), ()) == UC01ScenarioAgreementOutcome::recorded")
+          "acceptAgreement = captureFromPending.scenarioAgreement), ()) == UC01ScenarioAgreementOutcome::recorded")
+
+    def early_intent(label, selected_target):
+        return add(label, "UC01EarlyIntent", {
+            "requester": "UC01Actor::engineer", "explicitlyRequested": True, "authenticatedAndAuthorized": True,
+        }, {"target": selected_target})
+
+    original_intent = early_intent("earlyIntentA", target)
+    selected_a = "selectA.request"
+    live_a = "storedA.record"
+
+    def select_authority(label, chosen, intent, owner):
+        return f"""then action {label} {{
+    out item request : EarlySimulationAdmission;
+    first start; then action rememberSelection {{
+        assign request := new EarlySimulationAdmission(selected = {chosen}, intent = {intent},
+            atSelection = {read_owner(chosen + ".target", owner)});
+    }} then done;
+}}"""
+
+    def persist_agreement(label, pending, evidence):
+        return f"""then action {label} {{
+    out item record : UC01ScenarioAgreementRecord[0..1] = ();
+    first start; then action retainProtectedAcceptance {{
+        if CompareScenarioAgreementChange({reviewer}, {pending},
+            new UC01ScenarioAgreementChange(expected = {pending}.review,
+                acceptAgreement = {evidence}), ()) == UC01ScenarioAgreementOutcome::recorded {{
+            assign record := new UC01ScenarioAgreementRecord(review = {pending}.review,
+                checkedOffer = {pending}.checkedOffer, accepted = {evidence});
+        }}
+    }} then done;
+}}"""
+
+    def bind_admission(label, request, live, owner):
+        owner_read = read_owner(request + ".selected.target", owner)
+        return f"""then action {label} {{
+    out item admittedRecord : EarlySimulationAdmissionBinding[0..1] = ();
+    first start; then action admit {{
+        if {can_admit(request + ".selected", request + ".atSelection", live, owner=owner_read)} {{
+            assign admittedRecord := new EarlySimulationAdmissionBinding(invocationId = {request}.selected.target.attemptId,
+                selected = {request}.selected, scenarioAuthority = {live});
+        }}
+    }} then done;
+}}"""
+
+    def bound_launch(call, admission, live, owner, invocation="acceptedAttempt"):
+        return (f"BindAuthorizedEarlyRunnerLaunch({call}, EarlySimulationLaunchLane::earlySimulation, "
+                f'true, "{invocation}", {reviewer}, {admission}, {live}, {owner})')
+
+    a_owner = read_owner(target, "reviewOccurrence")
+
+    check("selectedAAdmittedBeforeRetirement", "admitA.admittedRecord->notEmpty() and " +
+          f'{selected_a}.atSelection.reviewedOffer.offerId == "{offer_id}"')
+    check("retiredAProducesNoLaunch",
+          f"{bound_launch(launch_call, 'admitA.admittedRecord', 'storedRetirement.record', a_owner)}->isEmpty()")
+    check("unavailableFreshReadProducesNoLaunch",
+          f"{bound_launch(launch_call, 'admitA.admittedRecord', '()', acceptance)}->isEmpty()")
+    check("queuedRetirementLeavesOldRecordReadable", "pendingRetirement.oldRecordActive")
+    check("queuedRetirementBlocksAdmission", "pendingRetirement.admissionDenied")
+    check("queuedRetirementBlocksEffect", "pendingRetirement.launch->isEmpty()")
 
     held_revision = fixture.revision("heldRevision", "Interfaces")
     held_slice = fixture.artifact("heldScopeSlice", "architectureAndInterfaces")
@@ -344,9 +415,63 @@ def check_interfaces(sysml, root):
     check("otherOwnerCannotRetire",
           f"ReadOwnerRetirementWitness(reviewOccurrence, {shared}, true, {reviewer})->isEmpty()")
 
+    fixture.step("sameRevisionStage", revision, "fp-designRevision", ["behaviourSlice"], None,
+                 inputs=["needsRevision"], prior=revision, draft_id=draft_id)
+    reissued_offer = add("sameRevisionOffer", "UC01ApprovalOffer",
+                         {"offerId": "sameRevisionStageAttempt"}, {"draft": "sameRevisionStageDraft"})
+    reissued_scope = add("sameRevisionScope", "UC01ScenarioReviewScope",
+                          items={"reviewer": reviewer, "offer": reissued_offer})
+    reissued_issue = change("issueSameRevisionOffer", expected=scope, issue=reissued_scope)
+    reissued_exchange = exchange("sameRevisionExchange", "validate-reissued")
+    reissued_request = add("sameRevisionPreflightRequest", "UC01ScenarioClosureRequest",
+                           items={"offer": reissued_offer, "proposed": exact_terms})
+    reissued_call = add("sameRevisionValidation", "ModelEvidenceCall",
+                        {"modelEntry": "model/system_model.sysml", "operation": "UC01Fixture::validateOperation"},
+                        {"scope": "canonicalTermsScope", "exchange": reissued_exchange, "draft": [],
+                         "scenarioClosure": reissued_request})
+    reissued_result = validation_result("sameRevisionPreflight", correlated=reissued_exchange,
+                                        response_offer="sameRevisionStageAttempt")
+    reissued_preflight = (f"BindReviewedScenarioPreflight({reissued_call}, {reissued_result}, "
+                         f"{protected}, true, {reviewer})")
+    reissued_vote = review_command("agreementOnReissuedOffer", "displayedScenario",
+                                   offer="sameRevisionStageAttempt")
+    reissued_read = f"ReadIssuedScenarioOffer({reviewer}, {reissued_scope}, sameRevisionPending.record)"
+    reissued_target = add("reissuedTarget", "UC01EarlyTarget", {"attemptId": "reissuedAttempt", "scenarioId": scenario_id},
+                           {"revision": revision})
+    reissued_selection = add("reissuedSelection", "UC01EarlySelection",
+                               items={"target": reissued_target, "scenario": "canonicalTermsRequest"})
+    reissued_intent = early_intent("earlyIntentB", reissued_target)
+    reissued_launch = add("reissuedLaunchRequest", "EarlySimulationLaunch",
+                          items={"selected": reissued_selection, "admitted": reissued_target})
+    reissued_launch_call = add("reissuedLaunch", "EarlySimulationCall", items={
+        "exchange": exchange("reissuedEffectExchange", "launch-reissued", "reissuedAttempt"),
+        "launch": reissued_launch,
+    })
+    live_b = "storedB.record"
+    b_owner = read_owner(reissued_target, "sameRevisionOccurrence")
+    b_owner_at_old_target = read_owner(target, "sameRevisionOccurrence")
+    check("retiredAndReissuedWithSameTarget", "storedRetirement.record.retiredBy->notEmpty() and "
+          f'{live_b}.review.offer.offerId == "sameRevisionStageAttempt" and '
+          f"SameRevision({live_b}.accepted.verified.revision, {selected_a}.atSelection.verified.revision) and "
+          f"SameScenarioTerms({live_b}.accepted.verified.terms, {selected_a}.atSelection.verified.terms)")
+    check("oldSelectionCannotUseReplacementAdmission",
+          f"not {can_admit(selected_a + '.selected', selected_a + '.atSelection', live_b, owner=b_owner_at_old_target)}")
+    check("oldAdmissionCannotUseReplacementEffect",
+          f"{bound_launch(launch_call, 'admitA.admittedRecord', live_b, b_owner_at_old_target)}->isEmpty()")
+    check("freshReplacementExecutes", "admitB.admittedRecord->notEmpty() and enterB.launch->notEmpty() and "
+          f"SameScenarioTerms(enterB.launch.executableScenario.terms, {live_b}.accepted.verified.terms)")
+    check("consumedReplacementCannotEnterAgain",
+          f"{bound_launch(reissued_launch_call, 'enterB.unconsumed', live_b, b_owner, 'reissuedAttempt')}->isEmpty()")
+
     fixture.blocks.append(f"""part reviewOccurrence : UC01ScenarioReviewOccurrence {{
     exhibit state :>> life {{ ref item :>> currentReview = {scope}; }}
+}}
+part sameRevisionOccurrence : UC01ScenarioReviewOccurrence {{
+    exhibit state :>> life {{ ref item :>> currentReview = {reissued_scope}; }}
 }}""")
+    before_issue, before_retirement, after_retirement = (
+        producer_probe(fixture, check) if producer_probe else ("", "", "")
+    )
     steps = f"""
 then action reviewNeeds : DesignNewSystemWorkflow {{
     in item :>> request = new UC01DesignRequest(problemInput = problem, needsInput = needs,
@@ -366,6 +491,7 @@ then action observedCheckedOffer {{
             {closure}, {protected}, true, {reviewer});
     }} then done;
 }}
+{before_issue}
 then action persistedPending {{
     out item record : UC01ScenarioAgreementRecord[0..1];
     first start; then action commit {{
@@ -373,12 +499,20 @@ then action persistedPending {{
             {protected}, true, {reviewer});
     }} then done;
 }}
-then action captureFromPending : CaptureEarlyScenarioAgreement {{
-    in item :>> offer = persistedPending.record.review.offer;
-    in item :>> proposal = {latest_checked}.proposal;
-    in item :>> evidence = BindScenarioReviewDecision({positive}, {reviewer},
+then action captureFromPending : ProcessProtectedScenarioReview {{
+    in item :>> stageInputs = new UC01ReviewCall(plan = matchingAgreementStagePlan,
+        current = reviewNeeds.designResult.stageEvidence.ledger,
+        order = ("Needs", "Behaviour", "Interfaces"), expectedStage = "Behaviour",
+        capturedNeeds = reviewNeeds.designResult.stageEvidence.ledger.working#(1).needsBasis);
+    in item :>> scenarioReview = BindScenarioReviewDecision({positive}, {reviewer},
         persistedPending.record.review, {latest_checked}.proposal, {latest_checked}.verified);
+    in ref part :>> reviewOwner = reviewOccurrence;
 }}
+then accept after 1 [SI::s];
+{persist_agreement("storedA", "persistedPending.record", "captureFromPending.scenarioAgreement")}
+{select_authority("selectA", selection, original_intent, "reviewOccurrence")}
+{bind_admission("admitA", selected_a, live_a, "reviewOccurrence")}
+{before_retirement}
 then action prepareWithheld : ReviewCurrentStage {{
     in item :>> reviewCall = new UC01ReviewCall(plan = stageWithholdingPlan,
         current = prepareActualOffer.stageReview.current,
@@ -398,15 +532,63 @@ then action applyOwnerRetirement : ApplyAuthorizedScenarioReopening {{
     in ref part :>> ownerReview = reviewOccurrence;
     in item :>> feedbackResult = approveReopening.feedbackResult;
 }}
+then action pendingRetirement {{
+    out attribute oldRecordActive : Boolean = false;
+    out attribute admissionDenied : Boolean = false;
+    out item launch : EarlySimulationRunnerLaunch[0..1] = ();
+    first start; then action checkBeforeNotice {{
+        assign oldRecordActive := reviewOccurrence.life.invalidated and
+            reviewOccurrence.life.retainedAgreement->notEmpty() and
+            ReadScenarioAgreementAuthority({reviewer}, {target}, {live_a})->notEmpty();
+        assign admissionDenied := not {can_admit(selected_a + ".selected", selected_a + ".atSelection", live_a, owner=a_owner)};
+        assign launch := {bound_launch(launch_call, "admitA.admittedRecord", live_a, a_owner)};
+    }} then done;
+}}
 then action storedRetirement {{
     out item record : UC01ScenarioAgreementRecord[0..1] = ();
     first start; then action compareRetirement {{
-        if CompareScenarioAgreementChange({reviewer}, {active}, {record_retirement}, {owner_retirement})
+        if CompareScenarioAgreementChange({reviewer}, {live_a}, {record_retirement}, {owner_retirement})
             == UC01ScenarioAgreementOutcome::retired {{
             assign record := new UC01ScenarioAgreementRecord(review = {scope},
-                checkedOffer = persistedPending.record.checkedOffer, accepted = captureFromPending.agreement,
+                checkedOffer = persistedPending.record.checkedOffer, accepted = captureFromPending.scenarioAgreement,
                 retiredBy = {owner_retirement});
         }}
+    }} then done;
+}}
+then action prepareReissuedOffer : ReviewCurrentStage {{
+    in item :>> reviewCall = new UC01ReviewCall(plan = sameRevisionStagePlan,
+        current = prepareWithheld.stageReview.current, order = ("Needs", "Behaviour", "Interfaces"),
+        expectedStage = "Behaviour", reopened = approveReopening.feedbackResult.earlierApproval,
+        capturedNeeds = reviewNeeds.designResult.stageEvidence.ledger.working#(1).needsBasis);
+}}
+then action sameRevisionPending {{
+    out item record : UC01ScenarioAgreementRecord[0..1] = ();
+    first start; then action issue {{
+        assign record := CompareAndIssueScenarioOffer(storedRetirement.record, {reissued_issue},
+            CaptureCheckedScenarioOffer(prepareReissuedOffer.stageReview, {proposal}, {reissued_preflight},
+                {protected}, true, {reviewer}), {protected}, true, {reviewer});
+    }} then done;
+}}
+then action captureReissuedAgreement : ProcessProtectedScenarioReview {{
+    in item :>> stageInputs = new UC01ReviewCall(plan = sameRevisionStagePlan,
+        current = prepareWithheld.stageReview.current, order = ("Needs", "Behaviour", "Interfaces"),
+        expectedStage = "Behaviour", reopened = approveReopening.feedbackResult.earlierApproval,
+        capturedNeeds = reviewNeeds.designResult.stageEvidence.ledger.working#(1).needsBasis);
+    in item :>> scenarioReview = BindScenarioReviewDecision({reissued_vote}, {reviewer},
+        sameRevisionPending.record.review, {reissued_read}.proposal, {reissued_read}.verified);
+    in ref part :>> reviewOwner = sameRevisionOccurrence;
+}}
+then accept after 1 [SI::s];
+{persist_agreement("storedB", "sameRevisionPending.record", "captureReissuedAgreement.scenarioAgreement")}
+{select_authority("selectB", reissued_selection, reissued_intent, "sameRevisionOccurrence")}
+{bind_admission("admitB", "selectB.request", live_b, "sameRevisionOccurrence")}
+then action enterB {{
+    out item launch : EarlySimulationRunnerLaunch[0..1] = ();
+    out item unconsumed : EarlySimulationAdmissionBinding[0..1] = ();
+    first start; then action checkAndConsume {{
+        assign unconsumed := admitB.admittedRecord;
+        assign launch := {bound_launch(reissued_launch_call, "unconsumed", live_b, b_owner, "reissuedAttempt")};
+        if launch->notEmpty() {{ assign unconsumed := (); }}
     }} then done;
 }}
 then action prepareReplacement : ReviewCurrentStage {{
@@ -524,6 +706,8 @@ then action newestPending {{
 }}
 """
 
+    steps += after_retirement
+
     pins = {f"passed{index}": (name, condition) for index, (name, condition) in enumerate(checks.items(), 1)}
     fixture.blocks.append("\n".join([
         "action checkScenarioInterfaces {", *(f"out attribute {pin} : Boolean = false;" for pin in pins),
@@ -531,15 +715,18 @@ then action newestPending {{
         *(f"assign {pin} := {condition};" for pin, (_, condition) in pins.items()),
         "} then done;", "}",
     ]))
+    flags = ["-trace"] if producer_probe else []
     report, = invoke(sysml, [root / "model"],
-                     ["-instantiate", "UC01Fixture::reviewOccurrence", "-instantiate",
-                      "UC01Fixture::replacementOccurrence", "-action", "UC01Fixture::checkScenarioInterfaces"],
+                     [*flags, "-schedule", "declared", "-instantiate", "UC01Fixture::reviewOccurrence", "-instantiate",
+                      "UC01Fixture::replacementOccurrence", "-instantiate", "UC01Fixture::sameRevisionOccurrence",
+                      "-action", "UC01Fixture::checkScenarioInterfaces", "-advance", "4"],
                      fixture.render(), [root / "tests/model/UC01_workflow_fixtures.sysml"])
     outputs = {item["name"]: item["value"] for item in report["values"]}
     failed = [name for pin, (name, _) in pins.items() if outputs.get(pin) != "true"]
     if failed:
         raise SystemExit(f"UC01 protected interface observations failed: {', '.join(failed)}")
     print(f"UC01 scenario agreement interfaces: {len(pins)} modeled controls passed.")
+    return report, fixture.render()
 
 
 if __name__ == "__main__":

@@ -94,18 +94,28 @@ def check_lifecycle(sysml, root):
     }, {"revision": replacement_revision, "slices": ["behaviourSlice"], "inputs": ["needsRevision"]})
 
     def invocation(name, revision, scenario="ScenarioModel::Inspect"):
-        target = fixture.obj(name + "Target", "UC01EarlyTarget", {
+        return fixture.obj(name + "Target", "UC01EarlyTarget", {
             "attemptId": name, "scenarioId": scenario,
         }, {"revision": revision})
-        intent = fixture.obj(name + "Intent", "UC01EarlyIntent", {
-            "requester": "UC01Actor::engineer", "explicitlyRequested": True,
-            "authenticatedAndAuthorized": True,
-        }, {"target": target})
-        return target, intent
 
     original_target = invocation("original", "designRevision")
     decoy_target = invocation("decoy", "designRevision", "DecoyModel::Inspect")
     fresh_target = invocation("newer", fresh_revision)
+    replay_target = invocation("replayedSelectedOffer", "designRevision")
+
+    fixture.step("reissuedStage", "designRevision", "fp-designRevision",
+                 ["behaviourSlice"], ["behaviourSlice"], inputs=["needsRevision"])
+    reissued = scope("reissuedScope", "reissuedStageDraft", "reissuedStageAttempt")
+    reissued_reply = fixture.obj("reissuedConfirmation", "UC01EarlyScenarioConfirmation", {
+        "explicitlyAgreed": True, "offerId": "reissuedStageAttempt", "draftId": "reissuedStageDraft",
+    }, {"caller": "authenticatedEngineer", "revision": "designRevision", "terms": "canonicalTerms"})
+    reissued_evidence = fixture.obj("reissuedScenarioReview", "UC01EarlyScenarioReview", items={
+        "proposal": proposal, "confirmation": reissued_reply, "verified": verified,
+    })
+    fixture.blocks.append("""part selectionMemory {
+        ref item agreement : UC01AcceptedEarlyScenario[0..1];
+        ref item effectReopening : UC01FeedbackResolution[0..1];
+    }""")
 
     prerequisite_revision = fixture.revision("prerequisiteRevision", "Requirements")
     prerequisite_slice = fixture.artifact("prerequisiteSlice", "requirements")
@@ -144,7 +154,8 @@ def check_lifecycle(sysml, root):
                                       earlier_offer="prerequisiteStageAttempt")
 
     receivers = {
-        "current": current, "retireFirst": current, "fresh": fresh,
+        "current": current, "retireFirst": current, "fresh": fresh, "reissued": reissued,
+        "effectRecord": current,
         "queuedAgreementFirst": current, "queuedRetirementFirst": current,
         "affectedRecord": affected[0], "unaffectedRecord": unaffected[0],
     }
@@ -240,42 +251,39 @@ def check_lifecycle(sysml, root):
         states[receiver] = arrival
         steps.append(real_review(action, plan, evidence, receiver, **context))
 
-    def probe(name, receiver, request, *, caller="authenticatedEngineer", selected=False, previous_projection=None):
-        target, intent = request
-        scope = name + "Projection.selectedAgreement"
-        steps.append(f"""then action {name}Projection : SelectRetainedEarlyScenario {{
-    in item :>> target = {target};
-    in item :>> authenticatedEngineer = SysengUC01EarlySimulation::{caller};
-    in ref part :>> reviewOwner = {receiver};
+    provider_routes = {}
+
+    def run_probe(name, receiver, target, *, caller="authenticatedEngineer"):
+        provider_routes[name] = receiver, caller
+        steps.append(f"""then action {name} : RunRequestedEarlySimulation {{
+    in item :>> requested = new UC01EarlyTarget(attemptId = {value(name)},
+        revision = {target}.revision, scenarioId = {target}.scenarioId);
 }}""")
+
+    def probe(name, receiver, target, *, caller="authenticatedEngineer", selected=False, previous_projection=False):
+        authority = f"LiveRetainedAgreement({target}, {caller}, {receiver})"
         if previous_projection:
             check(name, [
-                f"not RetainedAdmissionStillCurrent({previous_projection}.selected.target, "
-                f"{previous_projection}.selectedAgreement, {caller}, {receiver})",
-                f"{scope}->isEmpty()",
+                f"not RetainedSelectionStillCurrent({target}, selectionMemory.agreement, {caller}, {receiver})",
+                f"{authority}->isEmpty()",
             ])
             return
-        steps.append(f"""then action {name} : RunRequestedEarlySimulation {{
-    in item :>> requested = {target};
-    in ref part :>> retainedReview = {receiver};
-    in item :>> retainedCaller = SysengUC01EarlySimulation::{caller};
-}}""")
-        invocation = name
-        conditions = [f"{invocation}.started->isEmpty()"]
+        run_probe(name, receiver, target, caller=caller)
+        conditions = [f"{name}.started->isEmpty()"]
         if selected:
             expected_inputs = value('{"mode":"review"}')
             conditions.extend((
-                f"{invocation}.outcome == UC01Outcome::blocked",
-                f"{invocation}.reason == {value('the governed start was refused at the simulator entry gate')}",
-                f"{scope}.verified.terms.closureFingerprint == {value('closure-hash')}",
-                f"{scope}.verified.terms.boundInputs == {expected_inputs}",
-                f"{scope}.verified.terms.expectedBehaviour == {value('The inspection records the boundary response.')}",
+                f"{name}.outcome == UC01Outcome::blocked",
+                f"{name}.reason == {value('the governed start was refused at the simulator entry gate')}",
+                f"{authority}.verified.terms.closureFingerprint == {value('closure-hash')}",
+                f"{authority}.verified.terms.boundInputs == {expected_inputs}",
+                f"{authority}.verified.terms.expectedBehaviour == {value('The inspection records the boundary response.')}",
             ))
         else:
             conditions.extend((
-                f"{invocation}.outcome == UC01Outcome::unavailable",
-                f"{invocation}.reason == {value('a current design revision or unique agreed scenario is unavailable')}",
-                f"{scope}->isEmpty()",
+                f"{name}.outcome == UC01Outcome::unavailable",
+                f"{name}.reason == {value('a current design revision or unique agreed scenario is unavailable')}",
+                f"{authority}->isEmpty()",
             ))
         check(name, conditions)
 
@@ -292,13 +300,25 @@ def check_lifecycle(sysml, root):
     protected_review("current", "reviewCurrent", "matchingAgreementStagePlan", "matchingAgreementEvidence")
     observe("current", "recorded", old_offer)
     probe("matchedBeforeAdmission", "current", original_target, selected=True)
-    steps.append("""then action defaultProviderRun : RunRequestedEarlySimulation {
-    in item :>> requested = originalTarget;
-}""")
+    run_probe("defaultProviderRun", "current", original_target)
     check("ordinary provider boundary reaches governed admission", [
         "defaultProviderRun.outcome == UC01Outcome::blocked",
         f"defaultProviderRun.reason == {value('the governed start was refused at the simulator entry gate')}",
         "defaultProviderRun.started->isEmpty()",
+    ])
+    steps.append(f"""then action retainSelectedOffer {{
+        assign selectionMemory.agreement :=
+            LiveRetainedAgreement({replay_target}, authenticatedEngineer, current);
+    }}""")
+    run_probe("missingSelectionWitness", "current", original_target)
+    check("a selected target without its authority witness cannot obtain admission", [
+        "missingSelectionWitness.outcome == UC01Outcome::unavailable",
+        "missingSelectionWitness.started->isEmpty()",
+    ])
+    run_probe("wrongProjectedScenario", "current", original_target)
+    check("a valid witness cannot admit a different projected scenario", [
+        "wrongProjectedScenario.outcome == UC01Outcome::unavailable",
+        "wrongProjectedScenario.started->isEmpty()",
     ])
     probe("sameNameDecoyUnavailable", "current", decoy_target)
     probe("crossProjectUnavailable", "current", original_target, caller="otherAuthenticatedProject")
@@ -322,6 +342,20 @@ def check_lifecycle(sysml, root):
     in item :>> feedback = {evidence};
     in attribute :>> order = ("Needs", "Behaviour", "Interfaces");
 }}""")
+    protected_review("effectRecord", "reviewEffectRecord", "matchingAgreementStagePlan",
+                     "matchingAgreementEvidence")
+    observe("effectRecord", "recorded", old_offer)
+    steps.append("""then action retainAuthorizedReopening {
+        assign selectionMemory.effectReopening := authorizeReopen.feedbackResult;
+    }""")
+    run_probe("invalidatedAtEffect", "effectRecord", original_target)
+    check("retirement after admission prevents simulator entry", [
+        "effectRecord.life.invalidated",
+        "effectRecord.life.retainedAgreement->notEmpty()",
+        "invalidatedAtEffect.outcome == UC01Outcome::blocked",
+        'invalidatedAtEffect.reason == "the agreement was invalidated before entry"',
+        "invalidatedAtEffect.started->isEmpty()",
+    ])
     apply_reopening("current", "applyDeniedReopen", "denyReopen.feedbackResult")
     check("denied reopening leaves active authority", [
         "not current.life.invalidated", "current.life.retirementWitness->isEmpty()",
@@ -333,13 +367,29 @@ def check_lifecycle(sysml, root):
     ])
     probe("invalidatedBeforeNotice", "current", original_target)
     probe("invalidatedPriorSelectionBeforeNotice", "current", original_target,
-          previous_projection="matchedBeforeAdmissionProjection")
+          previous_projection=True)
     dispatch("current", current_record, "retained", "unavailable", old_offer)
     deliver_retirement("current")
     probe("retiredUnavailable", "current", original_target)
     dispatch("current", current_record, "retired", "unavailable")
     dispatch("current", stale_notice, "retired", "unavailable")
     deliver_retirement("current")
+
+    protected_review("reissued", "reviewReissued", "reissuedStagePlan", reissued_evidence)
+    observe("reissued", "recorded", "reissuedStageAttempt")
+    run_probe("replayedSelectedOffer", "reissued", replay_target)
+    check("selected A cannot obtain admission from current B with identical terms", [
+        'selectionMemory.agreement.reviewedOffer.offerId == "matchingAgreementStageAttempt"',
+        "SameScenarioTerms(selectionMemory.agreement.verified.terms, reissued.life.retainedAgreement.verified.terms)",
+        "replayedSelectedOffer.outcome == UC01Outcome::blocked",
+        'replayedSelectedOffer.reason == "governed start admission for this attempt is unavailable or stale"',
+        "replayedSelectedOffer.started->isEmpty()",
+    ])
+    run_probe("currentReissuedOffer", "reissued", original_target)
+    check("selecting current B permits its own governed start", [
+        "currentReissuedOffer.outcome == UC01Outcome::accepted",
+        'currentReissuedOffer.started.runId == "current-b-run"',
+    ])
 
     apply_reopening("retireFirst", "applyRetireFirst")
     deliver_retirement("retireFirst")
@@ -418,34 +468,95 @@ then action commitPrerequisite : ReviewCurrentStage {{
         "action exerciseAgreementLifecycle {", *(f"out attribute {pin} : Boolean = false;" for pin in pins),
         "first start;", *steps, "then done;", "}",
     ]))
-    # OpenSysML executes step redefinitions in their defining package.
-    workflow = root / "model/behaviour/workflows/UC01/simulations/UC01_early_simulation.sysml"
-    package, closing = workflow.read_text().rstrip().rsplit("}", 1)
-    assert not closing
-    source = package + fixture.render().split("\n", 1)[1]
-    providers = workflow.with_name("UC01_early_observations.sysml")
-    model = [path for path in sorted((root / "model").rglob("*.sysml")) if path not in (workflow, providers)]
-    controlled_providers = providers.read_text()
+    providers = root / "model/behaviour/workflows/UC01/simulations/UC01_early_observations.sysml"
+    model = [path for path in sorted((root / "model").rglob("*.sysml")) if path != providers]
+
+    # Bind fixture-only callbacks at the production provider sites. Each route
+    # names the independent owner occurrence which the callback will read.
+    def route(target, body):
+        return " ".join(
+            f"if {target}.attemptId == {value(name)} {{ {body(name, receiver, caller)} }}"
+            for name, (receiver, caller) in provider_routes.items()
+        )
+
+    def owner(receiver):
+        return f"UC01ScenarioAgreementFixture::{receiver}"
+
+    def selected_at(name, receiver, caller):
+        if name == "missingSelectionWitness":
+            return ("assign selected := new UC01EarlySelection(target = target, "
+                    "scenario = new SimulationRequest(scenarioName = target.scenarioId));")
+        if name == "replayedSelectedOffer":
+            agreement = "UC01ScenarioAgreementFixture::selectionMemory.agreement"
+        else:
+            agreement = f"LiveRetainedAgreement(target, UC01ScenarioAgreementFixture::{caller}, {owner(receiver)})"
+        if name == "wrongProjectedScenario":
+            return (f"assign atSelection := {agreement}; assign selected := new UC01EarlySelection(target = target, "
+                    'scenario = new SimulationRequest(scenarioName = "DecoyModel::Inspect"));')
+        return f"assign atSelection := {agreement}; assign selected := ProjectEarlyScenarioSelection(target, atSelection);"
+
+    def still_current(receiver, caller):
+        return ("RetainedSelectionStillCurrent(selected.target, atSelection, "
+                f"UC01ScenarioAgreementFixture::{caller}, {owner(receiver)})")
+
+    def admit_at(name, receiver, caller):
+        return f"if {still_current(receiver, caller)} {{ assign admitted := selected.target; }}"
+
+    def start_at(name, receiver, caller):
+        if name in ("currentReissuedOffer", "invalidatedAtEffect"):
+            return (f"if {still_current(receiver, caller)} {{ assign observedStart := "
+                    'new UC01EarlyStart(target = selected.target, runId = "current-b-run"); } else { '
+                    "assign observedRefusal := new UC01EarlyRefusal(target = selected.target); "
+                    'assign diagnostic := "the agreement was invalidated before entry"; }')
+        return (f"if {still_current(receiver, caller)} {{ "
+                "assign observedRefusal := new UC01EarlyRefusal(target = selected.target); }")
+
+    controlled_providers = providers.read_text().replace(
+        "    private import ScalarValues::*;",
+        "    private import ScalarValues::*;\n    private import SysengUC01RetainedScenarioSelection::*;"
+        "\n    private import SysengUC01ScenarioRetirementOwner::ApplyAuthorizedScenarioReopening;",
+    )
     provider_outputs = {
         "out item intent : UC01EarlyIntent[0..1];":
             "assign intent := new UC01EarlyIntent(target = target, requester = UC01Actor::engineer, "
             "explicitlyRequested = true, authenticatedAndAuthorized = true);",
-        "out item selected : UC01EarlySelection[0..1];":
-            "assign selected := new UC01EarlySelection(target = target, "
-            "scenario = new SimulationRequest(scenarioName = target.scenarioId));",
-        "out item admitted : UC01EarlyTarget[0..1];": "assign admitted := selected.target;",
-        "out attribute diagnostic : String[0..1];":
-            "assign observedRefusal := new UC01EarlyRefusal(target = selected.target);",
+        "out item atSelection : UC01AcceptedEarlyScenario[0..1];":
+            route("target", selected_at),
+        "out item admitted : UC01EarlyTarget[0..1];": route("selected.target", admit_at),
+        "out item terminal : UC01EarlyTerminal[0..1];":
+            "assign terminal := new UC01EarlyTerminal(run = run, disposition = UC01ExecutionState::completed, "
+            "expectedBehaviourObserved = true);",
     }
     for output, observation in provider_outputs.items():
         assert controlled_providers.count(output) == 1
         controlled_providers = controlled_providers.replace(
             output, f"{output} first start; then action {{ {observation} }} then done;")
 
+    launch_output = "out attribute diagnostic : String[0..1];"
+    assert controlled_providers.count(launch_output) == 1
+    controlled_providers = controlled_providers.replace(launch_output, f"""{launch_output}
+        first start;
+        then decide beforeEntry;
+        if selected.target.attemptId == "invalidatedAtEffect" then retireAtEntry;
+        else entryCheck;
+        action retireAtEntry : ApplyAuthorizedScenarioReopening {{
+            in ref part :>> ownerReview = UC01ScenarioAgreementFixture::effectRecord;
+            in item :>> feedbackResult = UC01ScenarioAgreementFixture::selectionMemory.effectReopening;
+        }}
+        then entryCheck;
+        merge entryCheck;
+        then action {{ {route("selected.target", start_at)} }}
+        then done;
+    """)
+
+    package = "UC01ScenarioAgreementFixture"
+    fixture_imports = ("private import SysengUC01EarlySimulation::RunRequestedEarlySimulation;\n"
+                       "private import SysengUC01ScenarioAgreement::*;")
+    source = fixture.render().replace("package UC01Fixture {", f"package {package} {{\n{fixture_imports}", 1)
     flags = ["-trace", "-schedule", "declared"]
-    for receiver in receivers:
-        flags.extend(("-instantiate", f"SysengUC01EarlySimulation::{receiver}"))
-    flags.extend(("-action", "SysengUC01EarlySimulation::exerciseAgreementLifecycle", "-advance", str(len(pins) + 1)))
+    for receiver in (*receivers, "selectionMemory"):
+        flags.extend(("-instantiate", f"{package}::{receiver}"))
+    flags.extend(("-action", f"{package}::exerciseAgreementLifecycle", "-advance", str(len(pins) + 1)))
     with TemporaryDirectory(prefix="uc01-agreement-provider-controls-") as directory:
         controls = Path(directory) / providers.name
         controls.write_text(controlled_providers)
@@ -463,7 +574,7 @@ then action commitPrerequisite : ReviewCurrentStage {{
         if observed[pin] != "true":
             raise SystemExit(f"Unexpected agreement response or retained evidence for {label}.")
     steps_observed = [match[1] for line in lines if (match := re.search(r"token \d+@(\w+)", line))]
-    expected = {"selectScenario": 1, "admitExecution": 3, "launchScenario": 3}
+    expected = {"selectScenario": len(provider_routes), "admitExecution": 6, "launchScenario": 5}
     counts = {action: steps_observed.count(action) for action in expected}
     if counts != expected:
         raise SystemExit(f"Expected current-only gateway dispatch and stale refusal {expected!r}, observed {counts!r}.")

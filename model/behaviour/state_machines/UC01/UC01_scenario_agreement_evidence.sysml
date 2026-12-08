@@ -72,6 +72,16 @@ package SysengUC01ScenarioAgreementEvidence {
             SameScenarioTerms(accepted.verified.terms, observed.verified.terms);
     }
 
+    calc def MatchesCurrentScenarioAgreement {
+        doc /* A fresh offer cannot validate authority selected under a retired
+               offer, even if its executable terms are unchanged. */
+        in ref current : UC01ScenarioReviewScope;
+        in ref prior : UC01AcceptedEarlyScenario;
+        in ref live : UC01AcceptedEarlyScenario;
+        return attribute matches : Boolean = IsCurrentScenarioAgreement(current, prior) and
+            IsRepeatedScenarioAgreement(current, prior, live);
+    }
+
     calc def RetiresCurrentScenarioReview {
         doc /* Only an actual reopening or supersession in this exact scope can
                retire its agreement. */

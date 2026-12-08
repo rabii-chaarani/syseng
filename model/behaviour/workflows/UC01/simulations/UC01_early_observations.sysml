@@ -3,6 +3,7 @@ package SysengUC01EarlyObservations {
     private import SysengDesignTypes::SimulationRequest;
     private import SysengUC01Drafts::*;
     private import SysengUC01Simulation::UC01ExecutionState;
+    private import SysengUC01ScenarioAgreement::UC01AcceptedEarlyScenario;
 
     item def UC01EarlyTarget {
         doc /* One fresh, system-bound invocation and its exact revision and scenario selection.
@@ -84,29 +85,37 @@ package SysengUC01EarlyObservations {
 
     action def SelectCurrentEarlyScenario {
         doc /* Read the current revision from the design authority. Resolve the selected scenario
-               and its inputs from that revision's agreed scenarios. Return no selection when the
-               current design or unique agreement cannot be established. */
+               and its inputs from that revision's agreed scenarios. Supply the exact offer,
+               authenticated project and verified scenario terms read from the owning authority
+               together with the selected scenario. Return no selection when that unique current
+               agreement cannot be established. */
         in item target : UC01EarlyTarget;
         out item selected : UC01EarlySelection[0..1];
+        out item atSelection : UC01AcceptedEarlyScenario[0..1];
     }
 
     action def AdmitEarlySimulation {
-        doc /* Assess the governed simulator operation for this exact attempt, current selection
-               and authenticated intent. Return admission only while all prerequisites hold.
-               Admission does not start execution. */
+        doc /* Independently read the gateway's current project agreement and compare it with
+               this invocation's retained selection witness, including the exact offer and verified
+               terms. Return admission only for a current match and authenticated intent. Retain
+               the admitted authority in the gateway for its separate entry check. */
         in item selected : UC01EarlySelection;
+        in item atSelection : UC01AcceptedEarlyScenario;
         in item intent : UC01EarlyIntent;
         out item admitted : UC01EarlyTarget[0..1];
     }
 
     action def StartGovernedEarlySimulation {
         doc /* Request one governed execution with the exact selection and admitted attempt.
-               At the effect, require that the admission still applies and the attempt has not
-               started before. Return start evidence only from independent observation of actual
+               Before entry, independently re-read the current agreement and compare it with
+               the gateway's retained admission and the exact selection witness. Serialize the
+               check and single entry with authority invalidation. Return start evidence only
+               from independent observation of actual
                simulator entry. A dispatch or acknowledgement alone supplies no start evidence.
                Return refusal evidence only for an independently established denial at the entry
                gate. A diagnostic alone establishes neither entry nor refusal. */
         in item selected : UC01EarlySelection;
+        in item atSelection : UC01AcceptedEarlyScenario;
         in item admitted : UC01EarlyTarget;
         out item observedStart : UC01EarlyStart[0..1];
         out item observedRefusal : UC01EarlyRefusal[0..1] = ();

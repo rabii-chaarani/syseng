@@ -8,25 +8,41 @@ package SysengUC01ScenarioEffectGate {
     private import SysengUC01Checks::CheckedInputsMatch;
     private import SysengUC01EarlyObservations::*;
     private import SysengUC01EarlySimulationInterface::*;
+    private import SysengUC01ScenarioAgreement::UC01AcceptedEarlyScenario;
     private import SysengUC01ScenarioAgreement::SameScenarioTerms;
     private import SysengUC01ScenarioAgreementEvidence::*;
     private import SysengUC01ScenarioRecords::*;
+    private import SysengUC01RetainedScenarioSelection::LiveRetainedAgreement;
+
+    dependency liveOwnerRead from HasCurrentEarlyScenarioAdmission, HasCurrentEarlyScenarioEffect
+        to LiveRetainedAgreement;
 
     calc def HasCurrentEarlyScenarioAdmission {
         doc /* After matching the protected invocation and intent, the gateway
-               admits the selection only against its own current Records read. */
+               binds the projected scenario and the selection-time witness to
+               the exact offer and executable terms in both the current owner
+               agreement and its own independent Records read. Neither read
+               supplies authority while the other is absent or differs. */
         in ref selected : UC01EarlySelection;
+        in ref atSelection : UC01AcceptedEarlyScenario[0..1];
         in ref caller : AuthenticatedCaller;
         in ref live : UC01ScenarioAgreementRecord[0..1];
+        in ref ownerAuthority : UC01AcceptedEarlyScenario[0..1];
+        ref authority : UC01ScenarioAgreementRecord[0..1] =
+            ReadScenarioAgreementAuthority(caller, selected.target, live);
         return attribute current : Boolean = selected.scenario->notEmpty() and
             selected.scenario.scenarioName == selected.target.scenarioId and
-            ReadScenarioAgreementAuthority(caller, selected.target, live)->notEmpty();
+            atSelection->notEmpty() and authority->notEmpty() and ownerAuthority->notEmpty() and
+            MatchesCurrentScenarioAgreement(authority.review, atSelection, authority.accepted) and
+            MatchesCurrentScenarioAgreement(authority.review, ownerAuthority, authority.accepted);
     }
 
     calc def HasCurrentEarlyScenarioEffect {
         doc /* The final guarded effect requires both the retained gateway
-               admission and the current exact agreement. The new read and
-               single entry consume are serialized with authority invalidation. */
+               admission and fresh, independently observed owner and Records
+               authority. The two reads and the single entry consume are
+               serialized with authority invalidation. A queued retirement
+               cannot leave entry eligible after the owner invalidates it. */
         in item call : EarlySimulationCall;
         in attribute lane : EarlySimulationLaunchLane;
         in attribute designControlConnection : Boolean;
@@ -34,20 +50,23 @@ package SysengUC01ScenarioEffectGate {
         in item caller : AuthenticatedCaller;
         in item admission : EarlySimulationAdmissionBinding[0..1];
         in item live : UC01ScenarioAgreementRecord[0..1];
+        in item ownerAuthority : UC01AcceptedEarlyScenario[0..1];
         return attribute allowed : Boolean =
             HasBoundEarlySimulationAdmission(call, lane, designControlConnection, invocationId, admission) and
             admission.scenarioAuthority->notEmpty() and
-            HasCurrentEarlyScenarioAdmission(call.launch.selected, caller, live) and
+            HasCurrentEarlyScenarioAdmission(call.launch.selected, admission.scenarioAuthority.accepted,
+                caller, live, ownerAuthority) and
             IsCurrentScenarioReview(live.review, admission.scenarioAuthority.review.offer,
-                admission.scenarioAuthority.review.reviewer) and
-            admission.scenarioAuthority.accepted->notEmpty() and
-            IsRepeatedScenarioAgreement(live.review, admission.scenarioAuthority.accepted, live.accepted);
+                admission.scenarioAuthority.review.reviewer);
     }
 
     calc def BindAuthorizedEarlyRunnerLaunch {
-        doc /* Only the live effect check supplies the runner payload. The
-               gateway projects the actual target and executable closure from
-               the winning agreement, never from supplied runner data. */
+        doc /* The gateway uses this binding inside the owner-ordered effect
+               gate, with its own unconsumed admission and fresh owner and
+               Records reads. A successful binding marks the invocation's
+               entry used in the same authorization and entry decision.
+               That invocation remains ineligible on replay or re-admission.
+               The winning agreement supplies the exact runner payload. */
         in item call : EarlySimulationCall;
         in attribute lane : EarlySimulationLaunchLane;
         in attribute designControlConnection : Boolean;
@@ -55,8 +74,10 @@ package SysengUC01ScenarioEffectGate {
         in item caller : AuthenticatedCaller;
         in item admission : EarlySimulationAdmissionBinding[0..1];
         in item live : UC01ScenarioAgreementRecord[0..1];
+        in item ownerAuthority : UC01AcceptedEarlyScenario[0..1];
         return item launch : EarlySimulationRunnerLaunch[0..1] =
-            if HasCurrentEarlyScenarioEffect(call, lane, designControlConnection, invocationId, caller, admission, live) ?
+            if HasCurrentEarlyScenarioEffect(call, lane, designControlConnection, invocationId,
+                caller, admission, live, ownerAuthority) ?
                 new EarlySimulationRunnerLaunch(target = call.launch.selected.target,
                     agreedScenario = live.accepted.verified.terms.request,
                     executableScenario = live.accepted.verified)

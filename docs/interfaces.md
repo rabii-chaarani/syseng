@@ -175,12 +175,21 @@ within the gateway-assigned invocation. The gateway registers it once on
 the admitted Design Control route. A call carries exactly one of `admission`,
 `launch` and `terminalLookup`. A receipt carries exactly the corresponding
 member, even if its observation is unavailable. Absent, conflicting and
-mismatched members cannot authorize an effect. At admission, the gateway independently reads the current agreement from
-Project Records and retains it with the authenticated invocation and exact
-selection. It owns the retained admission evidence.
-At launch, the gateway matches its own retained admission and compares that
-same agreement with a fresh read of current authority. The final check and
-single entry consume share the owner invalidation boundary. An owner
+mismatched members cannot authorize an effect. Design Control keeps the
+exact owner agreement returned by `selectScenario` for the invocation and
+sends it as `admission.atSelection` on the protected exchange. The gateway
+reads the current Design Control owner agreement and independently reads
+the current Project Records agreement. It checks the project, exact offer,
+revision, qualified scenario, executable closure, inputs and expectation
+against the retained selection. The gateway keeps its matching Records read
+with the authenticated invocation. Missing owner or Records authority or a
+superseding offer blocks admission, including when the revision and
+scenario name are unchanged.
+At launch, the gateway matches its own unconsumed admission and compares
+its exact agreement with fresh owner and Records reads. The final reads,
+comparison and marking of that invocation's single entry as used share
+the owner invalidation boundary. Replay or another admission on the same
+invocation cannot restore entry eligibility. An owner
 reopening or committed supersession that wins before entry makes the old
 agreement unavailable even if its retirement notice is still queued. The shared `modelRequest` lane
 rejects both early simulation operations for every owner. Generic forwarding

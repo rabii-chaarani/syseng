@@ -12,6 +12,7 @@ package SysengUC01EarlySimulationInterface {
     private import SysengUC01EarlyObservations::*;
     private import SysengUC01Simulation::UC01SimulationEvidence;
     private import SysengUC01ScenarioRecords::UC01ScenarioAgreementRecord;
+    private import SysengUC01ScenarioAgreement::UC01AcceptedEarlyScenario;
     private import SysengUC01ScenarioAgreement::UC01VerifiedEarlyScenario;
 
     item def RequestEarlySimulation :> EngineerCall {
@@ -56,10 +57,14 @@ package SysengUC01EarlySimulationInterface {
 
     item def EarlySimulationAdmission {
         doc /* Check the selection against the established engineer intent
-               and the active invocation's governing prerequisites. The gateway
-               independently reads current authority from Project Records. */
+               and the active invocation's governing prerequisites. The trusted
+               Design Control exchange carries the exact agreement read during
+               selection. The gateway compares it with current Design Control
+               owner authority and its independent fresh Records read. It
+               retains the matching Records authority with the attempt. */
         item selected : UC01EarlySelection;
         item intent : UC01EarlyIntent;
+        item atSelection : UC01AcceptedEarlyScenario[0..1] default = ();
     }
 
     item def EarlySimulationAdmissionReceipt {
@@ -72,8 +77,10 @@ package SysengUC01EarlySimulationInterface {
         doc /* The gateway requires its own successful admission retained
                for the same active invocation and exact selection.
                The owner-supplied admitted target is checked against that record.
-               The gateway rechecks authorization and consumes its attempt's
-               single entry under the policy synchronization boundary. */
+               The gateway rechecks current owner and Records authority
+               under the owner invalidation and policy synchronization
+               boundary. It marks the invocation's single entry used under
+               that boundary before dispatch. */
         item selected : UC01EarlySelection;
         item admitted : UC01EarlyTarget;
     }
@@ -137,7 +144,8 @@ package SysengUC01EarlySimulationInterface {
 
     item def EarlySimulationAdmissionBinding {
         doc /* Gateway-owned evidence retained after successful admission of
-               the authenticated UC01 operation and its exact selection. */
+               the authenticated UC01 operation and its exact selection.
+               Only the unconsumed admission is eligible for launch. */
         attribute invocationId : String;
         item selected : UC01EarlySelection;
         item scenarioAuthority : UC01ScenarioAgreementRecord[0..1] default = () {
