@@ -21,7 +21,7 @@ func serveUnixPeers(parent context.Context, listener *net.UnixListener,
 	}()
 	stop := context.AfterFunc(ctx, func() { _ = listener.Close() })
 	defer stop()
-	observationsOnly := handlers.serveHostObservationsOnly()
+	bindAgentBeforeRead := handlers.bindAgentBeforeRead()
 	for {
 		conn, err := listener.AcceptUnix()
 		if err != nil {
@@ -30,16 +30,15 @@ func serveUnixPeers(parent context.Context, listener *net.UnixListener,
 			}
 			return fmt.Errorf("accept Unix connection: %w", err)
 		}
-		if observationsOnly {
-			startAdmittedObservationPeer(ctx, conn, resolve, handlers, &pending)
+		if bindAgentBeforeRead {
+			startBoundUnixAgentPeer(ctx, conn, resolve, handlers, &pending)
 		} else {
 			serveUnixConnection(ctx, conn, resolve, handlers)
 		}
 	}
 }
 
-func (handlers UnixHandlers) serveHostObservationsOnly() bool {
-	// Independent observers have per-call report routes on their dedicated socket.
-	return handlers.HostObservation != nil && handlers.AgentDispatch == nil &&
+func (handlers UnixHandlers) bindAgentBeforeRead() bool {
+	return handlers.dedicatedAgentDispatch || handlers.HostObservation != nil && handlers.AgentDispatch == nil &&
 		handlers.EngineerReview == nil && handlers.EngineerWorkflow == nil
 }

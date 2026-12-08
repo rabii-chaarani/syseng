@@ -24,6 +24,8 @@ type UnixHandlers struct {
 	HostObservation  unixHandler
 	EngineerWorkflow unixHandler
 	EngineerReview   unixHandler
+
+	dedicatedAgentDispatch bool
 }
 
 type unixRequest struct {
@@ -125,10 +127,8 @@ func serveUnixConnection(ctx context.Context, conn *net.UnixConn, resolve func(c
 	defer conn.Close()
 	stop := context.AfterFunc(ctx, func() { _ = conn.Close() })
 	defer stop()
-	dec := json.NewDecoder(conn)
-	dec.DisallowUnknownFields()
-	var request unixRequest
-	if err := dec.Decode(&request); err != nil || len(request.Payload) == 0 {
+	request, err := handlers.readUnixRequest(conn)
+	if err != nil || len(request.Payload) == 0 {
 		_ = json.NewEncoder(conn).Encode(unixReply{Error: "invalid Unix request"})
 		return
 	}
@@ -150,7 +150,7 @@ func serveUnixConnection(ctx context.Context, conn *net.UnixConn, resolve func(c
 		defer retire()
 		ctx = verified
 	}
-	if request.Channel == "engineer.workflow" || request.Channel == "host.observation" {
+	if handlers.superviseRequest(request.Channel) {
 		requestCtx, stop, err := superviseUnixRequest(ctx, conn)
 		if err != nil {
 			_ = json.NewEncoder(conn).Encode(unixReply{Error: "channel did not return a valid reply"})

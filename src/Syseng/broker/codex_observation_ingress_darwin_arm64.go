@@ -15,7 +15,7 @@ import (
 // ServeUnix supplies the associated caller resolved from the protected peer.
 func NewCodexObservationHandler(forward func(context.Context, contracts.HostObservationPort) error) func(context.Context, contracts.AuthenticatedCaller, json.RawMessage) (json.RawMessage, error) {
 	return func(ctx context.Context, caller contracts.AuthenticatedCaller, payload json.RawMessage) (json.RawMessage, error) {
-		if forward == nil || !authorizedObservationCaller(caller) {
+		if forward == nil || !authorizedUnixAgentCaller(caller) {
 			return nil, errors.New("trusted Codex observation endpoint is unavailable")
 		}
 		attempt, err := decodeCodexObservation(payload)
@@ -34,7 +34,7 @@ func NewCodexObservationHandler(forward func(context.Context, contracts.HostObse
 	}
 }
 
-func authorizedObservationCaller(caller contracts.AuthenticatedCaller) bool {
+func authorizedUnixAgentCaller(caller contracts.AuthenticatedCaller) bool {
 	return caller.Role == contracts.CallerRoleAgent && strings.TrimSpace(caller.PrincipalId) != "" &&
 		strings.TrimSpace(caller.ProjectId) != ""
 }
