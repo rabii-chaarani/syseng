@@ -23,7 +23,8 @@ UC01_UC02_UC08_MODEL_SHA256 = "42801e38e68d7fe3557d50b18e93b89669be9e844e6bd64b7
 UC02_UC08_MODEL_SHA256 = "710df4d46eba6378b59b5999aa6fd2316f4fc3c97ce233300f1893200d3a104a"
 UC08_MODEL_SHA256 = "76373458a3dc008d611fbe2759c23c0aeb9221a3e33438c53d1f54bacfab9d63"
 PR1_MODEL_SHA256 = "9af7d00cc3709ecc34f5fb422a950e9812d860e32a37cc1a3c5123767e7c944b"
-CURRENT_RUNTIME_SHA256 = "5f35f9ba71f8a9c76d97feaca60cef96ad4a78e7e73835bfa66ee6758b5f88f9"
+CURRENT_RUNTIME_SHA256 = "0885b4bc3a21387d68f2c7a78fe069eafdf2393d6cd57d6e2ea50d82f5fc6794"
+AF0_PRE_SDK_RUNTIME_SHA256 = "5f35f9ba71f8a9c76d97feaca60cef96ad4a78e7e73835bfa66ee6758b5f88f9"
 HISTORICAL_RUNTIME_SHA256 = "19dbf7d6aea879f76edb926166e9deb6e4793f85527c2ed716a990b64ca10432"
 PR1_RUNTIME_SHA256 = "9961d40bf14f40d739771e6445a11f3307c2cea0151abe06a8b391e8fc7f6a1b"
 
@@ -48,6 +49,12 @@ def copy_runtime_inputs(source, target):
         shutil.copyfile(source / "go.sum", target / "go.sum")
     for name in verifier.RUNTIME_DIRECTORIES:
         shutil.copytree(source / name, target / name)
+
+
+def copy_af0_module_inputs(target):
+    fixture = ROOT / "tests" / "model" / "runtime_fixtures" / "af0_pre_sdk"
+    for name in ("go.mod", "go.sum"):
+        shutil.copyfile(fixture / name, target / name)
 
 
 class ReviewedRuntimeInputsTest(unittest.TestCase):
@@ -78,21 +85,21 @@ class ReviewedRuntimeInputsTest(unittest.TestCase):
 
     def test_runtime_pin_uses_the_legacy_hash_only_for_its_exact_model(self):
         self.assertEqual(verifier._runtime_fingerprint_for_model(PR1_MODEL_SHA256), PR1_RUNTIME_SHA256)
-        self.assertEqual(verifier._runtime_fingerprint_for_model(CURRENT_MODEL_SHA256), CURRENT_RUNTIME_SHA256)
+        self.assertEqual(verifier._runtime_fingerprint_for_model(CURRENT_MODEL_SHA256), AF0_PRE_SDK_RUNTIME_SHA256)
         self.assertEqual(
             verifier._runtime_fingerprint_for_model(UC05_EMITTER_IMPORT_CLEANUP_MODEL_SHA256),
-            CURRENT_RUNTIME_SHA256,
+            AF0_PRE_SDK_RUNTIME_SHA256,
         )
         self.assertEqual(
             verifier._runtime_fingerprint_for_model(UC05_EMITTER_PRE_CLEANUP_MODEL_SHA256),
-            CURRENT_RUNTIME_SHA256,
+            AF0_PRE_SDK_RUNTIME_SHA256,
         )
         self.assertEqual(
             verifier._runtime_fingerprint_for_model(UC01_UC02_UC08_MODEL_SHA256),
-            CURRENT_RUNTIME_SHA256,
+            AF0_PRE_SDK_RUNTIME_SHA256,
         )
-        self.assertEqual(verifier._runtime_fingerprint_for_model(UC02_UC08_MODEL_SHA256), CURRENT_RUNTIME_SHA256)
-        self.assertEqual(verifier._runtime_fingerprint_for_model(UC08_MODEL_SHA256), CURRENT_RUNTIME_SHA256)
+        self.assertEqual(verifier._runtime_fingerprint_for_model(UC02_UC08_MODEL_SHA256), AF0_PRE_SDK_RUNTIME_SHA256)
+        self.assertEqual(verifier._runtime_fingerprint_for_model(UC08_MODEL_SHA256), AF0_PRE_SDK_RUNTIME_SHA256)
         self.assertEqual(verifier._runtime_fingerprint_for_model(PR1_MODEL_SHA256[:-1] + "0"), HISTORICAL_RUNTIME_SHA256)
 
     def test_uc08_model_and_reviewed_inputs_cannot_be_swapped(self):
@@ -104,14 +111,16 @@ class ReviewedRuntimeInputsTest(unittest.TestCase):
             self.assertEqual(verifier._runtime_fingerprint_for_model(wrong_model), HISTORICAL_RUNTIME_SHA256)
             with self.assertRaisesRegex(ValueError, "reviewed Go runtime fingerprint"):
                 verifier._reviewed_runtime(copied, wrong_model)
-            for name in ("go.mod", "go.sum"):
-                path = copied / name
-                data = path.read_bytes()
-                path.write_bytes(b"".join(line for line in data.splitlines(keepends=True)
-                                           if b"google.golang.org/protobuf v1.36.12" not in line))
-            self.assertEqual(runtime_fingerprint(copied), HISTORICAL_RUNTIME_SHA256)
-            with self.assertRaisesRegex(ValueError, "reviewed Go runtime fingerprint"):
-                verifier._reviewed_runtime(copied, CURRENT_MODEL_SHA256)
+            with TemporaryDirectory() as old_directory:
+                old = Path(old_directory)
+                copy_runtime_inputs(ROOT, old)
+                copy_af0_module_inputs(old)
+                self.assertEqual(runtime_fingerprint(old), AF0_PRE_SDK_RUNTIME_SHA256)
+                reviewed = verifier._reviewed_runtime(old, CURRENT_MODEL_SHA256)
+                self.assertIn("go.mod", reviewed)
+                self.assertEqual(verifier._reviewed_runtime(old, UC05_VERIFICATION_IMPORT_CLEANUP_MODEL_SHA256), reviewed)
+                with self.assertRaisesRegex(ValueError, "reviewed Go runtime fingerprint"):
+                    verifier._reviewed_runtime(old, wrong_model)
 
     def test_pr1_scope_requires_the_exact_model_and_disposition_hashes(self):
         disposition = {"approvedModelSha256": PR1_MODEL_SHA256}

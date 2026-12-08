@@ -433,37 +433,9 @@ func CallGenerateSource(ctx context.Context, tool string, arguments json.RawMess
 		return SourceGenerationResult{}, errors.New("source generation tool is disabled")
 	}
 
-	var request contracts.GenerateSource
-	decoder := json.NewDecoder(bytes.NewReader(arguments))
-	decoder.DisallowUnknownFields()
-	if err := decoder.Decode(&request); err != nil {
-		return SourceGenerationResult{}, fmt.Errorf("decode %s arguments: %w", tool, err)
-	}
-	var trailing any
-	if err := decoder.Decode(&trailing); !errors.Is(err, io.EOF) {
-		if err == nil {
-			return SourceGenerationResult{}, errors.New("arguments contain multiple JSON values")
-		}
-		return SourceGenerationResult{}, fmt.Errorf("decode trailing arguments: %w", err)
-	}
-	if !validJSONUnicode(arguments) {
-		return SourceGenerationResult{}, fmt.Errorf("decode %s arguments: malformed Unicode", tool)
-	}
-	fields, err := exactJSONFields(arguments, "model", "targetLanguage")
+	request, err := decodeSourceGenerationRequest(tool, arguments)
 	if err != nil {
-		return SourceGenerationResult{}, fmt.Errorf("decode %s arguments: %w", tool, err)
-	}
-	if model, ok := fields["model"]; ok {
-		if _, err := exactJSONFields(model, "modelEntry", "snapshotKey"); err != nil {
-			return SourceGenerationResult{}, fmt.Errorf("decode %s model selection: %w", tool, err)
-		}
-	}
-	if strings.TrimSpace(request.Model.ModelEntry) == "" || strings.TrimSpace(request.Model.SnapshotKey) == "" {
-		return SourceGenerationResult{}, errors.New("model entry and snapshot key are required")
-	}
-	language, present := fields["targetLanguage"]
-	if !present || bytes.Equal(bytes.TrimSpace(language), []byte("null")) {
-		return SourceGenerationResult{}, errors.New("target language must be a JSON string")
+		return SourceGenerationResult{}, err
 	}
 	if err := ctx.Err(); err != nil {
 		return SourceGenerationResult{}, fmt.Errorf("dispatch %s: %w", tool, err)
@@ -472,6 +444,10 @@ func CallGenerateSource(ctx context.Context, tool string, arguments json.RawMess
 	if err != nil {
 		return SourceGenerationResult{}, fmt.Errorf("dispatch %s: %w", tool, err)
 	}
+	return projectSourceGenerationReply(tool, reply)
+}
+
+func projectSourceGenerationReply(tool string, reply contracts.WorkflowReply) (SourceGenerationResult, error) {
 	source, ok := reply.(contracts.SourceGenerationReply)
 	if !ok {
 		return SourceGenerationResult{}, fmt.Errorf("dispatch %s returned %T, want SourceGenerationReply", tool, reply)

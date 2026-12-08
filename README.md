@@ -117,7 +117,7 @@ files in path order.
 
 Build one cgo-free executable per target with Go 1.27.4. The broker,
 MCP stdio adapter, and engineer CLI run as separate processes with authenticated
-roles. Both builds use MCP Go SDK v1.8.0, `modernc.org/sqlite` v1.63.0 and
+roles. Both builds use MCP Go SDK v1.9.1, `modernc.org/sqlite` v1.63.0 and
 `modernc.org/libc` v1.80.1. The broker uses OpenSysML CLI 0.13.0, Git, and
 revision-matched codebaseGraph evidence.
 [Go releases](https://go.dev/dl/) ·
