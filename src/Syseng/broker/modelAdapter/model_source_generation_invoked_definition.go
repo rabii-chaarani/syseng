@@ -1,6 +1,10 @@
 package modeladapter
 
-import "fmt"
+import (
+	"fmt"
+
+	"github.com/rabii-chaarani/syseng/src/Syseng/broker/contracts"
+)
 
 func (p *sourceGenerationProjector) resolveInvocationFunction(expression apiElement, facts *sourceGenerationFacts) (apiElement, error) {
 	id, err := p.callableID(expression, isSourceGenerationDefinition)
@@ -16,4 +20,11 @@ func (p *sourceGenerationProjector) resolveInvocationFunction(expression apiElem
 	}
 	p.addResolvedReference(id, facts)
 	return function, nil
+}
+
+func sourceInvocationForm(definitionType string) contracts.SourceExpressionForm {
+	if definitionType == "CalculationDefinition" {
+		return contracts.SourceExpressionFormQualifiedReference
+	}
+	return contracts.SourceExpressionFormModelOperator
 }

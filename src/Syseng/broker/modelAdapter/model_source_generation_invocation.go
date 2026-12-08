@@ -29,6 +29,6 @@ func (p *sourceGenerationProjector) projectInvocationExpression(element apiEleme
 		return contracts.SourceExpression{}, err
 	}
 	return contracts.SourceExpression{
-		Form: contracts.SourceExpressionFormModelOperator, Value: stringPointer(function.QualifiedName), TypeIdentity: typeName, Operands: operands,
+		Form: sourceInvocationForm(function.Type), Value: stringPointer(function.QualifiedName), TypeIdentity: typeName, Operands: operands,
 	}, nil
 }

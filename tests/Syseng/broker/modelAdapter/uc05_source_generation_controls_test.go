@@ -157,7 +157,7 @@ func TestInspectSourceGenerationProjectsActionSignatureWithoutInventingBody(t *t
 		t.Fatalf("ActionDefinition unit identity/cardinality = %+v", unit)
 	}
 	declaration := unit.Declarations[0]
-	if declaration.Kind != "action" || declaration.Body != nil || len(declaration.Inputs) != 2 ||
+	if declaration.Kind != "ActionDefinition" || declaration.Body != nil || len(declaration.Inputs) != 2 ||
 		declaration.Inputs[0].Name != "left" || declaration.Inputs[1].Name != "right" ||
 		len(declaration.Outputs) != 1 || declaration.Outputs[0].Name != "combined" ||
 		!slices.Contains(unit.Gaps, "ActionDefinition behavior is imperative and is not represented by a source expression") {
