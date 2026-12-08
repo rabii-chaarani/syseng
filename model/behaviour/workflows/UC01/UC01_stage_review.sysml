@@ -1,53 +1,3 @@
-package SysengUC01Approve {
-    private import ScalarValues::*;
-    private import SequenceFunctions::*;
-    private import ControlFunctions::*;
-    private import SysengUC01Drafts::*;
-
-    action def AcceptStageApproval {
-        doc /* Accepts only the engineer's explicit response to the emitted draft offer. */
-        in item presented : UC01ApprovalOffer;
-        in item answer : UC01ApprovalReply[0..1] default = ();
-        out item acceptedApproval : UC01ApprovedDraft[0..1] = ();
-        out attribute withheldDecision : Boolean = false;
-        out attribute answerOutcome : UC01Outcome = UC01Outcome::question;
-        out attribute answerReason : String = "";
-
-        first start;
-        then action compareOffer {
-            assign acceptedApproval := ();
-            assign withheldDecision := false;
-            assign answerOutcome := if answer->isEmpty() ? UC01Outcome::question else UC01Outcome::rejected;
-            assign answerReason := if answer->isEmpty() ? "awaiting an engineer response" else
-                "the response is not for this engineer's current draft offer";
-        }
-        then decide approvalRoute;
-        if HasText(presented.offerId) and DraftIsIdentified(presented.draft) and answer->exists {
-            in reply : UC01ApprovalReply;
-            reply.responder == UC01Actor::engineer and reply.offerId == presented.offerId and
-                reply.draftId == presented.draft.draftId
-        } then decisionRoute;
-        else rejectResponse;
-
-        decide decisionRoute;
-        if answer.choice == UC01Decision::approve then recordApproval;
-        if answer.choice == UC01Decision::withhold then recordWithholding;
-        else rejectResponse;
-
-        action recordApproval {
-            assign acceptedApproval := new UC01ApprovedDraft(reviewedOffer = presented);
-            assign answerOutcome := UC01Outcome::accepted;
-            assign answerReason := "";
-        } then done;
-        action recordWithholding {
-            assign withheldDecision := true;
-            assign answerOutcome := UC01Outcome::question;
-            assign answerReason := "approval was withheld";
-        } then done;
-        action rejectResponse; then done;
-    }
-}
-
 package SysengUC01Review {
     private import ScalarValues::*;
     private import SequenceFunctions::*;
@@ -60,10 +10,16 @@ package SysengUC01Review {
     private import SysengUC01Reassessment::ReassessDependentDrafts;
     private import SysengUC01Checks::ValidateDraftForReview;
     private import SysengUC01Approve::AcceptStageApproval;
+    private import SysengUC01ScenarioTerms::UC01EarlyScenarioProposal;
+    private import SysengUC01ScenarioAgreement::UC01EarlyScenarioReview;
+    private import SysengUC01ScenarioAgreement::UC01AcceptedEarlyScenario;
 
     action def ReviewCurrentStage {
         doc /* Orders draft work, authorized commit, invalidation, validation and approval. */
         in item reviewCall : UC01ReviewCall;
+        in item earlyScenarioReview : UC01EarlyScenarioReview[0..1] default = ();
+        out item offeredScenario : UC01EarlyScenarioProposal[0..1] = ();
+        out item scenarioAgreement : UC01AcceptedEarlyScenario[0..1] = ();
         out item stageReview : UC01StageReview;
         out item preparedCandidate : UC01Draft;
 
@@ -83,8 +39,12 @@ package SysengUC01Review {
         action approve : AcceptStageApproval {
             in item :>> presented = stageReview.offered;
             in item :>> answer = reviewCall.plan.reply;
+            in item :>> presentedScenario = offeredScenario;
+            in item :>> scenarioReview = earlyScenarioReview;
         }
         action prepareStage {
+            assign offeredScenario := ();
+            assign scenarioAgreement := ();
             // The author observes the first draft with this capture and later drafts with the approved read-set.
             assign preparedCandidate := new UC01Draft(
                 draftId = reviewCall.plan.candidate.draftId, revision = reviewCall.plan.candidate.revision,
@@ -136,8 +96,12 @@ package SysengUC01Review {
             assign stageReview.checkEvidence := validate.checkResult;
             assign stageReview.offered := new UC01ApprovalOffer(
                 offerId = reviewCall.plan.validation.attemptId, draft = preparedCandidate);
+            if earlyScenarioReview->notEmpty() {
+                assign offeredScenario := earlyScenarioReview.proposal;
+            }
         }
         action recordApprovalResult {
+            assign scenarioAgreement := approve.scenarioAgreement;
             assign stageReview.withheld := approve.withheldDecision;
             assign stageReview.reason := approve.answerReason;
             if approve.acceptedApproval->isEmpty() {

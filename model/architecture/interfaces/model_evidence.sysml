@@ -1,6 +1,7 @@
 package SysengModelEvidenceInterface {
     private import ScalarValues::String;
     private import ScalarValues::Boolean;
+    private import SequenceFunctions::notEmpty;
     private import SysengWorkflowContracts::*;
     private import SysengModelTypes::*;
     private import SysengDesignTypes::ModelDiagnostics;
@@ -15,6 +16,12 @@ package SysengModelEvidenceInterface {
     private import SysengUC01EarlyObservations::UC01EarlyTerminal;
     private import SysengUC01EarlySimulationInterface::EarlySimulationRunnerLaunch;
     private import SysengUC01EarlySimulationInterface::EarlySimulationRunnerStart;
+    private import SysengUC01ScenarioClosure::UC01ScenarioClosureRequest;
+    private import SysengUC01ScenarioClosure::UC01ScenarioClosureReceipt;
+    private import SysengUC01ScenarioClosure::BindVerifiedScenarioClosure;
+    private import SysengUC01ScenarioAgreement::UC01VerifiedEarlyScenario;
+    private import SysengUC01ScenarioReviewPayloads::UC01ScenarioReviewRoute;
+    private import SysengUC01ScenarioReviewPayloads::IsProtectedScenarioReviewRoute;
 
     private import SysengUC02PlanningInputReads::*;
 
@@ -76,6 +83,10 @@ package SysengModelEvidenceInterface {
         attribute modelEntry : String;
         attribute operation : ModelEvidenceOperation;
         item draft : SourceFile[*] ordered;
+        item scenarioClosure : UC01ScenarioClosureRequest[0..1] default = () {
+            doc /* Present only on the protected draft's validate exchange
+                   when independently establishing proposed early-run terms. */
+        }
         item scenario : ScenarioRequest[0..1];
         attribute preparedBindingId : String[0..1] {
             doc /* For exercise, the preparation bound to the same invocation,
@@ -112,6 +123,10 @@ package SysengModelEvidenceInterface {
         item exchange : EvidenceExchange[0..1];
         item planningRead : PlanningInputReadReceipt[0..1];
         attribute draftFingerprint : String[0..1];
+        item scenarioClosure : UC01ScenarioClosureReceipt[0..1] default = () {
+            doc /* A complete independent preflight on the matching protected
+                   validate exchange. Absent when closure cannot be attested. */
+        }
         item resolved : ResolvedSysMLModel[0..1];
         item submittedModel : SubmittedModel[0..1] {
             doc /* Read-only component evidence from inspectStructure at the
@@ -162,6 +177,39 @@ package SysengModelEvidenceInterface {
             doc /* Attributable terminal evidence from observeEarlySimulation. */
         }
         attribute blocker : String[0..1];
+    }
+
+
+    calc def CanDispatchProtectedScenarioPreflight {
+        doc /* The gateway forwards this optional validate work only from
+               the actual protected Design Control review route. */
+        in ref submitted : ModelEvidenceCall;
+        in attribute route : UC01ScenarioReviewRoute;
+        in attribute designControlConnection : Boolean;
+        in ref caller : AuthenticatedCaller;
+        return attribute allowed : Boolean =
+            IsProtectedScenarioReviewRoute(route, designControlConnection, caller) and
+            submitted.operation == ModelEvidenceOperation::validate and
+            submitted.scenarioClosure->notEmpty() and submitted.exchange->notEmpty() and
+            submitted.scope.projectId == caller.projectId and
+            submitted.scope.projectId == submitted.scenarioClosure.proposed.base.scope.projectId and
+            submitted.scope.snapshotId == submitted.scenarioClosure.proposed.base.scope.snapshotId and
+            submitted.modelEntry == submitted.scenarioClosure.proposed.base.modelEntry;
+    }
+
+    calc def BindReviewedScenarioPreflight {
+        doc /* Bind only a complete ModelAdapter receipt of the corresponding
+               authorized protected validation exchange. */
+        in ref submitted : ModelEvidenceCall;
+        in ref returned : ModelEvidenceResult;
+        in attribute route : UC01ScenarioReviewRoute;
+        in attribute designControlConnection : Boolean;
+        in ref caller : AuthenticatedCaller;
+        return ref verified : UC01VerifiedEarlyScenario[0..1] =
+            if CanDispatchProtectedScenarioPreflight(submitted, route, designControlConnection, caller) and
+                not returned.blocker->notEmpty()
+            ? BindVerifiedScenarioClosure(submitted.scenarioClosure, submitted.exchange, returned.exchange,
+                returned.scope, returned.scenarioClosure) else ();
     }
 
     port def ModelEvidencePort {
