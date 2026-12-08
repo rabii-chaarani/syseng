@@ -74,7 +74,7 @@ func RunComponentStructureOwner(ctx context.Context, port brokercontracts.Workfl
 			Operation:  brokercontracts.ModelEvidenceOperationInspectStructure,
 			Draft:      modelvalue.List[brokercontracts.SourceFile]{},
 		}
-		if err := sendUC03Value(ctx, port.ModelRequest, &modelRequest, "model request"); err != nil {
+		if err := sendArtifactValue(ctx, port.ModelRequest, &modelRequest, "UC03 model request"); err != nil {
 			return err
 		}
 		select {
@@ -121,10 +121,10 @@ func RunComponentStructureOwner(ctx context.Context, port brokercontracts.Workfl
 		Reply:   reply,
 		Effects: modelvalue.List[brokercontracts.StagedEffect]{},
 	}
-	return sendUC03Value(ctx, port.Staged, staged, "staged result")
+	return sendArtifactValue(ctx, port.Staged, staged, "UC03 staged result")
 }
 
-func sendUC03Value[T any](ctx context.Context, lane chan<- T, value T, name string) (err error) {
+func sendArtifactValue[T any](ctx context.Context, lane chan<- T, value T, name string) (err error) {
 	if err := ctx.Err(); err != nil {
 		return err
 	}
@@ -132,7 +132,7 @@ func sendUC03Value[T any](ctx context.Context, lane chan<- T, value T, name stri
 	// A gateway peer can close its receive lane during teardown.
 	defer func() {
 		if recover() != nil {
-			err = fmt.Errorf("UC03 %s port is closed", name)
+			err = fmt.Errorf("%s port is closed", name)
 		}
 	}()
 	select {
