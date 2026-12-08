@@ -6,14 +6,13 @@ import (
 	"errors"
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
-	"github.com/rabii-chaarani/syseng/src/Syseng/contracts"
 )
 
 const sourceGenerationProtocolVersion = "2025-11-25"
 
 const sourceGenerationInputSchema = `{"type":"object","properties":{"model":{"type":"object","properties":{"modelEntry":{"type":"string"},"snapshotKey":{"type":"string"}},"required":["modelEntry","snapshotKey"],"additionalProperties":false},"targetLanguage":{"type":"string"}},"required":["model","targetLanguage"],"additionalProperties":false}`
 
-func ServeSourceGenerationMCP(lifetime context.Context, enabled bool, dispatch func(context.Context, contracts.AgentCall) (contracts.WorkflowReply, error)) error {
+func serveSourceGenerationMCP(lifetime context.Context, enabled bool, dispatch sourceGenerationDispatch) error {
 	if lifetime == nil || enabled && dispatch == nil {
 		return errors.New("endpoint context and enabled responder are required")
 	}
@@ -29,12 +28,12 @@ func ServeSourceGenerationMCP(lifetime context.Context, enabled bool, dispatch f
 	return server.Run(lifetime, &mcp.StdioTransport{})
 }
 
-func sourceGenerationToolHandler(lifetime context.Context, dispatch func(context.Context, contracts.AgentCall) (contracts.WorkflowReply, error)) func(context.Context, *mcp.CallToolRequest) (*mcp.CallToolResult, error) {
+func sourceGenerationToolHandler(lifetime context.Context, dispatch sourceGenerationDispatch) func(context.Context, *mcp.CallToolRequest) (*mcp.CallToolResult, error) {
 	return func(requestCtx context.Context, call *mcp.CallToolRequest) (*mcp.CallToolResult, error) {
 		invocationCtx, cancel := context.WithCancel(requestCtx)
 		stopRootCancel := context.AfterFunc(lifetime, cancel)
 		defer func() { stopRootCancel(); cancel() }()
-		result, err := runSourceGeneration(invocationCtx, lifetime, call.Params.Arguments, dispatch)
+		result, err := runSourceGeneration(invocationCtx, lifetime, call.GetID().Raw(), call.Params.Arguments, dispatch)
 		if err != nil {
 			return &mcp.CallToolResult{IsError: true, Content: []mcp.Content{&mcp.TextContent{Text: err.Error()}}}, nil
 		}
@@ -45,12 +44,12 @@ func sourceGenerationToolHandler(lifetime context.Context, dispatch func(context
 	}
 }
 
-func runSourceGeneration(ctx, lifetime context.Context, arguments json.RawMessage, dispatch func(context.Context, contracts.AgentCall) (contracts.WorkflowReply, error)) (SourceGenerationResult, error) {
+func runSourceGeneration(ctx, lifetime context.Context, requestID any, arguments json.RawMessage, dispatch sourceGenerationDispatch) (SourceGenerationResult, error) {
 	request, err := decodeSourceGenerationRequest(sourceGenerationTool, arguments)
 	if err := errors.Join(err, ctx.Err(), lifetime.Err()); err != nil {
 		return SourceGenerationResult{}, err
 	}
-	reply, err := dispatch(ctx, request)
+	reply, err := dispatch(ctx, requestID, request)
 	if err := errors.Join(err, ctx.Err(), lifetime.Err()); err != nil {
 		return SourceGenerationResult{}, err
 	}
