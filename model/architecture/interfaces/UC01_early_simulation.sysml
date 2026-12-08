@@ -11,6 +11,8 @@ package SysengUC01EarlySimulationInterface {
     private import SysengUC01Drafts::UC01RevisionBinding;
     private import SysengUC01EarlyObservations::*;
     private import SysengUC01Simulation::UC01SimulationEvidence;
+    private import SysengUC01ScenarioRecords::UC01ScenarioAgreementRecord;
+    private import SysengUC01ScenarioAgreement::UC01VerifiedEarlyScenario;
 
     item def RequestEarlySimulation :> EngineerCall {
         doc /* Selects a current retained design revision and one agreed scenario.
@@ -53,8 +55,9 @@ package SysengUC01EarlySimulationInterface {
     }
 
     item def EarlySimulationAdmission {
-        doc /* Check a current selection against the established engineer intent
-               and the active invocation's governing prerequisites. */
+        doc /* Check the selection against the established engineer intent
+               and the active invocation's governing prerequisites. The gateway
+               independently reads current authority from Project Records. */
         item selected : UC01EarlySelection;
         item intent : UC01EarlyIntent;
     }
@@ -104,6 +107,10 @@ package SysengUC01EarlySimulationInterface {
                The model provider enters the scenario at most once for the attempt. */
         item target : UC01EarlyTarget;
         item agreedScenario : SimulationRequest;
+        item executableScenario : UC01VerifiedEarlyScenario[0..1] default = () {
+            doc /* The gateway binds the exact independently verified and still
+                   current project agreement. A missing closure prevents entry. */
+        }
     }
 
     item def EarlySimulationRunnerStart {
@@ -113,6 +120,12 @@ package SysengUC01EarlySimulationInterface {
                the bytes and scenario executed. */
         item model : BoundModelSelection;
         item run : UC01EarlyStart;
+        item observedClosure : UC01VerifiedEarlyScenario[0..1] default = () {
+            doc /* The adapter establishes actual base, overlay, executable
+                   dependencies, entry, qualified action and input binding
+                   from what entered. It preserves the independent expectation
+                   used for this invocation. */
+        }
     }
 
     enum def EarlySimulationLaunchLane {
@@ -127,6 +140,10 @@ package SysengUC01EarlySimulationInterface {
                the authenticated UC01 operation and its exact selection. */
         attribute invocationId : String;
         item selected : UC01EarlySelection;
+        item scenarioAuthority : UC01ScenarioAgreementRecord[0..1] default = () {
+            doc /* The gateway's own successful Project Records read at
+                   admission. A launch also requires the still-current record. */
+        }
     }
 
     calc def HasBoundEarlySimulationAdmission {

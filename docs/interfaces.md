@@ -96,6 +96,29 @@ channel. A stale offer or decision leaves the accepted approval record in
 place. [R-UC01-05–08](../model/requirements/UC01_requirements.sysml) ·
 [VC-UC01-05–08](../model/verification/UC01_verification.sysml)
 
+A protected offer can include `proposedScenario` after ModelAdapter has
+verified its qualified scenario, exact revision, immutable base, overlay and
+complete executable dependency closure, bound inputs, and independently
+specified expected behaviour. The existing `decide` request can include
+`scenarioDecision` with `agreed` and `reviewedTerms` from that offer.
+Design Control compares the echoed terms with the current protected offer and
+takes the reviewer and project from the authenticated channel. An omitted or
+declined scenario decision, or a well-formed mismatch, supplies no agreement
+and leaves ordinary voting semantics in place. The optional `scenarioOutcome`
+reports the agreement disposition on the protected channel. Agent design
+replies carry no proposal, scenario decision or agreement evidence.
+[R-UC01-06, 09](../model/requirements/UC01_requirements.sysml) ·
+[VC-UC01-06, 09](../model/verification/UC01_verification.sysml)
+
+For this preflight the gateway adds the optional `scenarioClosure` member
+to the protected draft's existing ModelEvidence `validate` exchange. It
+observes the Design Control connection and protected review route before
+forwarding. ModelAdapter independently checks the actual scoped base, exact
+draft overlay, reached dependencies, canonical scenario and bound inputs.
+The correlated receipt establishes the executable closure for the exact
+proposal and validated read set. A blocker, missing evidence or mismatched
+receipt leaves the proposal absent.
+
 The `HostObservationPort` receives the independently observed
 `SysengUC15Interface::AgentAttempt` and returns `AttemptReport`. The trusted
 observer identifies the actual route, profile, attempt and operation.
@@ -150,13 +173,14 @@ within the gateway-assigned invocation. The gateway registers it once on
 the admitted Design Control route. A call carries exactly one of `admission`,
 `launch` and `terminalLookup`. A receipt carries exactly the corresponding
 member, even if its observation is unavailable. Absent, conflicting and
-mismatched members cannot authorize an effect. The gateway retains the
-successful admission under the authenticated invocation and exact selection.
-A supplied admitted target alone establishes no prior gateway admission.
-At launch, the gateway matches its own retained admission, rechecks the
-engineer authority, current revision, agreed scenario and simulator
-prerequisites in its governing synchronization boundary, and consumes the
-attempt's single launch before dispatch. The shared `modelRequest` lane
+mismatched members cannot authorize an effect. At admission, the gateway independently reads the current agreement from
+Project Records and retains it with the authenticated invocation and exact
+selection. It owns the retained admission evidence.
+At launch, the gateway matches its own retained admission and compares that
+same agreement with a fresh read of current authority. The final check and
+single entry consume share the owner invalidation boundary. An owner
+reopening or committed supersession that wins before entry makes the old
+agreement unavailable even if its retirement notice is still queued. The shared `modelRequest` lane
 rejects both early simulation operations for every owner. Generic forwarding
 and any owner other than Design Control cannot enter this route. Duplicate
 submissions, late replies and unknown launch outcomes cannot dispatch a
@@ -164,14 +188,17 @@ second time or trigger a new attempt automatically.
 
 The gateway allocates a separate gateway-owned provider exchange and sends
 `launchEarlySimulation` to ModelAdapter through the existing model evidence
-port. The call identifies the authenticated project, the immutable model
-materialization and canonical entry resolved from the retained revision,
-and the agreed simulator target and scenario. Before full assembly, this
-materialization can differ from the base snapshot. The adapter reports
-`earlySimulationStart` only from independently observed entry to the selected
-scenario. The gateway requires the observed bytes' retained revision
-fingerprint, canonical entry, immutable scope and actual scenario to match
-the bound request. A dispatched request or started worker process alone
+port. It constructs the runner payload from the agreement that passed the
+live effect check. The call binds the authenticated project, immutable
+materialization and canonical entry to that exact `executableScenario`,
+including its verified closure, bound inputs and independent expectation.
+The gateway checks the outgoing payload against its bound record before
+dispatch. Before full assembly, this materialization can
+differ from the base snapshot. ModelAdapter checks the actual base, overlay,
+dependencies, qualified scenario and inputs at entry and reports
+`earlySimulationStart` only from an independently observed matching start.
+The gateway compares that observed closure, revision, canonical entry and
+materialized scope with its bound request. A dispatched request or started worker process alone
 supplies no simulator start. A verified gateway denial and an unknown
 entry outcome remain distinct in the launch receipt. For a
 confirmed run, `observeEarlySimulation` reads terminal evidence for that
@@ -419,6 +446,27 @@ actual authenticated evidence exchange. [Stage 9 examples](../tests/model/verifi
 | `ModelEvidencePort` | OpenSysML loads, checks or exercises the pinned model. The adapter returns resolved evidence, exact draft fingerprint where applicable, diagnostics, observations or a blocker. |
 | `RepositoryEvidencePort` | The provider binds the project, immutable snapshot and matching graph generation to its evidence. Generic operations can report unavailable or stale evidence as a gap. UC09 uses its typed acceptance rules above. |
 | `VerificationExecutionPort` | The gateway supplies the resolved case, linked functions, registered check and intended build. The isolated runner supplies launch and termination evidence, observations and the actual tested build. Model Review and Execution evaluates those observations against the case criteria. |
+
+For UC01 the gateway reads the pending `checkedScenarioOffer` on the
+protected review, or reads `scenarioAuthority` using `scenarioSelection`
+for the authenticated project's exact early revision and qualified scenario.
+Design Control issues, accepts or retires through `scenarioUpdates` in the
+existing `ProjectRecordUpdate`. The gateway independently binds issue to the
+actual checked offer and preflight on the observed protected owner route.
+First issue compares against absence and returns an unagreed pending offer.
+Replacement compares against the exact retired prior offer under the same
+owner order and requires the newer validation sequence from the checked
+owner ledger. Acceptance compares the expected offer, project, reviewer,
+revision and verified issued terms. Exact replay returns duplicate.
+Conflicting or stale comparisons preserve existing evidence. Retirement
+compares the independent reopening or committed reassessment witness from
+Design Control's invalidated owner occurrence. The store commits the design
+change and affected retirement tombstones with any corresponding replacement. After authorized
+invalidation the old agreement is unavailable to reads, and late retirement
+delivery or replay cannot make it current again. `scenarioOutcomes` follows
+the update batch order. `issuedScenarioOffers` reports the committed pending
+offers from issue changes. Empty or absent optional scenario fields preserve
+existing review and record use.
 
 ### Follow-on effects
 

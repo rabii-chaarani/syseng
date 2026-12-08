@@ -4,16 +4,24 @@ package SysengUC01EarlySimulation {
     private import SysengUC01Drafts::*;
     private import SysengUC01EarlyObservations::*;
     private import SysengUC01Simulation::*;
+    private import SysengUC01ScenarioAgreement::UC01AcceptedEarlyScenario;
+    private import SysengWorkflowContracts::AuthenticatedCaller;
+    private import SysengUC01ScenarioAgreementOwner::UC01ScenarioReviewOccurrence;
+    private import SysengUC01RetainedScenarioSelection::*;
 
     action def RunRequestedEarlySimulation {
         doc /* A separate, explicit engineer operation on one current design revision and
                agreed scenario. It returns early evidence without writing design approvals or
                final-validation evidence. Recovery requires a fresh explicit invocation. */
         in item requested : UC01EarlyTarget;
+        in ref part retainedReview : UC01ScenarioReviewOccurrence[0..1] default = ();
+        in item retainedCaller : AuthenticatedCaller[0..1] default = ();
         out attribute outcome : UC01Outcome = UC01Outcome::unavailable;
         out attribute reason : String = "";
         out item started : UC01EarlyStart[0..1] = ();
         out item earlyEvidence : UC01SimulationEvidence[0..1] = ();
+        out item scenarioSelection : UC01EarlySelection[0..1] = ();
+        out item agreementAtSelection : UC01AcceptedEarlyScenario[0..1] = ();
 
         first start;
         then action observeIntent : ObserveEarlyEngineerIntent {
@@ -23,23 +31,38 @@ package SysengUC01EarlySimulation {
         decide intentRoute;
         if observeIntent.intent->notEmpty() and observeIntent.intent.requester == UC01Actor::engineer and
             observeIntent.intent.explicitlyRequested == true and observeIntent.intent.authenticatedAndAuthorized == true and
-            SameEarlyTarget(requested, observeIntent.intent.target) then selectScenario;
+            SameEarlyTarget(requested, observeIntent.intent.target) then selectionSource;
         else refuseRequest;
         action refuseRequest {
             assign outcome := UC01Outcome::rejected;
             assign reason := "explicit authorized engineer intent for this attempt is required";
         } then done;
 
+        decide selectionSource;
+        if retainedReview->notEmpty() then selectRetained;
+        else selectScenario;
         action selectScenario : SelectCurrentEarlyScenario {
             in item :>> target = requested;
         }
+        then bindSelection;
+        action selectRetained : SelectRetainedEarlyScenario {
+            in item :>> target = requested;
+            in item :>> authenticatedEngineer = retainedCaller;
+            in ref part :>> reviewOwner = retainedReview;
+        }
+        then bindSelection;
+        merge bindSelection;
+        then action rememberSelection {
+            assign scenarioSelection := if retainedReview->notEmpty() ? selectRetained.selected else selectScenario.selected;
+            assign agreementAtSelection := if retainedReview->notEmpty() ? selectRetained.selectedAgreement else ();
+        }
         then selectionRoute;
         decide selectionRoute;
-        if selectScenario.selected->isEmpty() then reportMissingSelection;
-        if selectScenario.selected->notEmpty() and not SameEarlyTarget(requested, selectScenario.selected.target) then reportStaleSelection;
-        if selectScenario.selected.scenario->notEmpty() and
-            (selectScenario.selected.scenario.scenarioName > "") == true and
-            SameEarlyTarget(requested, selectScenario.selected.target) then admitExecution;
+        if scenarioSelection->isEmpty() then reportMissingSelection;
+        if scenarioSelection->notEmpty() and not SameEarlyTarget(requested, scenarioSelection.target) then reportStaleSelection;
+        if scenarioSelection.scenario->notEmpty() and
+            (scenarioSelection.scenario.scenarioName > "") == true and
+            SameEarlyTarget(requested, scenarioSelection.target) then admissionPrecheck;
         else reportMissingSelection;
         action reportMissingSelection {
             assign reason := "a current design revision or unique agreed scenario is unavailable";
@@ -49,8 +72,12 @@ package SysengUC01EarlySimulation {
             assign reason := "the requested revision or scenario differs from the current agreement";
         } then done;
 
+        decide admissionPrecheck;
+        if retainedReview->isEmpty() or RetainedAdmissionStillCurrent(
+            requested, agreementAtSelection, retainedCaller, retainedReview) then admitExecution;
+        else reportRefusedAdmission;
         action admitExecution : AdmitEarlySimulation {
-            in item :>> selected = selectScenario.selected;
+            in item :>> selected = scenarioSelection;
             in item :>> intent = observeIntent.intent;
         }
         then admissionRoute;
@@ -63,7 +90,7 @@ package SysengUC01EarlySimulation {
         } then done;
 
         action launchScenario : StartGovernedEarlySimulation {
-            in item :>> selected = selectScenario.selected;
+            in item :>> selected = scenarioSelection;
             in item :>> admitted = admitExecution.admitted;
         }
         then startRoute;
@@ -107,11 +134,11 @@ package SysengUC01EarlySimulation {
         action evaluateEvidence : RunEarlySimulation {
             in attribute :>> requester = UC01Actor::engineer;
             in item :>> scenario = new UC01AgreedScenario(
-                scenarioId = started.target.scenarioId, request = selectScenario.selected.scenario,
+                scenarioId = started.target.scenarioId, request = scenarioSelection.scenario,
                 observedRevision = observeTerminal.terminal.run.target.revision,
                 disposition = observeTerminal.terminal.disposition,
                 expectedBehaviourObserved = observeTerminal.terminal.expectedBehaviourObserved);
-            in item :>> currentRevision = selectScenario.selected.target.revision;
+            in item :>> currentRevision = scenarioSelection.target.revision;
         }
         then action reportEvidence {
             assign earlyEvidence := evaluateEvidence.earlyEvidence;
@@ -120,4 +147,5 @@ package SysengUC01EarlySimulation {
                 observeTerminal.terminal.diagnostic else earlyEvidence.reason;
         } then done;
     }
+
 }
