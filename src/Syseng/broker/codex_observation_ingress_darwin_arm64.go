@@ -6,7 +6,6 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
-	"strings"
 
 	"github.com/rabii-chaarani/syseng/src/Syseng/contracts"
 )
@@ -32,9 +31,4 @@ func NewCodexObservationHandler(forward func(context.Context, contracts.HostObse
 		}
 		return json.Marshal(report)
 	}
-}
-
-func authorizedUnixAgentCaller(caller contracts.AuthenticatedCaller) bool {
-	return caller.Role == contracts.CallerRoleAgent && strings.TrimSpace(caller.PrincipalId) != "" &&
-		strings.TrimSpace(caller.ProjectId) != ""
 }

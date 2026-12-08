@@ -159,12 +159,7 @@ func serveUnixConnection(ctx context.Context, conn *net.UnixConn, resolve func(c
 		defer stop()
 		ctx = requestCtx
 	}
-	payload, err := handler(ctx, caller, request.Payload)
-	if err != nil || !json.Valid(payload) {
-		_ = json.NewEncoder(conn).Encode(unixReply{Error: "channel did not return a valid reply"})
-		return
-	}
-	_ = json.NewEncoder(conn).Encode(unixReply{Payload: payload})
+	writeUnixHandlerReply(ctx, conn, handler, caller, request)
 }
 
 func superviseUnixRequest(parent context.Context, conn *net.UnixConn) (context.Context, func(), error) {
