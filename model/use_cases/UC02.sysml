@@ -33,18 +33,13 @@ package SysengUC02 {
                that ID after the rules are corrected.
 
                With the selections and configured planning rules resolved,
-               Syseng checks the prerequisites for a cycle. If it finds a
-               cycle, it identifies it in the response and closes the
-               request. The caller starts a new request after correction.
-
-               If a model gap prevents Syseng from determining the
-               prerequisite order or an observable outcome for any task,
-               Syseng returns the request ID and the blocking gaps,
-               withholds the plan, and closes the request. After correcting
-               the model, the caller starts a new request against the
-               corrected model revision.
-               Otherwise, Syseng generates the plan and flags any model
-               gaps in it.
+               Syseng determines a prerequisite order and an observable
+               outcome for every task. If it cannot determine the order or
+               an observable outcome for any task, Syseng returns the
+               request ID and the blocking gaps, withholds the plan, and
+               closes the request. The caller starts a new request after
+               correcting the model or planning rules. Otherwise, Syseng
+               generates the plan and flags nonblocking model gaps in it.
 
                If the modelled system has yet to be implemented, Syseng
                uses the repository model at that revision and the configured

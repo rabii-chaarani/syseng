@@ -27,10 +27,11 @@ package SysengUC02Verification {
            Both retries must preserve their IDs, original model revisions
            and valid selections. The second retry must use the new rule.
 
-           VC-UC02-05: Request plans with declared and rule-derived cycles.
-           Pass if each response identifies the cycle, contains no plan
-           and closes the request. A follow-up under the closed ID is
-           refused, and a fresh request with corrected input can succeed.
+           VC-UC02-05 exercises blocking gaps after all planning inputs
+           resolve. Each failure reports the gap and current request ID,
+           closes the request, and leaves no generated, saved, or returned
+           plan. The closed ID refuses continuation. A fresh request with
+           corrected inputs returns a plan under a different ID.
 
            VC-UC02-06 through VC-UC02-08: Plan selected scenarios that share
            prerequisites and include a scenario task with a missing
@@ -163,28 +164,30 @@ package SysengUC02Verification {
         }
     }
 
-    verification def <'VC-UC02-05'> VerifyPrerequisiteCycleRejection {
-        doc /* Use resolved selections and configured rules. Test a cycle
-               in declared prerequisites and a cycle introduced by a
-               derived prerequisite. After each cycle response, try a
-               follow-up with the same request ID. Submit a new request
-               using a repository model revision that fixes the cycle.
+    verification def <'VC-UC02-05'> VerifyBlockingPlanningGaps {
+        doc /* Use resolved selections, a resolved revision and a nonempty
+               set of resolved rules. Exercise mutually dependent declared
+               prerequisites and a resolved rule that introduces mutually
+               dependent prerequisites. Use separate fixtures for
+               indeterminate ordering and a task without an observable
+               outcome. Establish the expected gap for each fixture
+               before making the call.
 
-               Run `DeclaredA` and `RuleHead` in `check_uc02_workflow.py`.
-               Record the known ordered loops DeclaredA/DeclaredB/DeclaredA and
-               RuleHead/RuleTail/RuleHead before testing. For each response
-               compare the cycle, absence of plan and closed state, then
-               continue on the old ID and require refusal. Use the corrected
-               revision in a fresh request and compare its returned plan and
-               new ID. */
+               Observe the reply, request state, candidate generation
+               and save attempt. Try continuing each closed request as
+               its original caller. Correct the relevant model or rule
+               and submit a fresh request for the same selection. Compare
+               the returned plan with the expected prerequisite order and
+               task outcomes for the corrected inputs. */
         subject system : PlanningExercise;
 
         objective {
-            doc /* The response identifies the cycle and contains no plan.
-                   Syseng ends the request and refuses to continue it on
-                   a follow-up with that ID. The new request at the
-                   corrected revision returns a plan. */
-            verify rejectCyclicPrerequisites;
+            doc /* Each blocked call reports the expected gap and current
+                   request ID, generates, saves and returns no plan, and
+                   closes the request. Continuation is refused without
+                   reopening the request. The corrected request returns
+                   the expected plan under a different ID. */
+            verify generateImplementationPlanFromSelectedScenarios;
         }
     }
 

@@ -29,7 +29,9 @@ package SysengUC02Interface {
 
     item def PlanningReply :> WorkflowReply {
         doc /* The caller sees the request ID and modeled outcome, its
-               diagnostics, and a plan only after the save succeeds. */
+               diagnostics, and a plan only after the save succeeds. The
+               blockingModelGap outcome reports why the order or a task
+               outcome cannot be determined and carries no plan. */
         attribute requestId : String;
         attribute outcome : String;
         attribute details : String[*] ordered nonunique;

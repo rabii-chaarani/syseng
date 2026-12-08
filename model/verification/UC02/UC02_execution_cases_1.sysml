@@ -16,10 +16,10 @@ package SysengUC02PlanningVerificationExecutionCases1 {
     }
     dependency modeledVerification04 from SysengUC02Verification::VerifyMissingRuleConfiguration to CheckMissingRuleConfiguration;
 
-    analysis def CheckPrerequisiteCycleRejection :> ExercisePlanningLifecycle {
-        doc /* Verify cycle witnesses, closure and planning a fresh corrected revision. */
+    analysis def CheckBlockingPlanningGaps :> ExercisePlanningLifecycle {
+        doc /* Verify blocking-gap replies, closed-ID refusal, and a plan after correction. */
     }
-    dependency modeledVerification05 from SysengUC02Verification::VerifyPrerequisiteCycleRejection to CheckPrerequisiteCycleRejection;
+    dependency modeledVerification05 from SysengUC02Verification::VerifyBlockingPlanningGaps to CheckBlockingPlanningGaps;
 
     analysis def CheckPlanScope :> ExercisePlanningLifecycle {
         doc /* Verify exact selected and transitive plan membership. */

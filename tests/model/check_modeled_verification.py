@@ -269,8 +269,8 @@ def main():
         graph = {e["@id"]: e for e in export_graph(str(sysml), ROOT, Path(directory), model_sources())}
     required = set(enrollment)
     bindings, canonical_cases = modeled_bindings(graph, required)
-    if len(canonical_cases) != 60 or required != canonical_cases - DOCUMENTED:
-        raise ValueError("Expected one modeled or documented disposition for each of the 60 canonical cases")
+    if len(canonical_cases) != 63 or required != canonical_cases - DOCUMENTED:
+        raise ValueError("Expected one modeled or documented disposition for each of the 63 canonical cases")
     check_mapping_controls(graph, required)
     del graph
 

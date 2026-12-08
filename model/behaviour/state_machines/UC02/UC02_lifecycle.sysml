@@ -1,9 +1,10 @@
 package SysengUC02Lifecycle {
     private import SequenceFunctions::*;
     private import SysengUC02Continuations::PlanningContinuations;
+    private import SysengUC02TrustedSaveRecovery::TrustedPlanningRecovery;
     private import SysengUC02Attempt::CallRoute;
 
-    state def UC02RequestLifecycle :> PlanningContinuations {
+    state def UC02RequestLifecycle :> TrustedPlanningRecovery {
         doc /* One instance owns the lifecycle of one request. The workspace dispatches new
                calls to fresh instances, known IDs to their owning instance (including closed IDs),
                and unknown IDs to an unbound instance for refusal. Simultaneous calls on one
@@ -36,9 +37,10 @@ package SysengUC02Lifecycle {
            SysengUC02Verification::VerifyUnresolvedRuleRetryOnSameRequest;
     dependency saveRecovery from UC02RequestLifecycle::waitForSave, PlanningContinuations::retrySave
         to SysengUC02Verification::VerifyFailedSaveRetryOnSameRequest;
+    dependency blockingGapClosure from UC02RequestLifecycle::finish, PlanningContinuations::rejectClosed
+        to SysengUC02Verification::VerifyBlockingPlanningGaps;
     dependency closure from UC02RequestLifecycle::finish
-        to SysengUC02Verification::VerifyPrerequisiteCycleRejection,
-           SysengUC02Verification::VerifyRequestedRevisionAndConfiguredRules,
+        to SysengUC02Verification::VerifyRequestedRevisionAndConfiguredRules,
            SysengUC02Verification::VerifyRequestAndPlanSavedBeforeReturn,
            SysengUC02Verification::VerifyPlanReturnClosesRequest;
 }

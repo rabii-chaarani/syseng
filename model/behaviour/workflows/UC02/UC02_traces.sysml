@@ -10,13 +10,15 @@ package SysengUC02WorkflowTraces {
         to handleUnresolvedScenarioSelections, VerifyScenarioSelectionCorrection;
     dependency workflowR04 from SysengUC02Rules::ResolveRulesForRequest
         to reportUnresolvedPlanningRules, VerifyMissingRuleConfiguration, VerifyUnresolvedRuleRetryOnSameRequest;
-    dependency workflowR05 from SysengUC02Inspect::InspectScope::checkCycles
-        to rejectCyclicPrerequisites, VerifyPrerequisiteCycleRejection;
+    dependency workflowBlockingGaps from SysengUC02Inspect::InspectScope::assessGaps,
+        SysengUC02Inspect::InspectScope::replyBlockingGaps
+        to generateImplementationPlanFromSelectedScenarios, VerifyBlockingPlanningGaps;
     dependency workflowR06 from SysengUC02Inspect::InspectScope::collectPrerequisites
         to limitPlanToSelectedScenarios, VerifyPlanScope;
     dependency workflowR07 from SysengUC02Inspect::InspectScope::assessGaps
         to describeScenarioTasks, VerifyScenarioTaskDetails;
-    dependency workflowR08 from SysengUC02Candidate::BuildCandidate::generateCandidate
+    dependency workflowR08 from SysengUC02Inspect::InspectScope::assessGaps,
+        SysengUC02Candidate::BuildCandidate::generateCandidate
         to orderPlanByPrerequisites, VerifyPrerequisiteOrder;
     dependency workflowR09 from SysengUC02Admission::AdmitPlanningCall, SysengUC02Candidate::BuildCandidate::generateCandidate
         to produceDeterministicPlan, VerifyDeterministicPlans;

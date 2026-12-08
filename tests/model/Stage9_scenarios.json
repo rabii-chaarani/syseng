@@ -517,6 +517,14 @@
         "args": "Stage9UC02PlanningFixtures::derivedCycle"
       },
       {
+        "name": "indeterminateOrder",
+        "args": "Stage9UC02PlanningFixtures::indeterminateOrder"
+      },
+      {
+        "name": "missingOutcome",
+        "args": "Stage9UC02PlanningFixtures::missingOutcome"
+      },
+      {
         "name": "repairedDeclaredCycle",
         "args": "Stage9UC02PlanningFixtures::repairedDeclaredCycle"
       },
@@ -655,6 +663,91 @@
       {
         "name": "retriedEngineerSave",
         "args": "Stage9UC02PlanningFixtures::retriedEngineerSave"
+      }
+    ]
+  },
+  "VC-UC02-15": {
+    "fixture": "verification/UC02/Stage9_UC02_continuation_fixtures.sysml",
+    "fixtureDependencies": [
+      "verification/UC02/Stage5_UC02_trusted_order.sysml",
+      "verification/UC02/Stage5_UC02_trusted_evidence.sysml",
+      "UC02_Stage7_save_receipt_fixtures.sysml"
+    ],
+    "subject": "Stage9UC02ContinuationFixtures::product",
+    "scenarios": [
+      {
+        "name": "missing current rules",
+        "args": "Stage9UC02ContinuationFixtures::missingRules"
+      },
+      {
+        "name": "foreign revision attribution",
+        "args": "Stage9UC02ContinuationFixtures::foreignRevision"
+      },
+      {
+        "name": "unconfirmed rule blocker",
+        "args": "Stage9UC02ContinuationFixtures::unconfirmedRule"
+      },
+      {
+        "name": "unpinned rule retry",
+        "args": "Stage9UC02ContinuationFixtures::unpinnedRules"
+      },
+      {
+        "name": "correction contradicts prior selection",
+        "args": "Stage9UC02ContinuationFixtures::conflictingCorrection"
+      }
+    ]
+  },
+  "VC-UC02-16": {
+    "fixture": "verification/UC02/Stage9_UC02_continuation_fixtures.sysml",
+    "fixtureDependencies": [
+      "verification/UC02/Stage5_UC02_trusted_order.sysml",
+      "verification/UC02/Stage5_UC02_trusted_evidence.sysml",
+      "UC02_Stage7_save_receipt_fixtures.sysml"
+    ],
+    "subject": "Stage9UC02ContinuationFixtures::product",
+    "scenarios": [
+      {
+        "name": "authorized unavailable revision",
+        "args": "Stage9UC02ContinuationFixtures::unavailableRevision"
+      },
+      {
+        "name": "authoritative empty rules on retry",
+        "args": "Stage9UC02ContinuationFixtures::emptyRules"
+      },
+      {
+        "name": "pinned corrected selection",
+        "args": "Stage9UC02ContinuationFixtures::pinnedCorrection"
+      },
+      {
+        "name": "verified original snapshot",
+        "args": "Stage9UC02ContinuationFixtures::verifiedSnapshot"
+      }
+    ]
+  },
+  "VC-UC02-17": {
+    "fixture": "verification/UC02/Stage9_UC02_continuation_fixtures.sysml",
+    "fixtureDependencies": [
+      "verification/UC02/Stage5_UC02_trusted_order.sysml",
+      "verification/UC02/Stage5_UC02_trusted_evidence.sysml",
+      "UC02_Stage7_save_receipt_fixtures.sysml"
+    ],
+    "subject": "Stage9UC02ContinuationFixtures::product",
+    "scenarios": [
+      {
+        "name": "confirmed non-commit retains private candidate",
+        "args": "Stage9UC02ContinuationFixtures::confirmedNonCommit"
+      },
+      {
+        "name": "confirmed commit and exact authentic delivery",
+        "args": "Stage9UC02ContinuationFixtures::exactDelivery"
+      },
+      {
+        "name": "commit with unproved delivery",
+        "args": "Stage9UC02ContinuationFixtures::unprovedDelivery"
+      },
+      {
+        "name": "same plan with wrong delivered request ID",
+        "args": "Stage9UC02ContinuationFixtures::wrongDeliveredId"
       }
     ]
   },

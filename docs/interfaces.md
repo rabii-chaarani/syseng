@@ -15,8 +15,8 @@ reply. The operation names are the candidate wire mapping for this draft.
 | Use case | Channel | Operation | Request item | Reply item | Requirements and verification |
 |---|---|---|---|---|---|
 | UC01 | MCP | `syseng_design` | `SysengUC01Interface::DesignCall` | `SysengUC01Interface::DesignReply` | [R-UC01-01–11](../model/requirements/UC01_requirements.sysml) · [VC-UC01-01–11, E2E](../model/verification/UC01_verification.sysml) |
-| UC02 | MCP and CLI | `syseng_plan_start` and `syseng plan start` | `SysengUC02Interface::StartPlanning` | `SysengUC02Interface::PlanningReply` | [R-UC02-01–11](../model/requirements/UC02_requirements.sysml) · [VC-UC02-01–11, 13–14](../model/verification/UC02_verification.sysml) |
-| UC02 | MCP and CLI | `syseng_plan_continue` and `syseng plan continue` | `SysengUC02Interface::ContinuePlanning` | `SysengUC02Interface::PlanningReply` | [R-UC02-02–04, 10–11](../model/requirements/UC02_requirements.sysml) · [VC-UC02-02–04, 10–11, 13–14](../model/verification/UC02_verification.sysml) |
+| UC02 | MCP and CLI | `syseng_plan_start` and `syseng plan start` | `SysengUC02Interface::StartPlanning` | `SysengUC02Interface::PlanningReply` | [R-UC02-01–04, 06–11](../model/requirements/UC02_requirements.sysml) · [VC-UC02-01–11, 13–14](../model/verification/UC02_verification.sysml) |
+| UC02 | MCP and CLI | `syseng_plan_continue` and `syseng plan continue` | `SysengUC02Interface::ContinuePlanning` | `SysengUC02Interface::PlanningReply` | [R-UC02-01–04, 10–11](../model/requirements/UC02_requirements.sysml) · [VC-UC02-02–05, 10–11, 13–14](../model/verification/UC02_verification.sysml) |
 | UC02 | CLI | `syseng plan rules` | `SysengUC02Interface::ConfigurePlanningRules` | `SysengUC02Interface::PlanningRuleReply` | [R-UC02-01, 04](../model/requirements/UC02_requirements.sysml) · [VC-UC02-04, 13](../model/verification/UC02_verification.sysml) |
 | UC03 | MCP | `syseng_component_structure` | `SysengArtifactInterfaces::GenerateComponentStructure` | `SysengArtifactInterfaces::ComponentStructureReply` | [R-UC03-01–04](../model/requirements/UC03_requirements.sysml) · [VC-UC03-01–04](../model/verification/UC03_verification.sysml) |
 | UC04 | MCP | `syseng_repository_scaffold` | `SysengArtifactInterfaces::GenerateScaffold` | `SysengArtifactInterfaces::ScaffoldReply` | [R-UC04-01–02](../model/requirements/UC04_requirements.sysml) · [VC-UC04-01–02](../model/verification/UC04_verification.sysml) |
@@ -58,10 +58,12 @@ inconclusive verdict carries its defined reply and diagnostics.
   accepted record. Rule retries read current rules and save retries use the
   retained candidate. A successful save commits the exact plan and request
   before the reply, then the request closes. The public reply excludes pending
-  state and the private candidate on a failed save. An unavailable revision,
-  prerequisite cycle, or blocking model gap closes the request. Unresolved
-  selections, missing or unresolved rules, and a failed save have their own
-  replies and leave the request open.
+  state and the private candidate on a failed save. When a valid prerequisite
+  order or a task outcome cannot be determined, the broker returns
+  `blockingModelGap` with the current request ID and gap details, closes the
+  request, and omits the plan. An unavailable revision also closes the request.
+  Unresolved selections, missing or unresolved rules, and a failed save have
+  their own replies and leave the request open.
 - **UC03–UC05.** Component structure returns all five categories or a failure.
   A scaffold may be valid and empty. Source generation returns supported files
   and remaining implementation, including partial results and blockers.
@@ -164,6 +166,187 @@ against the bound repository scope and graph generation. Code Evidence accepts
 only links with the matching `matchedModel`, `matchedFeatureKey` and verified
 graph evidence. It retains established model context and reports missing
 links alongside it.
+
+### Planning admission and save evidence
+
+The gateway supplies internal admission proof to the Planning owner for the
+authenticated project, principal, role, request and invocation. It obtains the
+request owner and prior-effect authority independently. The request must have
+no unresolved earlier effect, including after reconstruction. A retry submitted
+while an effect is pending goes to the owning queue. Before admitting it,
+acquire new evidence of the current accepted record. The owner emits the
+selected queued invocation on `planningRetryReady`; the gateway binds the
+new admission exchange to that notification and matches the original request
+ID in its typed continuation body to the same owner. Each refused retry carries
+its own invocation and recipient.
+
+Bind record lookups, the immutable model revision, current rule configuration,
+and resolution of that exact configuration to the active admitted invocation.
+The Planning owner supplies the live accepted record; Project Records supplies
+the durable record and current configuration; ModelAdapter supplies the
+independently pinned model evidence used for rule resolution. The Planning
+owner retains rule interpretation. Each typed read receipt echoes the exact
+query, authority and exchange, and carries its payload identity and the
+accepted state, pin or configuration identity where applicable. The
+revision lookup names the exact revision requested. A durable legacy record
+can be read and held. Correction or rule retry still requires independent
+evidence of its original immutable pin. A retained-candidate save retry keeps
+the prior plan without reacquiring missing model evidence. A checked absence in the correct scope
+may select its modeled domain reply. Missing, stale or mismatched evidence
+leaves the accepted state intact and takes the operation-error path.
+
+For a save, the Planning owner proposes its exact admitted record and candidate.
+The gateway authorizes the effect and opens one store exchange under the
+authenticated dispatch. Its association includes the broker-assigned effect
+identity, request, retained revision pin and immutable payload identity.
+Compute the payload identity as the lowercase hexadecimal SHA-256 of compact
+UTF-8 JSON for this ordered tuple. Use Go `encoding/json.Marshal` with its
+default escaping, no extra whitespace and no final newline. The encoder
+validates every string as UTF-8 before marshaling. The tuple has no map fields.
+
+```text
+["syseng-plan-save-v1",
+ [projectId, principalId, role],
+ requestId, pinnedRevisionKeyOrNull,
+ [requestId, callerId, modelRevision, scenarioSelections, unresolvedSelections,
+  closed, rulesUsed, tasks]]
+```
+
+Each rule is `[content, [[dependent, prerequisite], ...]]`. Each task is
+`[sourceElement, prerequisites, observableOutcomeOrNull, actions, components,
+interfaces, verificationCases, gapNotes]`. Collections encode as arrays,
+including established empty collections. Encode an absent retained legacy pin
+or optional outcome as JSON null. A retry never acquires a replacement pin.
+Project the retained inputs and the admitted candidate into the completed
+request record with its stored closed bit set. A verified publication receipt
+is still required before the owner accepts closure.
+
+Planning projects its intent into the existing project record update. The
+gateway computes the identity from the supplied intent, and the record service checks
+it against the exact update in the same transaction that stores request and
+plan. The gateway independently matches the pin to the Planning owner's held pin.
+Both sides derive the payload identity from the record and candidate that will
+actually be committed. Every accepted observer response must match this
+outstanding exchange, the authorized operation, and the actual records
+provider. Retire the write exchange after its matched response or verified
+exchange expiry. Keep the original effect fenced across restart. Retain the
+receipt identity, authoritative status and original diagnostic bytes only
+when the store provides a coherent committed or not-committed result.
+For non-commit, the original blocker bytes must also be present and verified
+before either path can retain the result. A missing, unresolved or contradictory
+response leaves the receipt slot empty.
+
+The gateway may then issue a read-only `planningSaveRead` through Project
+Records for the same effect, using a separate one-use exchange. It matches
+the actual provider, the outstanding read, and the original authenticated
+write association, including the exact payload and pin. The provider reads
+the original effect's recorded outcome. Record absence alone proves no
+non-commit. A missing or unproved outcome consumes no receipt slot and permits
+another independently matched read. Record an established outcome only while
+the effect is still unresolved, the write has retired and the receipt slot
+is empty. Consume the matched read and compare and set the slot under the
+effect's synchronization boundary. Later reads and publication preserve the
+retained receipt. Recovery never issues another save for the fenced effect.
+
+The authoritative receipt claims committed, not committed, or unresolved. The
+record service carries raw diagnostic bytes as standard padded base64 on the
+planning store result. The gateway decodes them before any text decoding.
+Require valid UTF-8 and at least one graphic non-space Unicode character.
+The gateway attests the full original text for that receipt and matches it to
+the exact original reply detail. A provider or caller cannot supply its own
+verification claim. Pass the modeled owner event only after matching the
+receipt, request, invocation and recipient. A confirmed save requires separate
+publication evidence that the exact ordered result and original request ID
+reached the same caller. Observe the request ID in the delivered reply.
+Missing, contradictory or unproved settlement leaves retry and accepted closure
+unresolved. Verify the actual producer and transport when binding the callback.
+
+Planning supplies the original admitted work and owner state in
+`planningCheckpoint` before the gateway dispatches the write. Atomically
+persist the exact checkpoint against the authenticated original association and
+its fence. Verify its immutable pin and recomputed ordered completed payload.
+The checkpoint identity binds the exact versioned UTF-8 context bytes and
+the ordered acknowledged queue and dispatches. Encode the context in
+standard padded base64 and record the original typed admission variant.
+Planning verifies those bytes and decodes them to its private typed event. Retain the
+same original effect and candidate as the checkpoint advances to include newly
+queued authenticated submissions. A checkpoint append preserves the exact
+original work, prior accepted record, owner identity, pin and invocation history.
+It adds only the ordered authenticated queue entry. Durably record the new queue
+before acknowledging each waiting submission. In that same transaction retain
+the exact original authenticated dispatch of each queued invocation, including
+project, principal, role and typed continuation with its ordered corrections.
+The compact Planning queue references those dispatches. Re-admission after
+recovery uses the exact original retained body and authenticated scope, and
+obtains a fresh exchange and current provider evidence.
+
+When recovering, verify the current checkpoint and match its digest and
+original association against the authoritative read and local evidence. Claim
+one rightful receiver for the original effect. Send `planningRestore` and
+observe that it has entered reconciliation before delivering the stored
+settlement. A receipt may be definitive before the owner restores. Preserve
+and replay that same proof after each restart until matching owner application
+is durable. The provider can report definitive non-commit after expiry only
+when it has established that the retired write cannot commit later.
+To retire the original exchange, the independently established sole gateway
+owner issues a governed record update with the exact `planningSave`
+association and an absent `planning` record. After ruling out an outstanding
+write, Project Records atomically checks the current fenced association and
+absence of an authoritative settled result. It records the terminal original
+non-commit receipt without writing or reissuing the plan. A conflicting or
+already settled exchange preserves the existing result. Recovery then uses a
+new independently matched read of the original effect.
+
+Persist accepted state and dispositions of acknowledged waiting submissions
+together with `planningApplication`. If the owner has already applied the
+outcome, the recovery read returns its durable acknowledgement and the gateway
+completes the recorded dispositions with their original correlation. Before
+releasing the fence, match the original exchange, receipt and current
+checkpoint to the acknowledgement and independently verify the exact durable
+accepted state and queue dispositions. Compare the current checkpoint identity
+from the same authoritative read as those exact observations. Committed closure
+records the addressed refusal for every durably queued submission in order.
+Confirmed non-commit preserves the acknowledged queue in order for continuation.
+Serialize queue append, owner application and fence release on the same
+per-effect ownership boundary. Each append and application compares the
+expected checkpoint revision against the actual current revision in the
+atomic update. If an append wins, settlement uses the updated queue or keeps
+the fence. If settlement wins, that submission routes to the settled owner. A failed, lost or mismatched
+acknowledgement leaves the original effect fenced.
+
+After actual caller receipt, the gateway durably records independent
+`planningPublication` against the original authoritative commit and verifies
+the acknowledged publication identity before delivering the owner outcome.
+Project Records compares the exact original association, store receipt,
+delivered request ID, ordered plan and accepted state identity. After the
+delivered ordered plan has been verified against the original completed-plan
+payload identity, compute the publication identity as lowercase hexadecimal
+SHA-256 of this compact UTF-8 JSON tuple. Use Go `encoding/json.Marshal`
+with default escaping and no final newline.
+
+```text
+["syseng-plan-publication-v1",
+ [invocationId, exchangeRequestId], [projectId, principalId, role],
+ effectId, planningRequestId, payloadId, pinnedRevisionKeyOrNull,
+ storeReceiptId, acceptedStateIdentity, deliveredRequestId]
+```
+
+A publication is immutable once retained. Committed owner application must
+compare this retained proof to the original effect, store receipt and accepted
+state identity within the same transaction that records the owner application.
+Recovery reads it independently alongside the
+original receipt and current checkpoint and restores the owner before
+replaying the same verified proof. Receipt, publication and accepted owner
+application remain distinct durable observations. A missing publication
+still leaves committed closure unestablished.
+
+The LocalBroker saves from the governed retained request path when
+`SYSENG_ENABLE_PLANNING_SAVE_RECEIPTS=1`. The flag defaults off. LocalBroker
+owns the flag and removes it after native UC02 qualification and approved
+rollout. A durable store receipt alone keeps accepted closure pending.
+The protected unbuffered Go workflow channel provides a local delivery
+observation. Native transports still require their separately verified
+caller receipt evidence.
 
 ### Standalone design review evidence
 

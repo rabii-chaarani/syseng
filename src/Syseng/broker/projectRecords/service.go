@@ -71,6 +71,22 @@ func RunWithReadiness(ctx context.Context, sqlitePath string, port brokercontrac
 		ON project_records (project_id, record_key) WHERE record_type = 'planning'`); err != nil {
 		return err
 	}
+	for _, statement := range []string{
+		`CREATE UNIQUE INDEX IF NOT EXISTS project_records_planning_save_fence_id
+			ON project_records (project_id, record_key) WHERE record_type = 'planning-save-fence'`,
+		`CREATE UNIQUE INDEX IF NOT EXISTS project_records_planning_save_checkpoint_id
+			ON project_records (project_id, record_key) WHERE record_type = 'planning-save-checkpoint'`,
+		`CREATE UNIQUE INDEX IF NOT EXISTS project_records_planning_save_receipt_id
+			ON project_records (project_id, record_key) WHERE record_type = 'planning-save-receipt'`,
+		`CREATE UNIQUE INDEX IF NOT EXISTS project_records_planning_save_application_id
+			ON project_records (project_id, record_key) WHERE record_type = 'planning-save-application'`,
+		`CREATE UNIQUE INDEX IF NOT EXISTS project_records_planning_save_publication_id
+			ON project_records (project_id, record_key) WHERE record_type = 'planning-save-publication'`,
+	} {
+		if _, err := db.ExecContext(ctx, statement); err != nil {
+			return err
+		}
+	}
 	if ready != nil {
 		close(ready)
 	}
@@ -121,11 +137,32 @@ func RunWithReadiness(ctx context.Context, sqlitePath string, port brokercontrac
 }
 
 func readRecords(ctx context.Context, db *sql.DB, selection *brokercontracts.RecordSelection) (*brokercontracts.ProjectRecordsResult, error) {
-	result := &brokercontracts.ProjectRecordsResult{ConfiguredRules: []brokercontracts.ConfiguredPlanningRule{}}
 	if selection == nil || !validCaller(selection.Caller) {
 		return blockedRecords(invalidCallerBlocker), nil
 	}
 	caller := selection.Caller
+	if selection.PlanningRead != nil {
+		if selection.RequestId != nil || selection.PlanningSaveRead != nil || selection.ExaminationId != nil || selection.Attempt != nil {
+			return blockedRecords(invalidUpdateBlocker), nil
+		}
+		return readDurablePlanningRequest(ctx, db, caller, *selection.PlanningRead)
+	}
+	if selection.PlanningSaveRead != nil {
+		if selection.RequestId != nil || selection.ExaminationId != nil || selection.Attempt != nil ||
+			!validPlanningSaveRead(caller, *selection.PlanningSaveRead) {
+			return blockedRecords(invalidCallerBlocker), nil
+		}
+		read, planning, err := readPlanningSave(ctx, db, caller, *selection.PlanningSaveRead)
+		if err != nil {
+			return nil, err
+		}
+		return &brokercontracts.ProjectRecordsResult{
+			ConfiguredRules: []brokercontracts.ConfiguredPlanningRule{},
+			Planning:        planning, PlanningSaveRead: read,
+		}, nil
+	}
+
+	result := &brokercontracts.ProjectRecordsResult{ConfiguredRules: []brokercontracts.ConfiguredPlanningRule{}}
 
 	var err error
 	if result.Design, err = readRecord[brokercontracts.UC01ReviewLedger](ctx, db, caller.ProjectId, "", "", designRecord, "current"); err != nil {
@@ -142,6 +179,12 @@ func readRecords(ctx context.Context, db *sql.DB, selection *brokercontracts.Rec
 		}
 		if result.Planning, err = readRecord[brokercontracts.RequestEvidence](ctx, db, caller.ProjectId, caller.PrincipalId, string(caller.Role), planningRecord, *selection.RequestId); err != nil {
 			return nil, err
+		}
+		if selection.PlanningSaveRead == nil && result.Planning != nil {
+			result.PlanningSaveRead, err = planningSaveDiscoveryHint(ctx, db, caller, *selection.RequestId)
+			if err != nil {
+				return nil, err
+			}
 		}
 	}
 	if selection.ExaminationId != nil {
@@ -182,6 +225,33 @@ func readRecords(ctx context.Context, db *sql.DB, selection *brokercontracts.Rec
 func commitUpdate(ctx context.Context, db *sql.DB, update *brokercontracts.ProjectRecordUpdate) (*brokercontracts.StoreReceipt, error) {
 	if update == nil || !validCaller(update.Caller) {
 		return blockedReceipt(invalidCallerBlocker), nil
+	}
+	if update.PlanningCheckpoint != nil {
+		if update.Design != nil || update.Planning != nil || update.PlanningSave != nil || update.PlanningApplication != nil || update.PlanningPublication != nil || update.PlanningRules != nil || update.Examination != nil {
+			return blockedReceipt(invalidUpdateBlocker), nil
+		}
+		return commitPlanningCheckpoint(ctx, db, update.Caller, update.PlanningCheckpoint)
+	}
+	if update.PlanningSave != nil {
+		if update.Design != nil || update.PlanningApplication != nil || update.PlanningPublication != nil || update.PlanningRules != nil || update.Examination != nil {
+			return blockedReceipt(invalidUpdateBlocker), nil
+		}
+		if update.Planning == nil {
+			return retirePlanningSave(ctx, db, update.Caller, update.PlanningSave)
+		}
+		return commitPlanningSave(ctx, db, update.Caller, update.Planning, update.PlanningSave)
+	}
+	if update.PlanningApplication != nil {
+		if update.Design != nil || update.PlanningSave != nil || update.PlanningCheckpoint != nil || update.PlanningPublication != nil || update.PlanningRules != nil || update.Examination != nil {
+			return blockedReceipt(invalidUpdateBlocker), nil
+		}
+		return commitPlanningApplication(ctx, db, update.Caller, update.Planning, update.PlanningApplication)
+	}
+	if update.PlanningPublication != nil {
+		if update.Design != nil || update.Planning != nil || update.PlanningSave != nil || update.PlanningCheckpoint != nil || update.PlanningApplication != nil || update.PlanningRules != nil || update.Examination != nil {
+			return blockedReceipt(invalidUpdateBlocker), nil
+		}
+		return commitPlanningPublication(ctx, db, update.Caller, update.PlanningPublication)
 	}
 	count := 0
 	for _, present := range []bool{update.Design != nil, update.Planning != nil, update.PlanningRules != nil, update.Examination != nil} {
@@ -230,6 +300,13 @@ func commitPlanning(ctx context.Context, db *sql.DB, caller sysengcontracts.Auth
 		return err
 	}
 	defer tx.Rollback()
+	activeFence, err := recordExists(ctx, tx, caller, planningSaveFenceRecord, request.RequestId)
+	if err != nil {
+		return err
+	}
+	if activeFence {
+		return errors.New("planning request has an active save fence")
+	}
 
 	var owner, role string
 	var payload []byte

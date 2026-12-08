@@ -117,7 +117,8 @@ def binding_findings(actions, bindings, verification_package_names, pr1_metadata
         scopes = sorted(row["site"]["scope"] for row in provider_rows
                         if row["site"]["scope"] not in concrete_provider_sites)
         if concrete_provider_sites:
-            print(f"Verified concrete UC08 callback bindings: {len(concrete_provider_sites)}.")
+            for site in sorted(concrete_provider_sites):
+                print(f"Verified concrete provider binding: {site}.")
         if scopes:
             findings.append(f"{len(scopes)} provider-dispatch site(s) lack concrete callback bindings: {', '.join(scopes)}.")
         return findings
@@ -316,8 +317,10 @@ def main():
             )
             concrete_sites = ()
             if not args.pr1_baseline:
+                from check_uc02_provider_binding import verify_uc02_provider_binding
                 from check_uc08_provider_bindings import verify_uc08_provider_bindings
-                concrete_sites = verify_uc08_provider_bindings(root, args.go, action_bindings)
+                concrete_sites = (verify_uc08_provider_bindings(root, args.go, action_bindings)
+                                  + verify_uc02_provider_binding(root, args.go, action_bindings))
                 observed_model_sha256, _ = snapshot_model(scratch / "witness-model", root=root)
                 if observed_model_sha256 != current_model_sha256:
                     raise ValueError("The model changed during traceability verification")

@@ -33,22 +33,25 @@ def rule(name, *links):
 BASE_RULE = rule("shared interface", link("Report", "Shared"), link("Review", "Shared"))
 EXTRA_RULE = rule("include option", link("Review", "Option"))
 CYCLE_RULE = rule("return edge", link("RuleTail", "RuleHead"))
+ORDER_GAP = "Cannot determine a valid prerequisite order for the selected tasks"
 SCENARIOS = ("Report", "Review", "DeclaredA", "RuleHead", "NoOutcome", "BadOrder")
 EDGES = (("Report", "Common"), ("Review", "Common"), ("DeclaredA", "DeclaredB"),
          ("DeclaredB", "DeclaredA"), ("RuleHead", "RuleTail"), ("Common", "Base"))
 
 
 def revision(key):
+    repaired = key == "new"
+    edges = tuple(edge for edge in EDGES if not repaired or edge != ("DeclaredB", "DeclaredA"))
     tasks = []
     for name in sorted(set(SCENARIOS) | {"Base", "Common", "DeclaredB", "Option", "RuleTail", "Shared"}):
         tasks.append(obj("ImplementationTask", sourceElement=QUOTE(name), prerequisites="()",
-                         observableOutcome="()" if name == "NoOutcome" else QUOTE(f"{key} {name} ready"),
+                         observableOutcome="()" if name == "NoOutcome" and not repaired else QUOTE(f"{key} {name} ready"),
                          actions=strings(["Compile"]) if name == "Report" else "()",
                          components=strings(["Worker"]) if name == "Report" else "()",
                          interfaces=strings(["Shared"]) if name == "Report" else "()",
                          verificationCases=strings(["Check"]) if name == "Report" else "()", gapNotes="()"))
     return obj("PlanningRevision", revisionKey=QUOTE(key), scenarioNames=strings(SCENARIOS),
-               declaredLinks=seq(link(*edge) for edge in EDGES), indeterminateOrderFor=strings(["BadOrder"]),
+               declaredLinks=seq(link(*edge) for edge in edges), indeterminateOrderFor=strings([] if repaired else ["BadOrder"]),
                tasksByIdentity=seq(tasks))
 
 
@@ -168,7 +171,7 @@ def check_plans():
     for caller, selected in (("agent", ("Review", "Report")), ("engineer", ("Report", "Review"))):
         s.call(caller, "plan", selections=selected, closed=True,
                required=("resolveRevision", "resolveSelections", "readRules", "collectPrerequisites",
-                         "checkCycles", "assessGaps", "generateCandidate", "saveCandidate",
+                         "assessGaps", "generateCandidate", "saveCandidate",
                          "returnSavedPlan", "closeRequest"))
     s.call("engineer", "refused", prior=2, required=("refuseContinuation",), absent=("build", "save"))
     p = s.execute("R01/02/06/07/08/09/10/11 first build and reversed selections")
@@ -181,6 +184,8 @@ def check_plans():
                              "Missing interface reference", "Missing verification reference"]}
     for key, values in expected.items():
         assert p[key + "1"] == p[key + "2"] == values, (key, p[key + "1"], p[key + "2"])
+    for key in ("reportPrerequisites", "reviewPrerequisites"):
+        assert p[key + "1"] == p[key + "2"] == ["Common", "Shared"]
 
 
 def check_retries(caller, other):
@@ -252,19 +257,25 @@ def check_verification_inputs():
 
 
 def check_terminal():
-    for selection, rev, rules, outcome, details in (
-        ("Report", "missing", (), "unavailableRevision", ("missing",)),
-        ("DeclaredA", "old", (BASE_RULE,), "cycle", ("DeclaredA", "DeclaredB", "DeclaredA")),
-        ("RuleHead", "old", (CYCLE_RULE,), "cycle", ("RuleHead", "RuleTail", "RuleHead")),
-        ("BadOrder", "old", (BASE_RULE,), "blockingModelGap", ("BadOrder has indeterminate prerequisite order",)),
-        ("NoOutcome", "old", (BASE_RULE,), "blockingModelGap", ("NoOutcome lacks an observable outcome",)),
+    for selected, rev, rules, outcome, detail, ordered in (
+        (("Report",), "missing", (), "unavailableRevision", "missing", ["Base", "Common", "Shared", "Report"]),
+        (("Report", "DeclaredA"), "old", (BASE_RULE,), "blockingModelGap", ORDER_GAP,
+         ["Base", "Common", "DeclaredB", "DeclaredA", "Shared", "Report"]),
+        (("RuleHead",), "old", (CYCLE_RULE,), "blockingModelGap", ORDER_GAP, ["RuleTail", "RuleHead"]),
+        (("BadOrder",), "old", (BASE_RULE,), "blockingModelGap", "BadOrder has indeterminate prerequisite order", ["BadOrder"]),
+        (("NoOutcome",), "old", (BASE_RULE,), "blockingModelGap", "NoOutcome lacks an observable outcome", ["NoOutcome"]),
     ):
         s = Scenario()
-        s.call("engineer", outcome, selections=(selection,), revision_key=rev, rules=rules,
-               details=details, closed=True, required=("closeRequest",), absent=("generateCandidate", "save"))
-        s.call("engineer", "refused", prior=1, required=("refuseContinuation",))
-        s.call("engineer", "plan", revision_key="new", closed=True, required=("returnSavedPlan",))
-        s.execute("R01/05/11 " + selection + " terminal response and fresh request")
+        steps = ("closeRequest",) if rev == "missing" else ("assessGaps", "replyBlockingGaps", "closeRequest")
+        s.call("engineer", outcome, selections=selected, revision_key=rev, rules=rules,
+               details=(detail,), closed=True, required=steps, absent=("generateCandidate", "save"))
+        s.call("engineer", "refused", prior=1, required=("refuseContinuation",), absent=("build", "save"))
+        s.call("engineer", "plan", selections=selected, revision_key="new", closed=True,
+               required=("generateCandidate", "saveCandidate", "returnSavedPlan"))
+        replies = s.execute("R01/11 " + ", ".join(selected) + " terminal response and fresh request")
+        assert replies["id1"] != replies["id3"]
+        assert replies["tasks3"] == ordered
+        assert replies["observableOutcome3"] == [f"new {task} ready" for task in ordered]
 
 
 if __name__ == "__main__":
