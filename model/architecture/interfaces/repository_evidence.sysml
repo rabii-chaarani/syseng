@@ -1,4 +1,5 @@
 package SysengRepositoryEvidenceInterface {
+    private import SysengUC05SourceEvidenceInterface::GoModuleObservation;
     private import ScalarValues::*;
     private import ControlFunctions::*;
     private import SysengWorkflowContracts::EvidenceScope;
@@ -47,7 +48,16 @@ package SysengRepositoryEvidenceInterface {
         attribute selection : String[*];
         item relatedModel : BoundModelSelection[0..1] {
             doc /* For UC06, the independently resolved model entry whose
-                   feature evidence the requested implementation links concern. */
+                   feature evidence the requested implementation links concern.
+                   For UC05 Go module evidence, this binds the model to the
+                   same independently verified project and snapshot. */
+        }
+        attribute goPackageDirectory : String[0..1] {
+            doc /* For UC05 only, the package directory established by the
+                   approved generation layout for the qualified output.
+                   RepositoryAdapter searches its ancestor directories within
+                   the verified snapshot. The nearest manifest establishes
+                   the root. An invalid nearest manifest supplies a gap. */
         }
         item traceSelection : TraceEvidenceBinding[0..1] {
             doc /* For UC09 only. Establishes the selected function identity
@@ -94,6 +104,12 @@ package SysengRepositoryEvidenceInterface {
         item traceLinks : TraceRepositoryLinkResult[0..1] {
             doc /* The UC09 candidate correspondence response for the
                    current exchange. */
+        }
+        item goModule : GoModuleObservation[0..1] {
+            doc /* For the correlated UC05 module exchange, either the module
+                   declaration for the requested package directory or an
+                   observed gap in the verified snapshot. An execution or
+                   authority failure omits this receipt. */
         }
         attribute gaps : String[*];
     }

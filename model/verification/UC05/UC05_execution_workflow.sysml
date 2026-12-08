@@ -1,25 +1,22 @@
 package SysengUC05VerificationExecution {
     private import ScalarValues::*;
+    private import ControlFunctions::*;
+    private import SequenceFunctions::*;
     private import SysengSystem::Syseng;
     private import VerificationCases::VerdictKind;
     private import SysengUC05Workflow::*;
     private import SysengUC05Evidence::*;
-    private import SysengVerificationExecution::SameIdentifiers;
+    private import SysengUC05VerificationEvidence::*;
+    private import SysengWorkflowContracts::SourceFile;
 
-    item def ExpectedReply {
-        doc /* Independent expected fields for one modeled request. */
-        attribute returnedFiles : String[*];
-        attribute remainingImplementation : String[*];
-        attribute affectedParts : String[*];
-        attribute unresolvedDependencies : String[*];
-        attribute blockers : String[*];
-        attribute replyLanguage : String[*];
-        attribute incomplete : Boolean;
+    item def ExpectedReply :> ExpectedSourceGenerationResult {
+        doc /* Expected outcome of one UC05 modeled verification example. */
     }
 
     item def VerificationExample {
-        doc /* Boundary input and expected observations for a named scenario. */
+        doc /* Request, controlled emitter observation and independent expectations. */
         item request : SourceRequest;
+        item emission : SourceEmission[0..1];
         item expected : ExpectedReply;
     }
 
@@ -34,35 +31,36 @@ package SysengUC05VerificationExecution {
         out attribute blockers : String[*];
         out attribute replyLanguage : String[*];
         out attribute incomplete : Boolean;
+        out item files : SourceFile[*] ordered;
+        out attribute executionFault : String[0..1];
         out attribute captureComplete : Boolean;
+        ref item observedReply : GenerationReply;
         objective { doc /* Compare the actual workflow reply with independent expectations. */ }
 
         first start;
         then action beginScope;
         then action exercise : GenerateSourceCodeWorkflow {
             in item :>> request = example.request;
+            in item :>> emission = example.emission;
         }
         then action endScope {
-            assign returnedFiles := exercise.reply.returnedFiles;
-            assign remainingImplementation := exercise.reply.remainingImplementation;
-            assign affectedParts := exercise.reply.affectedParts;
-            assign unresolvedDependencies := exercise.reply.unresolvedDependencies;
-            assign blockers := exercise.reply.blockers;
-            assign replyLanguage := exercise.reply.replyLanguage;
-            assign incomplete := exercise.reply.incomplete;
+            assign observedReply := if exercise.reply->notEmpty() ? exercise.reply else new GenerationReply();
+            assign files := exercise.files;
+            assign executionFault := exercise.executionFault;
+            assign returnedFiles := observedReply.returnedFiles;
+            assign remainingImplementation := observedReply.remainingImplementation;
+            assign affectedParts := observedReply.affectedParts;
+            assign unresolvedDependencies := observedReply.unresolvedDependencies;
+            assign blockers := observedReply.blockers;
+            assign replyLanguage := observedReply.replyLanguage;
+            assign incomplete := observedReply.incomplete;
             assign captureComplete := true;
         }
         then done;
 
         return verdict : VerdictKind =
             if not captureComplete ? VerdictKind::inconclusive
-            else if SameIdentifiers(returnedFiles, example.expected.returnedFiles)
-                and SameIdentifiers(remainingImplementation, example.expected.remainingImplementation)
-                and SameIdentifiers(affectedParts, example.expected.affectedParts)
-                and SameIdentifiers(unresolvedDependencies, example.expected.unresolvedDependencies)
-                and SameIdentifiers(blockers, example.expected.blockers)
-                and SameIdentifiers(replyLanguage, example.expected.replyLanguage)
-                and incomplete == example.expected.incomplete
+            else if MatchesSourceGenerationResult(example.expected, exercise.reply, files, executionFault)
             ? VerdictKind::pass else VerdictKind::fail;
     }
 }

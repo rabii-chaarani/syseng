@@ -17,6 +17,7 @@ package SysengModelEvidenceInterface {
     private import SysengUC01EarlySimulationInterface::EarlySimulationRunnerStart;
 
     private import SysengUC02PlanningInputReads::*;
+    private import SysengUC05SourceEvidenceInterface::SourceGenerationReceipt;
 
     enum def ModelEvidenceOperation {
         doc /* Operations of the pinned model provider. */
@@ -31,6 +32,7 @@ package SysengModelEvidenceInterface {
         enum observeEarlySimulation;
         enum resolveTraceAction;
         enum verifyTraceActions;
+        enum inspectSourceGeneration;
     }
 
     item def ModelSelectionResolutionCall {
@@ -41,8 +43,8 @@ package SysengModelEvidenceInterface {
         attribute snapshotKey : String;
         attribute modelEntry : String;
         attribute operation : ModelEvidenceOperation[0..1] {
-            doc /* Present as inspectDesignReview for UC07, whose selection
-                   can return a distinguished observed read failure. */
+            doc /* inspectDesignReview for UC07 and inspectSourceGeneration for
+                   UC05 can return a distinguished observed read failure. */
         }
     }
 
@@ -56,7 +58,7 @@ package SysengModelEvidenceInterface {
     item def ModelSelectionResolutionResult {
         doc /* Exactly one outcome for the correlated request. Bound supplies
                a resolved entry. Read failure supplies the observed entry
-               read failure under a verified UC07 or UC08 scope. Blocker supplies the execution
+               read failure under a verified UC05, UC07 or UC08 scope. Blocker supplies the execution
                failure, including invalid selection, correlation, authority or
                provider configuration. */
         item exchange : EvidenceExchange;
@@ -69,7 +71,9 @@ package SysengModelEvidenceInterface {
         doc /* An authorized model operation at its resolved source scope.
                Draft files and scenario inputs are present when applicable.
                For inspectDesignReview, the gateway binds the authenticated
-               engineer, verified scope, entry and operation to one exchange. */
+               engineer, verified scope, entry and operation to one exchange.
+               For inspectSourceGeneration, the gateway binds one exchange to
+               the admitted agent invocation and its verified scope and entry. */
         item scope : EvidenceScope;
         item exchange : EvidenceExchange[0..1];
         item planningRead : PlanningInputReadKey[0..1];
@@ -137,6 +141,18 @@ package SysengModelEvidenceInterface {
                    in the inventory. Inability to attest the inventory or an
                    invalid expectation declaration supplies the execution
                    blocker and omits this receipt. */
+        }
+        item sourceGeneration : SourceGenerationReceipt[0..1] {
+            doc /* For inspectSourceGeneration, echoes the qualified entry and
+                   scope of the outstanding exchange. A readable empty selection
+                   has zero units. Inability to attest the inventory reports a
+                   provider blocker and omits the receipt. */
+        }
+        item sourceGenerationReadFailure : ModelSelectionReadFailure[0..1] {
+            doc /* For inspectSourceGeneration only. A failure to read the
+                   verified entry produces the UC05 unusable-model blocker.
+                   A response carries either source facts, this observed
+                   failure, or the generic execution blocker. */
         }
         item diagnostics : ModelDiagnostics[0..1];
         item scenarioPreparation : ScenarioPreparation[0..1];

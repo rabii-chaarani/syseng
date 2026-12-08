@@ -41,7 +41,12 @@ package SysengArtifactInterfaces {
     item def SourceGenerationReply :> WorkflowReply, GenerationReply {
         doc /* Contains source files, interfaces or stubs at the reported
                returned paths, together with the established gaps and blockers.
-               The contents are returned for a separate authorized application. */
+               A verified unreadable entry is a model-input blocker. Missing
+               verified facts affect the outputs depending on those facts.
+               A failed or mismatched authority exchange is a tool fault.
+               The staged reply takes its files from the accepted invocation
+               outcome. The gateway authorizes publication. Applying returned
+               files requires its own authorized operation. */
         item files : SourceFile[*];
     }
 }

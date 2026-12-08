@@ -943,6 +943,15 @@
         "args": "Stage9UC05Fixtures::completeWithStub"
       },
       {
+        "name": "wrongText",
+        "args": "Stage9UC05Fixtures::wrongText",
+        "verdict": "fail"
+      },
+      {
+        "name": "failedEmission",
+        "args": "Stage9UC05Fixtures::failedEmission"
+      },
+      {
         "name": "correctedRust",
         "args": "Stage9UC05Fixtures::correctedRust"
       }

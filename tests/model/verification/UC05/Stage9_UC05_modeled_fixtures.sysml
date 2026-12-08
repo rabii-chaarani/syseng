@@ -1,10 +1,22 @@
 package Stage9UC05Fixtures {
     private import SysengSystem::Syseng;
-    private import SysengUC05Workflow::*;
     private import SysengUC05Evidence::*;
     private import SysengUC05VerificationExecution::*;
+    private import SysengUC05VerificationEvidence::MatchesSourceGenerationResult;
+    private import SysengWorkflowContracts::SourceFile;
+    private import ScalarValues::*;
+    private import SequenceFunctions::*;
 
     part system : Syseng;
+
+    item expectedCFiles : SourceFile[*] = (
+        new SourceFile(path = "core.c", contents = "int ready(void) { return 1; }\n"),
+        new SourceFile(path = "core.h", contents = "int ready(void);\n"),
+        new SourceFile(path = "adapter.h", contents = "int adapt(void);\n"));
+    item observedCFiles : SourceEmission = new SourceEmission(files = (
+        new SourceFile(path = "adapter.h", contents = "int adapt(void);\n"),
+        new SourceFile(path = "core.c", contents = "int ready(void) { return 1; }\n"),
+        new SourceFile(path = "core.h", contents = "int ready(void);\n")));
 
     item unreadable : VerificationExample = new VerificationExample(
         request = new SourceRequest(
@@ -19,7 +31,6 @@ package Stage9UC05Fixtures {
                     fallbackFileKeys = (),
                     missingDependencies = ("Protocol")))),
         expected = new ExpectedReply(
-            returnedFiles = (),
             remainingImplementation = (),
             affectedParts = (),
             unresolvedDependencies = (),
@@ -45,14 +56,46 @@ package Stage9UC05Fixtures {
                     fullFileKeys = (),
                     fallbackFileKeys = ("adapter.h"),
                     missingDependencies = ("Service")))),
+        emission = observedCFiles,
         expected = new ExpectedReply(
-            returnedFiles = ("core.c", "core.h", "adapter.h"),
+            files = expectedCFiles,
             remainingImplementation = ("adapter.h"),
             affectedParts = (),
             unresolvedDependencies = (),
             blockers = (),
             replyLanguage = ("C"),
             incomplete = false));
+
+    item wrongText : VerificationExample = new VerificationExample(
+        request = completeWithStub.request,
+        emission = new SourceEmission(files = (
+            new SourceFile(path = "core.c", contents = "int ready(void) { return 0; }\n"),
+            new SourceFile(path = "core.h", contents = "int ready(void);\n"),
+            new SourceFile(path = "adapter.h", contents = "int adapt(void);\n"))),
+        expected = completeWithStub.expected);
+
+    item failedEmission : VerificationExample = new VerificationExample(
+        request = completeWithStub.request,
+        emission = new SourceEmission(files = observedCFiles.files, failure = "emitter failed"),
+        expected = new ExpectedReply(executionFault = "emitter failed", incomplete = false));
+
+    action duplicateArtifactControl {
+        item duplicateFiles : SourceFile[*] = (
+            new SourceFile(path = "core.c", contents = "int ready(void) { return 1; }\n"),
+            new SourceFile(path = "core.c", contents = "int ready(void) { return 1; }\n"),
+            new SourceFile(path = "adapter.h", contents = "int adapt(void);\n"));
+        out attribute observedCount : Integer;
+        out attribute accepted : Boolean;
+        first start;
+        then action compare {
+            assign observedCount := duplicateFiles->size();
+            assign accepted := MatchesSourceGenerationResult(completeWithStub.expected,
+                new GenerationReply(returnedFiles = ("core.c", "core.h", "adapter.h"),
+                    remainingImplementation = "adapter.h", replyLanguage = "C"),
+                duplicateFiles, ());
+        }
+        then done;
+    }
 
     item unsupportedLanguage : VerificationExample = new VerificationExample(
         request = new SourceRequest(
@@ -67,7 +110,6 @@ package Stage9UC05Fixtures {
                     fallbackFileKeys = (),
                     missingDependencies = ()))),
         expected = new ExpectedReply(
-            returnedFiles = (),
             remainingImplementation = (),
             affectedParts = (),
             unresolvedDependencies = (),
@@ -87,8 +129,9 @@ package Stage9UC05Fixtures {
                     fullFileKeys = ("main.rs"),
                     fallbackFileKeys = (),
                     missingDependencies = ()))),
+        emission = new SourceEmission(files = new SourceFile(path = "main.rs", contents = "fn main() {}\n")),
         expected = new ExpectedReply(
-            returnedFiles = ("main.rs"),
+            files = new SourceFile(path = "main.rs", contents = "fn main() {}\n"),
             remainingImplementation = (),
             affectedParts = (),
             unresolvedDependencies = (),
@@ -103,7 +146,6 @@ package Stage9UC05Fixtures {
             targetLanguage = "C",
             parts = ()),
         expected = new ExpectedReply(
-            returnedFiles = (),
             remainingImplementation = (),
             affectedParts = (),
             unresolvedDependencies = (),
@@ -135,8 +177,9 @@ package Stage9UC05Fixtures {
                     fullFileKeys = ("core.c", "core.h"),
                     fallbackFileKeys = (),
                     missingDependencies = ()))),
+        emission = observedCFiles,
         expected = new ExpectedReply(
-            returnedFiles = ("core.c", "core.h", "adapter.h"),
+            files = expectedCFiles,
             remainingImplementation = ("adapter.h"),
             affectedParts = ("Dependent"),
             unresolvedDependencies = ("Protocol"),
@@ -157,7 +200,6 @@ package Stage9UC05Fixtures {
                     fallbackFileKeys = (),
                     missingDependencies = ("Protocol")))),
         expected = new ExpectedReply(
-            returnedFiles = (),
             remainingImplementation = (),
             affectedParts = ("Dependent"),
             unresolvedDependencies = ("Protocol"),
@@ -172,7 +214,6 @@ package Stage9UC05Fixtures {
             targetLanguage = "C",
             parts = ()),
         expected = new ExpectedReply(
-            returnedFiles = (),
             remainingImplementation = (),
             affectedParts = (),
             unresolvedDependencies = (),

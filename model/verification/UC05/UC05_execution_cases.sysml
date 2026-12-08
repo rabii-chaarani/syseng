@@ -2,7 +2,8 @@ package SysengUC05VerificationExecutionCases {
     private import SysengUC05VerificationExecution::ExerciseWorkflow;
 
     analysis def CheckCompleteSupportedSourceOutput :> ExerciseWorkflow {
-        doc /* Verify returned file identities and declared implementation remaining. */
+        doc /* Verify returned file identities, exact text and implementation remaining.
+               Controls exercise incorrect text and faults that suppress file delivery. */
     }
     dependency modeledVerification01 from SysengUC05Verification::VerifyCompleteSupportedSourceOutput
         to CheckCompleteSupportedSourceOutput;

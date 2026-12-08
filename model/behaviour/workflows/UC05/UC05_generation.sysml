@@ -3,13 +3,18 @@ package SysengUC05Generation {
     private import ControlFunctions::*;
     private import SequenceFunctions::*;
     private import SysengUC05Evidence::*;
+    private import SysengUC05Emission::*;
+    private import SysengWorkflowContracts::SourceFile;
 
     action def GenerateSupportedFiles {
         doc /* Assess support for the admitted request, then construct its reply. */
         in item parts : PartEvidence[*];
         in attribute targetLanguage : String;
-        out item reply : GenerationReply = new GenerationReply();
-        attribute supported : String[*];
+        in item emission : SourceEmission[0..1];
+        out item reply : GenerationReply[0..1] = new GenerationReply();
+        out item files : SourceFile[*] ordered;
+        out attribute executionFault : String[0..1];
+        attribute supported : String[*] ordered nonunique;
         ref gaps : PartEvidence[*];
 
         first start;
@@ -32,12 +37,24 @@ package SysengUC05Generation {
         then done;
 
         action generateFiles {
-            doc /* Realise specified behaviour and emit supported interfaces and
-                   stubs. Delivery requires exactly the assessed files. */
-            assign reply.returnedFiles := supported;
+            doc /* Consume the local emitter observation after path assessment. */
+            assign executionFault := SourceEmissionFault(supported, emission);
+        }
+        then emissionRoute;
+        decide emissionRoute;
+        if executionFault->isEmpty() then collectFiles;
+        else reportEmissionFault;
+        action reportEmissionFault {
+            assign reply := ();
+        }
+        then done;
+        action collectFiles {
+            assign files := emission.files;
+            assign reply.returnedFiles := files.path;
             assign reply.replyLanguage := targetLanguage;
             assign reply.remainingImplementation := parts->select { in p : PartEvidence;
-                not p.behaviourAndDependenciesSpecified }.fallbackFileKeys;
+                not p.behaviourAndDependenciesSpecified }.fallbackFileKeys->select {
+                    in path : String; files.path->includes(path) };
         }
         then gapRoute;
         decide gapRoute;
