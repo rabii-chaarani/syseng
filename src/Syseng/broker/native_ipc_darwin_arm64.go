@@ -112,18 +112,7 @@ func ServeUnix(ctx context.Context, socketPath string, resolve func(context.Cont
 	if err := os.Remove(bound); err != nil {
 		return fmt.Errorf("remove staged Unix socket name: %w", err)
 	}
-	stop := context.AfterFunc(ctx, func() { _ = listener.Close() })
-	defer stop()
-	for {
-		conn, err := listener.AcceptUnix()
-		if err != nil {
-			if ctx.Err() != nil {
-				return ctx.Err()
-			}
-			return fmt.Errorf("accept Unix connection: %w", err)
-		}
-		serveUnixConnection(ctx, conn, resolve, handlers)
-	}
+	return serveUnixPeers(ctx, listener, resolve, handlers)
 }
 
 func removeOwnedUnixSocket(path string, owned os.FileInfo) {
@@ -159,7 +148,10 @@ func serveUnixConnection(ctx context.Context, conn *net.UnixConn, resolve func(c
 	if request.Channel == "engineer.workflow" {
 		verified, retire := engineeradmission.WithVerifiedIngress(ctx, caller, request.Payload)
 		defer retire()
-		requestCtx, stop, err := superviseEngineerWorkflowConnection(verified, conn)
+		ctx = verified
+	}
+	if request.Channel == "engineer.workflow" || request.Channel == "host.observation" {
+		requestCtx, stop, err := superviseUnixRequest(ctx, conn)
 		if err != nil {
 			_ = json.NewEncoder(conn).Encode(unixReply{Error: "channel did not return a valid reply"})
 			return
@@ -175,7 +167,7 @@ func serveUnixConnection(ctx context.Context, conn *net.UnixConn, resolve func(c
 	_ = json.NewEncoder(conn).Encode(unixReply{Payload: payload})
 }
 
-func superviseEngineerWorkflowConnection(parent context.Context, conn *net.UnixConn) (context.Context, func(), error) {
+func superviseUnixRequest(parent context.Context, conn *net.UnixConn) (context.Context, func(), error) {
 	raw, err := conn.SyscallConn()
 	if err != nil {
 		return nil, nil, fmt.Errorf("open Unix workflow connection control: %w", err)

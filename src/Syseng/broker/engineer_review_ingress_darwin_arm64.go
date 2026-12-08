@@ -43,7 +43,7 @@ func (handlers *UnixHandlers) SetEngineerReviewHandler(peer func(context.Context
 }
 
 func decodeEngineerReviewEnvelope(payload json.RawMessage) (string, json.RawMessage, error) {
-	fields, err := decodeEngineerReviewObject(payload, "operation", "request")
+	fields, err := decodeExactUnixObject(payload, "operation", "request")
 	if err != nil {
 		return "", nil, errors.New("invalid engineer.review envelope")
 	}
@@ -54,7 +54,7 @@ func decodeEngineerReviewEnvelope(payload json.RawMessage) (string, json.RawMess
 	return operation, fields["request"], nil
 }
 
-func decodeEngineerReviewObject(payload json.RawMessage, requiredFields ...string) (map[string]json.RawMessage, error) {
+func decodeExactUnixObject(payload json.RawMessage, requiredFields ...string) (map[string]json.RawMessage, error) {
 	decoder := json.NewDecoder(bytes.NewReader(payload))
 	token, err := decoder.Token()
 	delim, ok := token.(json.Delim)
@@ -102,14 +102,14 @@ func decodeEngineerReviewObject(payload json.RawMessage, requiredFields ...strin
 func decodeEngineerReviewCommand(operation string, request json.RawMessage) (contracts.ReviewCommand, error) {
 	switch operation {
 	case "offer":
-		fields, err := decodeEngineerReviewObject(request, "stageName")
+		fields, err := decodeExactUnixObject(request, "stageName")
 		stageName, stringErr := decodeEngineerReviewString(fields["stageName"])
 		if err != nil || stringErr != nil || strings.TrimSpace(stageName) == "" {
 			return nil, errors.New("invalid engineer.review offer request")
 		}
 		return contracts.ReadReviewOffer{StageName: stageName}, nil
 	case "decide":
-		fields, err := decodeEngineerReviewObject(request, "offerId", "draftId", "choice")
+		fields, err := decodeExactUnixObject(request, "offerId", "draftId", "choice")
 		offerId, offerErr := decodeEngineerReviewString(fields["offerId"])
 		draftId, draftErr := decodeEngineerReviewString(fields["draftId"])
 		var choice designcontrolcontracts.UC01Decision
@@ -119,8 +119,8 @@ func decodeEngineerReviewCommand(operation string, request json.RawMessage) (con
 		}
 		return contracts.DecideReviewOffer{OfferId: offerId, DraftId: draftId, Choice: choice}, nil
 	case "reopen":
-		fields, err := decodeEngineerReviewObject(request, "approvedRevision")
-		revision, revisionErr := decodeEngineerReviewObject(fields["approvedRevision"], "stageName", "revisionKey", "fingerprint")
+		fields, err := decodeExactUnixObject(request, "approvedRevision")
+		revision, revisionErr := decodeExactUnixObject(fields["approvedRevision"], "stageName", "revisionKey", "fingerprint")
 		stageName, stageErr := decodeEngineerReviewString(revision["stageName"])
 		revisionKey, keyErr := decodeEngineerReviewString(revision["revisionKey"])
 		fingerprint, fingerprintErr := decodeEngineerReviewString(revision["fingerprint"])
