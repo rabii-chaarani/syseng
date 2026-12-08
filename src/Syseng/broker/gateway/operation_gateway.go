@@ -64,34 +64,9 @@ func (gateway *OperationGateway) HandleAttempt(
 	if err := ctx.Err(); err != nil {
 		return err
 	}
-	conditions := gatewaycontracts.AttemptConditions{
-		AttemptId: observed.AttemptId,
-		Operation: observed.Operation,
-		Route:     observed.ActualRoute,
-	}
-	if gateway.matchesObservedAttempt(dispatch, observed) {
-		policy, found, err := gateway.readPolicy(ctx, dispatch.Attempt)
-		if err != nil {
-			return err
-		}
-		if found {
-			available := false
-			if gateway.ToolAvailable != nil {
-				available, err = gateway.ToolAvailable(ctx, policy.RequiredTool)
-				if ctx.Err() != nil {
-					return ctx.Err()
-				}
-				if err != nil {
-					available = false
-				}
-			}
-			conditions.Workflow = policy.Workflow
-			conditions.Step = policy.Step
-			conditions.RequiredTool = policy.RequiredTool
-			conditions.RequiredStep = policy.RequiredStep
-			conditions.ToolAvailable = available
-			conditions.StepPermits = policy.StepPermits
-		}
+	conditions, _, err := gateway.attemptPolicyConditions(ctx, observed, dispatch)
+	if err != nil {
+		return err
 	}
 
 	admission, err := modelvalue.FromGo(conditions)
@@ -148,12 +123,16 @@ func (gateway *OperationGateway) readPolicy(
 		return nil, false, nil
 	}
 	policy := result.Policy
-	if policy.ProjectId != attempt.Caller.ProjectId || policy.AttemptId != attempt.AttemptId ||
-		policy.Operation != attempt.Operation || policy.PolicyRevision == "" || policy.Workflow == "" ||
-		policy.Step == "" || policy.RequiredTool == "" || policy.RequiredStep == "" {
+	if !matchesAttemptPolicy(*policy, attempt) {
 		return nil, false, nil
 	}
 	return policy, true, nil
+}
+
+func matchesAttemptPolicy(policy brokercontracts.StoredAttemptPolicy, attempt contracts.AgentAttempt) bool {
+	return policy.ProjectId == attempt.Caller.ProjectId && policy.AttemptId == attempt.AttemptId &&
+		policy.Operation == attempt.Operation && policy.PolicyRevision != "" && policy.Workflow != "" &&
+		policy.Step != "" && policy.RequiredTool != "" && policy.RequiredStep != ""
 }
 
 func (gateway *OperationGateway) matchesObservedAttempt(dispatch contracts.AgentDispatch, observed contracts.AgentAttempt) bool {

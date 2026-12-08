@@ -14,7 +14,7 @@ func stageSourceReply(ctx context.Context, lane chan<- *brokercontracts.StagedWo
 		if err := ctx.Err(); err != nil {
 			return err
 		}
-		effect, err := sourcepublication.ForReply(dispatch.InvocationId, reply)
+		effect, _, err := sourcepublication.ForReply(dispatch.InvocationId, reply)
 		if err != nil {
 			return err
 		}
