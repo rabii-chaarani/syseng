@@ -1,6 +1,5 @@
 package SysengUC05SourceBindingInterface {
     private import ScalarValues::*;
-    private import ControlFunctions::*;
     private import SequenceFunctions::*;
     private import SysengWorkflowContracts::*;
     private import SysengModelEvidenceInterface::ModelEvidenceResult;
