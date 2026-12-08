@@ -7,12 +7,12 @@ import (
 )
 
 func validateSourceDispatch(dispatch brokercontracts.WorkflowDispatch) error {
-	caller, selected := dispatch.Caller, dispatch.ModelEvidenceSelection
+	caller := dispatch.Caller
 	if caller.Role != sysengcontracts.CallerRoleAgent || caller.PrincipalId == "" || caller.ProjectId == "" {
 		return errors.New("UC05 missing admitted caller")
 	}
-	if selected == nil || selected.Scope.ProjectId != caller.ProjectId || selected.Scope.SnapshotId == "" || selected.ModelEntry == "" {
-		return errors.New("UC05 missing or mismatched bound model selection")
+	if err := validateSourceSelection(dispatch); err != nil {
+		return err
 	}
 	if dispatch.Attempt != nil && dispatch.Attempt.Caller != caller {
 		return errors.New("UC05 attempt caller does not match the admitted caller")

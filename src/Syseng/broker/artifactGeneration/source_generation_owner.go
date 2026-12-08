@@ -8,12 +8,13 @@ import (
 )
 
 type sourceEvidenceSession struct {
-	port            brokercontracts.WorkflowDispatchPort
-	invocationID    string
-	selection       brokercontracts.BoundModelSelection
-	repositoryScope brokercontracts.EvidenceScope
-	allocate        func() (brokercontracts.EvidenceExchange, error)
-	used            map[string]struct{}
+	port                 brokercontracts.WorkflowDispatchPort
+	invocationID         string
+	selection            brokercontracts.BoundModelSelection
+	selectionReadFailure bool
+	repositoryScope      brokercontracts.EvidenceScope
+	allocate             func() (brokercontracts.EvidenceExchange, error)
+	used                 map[string]struct{}
 }
 
 // RunSourceGenerationOwner handles one admitted source generation call. Only

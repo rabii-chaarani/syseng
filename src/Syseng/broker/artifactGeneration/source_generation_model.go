@@ -7,6 +7,9 @@ import (
 )
 
 func (session *sourceEvidenceSession) readModel(ctx context.Context) ([]brokercontracts.SourceGenerationUnit, bool, error) {
+	if session.selectionReadFailure {
+		return nil, false, nil
+	}
 	if session.port.ModelRequest == nil || session.port.ModelEvidence == nil {
 		return nil, false, errors.New("UC05 model evidence port is missing")
 	}

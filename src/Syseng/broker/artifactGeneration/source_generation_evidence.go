@@ -27,8 +27,12 @@ func (session *sourceEvidenceSession) nextExchange() (brokercontracts.EvidenceEx
 func newSourceEvidenceSession(port brokercontracts.WorkflowDispatchPort, dispatch brokercontracts.WorkflowDispatch,
 	allocate func() (brokercontracts.EvidenceExchange, error)) sourceEvidenceSession {
 	session := sourceEvidenceSession{
-		port: port, invocationID: dispatch.InvocationId, selection: *dispatch.ModelEvidenceSelection,
-		allocate: allocate, used: make(map[string]struct{}),
+		port: port, invocationID: dispatch.InvocationId,
+		selectionReadFailure: dispatch.SourceGenerationSelectionReadFailure != nil,
+		allocate:             allocate, used: make(map[string]struct{}),
+	}
+	if dispatch.ModelEvidenceSelection != nil {
+		session.selection = *dispatch.ModelEvidenceSelection
 	}
 	if dispatch.RepositoryEvidenceScope != nil {
 		session.repositoryScope = *dispatch.RepositoryEvidenceScope
