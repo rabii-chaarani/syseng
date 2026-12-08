@@ -5,6 +5,7 @@ package SysengWorkflowDispatchInterface {
     private import SysengModelEvidenceInterface::*;
     private import SysengRepositoryEvidenceInterface::*;
     private import SysengRecordsInterface::*;
+    private import SysengUC05SourceBindingInterface::SourceGenerationSelectionReadFailure;
     private import SysengUC09TraceSelectionInterface::TraceRepositoryGraphSelection;
     private import SysengUC10Evidence::VerificationTarget;
     private import SysengVerificationExecutionInterface::RunnerObservation;
@@ -31,6 +32,15 @@ package SysengWorkflowDispatchInterface {
             doc /* Matching observed read failure returned by the provider
                    for UC07 selection under the authenticated engineer's
                    scope. Present only when a bound selection is absent. */
+        }
+        item sourceGenerationSelectionReadFailure : SourceGenerationSelectionReadFailure[0..1] {
+            doc /* For UC05 source generation only. The trusted dispatch
+                   carries either the bound selection or this gateway receipt.
+                   Artifact Generation checks that the exchange names this
+                   invocation and has a request ID, the observation belongs to
+                   the admitted caller's project and has a snapshot and reason,
+                   and the entry matches the admitted canonical entry. A
+                   verified failure supplies the unusable-model fact. */
         }
         item repositoryEvidenceScope : EvidenceScope[0..1] {
             doc /* Repository scope independently resolved for this call and

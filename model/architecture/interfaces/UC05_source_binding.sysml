@@ -2,7 +2,11 @@ package SysengUC05SourceBindingInterface {
     private import ScalarValues::*;
     private import SequenceFunctions::*;
     private import SysengWorkflowContracts::*;
+    private import SysengModelEvidenceInterface::ModelEvidenceOperation;
     private import SysengModelEvidenceInterface::ModelEvidenceResult;
+    private import SysengModelEvidenceInterface::ModelSelectionReadFailure;
+    private import SysengModelEvidenceInterface::ModelSelectionResolutionCall;
+    private import SysengModelEvidenceInterface::ModelSelectionResolutionResult;
     private import SysengRepositoryEvidenceInterface::*;
     private import SysengUC05SourceEvidenceInterface::GoModuleStatus;
 
@@ -15,6 +19,41 @@ package SysengUC05SourceBindingInterface {
             if expected->isEmpty() or observed->isEmpty() ? false
             else expected.invocationId == observed.invocationId
                 and expected.requestId == observed.requestId;
+    }
+
+    item def SourceGenerationSelectionReadFailure {
+        doc /* Only the Operation Gateway constructs this receipt, after
+               accepting and atomically consuming the current exchange. It
+               records the exchange and canonical entry from the pending
+               request and retains the provider's verified scope and reason. */
+        item exchange : EvidenceExchange;
+        attribute modelEntry : String;
+        item observation : ModelSelectionReadFailure;
+    }
+
+    calc def AcceptsSourceGenerationSelectionReadFailure {
+        doc /* The gateway supplies the admitted key and canonical entry and
+               the independently resolved immutable scope. The trusted
+               provider's actual read is attributed to the canonical entry
+               retained in this pending request. A consumed exchange is absent. */
+        in item expectedScope : EvidenceScope;
+        in attribute admittedSelectionKey : String;
+        in attribute admittedModelEntry : String;
+        in item outstanding : ModelSelectionResolutionCall[0..1];
+        in item observed : ModelSelectionResolutionResult[0..1];
+        return attribute accepted : Boolean =
+            if outstanding->isEmpty() or observed->isEmpty() ? false
+            else if outstanding.operation->isEmpty() or observed.readFailure->isEmpty()
+                or observed.bound->notEmpty() or observed.blocker->notEmpty() ? false
+            else outstanding.operation == ModelEvidenceOperation::inspectSourceGeneration
+                and outstanding.exchange.invocationId != "" and outstanding.exchange.requestId != ""
+                and MatchesGenerationExchange(outstanding.exchange, observed.exchange)
+                and admittedSelectionKey != "" and outstanding.snapshotKey == admittedSelectionKey
+                and admittedModelEntry != "" and outstanding.modelEntry == admittedModelEntry
+                and expectedScope.projectId != "" and outstanding.caller.projectId == expectedScope.projectId
+                and expectedScope.snapshotId != ""
+                and MatchesEvidenceScope(expectedScope, observed.readFailure.scope)
+                and observed.readFailure.reason != "";
     }
 
     calc def AcceptsSourceGenerationFacts {
