@@ -86,7 +86,9 @@ def check():
     try:
         invoke("sysml", sources, ["-trace", "-state", "UC08LifeTrace::emptyRunState", "-advance", "2"], faulty)
     except SystemExit as error:
-        assert "assignment to observed: multiplicity violation: 0 value(s)" in str(error), error
+        message = str(error)
+        assert "decision node runRoute has no true guard" in message, error
+        assert "Current state: evaluating" in message, error
     else:
         raise AssertionError("The executor accepted a missing required observation record")
     actual = {p["name"]: json.loads(p["value"]) for p in report["values"] if p["name"] in expected}

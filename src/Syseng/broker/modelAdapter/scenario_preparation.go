@@ -33,5 +33,5 @@ func (a *Adapter) applyScenarioPreflight(model *scenarioAPIModel, call contracts
 	if preparation.Outcome != "" {
 		return a.storeScenarioRefusal(call, preparation)
 	}
-	return a.storePreparedScenario(call, selection, scenario.identity, inputs)
+	return a.storePreparedScenario(call, selection, scenario.identity, inputs, model.sourceJSON)
 }

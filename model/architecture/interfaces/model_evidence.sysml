@@ -47,8 +47,8 @@ package SysengModelEvidenceInterface {
 
     item def ModelSelectionResolutionResult {
         doc /* Exactly one outcome for the correlated request. Bound supplies
-               a resolved entry. Read failure supplies the observed failure
-               under a verified UC07 scope. Blocker supplies the execution
+               a resolved entry. Read failure supplies the observed entry
+               read failure under a verified UC07 or UC08 scope. Blocker supplies the execution
                failure, including invalid selection, correlation, authority or
                provider configuration. */
         item exchange : EvidenceExchange;

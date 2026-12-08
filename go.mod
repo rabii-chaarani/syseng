@@ -3,6 +3,7 @@ module github.com/rabii-chaarani/syseng
 go 1.27.4
 
 require (
+	google.golang.org/protobuf v1.36.12
 	modernc.org/libc v1.80.1
 	modernc.org/sqlite v1.63.0
 )

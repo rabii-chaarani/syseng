@@ -24,10 +24,11 @@ import (
 const pinnedSysMLSHA256 = "fd1619dd5f68586709e543d39d1f6cd7bbfcfdd6d38f1169325acf07e9d380fe"
 
 type Adapter struct {
-	SysML        string
-	Scope        contracts.EvidenceScope
-	SnapshotRoot string
-	scenarios    *scenarioAdapterState
+	SysML          string
+	Scope          contracts.EvidenceScope
+	SnapshotRoot   string
+	ScenarioWorker ScenarioWorker
+	scenarios      *scenarioAdapterState
 }
 
 func (a Adapter) Run(ctx context.Context, port contracts.ModelEvidencePort) error {
@@ -150,7 +151,12 @@ func (a *Adapter) handle(ctx context.Context, call contracts.ModelEvidenceCall) 
 		value := *call.Exchange
 		exchange = &value
 	}
-	defer func() { result.Exchange = exchange }()
+	defer func() {
+		result.Exchange = exchange
+		if call.Operation == contracts.ModelEvidenceOperationExercise && result.ScenarioExecutionStatus == "" {
+			result.ScenarioExecutionStatus = contracts.ScenarioExecutionStatusUnestablished
+		}
+	}()
 
 	if call.Scope != a.Scope {
 		return blocked(call.Scope, "model evidence scope does not match the selected snapshot")
@@ -173,11 +179,7 @@ func (a *Adapter) handle(ctx context.Context, call contracts.ModelEvidenceCall) 
 	case contracts.ModelEvidenceOperationPrepareExercise:
 		return a.prepareExercise(ctx, call)
 	case contracts.ModelEvidenceOperationExercise:
-		if call.Scenario == nil {
-			return blocked(call.Scope, "exercise operation requires a scenario request")
-		}
-		// shortcut: exercise has no reviewed CLI binding, until scenario keys, input mapping, and observations are specified.
-		return blocked(call.Scope, "no reviewed OpenSysML scenario binding is available for this exercise")
+		return a.exercise(ctx, call)
 	default:
 		return blocked(call.Scope, "unsupported model evidence operation")
 	}

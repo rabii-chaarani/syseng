@@ -27,6 +27,8 @@ RUNTIME_DIRECTORIES = ("src/Syseng/modelruntime", "src/Syseng/modelvalue")
 PR1_BASELINE_MODEL_SHA256 = "9af7d00cc3709ecc34f5fb422a950e9812d860e32a37cc1a3c5123767e7c944b"
 PR1_REVIEWED_RUNTIME_SHA256 = "9961d40bf14f40d739771e6445a11f3307c2cea0151abe06a8b391e8fc7f6a1b"
 REVIEWED_RUNTIME_SHA256 = "19dbf7d6aea879f76edb926166e9deb6e4793f85527c2ed716a990b64ca10432"
+UC08_REVIEWED_MODEL_SHA256 = "76373458a3dc008d611fbe2759c23c0aeb9221a3e33438c53d1f54bacfab9d63"
+UC08_REVIEWED_RUNTIME_SHA256 = "5f35f9ba71f8a9c76d97feaca60cef96ad4a78e7e73835bfa66ee6758b5f88f9"
 RUNTIME_FILES = {
     "src/Syseng/modelruntime/machine.go": {
         "(*Instance).Start": (
@@ -205,8 +207,11 @@ def _parse_runtime(go, root, runtime_files, scratch):
 
 
 def _runtime_fingerprint_for_model(model_sha256):
-    return (PR1_REVIEWED_RUNTIME_SHA256 if model_sha256 == PR1_BASELINE_MODEL_SHA256
-            else REVIEWED_RUNTIME_SHA256)
+    if model_sha256 == PR1_BASELINE_MODEL_SHA256:
+        return PR1_REVIEWED_RUNTIME_SHA256
+    if model_sha256 == UC08_REVIEWED_MODEL_SHA256:
+        return UC08_REVIEWED_RUNTIME_SHA256
+    return REVIEWED_RUNTIME_SHA256
 
 
 def _reviewed_runtime(root, model_sha256=None):

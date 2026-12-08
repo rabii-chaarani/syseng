@@ -182,6 +182,11 @@ type scenarioAdapterHarness struct {
 
 func startScenarioAdapter(t *testing.T, root string, scope contracts.EvidenceScope) scenarioAdapterHarness {
 	t.Helper()
+	return startScenarioAdapterWithWorker(t, root, scope, nil)
+}
+
+func startScenarioAdapterWithWorker(t *testing.T, root string, scope contracts.EvidenceScope, worker modeladapter.ScenarioWorker) scenarioAdapterHarness {
+	t.Helper()
 	sysml, err := exec.LookPath("sysml")
 	if err != nil {
 		t.Fatalf("find pinned OpenSysML CLI: %v", err)
@@ -192,7 +197,7 @@ func startScenarioAdapter(t *testing.T, root string, scope contracts.EvidenceSco
 	requests := make(chan contracts.ModelEvidenceCall)
 	results := make(chan contracts.ModelEvidenceResult)
 	done := make(chan error, 1)
-	adapter := &modeladapter.Adapter{SysML: sysml, Scope: scope, SnapshotRoot: root}
+	adapter := &modeladapter.Adapter{SysML: sysml, Scope: scope, SnapshotRoot: root, ScenarioWorker: worker}
 	go func() {
 		done <- adapter.Run(ctx, contracts.ModelEvidencePort{
 			ResolveExerciseModel: resolveRequests,

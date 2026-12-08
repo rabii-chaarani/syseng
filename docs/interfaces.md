@@ -204,9 +204,10 @@ For UC08, the gateway forwards the admitted `modelKey` to ModelAdapter on
 `resolveExerciseModel`. ModelAdapter resolves it within the authenticated
 project's immutable model selection and returns the exact entry on
 `resolvedSelection`. The gateway binds that selection to the invocation.
-UC08 provider calls carry a matching `EvidenceExchange`. An authoritative
-resolution blocker supplies the `readModel` reason and ends preflight. A
-missing, stale, mismatched or malformed resolution is an execution failure.
+UC08 provider calls carry a matching `EvidenceExchange`. A typed
+`readFailure` from the authenticated project and immutable scope supplies
+the `readModel` reason and ends preflight. A generic `blocker` reports an
+execution failure, as do missing, stale, mismatched and malformed results.
 
 `prepareExercise` uses the bound entry, scope and exact ordered inputs. It
 checks model access, scenario identity, required inputs and start behaviour
@@ -238,6 +239,88 @@ The runner maps admitted values to the selected scenario's declared input
 types and records observed action identities, state changes and outputs in
 order, preserving repetitions. Qualification checks both stops between
 runner observation boundaries and interruption within an outstanding command.
+
+#### Private native scenario session
+
+ModelAdapter opens a dedicated child process for one authorized execution on
+`NativeScenarioExecutionPort`. Before launch, the adapter establishes the
+platform-specific identity of the actual executable image the child will run
+and prevents image substitution between verification and launch. It applies
+the existing worker confinement and cleanup policies. The Operation Gateway
+remains the source of launch authority. The adapter binds the exact authorized
+exercise request and atomically consumes the preparation before any child
+launch. A duplicate can use only the original proven receipt. A missing
+receipt or adapter recovery cannot authorize another launch for the same
+binding.
+
+The session sends one UTF-8 JSON Lines object per command or evidence frame.
+Commands go to child stdin, evidence goes to stdout, and diagnostics go to
+stderr. A command has `kind` and `binding`. Evidence carries the same
+`binding`, `kind` and a contiguous `sequence` starting at 1. The binding
+contains `exchange` with its `invocationId` and `requestId`, the
+`preparedBindingId`, the `modelDigest` and the canonical `scenario` identity.
+ModelAdapter accepts evidence only from the child it started for this exact
+binding and uses existing worker and provider limits for reads, buffering,
+deadlines and process-tree cleanup.
+
+The first command is `launch`. It carries the bound `selection`, the exact
+immutable `sources` and the prepared `inputs`. `selection` contains `scope`
+and the canonical `modelEntry`. `sources` is an array of `SourceFile`
+objects with a project-relative `path` and exact UTF-8 `contents`, ordered
+by path and with unique paths.
+`modelDigest` is the lowercase SHA-256 of the UTF-8 JSON bytes of this array
+as transmitted. The adapter binds the same digest to preparation and launch.
+Before admission, the child verifies the digest and loads only the supplied
+model bytes with its pinned standard library. The selected entry identifies
+the bound model and must occur in the supplied source set. The child resolves
+the canonical action definition or usage uniquely across that source set,
+including sibling files selected during model preparation, and validates the
+complete input array against the resolved action. Each `inputs` entry has
+`feature`, `declaredType` and `value`.
+The flat array preserves submission order and repetition across features.
+The provider forms native input groups only after validating that array.
+`value` contains the pinned OpenSysML protobuf JSON `Value` object directly,
+including its typed sequence variants. The modeled `encodedValue` projects
+to that object without a JSON string or wrapper. The model applies its own
+defaults and multiplicity rules to omitted features. The single optional
+`cancel` command has the same binding and can arrive during loading or
+execution. The native admission boundary arbitrates cancel and executor
+entry. A cancel that wins before entry produces an affirmative `notStarted`
+frame. When entry wins, the provider emits `admitted` and handles cancel as a
+cooperative stop request for the admitted run.
+
+| Evidence kind | Required payload and meaning |
+| --- | --- |
+| `admitted` | First frame for actual accepted native executor entry. The provider writes it before any modeled effect, including effects performed during initialization. If the write fails, the provider stops before any effect. |
+| `observed` | `observation` carries a native kind, canonical model `element` and native `performance` identity. Its kind is `actionEntry`, `stateEnter`, `stateExit`, `stateTransition`, `send`, `accept`, `assignment` or `output`. A transition includes `sourceState` and `targetState`. For assignment and output, `element` is the canonical feature and `value` is its typed protobuf JSON object. |
+| `notStarted` | Sole frame with an affirmative pre-entry refusal and its `reason`. The adapter may also establish no start itself when it positively denies launch before starting a process. |
+| `completed` | Final frame establishing native completion after admission and all committed observations, including available outputs. |
+| `interrupted` | Final frame establishing an observed native stop after admission, with its `reason` and all observations committed through the stop. |
+
+The stream preserves native record order across actions, state dispatch and
+outputs. Report `actionEntry` when native execution enters the action body.
+Token arrival at a node supplies no action entry evidence. Canonical
+element identities identify the actual node in the bound model even when
+display names repeat. An unnamed element identity
+includes the exact snapshot-relative source path, UTF-8 byte offset and byte
+length. When nodes share a span, the identity also carries the canonical node
+discriminator from the bound model. Performance identity distinguishes
+concurrent or repeated executions of the same element.
+Published evidence must be a committed prefix of the native run. A rollback
+cannot silently remove or reorder an observation already sent to the
+adapter. The terminal kind is fixed once the native outcome commits before
+encoding. A committed completion takes precedence over a cancel that arrives
+before the completion frame is written or later. A stop before the first
+observation can still establish an interruption with empty observations.
+A cancel request, exit status or
+forced process stop alone supplies no terminal evidence. The adapter accepts
+a terminal receipt after the supervisor confirms natural evidence-stream
+closure within the existing deadline and there are no bytes after the terminal
+frame. A forced stream close supplies no closure proof. A malformed, missing,
+mismatched, duplicate or out-of-order frame, an invalid terminal transition,
+or an incomplete evidence stream leaves the result unestablished. The adapter
+returns the existing execution failure and withholds unverified observations
+in those cases.
 
 ### UC09 exact endpoints and correspondences
 

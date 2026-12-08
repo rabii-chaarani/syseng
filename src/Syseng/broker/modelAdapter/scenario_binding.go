@@ -2,7 +2,7 @@ package modeladapter
 
 import "github.com/rabii-chaarani/syseng/src/Syseng/broker/contracts"
 
-func (a *Adapter) storePreparedScenario(call contracts.ModelEvidenceCall, selection resolvedScenarioModel, scenario string, inputs []preparedScenarioInput) contracts.ModelEvidenceResult {
+func (a *Adapter) storePreparedScenario(call contracts.ModelEvidenceCall, selection resolvedScenarioModel, scenario string, inputs []preparedScenarioInput, sources []byte) contracts.ModelEvidenceResult {
 	binding := preparedScenario{
 		exchange:   *call.Exchange,
 		caller:     selection.caller,
@@ -11,6 +11,7 @@ func (a *Adapter) storePreparedScenario(call contracts.ModelEvidenceCall, select
 		modelEntry: selection.modelEntry,
 		scenario:   scenario,
 		inputs:     inputs,
+		sources:    sources,
 	}
 	preparation, err := a.scenarioState().prepareBinding(call.Exchange.InvocationId, scenarioPreparationRequestFor(call), binding)
 	if err != nil {

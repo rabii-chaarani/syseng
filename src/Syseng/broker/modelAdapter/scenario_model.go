@@ -3,6 +3,7 @@ package modeladapter
 import "context"
 
 type scenarioAPIModel struct {
+	sourceJSON        []byte
 	elements          []apiElement
 	byID              map[string]apiElement
 	typeNames         map[string]string
@@ -16,6 +17,9 @@ func (a *Adapter) openScenarioModel(ctx context.Context, root, entry string) (*s
 	sources, err := modelSources(root, entry)
 	if err != nil {
 		return nil, err
+	}
+	if a.ScenarioWorker != nil {
+		return a.openNativeScenarioModel(ctx, root, sources)
 	}
 	export, err := a.openModelAPIWithSources(ctx, root, sources)
 	if err != nil {

@@ -139,6 +139,26 @@ on implementation traceability. All 57 requirements have design satisfaction
 and verification links. The Go sources and action-to-function bindings are due
 in later stages.
 
+### UC08 native execution deployment
+
+The engineer approved the UC08 deployment sequence on 7 December 2026.
+ModelAdapter owns a private scenario execution provider on Darwin arm64 and
+Windows amd64. The existing OpenSysML CLI retains model loading, validation,
+and semantic queries. The Operation Gateway authorizes the exact prepared
+effect and ModelAdapter consumes the preparation atomically before launch.
+An exact retry can recover prior evidence without launching again.
+
+Independent review covered revision B, patch SHA-256
+`10b880b39afad23d44d444d2359b04b9b73e192fe470073b4a587bc46567dec5`.
+The model snapshot SHA-256 was
+`cfdc9eed2ac5e0675f392f408c10dee5feb3d187e85ff407c930d270bb2df060`.
+Whole-model validation, including 1,119 imports, and the document queries
+passed. The engineer approved advancing while the confirmed baseline
+implementation-binding findings remain open. Final traceability still requires
+exit 0. Exact native provider and governing broker qualification remain open.
+[Deployment](model/architecture/desktop_deployment.sysml) ·
+[ModelAdapter ownership](model/architecture/subsystems/project_services.sysml)
+
 ### UC03–UC05 artifact generation stack
 
 The engineer approved stack revision C on 1 December 2026. Independent review
@@ -257,6 +277,27 @@ Stage 8 qualification requires independent evidence of the actual call route
 and role, outage reports, and denied effects across enabled project routes on
 each client profile for both approved targets. It also covers UC02 reconnect
 and reply-loss behavior.
+
+### UC08 private native execution interface
+
+The engineer delegated model decisions for the UC08 implementation. Revision F
+defines the private, one-run native session used by ModelAdapter, including
+exact source and input binding, evidence correlation, cooperative cancellation,
+and terminal closure. The original public scenario operation continues to use
+the existing ModelEvidencePort and approved workflow. A scoped typed entry-read
+failure ends preflight. An authority, correlation, or provider failure follows
+the execution-error path.
+
+Independent review covered revision F at patch SHA-256
+`58814631bec81412e5d2b42186d2b077b75043d720065f912bb2d38eedc9197e`,
+model snapshot SHA-256
+`76373458a3dc008d611fbe2759c23c0aeb9221a3e33438c53d1f54bacfab9d63`.
+Pinned native structural validation and the required queries passed. The
+provider's standalone native controls passed on Darwin arm64 and Windows amd64.
+Exact integrated device policy, the qualified worker factory, Windows broker
+execution, and final whole-model traceability remain qualification gates.
+[Private native session](docs/interfaces.md#private-native-scenario-session) ·
+[Windows standalone evidence](https://github.com/rabii-chaarani/syseng/actions/runs/47721348264)
 
 ## Stage 8 focused analysis
 

@@ -19,7 +19,7 @@ sys.path.insert(0, str(ROOT / "planning"))
 import go_compiler_binding_check as verifier
 
 
-REVISION = "a" * 64
+REVISION = "76373458a3dc008d611fbe2759c23c0aeb9221a3e33438c53d1f54bacfab9d63"
 OBSERVATIONS = [{"site": "SysengUC02Save::SaveAndReturn::saveCandidate"}]
 PROVIDER_SITES = {
     "SysengUC02Save::SaveAndReturn::saveCandidate",

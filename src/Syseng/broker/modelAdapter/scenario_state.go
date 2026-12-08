@@ -12,6 +12,7 @@ type scenarioAdapterState struct {
 	selections               map[string]resolvedScenarioModel
 	preparationsByInvocation map[string]preparedScenarioRecord
 	preparationsByID         map[string]preparedScenario
+	executionsByBinding      map[string]scenarioExecutionReceipt
 }
 
 type resolvedScenarioModel struct {
@@ -42,6 +43,7 @@ type preparedScenario struct {
 	modelEntry string
 	scenario   string
 	inputs     []preparedScenarioInput
+	sources    []byte
 }
 
 func newScenarioAdapterState() *scenarioAdapterState {

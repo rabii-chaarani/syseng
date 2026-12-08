@@ -85,7 +85,8 @@ def action_package(element):
     return qualified_name.split("::", 1)[0] if qualified_name else None
 
 
-def binding_findings(actions, bindings, verification_package_names, pr1_metadata=None, model_sha256=None):
+def binding_findings(actions, bindings, verification_package_names, pr1_metadata=None, model_sha256=None,
+                     concrete_provider_sites=()):
     findings = []
     rows = bindings or []
     action_ids = set(actions)
@@ -113,9 +114,12 @@ def binding_findings(actions, bindings, verification_package_names, pr1_metadata
         if product_missing:
             names = sorted(name(actions[key]) for key in product_missing)
             findings.append(f"{len(product_missing)} production action(s) have no verified Go binding: {', '.join(names)}.")
-        if provider_rows:
-            scopes = sorted(row["site"]["scope"] for row in provider_rows)
-            findings.append(f"{len(provider_rows)} provider-dispatch site(s) lack concrete callback bindings: {', '.join(scopes)}.")
+        scopes = sorted(row["site"]["scope"] for row in provider_rows
+                        if row["site"]["scope"] not in concrete_provider_sites)
+        if concrete_provider_sites:
+            print(f"Verified concrete UC08 callback bindings: {len(concrete_provider_sites)}.")
+        if scopes:
+            findings.append(f"{len(scopes)} provider-dispatch site(s) lack concrete callback bindings: {', '.join(scopes)}.")
         return findings
 
     expected = pr1_metadata["expectedEvidence"]
@@ -165,7 +169,7 @@ def binding_findings(actions, bindings, verification_package_names, pr1_metadata
 
 
 def audit(graph, source_files, action_bindings=None, model_sources=(), root=None,
-          pr1_metadata=None, model_sha256=None, model_root=None):
+          pr1_metadata=None, model_sha256=None, model_root=None, concrete_provider_sites=()):
     def authored(*types):
         return {
             key: element for key, element in graph.items()
@@ -244,7 +248,8 @@ def audit(graph, source_files, action_bindings=None, model_sources=(), root=None
         if pr1_metadata is not None:
             source_root = pr1_metadata["verificationOnlyDisposition"]["sourceRoot"]
         verification_owned = verification_packages(model_root or root, model_sources, source_root)
-        gaps.extend(binding_findings(actions, action_bindings, verification_owned, pr1_metadata, model_sha256))
+        gaps.extend(binding_findings(actions, action_bindings, verification_owned, pr1_metadata,
+                                     model_sha256, concrete_provider_sites))
 
     if gaps:
         print(f"\nOpen traceability findings: {len(gaps)}")
@@ -268,17 +273,13 @@ def main():
         return 2
     if str(root / "planning") not in sys.path:
         sys.path.insert(0, str(root / "planning"))
-    if args.pr1_baseline:
-        from generate_scaffold import snapshot_model
+    from generate_scaffold import snapshot_model
 
     with TemporaryDirectory(prefix="syseng-traceability-") as directory:
         scratch = Path(directory)
-        model_root = None
-        current_model_sha256 = None
+        model_root = scratch / "snapshot"
         try:
-            if args.pr1_baseline:
-                model_root = scratch / "snapshot"
-                current_model_sha256, sources = snapshot_model(model_root, root=root)
+            current_model_sha256, sources = snapshot_model(model_root, root=root)
             output = scratch / "model.json"
             subprocess.run(
                 [args.sysml, "-no-record-cache", "-convert", "api-json", "-o", str(output),
@@ -313,14 +314,22 @@ def main():
                 root, args.sysml, args.go, pr1_baseline=args.pr1_baseline,
                 required_model_sha256=current_model_sha256,
             )
-        except (ImportError, OSError, ValueError) as error:
+            concrete_sites = ()
+            if not args.pr1_baseline:
+                from check_uc08_provider_bindings import verify_uc08_provider_bindings
+                concrete_sites = verify_uc08_provider_bindings(root, args.go, action_bindings)
+                observed_model_sha256, _ = snapshot_model(scratch / "witness-model", root=root)
+                if observed_model_sha256 != current_model_sha256:
+                    raise ValueError("The model changed during traceability verification")
+        except (ImportError, OSError, ValueError, subprocess.TimeoutExpired) as error:
             print(f"Could not verify Go action binding evidence: {error}", file=sys.stderr)
             return 2
         sources_under_src = [path for path in (root / "src").rglob("*")
                              if path.is_file() and path.name != ".gitkeep"]
         print(f"Whole-model traceability audit of {len(sources)} SysML files")
         return audit(graph, sources_under_src, action_bindings, sources, root,
-                     pr1_metadata, current_model_sha256, model_root=model_root)
+                     pr1_metadata, current_model_sha256, model_root=model_root,
+                     concrete_provider_sites=concrete_sites)
 
 
 if __name__ == "__main__":

@@ -1,6 +1,8 @@
 package SysengProjectServices {
     private import SysengRecordsInterface::ProjectRecordsPort;
     private import SysengModelEvidenceInterface::ModelEvidencePort;
+    private import SysengDesktopDeployment::UC08ScenarioExecutionProvider;
+    private import SysengUC08NativeExecutionInterface::NativeScenarioExecutionPort;
     private import SysengRepositoryEvidenceInterface::RepositoryEvidencePort;
     private import SysengVerificationExecutionInterface::VerificationExecutionPort;
 
@@ -12,9 +14,14 @@ package SysengProjectServices {
     }
 
     part def ModelAdapter {
-        doc /* The pinned OpenSysML CLI provides model loading, validation,
-               semantic queries and simulation on the selected inputs. */
+        doc /* The pinned OpenSysML CLI provides model loading, validation
+               and semantic queries. The optional UC08 provider executes an
+               authorized preparation and returns native evidence through
+               this adapter. */
         port access : ModelEvidencePort;
+        part scenarioExecution : UC08ScenarioExecutionProvider [0..1];
+        private port nativeScenario : ~NativeScenarioExecutionPort [0..1];
+        private connection nativeExecution connect nativeScenario to scenarioExecution.execute;
     }
 
     part def RepositoryAdapter {

@@ -15,9 +15,10 @@ import go_compiler_binding_check as verifier
 import check_traceability
 
 
-CURRENT_MODEL_SHA256 = "974bae9c3cb94f3d276fcdd6b6d7dbb02fbbcd7125cb1dcf1024fbec73923901"
+CURRENT_MODEL_SHA256 = "76373458a3dc008d611fbe2759c23c0aeb9221a3e33438c53d1f54bacfab9d63"
 PR1_MODEL_SHA256 = "9af7d00cc3709ecc34f5fb422a950e9812d860e32a37cc1a3c5123767e7c944b"
-CURRENT_RUNTIME_SHA256 = "19dbf7d6aea879f76edb926166e9deb6e4793f85527c2ed716a990b64ca10432"
+CURRENT_RUNTIME_SHA256 = "5f35f9ba71f8a9c76d97feaca60cef96ad4a78e7e73835bfa66ee6758b5f88f9"
+HISTORICAL_RUNTIME_SHA256 = "19dbf7d6aea879f76edb926166e9deb6e4793f85527c2ed716a990b64ca10432"
 PR1_RUNTIME_SHA256 = "9961d40bf14f40d739771e6445a11f3307c2cea0151abe06a8b391e8fc7f6a1b"
 
 
@@ -70,7 +71,22 @@ class ReviewedRuntimeInputsTest(unittest.TestCase):
     def test_runtime_pin_uses_the_legacy_hash_only_for_its_exact_model(self):
         self.assertEqual(verifier._runtime_fingerprint_for_model(PR1_MODEL_SHA256), PR1_RUNTIME_SHA256)
         self.assertEqual(verifier._runtime_fingerprint_for_model(CURRENT_MODEL_SHA256), CURRENT_RUNTIME_SHA256)
-        self.assertEqual(verifier._runtime_fingerprint_for_model(PR1_MODEL_SHA256[:-1] + "0"), CURRENT_RUNTIME_SHA256)
+        self.assertEqual(verifier._runtime_fingerprint_for_model(PR1_MODEL_SHA256[:-1] + "0"), HISTORICAL_RUNTIME_SHA256)
+
+    def test_uc08_model_and_reviewed_inputs_cannot_be_swapped(self):
+        with TemporaryDirectory() as directory:
+            copied = Path(directory)
+            copy_runtime_inputs(ROOT, copied)
+            with self.assertRaisesRegex(ValueError, "reviewed Go runtime fingerprint"):
+                verifier._reviewed_runtime(copied, CURRENT_MODEL_SHA256[:-1] + "0")
+            for name in ("go.mod", "go.sum"):
+                path = copied / name
+                data = path.read_bytes()
+                path.write_bytes(b"".join(line for line in data.splitlines(keepends=True)
+                                           if b"google.golang.org/protobuf v1.36.12" not in line))
+            self.assertEqual(runtime_fingerprint(copied), HISTORICAL_RUNTIME_SHA256)
+            with self.assertRaisesRegex(ValueError, "reviewed Go runtime fingerprint"):
+                verifier._reviewed_runtime(copied, CURRENT_MODEL_SHA256)
 
     def test_pr1_scope_requires_the_exact_model_and_disposition_hashes(self):
         disposition = {"approvedModelSha256": PR1_MODEL_SHA256}
