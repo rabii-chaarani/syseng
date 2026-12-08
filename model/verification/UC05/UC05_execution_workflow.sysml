@@ -1,6 +1,5 @@
 package SysengUC05VerificationExecution {
     private import ScalarValues::*;
-    private import ControlFunctions::*;
     private import SequenceFunctions::*;
     private import SysengSystem::Syseng;
     private import VerificationCases::VerdictKind;

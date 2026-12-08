@@ -15,7 +15,8 @@ import go_compiler_binding_check as verifier
 import check_traceability
 
 
-CURRENT_MODEL_SHA256 = "b895ce7345220854e2b0e52ac2f1242b9b11301e90318d24a1cea76533d1f4b5"
+CURRENT_MODEL_SHA256 = "3c5b1201eda02663a8e043493b8aaae85741eea13f7a1ae9d862cc351ded6090"
+UC05_EMITTER_IMPORT_CLEANUP_MODEL_SHA256 = "b895ce7345220854e2b0e52ac2f1242b9b11301e90318d24a1cea76533d1f4b5"
 UC05_EMITTER_PRE_CLEANUP_MODEL_SHA256 = "71a6602fa548b56c6d4b32187cbd9d6c5e7897bd0d2feb9b721830f37a0f3121"
 UC01_UC02_UC08_MODEL_SHA256 = "42801e38e68d7fe3557d50b18e93b89669be9e844e6bd64b7b323a375a52866e"
 UC02_UC08_MODEL_SHA256 = "710df4d46eba6378b59b5999aa6fd2316f4fc3c97ce233300f1893200d3a104a"
@@ -76,6 +77,10 @@ class ReviewedRuntimeInputsTest(unittest.TestCase):
         self.assertEqual(verifier._runtime_fingerprint_for_model(PR1_MODEL_SHA256), PR1_RUNTIME_SHA256)
         self.assertEqual(verifier._runtime_fingerprint_for_model(CURRENT_MODEL_SHA256), CURRENT_RUNTIME_SHA256)
         self.assertEqual(
+            verifier._runtime_fingerprint_for_model(UC05_EMITTER_IMPORT_CLEANUP_MODEL_SHA256),
+            CURRENT_RUNTIME_SHA256,
+        )
+        self.assertEqual(
             verifier._runtime_fingerprint_for_model(UC05_EMITTER_PRE_CLEANUP_MODEL_SHA256),
             CURRENT_RUNTIME_SHA256,
         )
@@ -91,8 +96,10 @@ class ReviewedRuntimeInputsTest(unittest.TestCase):
         with TemporaryDirectory() as directory:
             copied = Path(directory)
             copy_runtime_inputs(ROOT, copied)
+            last_digit = "1" if CURRENT_MODEL_SHA256.endswith("0") else "0"
+            wrong_model = CURRENT_MODEL_SHA256[:-1] + last_digit
             with self.assertRaisesRegex(ValueError, "reviewed Go runtime fingerprint"):
-                verifier._reviewed_runtime(copied, CURRENT_MODEL_SHA256[:-1] + "0")
+                verifier._reviewed_runtime(copied, wrong_model)
             for name in ("go.mod", "go.sum"):
                 path = copied / name
                 data = path.read_bytes()
