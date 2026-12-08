@@ -7,65 +7,23 @@ import (
 	"errors"
 	"fmt"
 	"io"
-	"slices"
-	"strconv"
 	"strings"
-	"unicode/utf8"
 
 	artifactcontracts "github.com/rabii-chaarani/syseng/src/Syseng/broker/artifactGeneration/contracts"
 	"github.com/rabii-chaarani/syseng/src/Syseng/contracts"
+	"github.com/rabii-chaarani/syseng/src/Syseng/internal/observationwire"
 )
 
 const (
 	componentStructureTool = "syseng_component_structure"
 	repositoryScaffoldTool = "syseng_repository_scaffold"
-	sourceGenerationTool   = "syseng_generate_source"
+	sourceGenerationTool   = observationwire.SourceGenerationOperation
 	selectTestsTool        = "syseng_select_tests"
 	locateEditTargetsTool  = "syseng_locate_edit_targets"
 )
 
 func exactJSONFields(data []byte, allowed ...string) (map[string]json.RawMessage, error) {
-	decoder := json.NewDecoder(bytes.NewReader(data))
-	token, err := decoder.Token()
-	if err != nil {
-		return nil, err
-	}
-	if token != json.Delim('{') {
-		return nil, errors.New("JSON value must be an object")
-	}
-	fields := make(map[string]json.RawMessage)
-	for decoder.More() {
-		token, err := decoder.Token()
-		if err != nil {
-			return nil, err
-		}
-		field, ok := token.(string)
-		if !ok {
-			return nil, errors.New("expected JSON object field")
-		}
-		if !slices.Contains(allowed, field) {
-			return nil, fmt.Errorf("unknown or noncanonical JSON field %q", field)
-		}
-		if _, ok := fields[field]; ok {
-			return nil, fmt.Errorf("duplicate JSON field %q", field)
-		}
-		var value json.RawMessage
-		if err := decoder.Decode(&value); err != nil {
-			return nil, err
-		}
-		fields[field] = value
-	}
-	if _, err := decoder.Token(); err != nil {
-		return nil, err
-	}
-	var trailing any
-	if err := decoder.Decode(&trailing); !errors.Is(err, io.EOF) {
-		if err == nil {
-			return nil, errors.New("JSON object contains trailing values")
-		}
-		return nil, err
-	}
-	return fields, nil
+	return observationwire.ExactJSONFields(data, allowed...)
 }
 
 type ContentBlock struct {
@@ -161,32 +119,7 @@ func Call(ctx context.Context, tool string, arguments json.RawMessage, observed 
 
 // validJSONUnicode checks that a syntactically valid JSON document preserves Unicode values.
 func validJSONUnicode(data []byte) bool {
-	if !utf8.Valid(data) {
-		return false
-	}
-	for index := 0; index < len(data); index++ {
-		if data[index] != '\\' {
-			continue
-		}
-		index++
-		if data[index] != 'u' {
-			continue
-		}
-		unit, _ := strconv.ParseUint(string(data[index+1:index+5]), 16, 16)
-		index += 4
-		if unit < 0xD800 || unit > 0xDFFF {
-			continue
-		}
-		if unit >= 0xDC00 || index+6 >= len(data) || data[index+1] != '\\' || data[index+2] != 'u' {
-			return false
-		}
-		low, err := strconv.ParseUint(string(data[index+3:index+7]), 16, 16)
-		if err != nil || low < 0xDC00 || low > 0xDFFF {
-			return false
-		}
-		index += 6
-	}
-	return true
+	return observationwire.ValidJSONUnicode(data)
 }
 
 func CallRepositoryScaffold(ctx context.Context, tool string, arguments json.RawMessage, observed *contracts.AgentAttempt, enabled bool, dispatch func(context.Context, contracts.AgentDispatch) (contracts.WorkflowReply, error)) (ScaffoldResult, error) {
