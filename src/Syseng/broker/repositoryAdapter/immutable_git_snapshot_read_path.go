@@ -6,6 +6,9 @@ import (
 	"io/fs"
 )
 
+// Only a successful tree read can establish that the requested path is absent.
+var errCommittedGitPathAbsent = fmt.Errorf("path is absent from the committed tree: %w", fs.ErrNotExist)
+
 func (reader *ImmutableGitReader) readCommittedPath(ctx context.Context, snapshot gitSnapshot, relativePath string, components []string) ([]byte, error) {
 	treeID := snapshot.treeID
 	for index, component := range components {
@@ -14,7 +17,7 @@ func (reader *ImmutableGitReader) readCommittedPath(ctx context.Context, snapsho
 			return nil, err
 		}
 		if !found {
-			return nil, fmt.Errorf("committed repository path %q: %w", relativePath, fs.ErrNotExist)
+			return nil, fmt.Errorf("committed repository path %q: %w", relativePath, errCommittedGitPathAbsent)
 		}
 		if index == len(components)-1 {
 			return reader.readRegularGitBlob(ctx, snapshot, entry, relativePath)
