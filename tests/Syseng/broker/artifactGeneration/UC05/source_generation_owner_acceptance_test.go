@@ -209,7 +209,15 @@ func uc05ModuleResult(scope brokercontracts.EvidenceScope, exchange brokercontra
 func uc05Reply(t *testing.T, staged *brokercontracts.StagedWorkflowResult) sysengcontracts.SourceGenerationReply {
 	t.Helper()
 	if staged == nil || len(staged.Effects) != 0 {
-		t.Fatalf("staged result = %#v, want read-only source reply", staged)
+		t.Fatalf("staged result = %#v, want source reply without an agent publication proposal", staged)
+	}
+	return uc05TypedReply(t, staged)
+}
+
+func uc05TypedReply(t *testing.T, staged *brokercontracts.StagedWorkflowResult) sysengcontracts.SourceGenerationReply {
+	t.Helper()
+	if staged == nil {
+		t.Fatal("owner did not stage a reply")
 	}
 	switch reply := staged.Reply.(type) {
 	case sysengcontracts.SourceGenerationReply:

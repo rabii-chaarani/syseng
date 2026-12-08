@@ -43,5 +43,5 @@ func RunSourceGenerationOwner(ctx context.Context, port brokercontracts.Workflow
 	if err != nil {
 		return err
 	}
-	return sendArtifactValue(ctx, port.Staged, &brokercontracts.StagedWorkflowResult{Reply: reply}, "UC05 staged result")
+	return stageSourceReply(ctx, port.Staged, dispatch, reply)
 }

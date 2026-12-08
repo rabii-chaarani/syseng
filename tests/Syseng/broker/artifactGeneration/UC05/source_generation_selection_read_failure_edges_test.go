@@ -74,7 +74,7 @@ func TestUC05SourceGenerationOwnerNeedsNoInspectionPortForVerifiedFailure(t *tes
 	if err := uc05Receive(t, startUC05Owner(t.Context(), ports, allocator)); err != nil {
 		t.Fatalf("verified selection failure depended on the inspection port: %v", err)
 	}
-	reply := uc05Reply(t, uc05Receive(t, ports.staged))
+	reply := assertUC05Publication(t, dispatch.InvocationId, uc05Receive(t, ports.staged))
 	if len(reply.Blockers) != 1 || reply.Blockers[0] != "unreadable model" ||
 		len(reply.Files) != 0 || len(allocator.issued) != 0 || len(ports.repositoryRequest) != 0 {
 		t.Fatalf("unexpected blocked-stage reply or further evidence request: %+v", reply)

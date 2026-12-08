@@ -57,7 +57,7 @@ func TestUC05SourceGenerationOwnerStagesTrustedSelectionReadFailure(t *testing.T
 			if err := uc05Receive(t, startUC05Owner(t.Context(), ports, allocator)); err != nil {
 				t.Fatalf("owner refused trusted selection-read-failure dispatch: %v", err)
 			}
-			reply := uc05Reply(t, uc05Receive(t, ports.staged))
+			reply := assertUC05Publication(t, dispatch.InvocationId, uc05Receive(t, ports.staged))
 			if len(reply.Files) != 0 || len(reply.ReturnedFiles) != 0 || !reflect.DeepEqual(reply.Blockers, test.blockers) {
 				t.Fatalf("retained reply = %#v; want no emitted files and blockers %v", reply, test.blockers)
 			}
