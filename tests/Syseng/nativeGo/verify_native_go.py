@@ -14,6 +14,7 @@ import uuid
 
 
 TOOL = "syseng_generate_source"
+UNRELEASED_BACKENDS = ("Rust", "TypeScript", "JavaScript")
 MODULE = "example.invalid/source-proof"
 ENTRY = "model/client.sysml"
 CLIENT = """package Client {
@@ -122,7 +123,10 @@ class Fixture(http.server.BaseHTTPRequestHandler):
         else:
             output = []
             for key in self.server.case_keys:
-                snapshot, language = ("and", "Python") if key == "unusable" else (key, "Go")
+                if key in UNRELEASED_BACKENDS:
+                    snapshot, language = "and", key
+                else:
+                    snapshot, language = ("and", "Python") if key == "unusable" else (key, "Go")
                 entry = None if key == "malformed" else ENTRY
                 arguments = {"model":{"modelEntry":entry,"snapshotKey":snapshot},"targetLanguage":language}
                 item = {"type":"function_call","id":f"fixture-{key}","call_id":f"call-{key}",
@@ -294,6 +298,25 @@ def verify_denial(case, calls, decision):
     matching_reports(case, decision, [], 1)
 
 
+def verify_unreleased_backends(case, calls):
+    assert len(calls) == len(UNRELEASED_BACKENDS), calls
+    observed = set()
+    for call in calls:
+        assert call["tool"] == TOOL and call["status"] == "failed", call
+        language = call["arguments"]["targetLanguage"]
+        assert language in UNRELEASED_BACKENDS, call
+        result = call.get("result") or {}
+        messages = [item.get("text", "") for item in result.get("content", [])]
+        messages.append((call.get("error") or {}).get("message", ""))
+        assert any("agent dispatch refused: source generation could not complete" in message
+                   for message in messages), call
+        reply = result.get("structured_content") or {}
+        assert not reply.get("files") and not reply.get("returnedFiles"), call
+        observed.add(language)
+    assert observed == set(UNRELEASED_BACKENDS), calls
+    matching_reports(case, "passed", [], len(calls))
+
+
 def verify_typed_blocker(case, calls):
     assert len(calls) == 1 and calls[0]["status"] == "completed", calls
     result = calls[0]["result"]
@@ -367,6 +390,9 @@ def main():
 
     unusable = root / "typed-blocker"
     verify_typed_blocker(unusable, run_codex(unusable, args.codex, args.syseng, cfg, ("unusable",)))
+
+    unreleased = root / "unreleased-backends"
+    verify_unreleased_backends(unreleased, run_codex(unreleased, args.codex, args.syseng, cfg, UNRELEASED_BACKENDS))
 
     malformed = root / "malformed"
     verify_unpaired_report(malformed, run_codex(malformed, args.codex, args.syseng,
