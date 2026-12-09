@@ -38,8 +38,10 @@ package SysengUC01EarlySimulation {
         if selectScenario.selected->isEmpty() then reportMissingSelection;
         if selectScenario.selected->notEmpty() and not SameEarlyTarget(requested, selectScenario.selected.target) then reportStaleSelection;
         if selectScenario.selected.scenario->notEmpty() and
-            (selectScenario.selected.scenario.scenarioName > "") == true and
-            SameEarlyTarget(requested, selectScenario.selected.target) then admitExecution;
+            SameEarlyTarget(requested, selectScenario.selected.target) and
+            selectScenario.atSelection->notEmpty() and
+            selectScenario.atSelection.verified.terms.request.scenarioName == requested.scenarioId and
+            selectScenario.selected.scenario.scenarioName == requested.scenarioId then admitExecution;
         else reportMissingSelection;
         action reportMissingSelection {
             assign reason := "a current design revision or unique agreed scenario is unavailable";
@@ -51,6 +53,7 @@ package SysengUC01EarlySimulation {
 
         action admitExecution : AdmitEarlySimulation {
             in item :>> selected = selectScenario.selected;
+            in item :>> atSelection = selectScenario.atSelection;
             in item :>> intent = observeIntent.intent;
         }
         then admissionRoute;
@@ -64,6 +67,7 @@ package SysengUC01EarlySimulation {
 
         action launchScenario : StartGovernedEarlySimulation {
             in item :>> selected = selectScenario.selected;
+            in item :>> atSelection = selectScenario.atSelection;
             in item :>> admitted = admitExecution.admitted;
         }
         then startRoute;
@@ -120,4 +124,5 @@ package SysengUC01EarlySimulation {
                 observeTerminal.terminal.diagnostic else earlyEvidence.reason;
         } then done;
     }
+
 }

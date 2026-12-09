@@ -9,9 +9,9 @@ import (
 	"errors"
 	"io"
 	"os"
+	"slices"
 	"strings"
 
-	designcontrolcontracts "github.com/rabii-chaarani/syseng/src/Syseng/broker/designControl/contracts"
 	"github.com/rabii-chaarani/syseng/src/Syseng/contracts"
 )
 
@@ -55,6 +55,10 @@ func decodeEngineerReviewEnvelope(payload json.RawMessage) (string, json.RawMess
 }
 
 func decodeExactUnixObject(payload json.RawMessage, requiredFields ...string) (map[string]json.RawMessage, error) {
+	return decodeEngineerReviewFields(payload, requiredFields, "")
+}
+
+func decodeEngineerReviewFields(payload json.RawMessage, requiredFields []string, optionalField string) (map[string]json.RawMessage, error) {
 	decoder := json.NewDecoder(bytes.NewReader(payload))
 	token, err := decoder.Token()
 	delim, ok := token.(json.Delim)
@@ -68,14 +72,8 @@ func decodeExactUnixObject(payload json.RawMessage, requiredFields ...string) (m
 		if err != nil || !ok {
 			return nil, errors.New("invalid JSON object key")
 		}
-		allowed := false
-		for _, required := range requiredFields {
-			if key == required {
-				allowed = true
-				break
-			}
-		}
-		if !allowed {
+		isOptional := optionalField != "" && key == optionalField
+		if !isOptional && !slices.Contains(requiredFields, key) {
 			return nil, errors.New("unknown JSON object field")
 		}
 		if _, exists := fields[key]; exists {
@@ -89,7 +87,7 @@ func decodeExactUnixObject(payload json.RawMessage, requiredFields ...string) (m
 	}
 	token, err = decoder.Token()
 	delim, ok = token.(json.Delim)
-	if err != nil || !ok || delim != '}' || len(fields) != len(requiredFields) {
+	if err != nil || !ok || delim != '}' || !hasRequiredEngineerReviewFields(fields, requiredFields) {
 		return nil, errors.New("incomplete JSON object")
 	}
 	var trailing any
@@ -109,15 +107,7 @@ func decodeEngineerReviewCommand(operation string, request json.RawMessage) (con
 		}
 		return contracts.ReadReviewOffer{StageName: stageName}, nil
 	case "decide":
-		fields, err := decodeExactUnixObject(request, "offerId", "draftId", "choice")
-		offerId, offerErr := decodeEngineerReviewString(fields["offerId"])
-		draftId, draftErr := decodeEngineerReviewString(fields["draftId"])
-		var choice designcontrolcontracts.UC01Decision
-		choiceErr := json.Unmarshal(fields["choice"], &choice)
-		if err != nil || offerErr != nil || draftErr != nil || choiceErr != nil || strings.TrimSpace(offerId) == "" || strings.TrimSpace(draftId) == "" || (choice != designcontrolcontracts.UC01DecisionApprove && choice != designcontrolcontracts.UC01DecisionWithhold) {
-			return nil, errors.New("invalid engineer.review decision request")
-		}
-		return contracts.DecideReviewOffer{OfferId: offerId, DraftId: draftId, Choice: choice}, nil
+		return decodeEngineerReviewDecision(request)
 	case "reopen":
 		fields, err := decodeExactUnixObject(request, "approvedRevision")
 		revision, revisionErr := decodeExactUnixObject(fields["approvedRevision"], "stageName", "revisionKey", "fingerprint")

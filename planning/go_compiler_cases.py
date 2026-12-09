@@ -91,7 +91,8 @@ def verification_cases(model, executable, graphs):
             raise ValueError(f"{name}: no architecture owner for its verification case")
         owner = common_owner(owners)
         family = name.split("-")[1]
-        filename = name.replace("-", "_").lower() + "_test.go"
+        suffix = "_modeled_replay_test.go" if name == "VC-UC05-03" else "_test.go"
+        filename = name.replace("-", "_").lower() + suffix
         path = ("tests", *owner, family, filename)
         if path in filenames or len(procedures[key]) > 1:
             raise ValueError(f"{name}: ambiguous test placement or modeled procedure")

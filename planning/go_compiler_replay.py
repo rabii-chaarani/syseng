@@ -240,10 +240,21 @@ def expression_ids(node):
             yield from expression_ids(child)
 
 
-def expected_observations(report, outputs):
+SOURCE_FILE_CASES = frozenset({"VC-UC05-01", "VC-UC05-02", "VC-UC05-03"})
+SOURCE_FILE_LIST = re.compile(r"\[(?:Instance\(ID: [0-9]+\)(?:, Instance\(ID: [0-9]+\))*)?\]")
+
+
+def expected_observations(report, outputs, case_id):
     observed = {"verdict": report["verdict"]}
-    for name, value in report["observations"].items():
-        if name == "verdict" or name not in outputs:
+    observations = report["observations"]
+    if case_id in SOURCE_FILE_CASES:
+        files = observations.get("files")
+        if "files" not in outputs or not isinstance(files, str) or not SOURCE_FILE_LIST.fullmatch(files):
+            raise UnsupportedProcedure(f"{case_id} requires a native files observation containing a list of records")
+        # Run-local IDs are unusable across engines. The modeled verdict checks exact file paths and text.
+        observed["files"] = files.count("Instance(")
+    for name, value in observations.items():
+        if name in observed or name not in outputs:
             continue
         try:
             observed[name] = json.loads(value)
@@ -273,7 +284,7 @@ def compile_case(model, case, component, tables, root_expressions, enrollment, n
         trace = None
         if "trace" in enrollment:
             trace = {"events": enrollment["trace"]["events"], "steps": observation["trace"]["steps"]}
-        scenarios.append((sample["name"], expression, expected_observations(observation, outputs), trace))
+        scenarios.append((sample["name"], expression, expected_observations(observation, outputs, case.id), trace))
     if len(scenarios) != len(enrollment["scenarios"]) or len(scenarios) != len(native):
         raise ValueError(f"Native and Go scenarios differ for {case.id}")
     roots = {*root_expressions, *expression_ids(table), *(scenario[1] for scenario in scenarios)}
@@ -321,6 +332,38 @@ import (
 """
 
 
+SOURCE_FILE_CHECK = '''                if slot == "files" {
+                    if _, present := result.Slots[slot]; !present {
+                        t.Fatal("files observation is missing")
+                    }
+                    var count int
+                    if err := json.Unmarshal(want, &count); err != nil {
+                        t.Fatal(err)
+                    }
+                    var files modelvalue.Sequence
+                    switch value := raw.(type) {
+                    case nil:
+                    case modelvalue.Sequence:
+                        files = value
+                    case modelvalue.Record:
+                        files = modelvalue.Sequence{value}
+                    default:
+                        t.Fatalf("files observation is %T, want SourceFile records", value)
+                    }
+                    if len(files) != count {
+                        t.Fatalf("files observation contains %d records, want %d", len(files), count)
+                    }
+                    for i, file := range files {
+                        record, ok := file.(modelvalue.Record)
+                        if !ok || record.Type != "SysengWorkflowContracts::SourceFile" {
+                            t.Fatalf("files observation at %d is %#v, want a SourceFile record", i, file)
+                        }
+                    }
+                    continue
+                }
+'''
+
+
 def run_source(replay, package_initializer):
     rows = []
     for name, expression, expected, trace in replay.scenarios:
@@ -331,6 +374,7 @@ def run_source(replay, package_initializer):
         package_initializer=package_initializer, test_name="Test" + replay.case.id.replace("-", ""),
         receiver=q(json.dumps(replay.receiver, sort_keys=True)), rows="".join(rows),
         parameter=q(replay.parameter),
+        source_file_check=SOURCE_FILE_CHECK if replay.case.id in SOURCE_FILE_CASES else "",
         receiver_providers=MODELED_SAVE_PROVIDER if (replay.receiver or {}).get("modeled_save_receipt") else "nil",
         program=q(replay.program["name"]),
     )

@@ -250,10 +250,13 @@ import (
     "testing"
     component "{component}"
     "{component}/contracts"
+    broker "github.com/rabii-chaarani/syseng/src/Syseng/broker/contracts"
 )
 func TestSelectedGoSource(t *testing.T) {{
     const path = {json.dumps(path)}
-    artifacts := map[string]string{{path: {json.dumps(source)}}}
+    emission := contracts.SourceEmission{{
+        Files: []broker.SourceFile{{{{Path: path, Contents: {json.dumps(source)}}}}},
+    }}
     request := contracts.SourceRequest{{
         ModelReadable: true, LanguageUsable: true, TargetLanguage: "Go",
         Parts: []contracts.PartEvidence{{{{
@@ -261,12 +264,13 @@ func TestSelectedGoSource(t *testing.T) {{
         }}}},
     }}
     output, trace, err := component.RunGenerateSourceCodeWorkflow(context.Background(),
-        component.GenerateSourceCodeWorkflowInput{{Request: request}}, nil)
-    if err != nil || len(output.Reply.ReturnedFiles) != 1 || output.Reply.ReturnedFiles[0] != path {{
+        component.GenerateSourceCodeWorkflowInput{{Request: request, Emission: &emission}}, nil)
+    if err != nil || output.ExecutionFault != nil || output.Reply == nil ||
+        len(output.Reply.ReturnedFiles) != 1 || output.Reply.ReturnedFiles[0] != path {{
         t.Fatalf("selected artifacts: %+v, %v, trace %v", output, err, trace)
     }}
-    if actual := artifacts[output.Reply.ReturnedFiles[0]]; actual != {json.dumps(expected)} {{
-        t.Fatal("selected source bytes differ from the independent expectation")
+    if len(output.Files) != 1 || output.Files[0].Path != path || output.Files[0].Contents != {json.dumps(expected)} {{
+        t.Fatalf("selected source files differ from the independent expectation: %+v", output.Files)
     }}
 }}
 ''', encoding="utf-8")

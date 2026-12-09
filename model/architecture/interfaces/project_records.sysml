@@ -2,6 +2,15 @@ package SysengRecordsInterface {
     private import ScalarValues::*;
     private import SysengWorkflowContracts::AuthenticatedCaller;
     private import SysengUC01Ledger::UC01ReviewLedger;
+    private import SysengUC01Drafts::UC01RevisionBinding;
+    private import SysengUC01WorkingDraftSourceInterface::UC01WorkingDraftSource;
+    private import SysengUC01WorkingDraftSourceInterface::UC01WorkingDraftSourceCommit;
+    private import SysengUC01EarlyObservations::UC01EarlyTarget;
+    private import SysengUC01ScenarioRecords::UC01ScenarioAgreementRecord;
+    private import SysengUC01ScenarioRecords::UC01CheckedScenarioOffer;
+    private import SysengUC01ScenarioAgreementEvidence::UC01ScenarioReviewScope;
+    private import SysengUC01ScenarioRecords::UC01ScenarioAgreementUpdates;
+    private import SysengUC01ScenarioAgreementEvidence::UC01ScenarioAgreementOutcome;
     private import SysengUC02Attempt::RequestEvidence;
     private import SysengPlanningTypes::ConfiguredPlanningRule;
     private import SysengUC14Examination::Examination;
@@ -21,6 +30,14 @@ package SysengRecordsInterface {
         item planningSaveRead : PlanningSaveRead[0..1];
         attribute examinationId : String[0..1];
         item attempt : AgentAttempt[0..1];
+        item scenarioSelection : UC01EarlyTarget[0..1] default = ();
+        item workingDraftSource : UC01RevisionBinding[0..1] default = () {
+            doc /* Gateway-owned read on the Design Control route for this
+                   exact current working revision in the authenticated
+                   project. The requested revision selects the record and
+                   cannot supply its source or authority. */
+        }
+        item checkedScenarioOffer : UC01ScenarioReviewScope[0..1] default = ();
     }
 
     item def RetainedExamination {
@@ -50,6 +67,24 @@ package SysengRecordsInterface {
         doc /* Authoritative records and any blocker for the selected scope.
                The ordinary tool reply is a projection of workflow results. */
         item design : UC01ReviewLedger[0..1];
+        attribute designVersion : String[0..1] default = () {
+            doc /* For the scoped Design Control design read, return an
+                   opaque version of that project's read state, including
+                   authoritative absence. Retire the version on any change
+                   to the design ledger or source bindings. Never reuse a
+                   retired version, even if earlier contents recur. */
+        }
+        item workingDraftSource : UC01WorkingDraftSource[0..1] default = () {
+            doc /* Read the design and source from the same authoritative
+                   observation. No matching current revision or a missing
+                   source binding leaves this value absent. These are the
+                   retained ordered source files, read independently of the
+                   review caller. ModelAdapter verifies the normalized
+                   fingerprint and materialization before review uses them.
+                   Ordinary reads do not return the working source. */
+        }
+        item scenarioAuthority : UC01ScenarioAgreementRecord[0..1] default = ();
+        item checkedScenarioOffer : UC01CheckedScenarioOffer[0..1] default = ();
         item planning : RequestEvidence[0..1];
         item configuredRules : ConfiguredPlanningRule[*];
         item planningRead : PlanningInputReadReceipt[0..1];
@@ -62,9 +97,25 @@ package SysengRecordsInterface {
     item def ProjectRecordUpdate {
         doc /* A trusted gateway update for one selected record. A completed
                planning request and its exact plan commit together. The
-               engineer may configure planning rules independently of calls. */
+               engineer may configure planning rules independently of calls.
+               A design-only update cannot create, change or revive a source
+               binding. Preserve an unchanged binding or retire it according
+               to the approved invalidation rules. Order all design writes
+               against the same authoritative project state. A plain write
+               must preserve intervening facts or be refused when its
+               predecessor can no longer be established as current. */
         item caller : AuthenticatedCaller;
         item design : UC01ReviewLedger[0..1];
+        item workingDraftSourceCommit : UC01WorkingDraftSourceCommit[0..1] default = () {
+            doc /* Set only for an authorized working-draft publication on
+                   the Design Control route, with design present and the
+                   successor revision and observed inputs matching the
+                   working entry in that design. Compare the full design
+                   version, stage predecessor and earlier approvals against
+                   current Records. Mismatched or unavailable evidence
+                   leaves both unchanged. Preserve other ledger entries and
+                   source bindings except for approved invalidations. */
+        }
         item planning : RequestEvidence[0..1];
         item planningSave : PlanningSaveExchange[0..1] {
             doc /* Required for the governed UC02 save. The gateway constructs
@@ -77,12 +128,21 @@ package SysengRecordsInterface {
                    authoritative commit. Retain before owner application. */
         }
         item planningRules : SysengUC02Interface::ConfigurePlanningRules[0..1];
+        item scenarioUpdates : UC01ScenarioAgreementUpdates[0..1] default = ();
         item examination : RetainedExamination[0..1];
     }
 
     item def StoreReceipt {
         doc /* The store reports whether the selected record was committed. */
         attribute committed : Boolean;
+        item committedWorkingDraftSource : UC01WorkingDraftSource[0..1] default = () {
+            doc /* Exact source binding stored with the committed current
+                   working draft. Absent for an unrelated or refused update. */
+        }
+        attribute scenarioOutcomes : UC01ScenarioAgreementOutcome[0..*] ordered default = ();
+        item issuedScenarioOffers : UC01CheckedScenarioOffer[0..*] ordered default = () {
+            doc /* Exact pending offers actually committed by issue changes. */
+        }
         attribute blocker : String[0..1];
         attribute planningCheckpointIdentity : String[0..1];
         attribute planningPublicationIdentity : String[0..1] {

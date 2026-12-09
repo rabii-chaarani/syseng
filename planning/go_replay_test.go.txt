@@ -68,7 +68,7 @@ func {test_name}(t *testing.T) {{
             if err := json.Unmarshal([]byte(sample.expected), &expected); err != nil {{ t.Fatal(err) }}
             for slot, want := range expected {{
                 raw := result.Slots[slot]
-                if string(want) == `{{"$record": true}}` {{
+{source_file_check}                if string(want) == `{{"$record": true}}` {{
                     if sequence, ok := raw.(modelvalue.Sequence); ok && len(sequence) == 1 {{
                         raw = sequence[0]
                     }}

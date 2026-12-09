@@ -49,7 +49,7 @@ package SysengUC01Checks {
         };
     }
 
-    private calc def CheckedInputsMatch {
+    calc def CheckedInputsMatch {
         doc /* Binds revalidation to the exact current read-set as well as the draft content. */
         in ref actual : UC01RevisionBinding[*] ordered;
         in ref checked : UC01RevisionBinding[*] ordered;

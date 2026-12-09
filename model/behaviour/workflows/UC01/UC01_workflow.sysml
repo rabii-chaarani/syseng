@@ -2,6 +2,7 @@ package SysengUC01Workflow {
     private import SysengSystem::Syseng;
     private import SysengUC01::DesignANewSystem;
     private import SysengUC01Verification::*;
+    private import SysengUC01ScenarioAgreement::CaptureEarlyScenarioAgreement;
 
     public import SysengUC01Drafts::*;
     public import SysengUC01Capture::*;
@@ -53,7 +54,8 @@ package SysengUC01Workflow {
     dependency approvalVerification from AcceptStageApproval, ReviewCurrentStage to VerifyApprovalOfTheExactDraft;
     dependency withheldApprovalVerification from RespondToWithheldApproval, ReviewStageSequence to VerifyResponseToWithheldApproval;
     dependency reassessmentVerification from ReassessDependentDrafts, ReviewStageSequence to VerifyReassessmentOfDependentStages;
-    dependency earlyAndFinalSimulationVerification from RunRequestedEarlySimulation, RunEarlySimulation, ExecuteAgreedScenarios
+    dependency earlyAndFinalSimulationVerification from CaptureEarlyScenarioAgreement, RunRequestedEarlySimulation,
+        RunEarlySimulation, ExecuteAgreedScenarios
         to VerifySimulationTiming;
     dependency completionVerification from EvaluateFinalValidation to VerifyCompletionConditions;
     dependency workflowEndToEndVerification from DesignNewSystemWorkflow to VerifyTheCompleteDesignWorkflow;
