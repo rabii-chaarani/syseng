@@ -23,7 +23,15 @@ UC01_UC02_UC08_MODEL_SHA256 = "42801e38e68d7fe3557d50b18e93b89669be9e844e6bd64b7
 UC02_UC08_MODEL_SHA256 = "710df4d46eba6378b59b5999aa6fd2316f4fc3c97ce233300f1893200d3a104a"
 UC08_MODEL_SHA256 = "76373458a3dc008d611fbe2759c23c0aeb9221a3e33438c53d1f54bacfab9d63"
 PR1_MODEL_SHA256 = "9af7d00cc3709ecc34f5fb422a950e9812d860e32a37cc1a3c5123767e7c944b"
-CURRENT_RUNTIME_SHA256 = "0885b4bc3a21387d68f2c7a78fe069eafdf2393d6cd57d6e2ea50d82f5fc6794"
+CURRENT_RUNTIME_SHA256 = "22eaccc021591e30fc1341e34166c105a596837546eb170e2f49737ce0556560"
+PRE_ESBUILD_RUNTIME_SHA256 = "0885b4bc3a21387d68f2c7a78fe069eafdf2393d6cd57d6e2ea50d82f5fc6794"
+ESBUILD_MODULE_ADDITIONS = {
+    "go.mod": b"\tgithub.com/evanw/esbuild v0.28.2\n",
+    "go.sum": (
+        b"github.com/evanw/esbuild v0.28.2 h1:A2uETn4jrQTcXaT/shwTDTYBxDjl7fV7nXmUrJxfA2w=\n"
+        b"github.com/evanw/esbuild v0.28.2/go.mod h1:D2vIQZqV/vIf/VRHtViaUtViZmG7o+kKmlBfVQuRi48=\n"
+    ),
+}
 AF0_PRE_SDK_RUNTIME_SHA256 = "5f35f9ba71f8a9c76d97feaca60cef96ad4a78e7e73835bfa66ee6758b5f88f9"
 HISTORICAL_RUNTIME_SHA256 = "19dbf7d6aea879f76edb926166e9deb6e4793f85527c2ed716a990b64ca10432"
 PR1_RUNTIME_SHA256 = "9961d40bf14f40d739771e6445a11f3307c2cea0151abe06a8b391e8fc7f6a1b"
@@ -67,7 +75,21 @@ class ReviewedRuntimeInputsTest(unittest.TestCase):
         self.assertEqual(runtime_fingerprint(ROOT), CURRENT_RUNTIME_SHA256)
         reviewed = verifier._reviewed_runtime(ROOT, model_sha256)
         self.assertIn("go.mod", reviewed)
-        self.assertEqual(verifier._reviewed_runtime(ROOT, UC05_VERIFICATION_IMPORT_CLEANUP_MODEL_SHA256), reviewed)
+        with self.assertRaisesRegex(ValueError, "reviewed Go runtime fingerprint"):
+            verifier._reviewed_runtime(ROOT, UC05_VERIFICATION_IMPORT_CLEANUP_MODEL_SHA256)
+
+    def test_previous_sdk_inputs_retain_their_reviewed_model_pairs(self):
+        with TemporaryDirectory() as directory:
+            previous = Path(directory)
+            copy_runtime_inputs(ROOT, previous)
+            for name, addition in ESBUILD_MODULE_ADDITIONS.items():
+                path = previous / name
+                data = path.read_bytes()
+                self.assertEqual(data.count(addition), 1)
+                path.write_bytes(data.replace(addition, b"", 1))
+            self.assertEqual(runtime_fingerprint(previous), PRE_ESBUILD_RUNTIME_SHA256)
+            self.assertIn("go.mod", verifier._reviewed_runtime(previous, CURRENT_MODEL_SHA256))
+            self.assertIn("go.mod", verifier._reviewed_runtime(previous, UC05_VERIFICATION_IMPORT_CLEANUP_MODEL_SHA256))
 
     def test_module_and_runtime_byte_changes_fail_the_reviewed_pin(self):
         mutations = ["go.mod", "src/Syseng/modelruntime/run.go"]

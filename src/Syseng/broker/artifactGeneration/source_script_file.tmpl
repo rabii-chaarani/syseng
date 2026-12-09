@@ -1,0 +1,5 @@
+{{range .Imports}}import { {{range $index, $name := .Names}}{{if $index}}, {{end}}{{.Exported}}{{if ne $name.Exported $name.Local}} as {{$name.Local}}{{end}}{{end}} } from {{printf "%q" .Path}};
+{{end}}{{range .Declarations}}export function {{.Name}}({{.Parameters}}): {{.Result}} {
+  {{.Statement}}
+}
+{{end}}

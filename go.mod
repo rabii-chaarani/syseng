@@ -3,6 +3,7 @@ module github.com/rabii-chaarani/syseng
 go 1.27.4
 
 require (
+	github.com/evanw/esbuild v0.28.2
 	github.com/modelcontextprotocol/go-sdk v1.9.1
 	google.golang.org/protobuf v1.36.12
 	modernc.org/libc v1.80.1
