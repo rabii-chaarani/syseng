@@ -12,7 +12,12 @@ func (session *sourceEvidenceSession) prepare(ctx context.Context, language stri
 		return agcontracts.SourceInvocationInput{}, err
 	}
 	switch language {
-	case "Rust", "TypeScript", "JavaScript":
+	case "Rust":
+		if readable && len(units) == 1 && isVerifiedRustMain(units[0]) {
+			return sourceRustMainInput(units[0].QualifiedName), nil
+		}
+		fallthrough
+	case "TypeScript", "JavaScript":
 		return agcontracts.SourceInvocationInput{}, fmt.Errorf("UC05 Go emitter received target %q", language)
 	}
 	input := agcontracts.SourceInvocationInput{Request: agcontracts.SourceRequest{
@@ -24,4 +29,17 @@ func (session *sourceEvidenceSession) prepare(ctx context.Context, language stri
 		})
 	}
 	return input, err
+}
+
+func sourceRustMainInput(partName string) agcontracts.SourceInvocationInput {
+	return agcontracts.SourceInvocationInput{
+		Request: agcontracts.SourceRequest{
+			ModelReadable: true, TargetLanguage: "Rust", LanguageUsable: true,
+			Parts: []agcontracts.PartEvidence{{
+				PartName: partName, BehaviourAndDependenciesSpecified: true,
+				FullFileKeys: []string{sourceRustMainPath},
+			}},
+		},
+		Emission: &agcontracts.SourceEmission{Files: sourceRustMainFiles()},
+	}
 }

@@ -302,6 +302,7 @@ func TestUC05SourceGenerationOwnerEmitsExactGoProgram(t *testing.T) {
 
 func TestUC05SourceGenerationOwnerReportsVerifiedReadFailure(t *testing.T) {
 	bound := uc05BoundSelection()
+	bound.Scope.SnapshotId = "snapshot-unreadable"
 	dispatch := uc05Dispatch("invocation-unreadable", "Go", bound, nil)
 	ports := newUC05OwnerPorts()
 	ports.dispatch <- dispatch
@@ -322,6 +323,17 @@ func TestUC05SourceGenerationOwnerReportsVerifiedReadFailure(t *testing.T) {
 	}
 	if len(ports.repositoryRequest) != 0 {
 		t.Fatal("owner queried a Go module for a rejected model")
+	}
+
+	corrected, _ := uc05RunValidOwner(t, "invocation-readable", "Go",
+		[]brokercontracts.SourceGenerationUnit{uc05LogicUnit("or")}, nil)
+	wantFiles := modelvalue.List[brokercontracts.SourceFile]{{
+		Path:     "Logic/Gate.go",
+		Contents: "package logic\n\nfunc Ready(left bool, right bool) bool {\n\treturn left || right\n}\n",
+	}}
+	if !reflect.DeepEqual(corrected.Files, wantFiles) || corrected.ReplyLanguage == nil ||
+		*corrected.ReplyLanguage != "Go" || len(corrected.Blockers) != 0 {
+		t.Fatalf("readable correction = %#v, want the exact Go files and language", corrected)
 	}
 }
 

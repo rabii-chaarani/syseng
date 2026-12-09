@@ -696,6 +696,16 @@ actual authenticated evidence exchange. [Stage 9 examples](../tests/model/verifi
 | `RepositoryEvidencePort` | The provider binds the project, immutable snapshot and matching graph generation to its evidence. Generic operations can report unavailable or stale evidence as a gap. UC09 uses its typed acceptance rules above. |
 | `VerificationExecutionPort` | The gateway supplies the resolved case, linked functions, registered check and intended build. The isolated runner supplies launch and termination evidence, observations and the actual tested build. Model Review and Execution evaluates those observations against the case criteria. |
 
+The controlled UC05 Rust entry point uses a reserved source receipt. It
+contains one root unit with one qualified `main` action owned by that unit.
+The signature and dependency set are empty, and the body expression is
+absent. A gap-free receipt of this exact shape attests that the producer
+verified that the action specifies no executable work. A producer may emit
+this shape without a gap only after establishing that fact for the bound
+selection. A producer that cannot establish it supplies an attributable
+gap. The current ModelAdapter reports an imperative-behavior gap for
+`ActionDefinition`.
+
 ### Follow-on effects
 
 Follow-on effects require their own authorized path.
