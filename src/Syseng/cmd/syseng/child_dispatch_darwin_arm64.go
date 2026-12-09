@@ -23,8 +23,8 @@ func newAgentDispatchSender(socketPath string) (*codexAdapter.AgentDispatchSende
 		func(ctx context.Context) (net.Conn, error) {
 			return dialer.DialContext(ctx, "unix", socketPath)
 		},
-		encodeNativeGenerateSource,
-		decodeNativeSourceReply,
+		encodeNativeAgentCall,
+		decodeNativeAgentReply,
 	)
 }
 

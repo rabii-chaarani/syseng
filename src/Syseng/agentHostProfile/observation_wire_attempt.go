@@ -23,9 +23,17 @@ func (wire ObservationWire) observedAttempt(capture NativeObservationCapture) (c
 		ProfileId: wire.profileID, AttemptId: attemptID,
 		Operation: capture.Operation, ActualRoute: capture.ActualRoute,
 	}
-	if capture.Operation == observationwire.SourceGenerationOperation {
+	switch capture.Operation {
+	case observationwire.SourceGenerationOperation:
 		bindSourceFingerprint(&attempt, capture.Arguments)
-	} else {
+	case observationwire.DesignOperation:
+		request, err := observationwire.DecodeOpeningDesignCall(capture.Arguments)
+		if err == nil {
+			if fingerprint, err := observationwire.DesignFingerprint(request); err == nil {
+				attempt.RequestFingerprint = &fingerprint
+			}
+		}
+	default:
 		attempt.RequestFingerprint = capture.RequestFingerprint
 	}
 	return attempt, nil

@@ -9,6 +9,7 @@ import (
 
 type adapterBootstrap struct {
 	Enabled        bool
+	DesignEnabled  bool
 	DispatchSocket string
 }
 

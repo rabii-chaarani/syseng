@@ -9,12 +9,7 @@ import (
 	"github.com/rabii-chaarani/syseng/src/Syseng/contracts"
 )
 
-func (gateway *OperationGateway) admitSourceConditions(ctx context.Context, observed contracts.AgentAttempt, dispatch contracts.AgentDispatch) (gatewaycontracts.AttemptConditions, string, error) {
-	switch dispatch.Request.(type) {
-	case contracts.GenerateSource, *contracts.GenerateSource:
-	default:
-		return observedConditions(observed), "", nil
-	}
+func (gateway *OperationGateway) admitReplyConditions(ctx context.Context, observed contracts.AgentAttempt, dispatch contracts.AgentDispatch) (gatewaycontracts.AttemptConditions, string, error) {
 	if err := gateway.acquireAdmission(ctx); err != nil {
 		return gatewaycontracts.AttemptConditions{}, "", err
 	}

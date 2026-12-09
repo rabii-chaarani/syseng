@@ -16,6 +16,10 @@ func ForReply(invocationID string, reply contracts.SourceGenerationReply) (broke
 	if invocationID == "" || !utf8.ValidString(invocationID) || !validReplyText(reply) {
 		return brokercontracts.StagedEffect{}, nil, errors.New("invalid UC05 publication identity or reply text")
 	}
+	return encodeReply(invocationID, reply)
+}
+
+func encodeReply(invocationID string, reply contracts.WorkflowReply) (brokercontracts.StagedEffect, []byte, error) {
 	body, err := json.Marshal(reply)
 	if err != nil {
 		return brokercontracts.StagedEffect{}, nil, err

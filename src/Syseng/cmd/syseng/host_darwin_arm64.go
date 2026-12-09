@@ -4,6 +4,7 @@ package main
 
 import (
 	"context"
+	"os"
 
 	"github.com/rabii-chaarani/syseng/src/Syseng/broker"
 	"github.com/rabii-chaarani/syseng/src/Syseng/codexAdapter"
@@ -23,6 +24,7 @@ func runHostCommand(args []string) error {
 	if !config.Enabled {
 		return codexAdapter.ServeSourceGenerationMCPWithBroker(ctx, false, nil)
 	}
+	config.DesignEnabled = os.Getenv("SYSENG_ENABLE_NATIVE_DESIGN") == "1"
 	return runNativeGoHost(ctx, config)
 }
 

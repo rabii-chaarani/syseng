@@ -9,11 +9,13 @@ import (
 	projectrecords "github.com/rabii-chaarani/syseng/src/Syseng/broker/projectRecords"
 	repositoryadapter "github.com/rabii-chaarani/syseng/src/Syseng/broker/repositoryAdapter"
 	"github.com/rabii-chaarani/syseng/src/Syseng/contracts"
+	"github.com/rabii-chaarani/syseng/src/Syseng/internal/observationwire"
 )
 
 // NativeGoSourceConfig is the trusted deployment input for one native session.
 type NativeGoSourceConfig struct {
 	Enabled           bool
+	DesignEnabled     bool
 	Caller            contracts.AuthenticatedCaller
 	ProfileID         string
 	SessionID         string
@@ -41,8 +43,8 @@ type nativeGoSourceRoutes struct {
 
 func validateNativeSourcePolicies(cfg NativeGoSourceConfig) error {
 	for _, policy := range cfg.Policies {
-		if policy.Caller != cfg.Caller || policy.Operation != nativeGoSourceTool {
-			return errors.New("native source policies must belong to the enrolled source operation")
+		if policy.Caller != cfg.Caller || policy.Operation != nativeGoSourceTool && policy.Operation != observationwire.DesignOperation {
+			return errors.New("native agent policies must match the enrolled caller and cataloged operation")
 		}
 	}
 	return nil

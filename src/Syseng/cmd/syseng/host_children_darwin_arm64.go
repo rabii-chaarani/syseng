@@ -24,7 +24,7 @@ func nativeChildPID(child *nativeChild) int {
 
 func startNativeHostAdapter(children *nativeHostChildren, ctx context.Context, session *hostSession) error {
 	child, input, output, err := startAdapterChild(ctx, session.executable, session.config.InvocationTimeout, adapterBootstrap{
-		Enabled: true, DispatchSocket: session.config.DispatchSocket,
+		Enabled: true, DesignEnabled: session.config.DesignEnabled, DispatchSocket: session.config.DispatchSocket,
 	})
 	children.adapter, children.adapterInput, children.adapterOutput = child, input, output
 	return err

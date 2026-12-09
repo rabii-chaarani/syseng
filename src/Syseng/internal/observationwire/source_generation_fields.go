@@ -25,12 +25,16 @@ func validateSourceGenerationFields(tool string, fields map[string]json.RawMessa
 }
 
 func SourceGenerationFingerprint(request contracts.GenerateSource) (string, error) {
+	return catalogFingerprint(SourceGenerationOperation, request)
+}
+
+func catalogFingerprint(operation string, request contracts.AgentCall) (string, error) {
 	encoded, err := json.Marshal(request)
 	if err != nil {
 		return "", err
 	}
-	input := make([]byte, 0, len(SourceGenerationOperation)+1+len(encoded))
-	input = append(input, SourceGenerationOperation...)
+	input := make([]byte, 0, len(operation)+1+len(encoded))
+	input = append(input, operation...)
 	input = append(input, 0)
 	input = append(input, encoded...)
 	digest := sha256.Sum256(input)

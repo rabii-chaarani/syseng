@@ -6,6 +6,7 @@ import (
 	"context"
 	operationgateway "github.com/rabii-chaarani/syseng/src/Syseng/broker/gateway"
 	projectrecords "github.com/rabii-chaarani/syseng/src/Syseng/broker/projectRecords"
+	"github.com/rabii-chaarani/syseng/src/Syseng/internal/observationwire"
 )
 
 func openNativeSourcePolicy(ctx context.Context, cfg NativeGoSourceConfig) (*projectrecords.PolicyStore, error) {
@@ -37,7 +38,7 @@ func runNativeGoSourceServices(parent context.Context, cfg NativeGoSourceConfig,
 	}
 	owner := &operationgateway.OperationGateway{Records: connections.SysengBrokerGatewayRecords, BindAgentCall: bindNativeSourceCall}
 	owner.ToolAvailable = func(check context.Context, tool string) (bool, error) {
-		return tool == nativeGoSourceTool && ctx.Err() == nil && check.Err() == nil, check.Err()
+		return (tool == nativeGoSourceTool || cfg.DesignEnabled && tool == observationwire.DesignOperation) && ctx.Err() == nil && check.Err() == nil, check.Err()
 	}
 	scope := CodexAttemptSession{Caller: cfg.Caller, ProfileID: cfg.ProfileID, SessionID: cfg.SessionID}
 	attempts := &CodexAttemptRoutes{

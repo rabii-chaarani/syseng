@@ -17,17 +17,17 @@ func (routes nativeGoSourceRoutes) dispatchHandlers(cfg NativeGoSourceConfig) Un
 	return UnixHandlers{
 		dedicatedAgentDispatch: true,
 		liveSourceDispatch:     true,
-		AgentDispatch:          liveSourceDispatchHandler(nativeGoDispatchSession(cfg), routes),
+		AgentDispatch:          liveSourceDispatchHandler(nativeGoDispatchSession(cfg), routes, cfg.DesignEnabled),
 	}
 }
 
-func liveSourceDispatchHandler(session UnixAgentDispatchSession, routes nativeGoSourceRoutes) unixHandler {
+func liveSourceDispatchHandler(session UnixAgentDispatchSession, routes nativeGoSourceRoutes, designEnabled bool) unixHandler {
 	return func(ctx context.Context, caller contracts.AuthenticatedCaller, payload json.RawMessage) (json.RawMessage, error) {
 		writer, ok := ctx.Value(nativeSourceWriterKey{}).(*nativeSourceWriter)
 		if !ok {
 			return nil, errors.New("native source dispatch requires a protected writer")
 		}
-		call, err := session.decode(payload, caller, decodeNativeSourceCall, bindNativeSourceCall)
+		call, err := decodeNativeAgentDispatch(session, payload, caller, designEnabled)
 		if err != nil {
 			return nil, err
 		}
@@ -39,7 +39,7 @@ func decodeNativeSourceCall(tool string, arguments json.RawMessage) (contracts.A
 	return observationwire.DecodeSourceGenerationRequest(tool, arguments)
 }
 
-func bindNativeSourceCall(call contracts.AgentCall) (string, string, error) {
+func bindNativeGenerateSource(call contracts.AgentCall) (string, string, error) {
 	request, ok := call.(contracts.GenerateSource)
 	if !ok {
 		return "", "", errors.New("source generation expected its typed request")

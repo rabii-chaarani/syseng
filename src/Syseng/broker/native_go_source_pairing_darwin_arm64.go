@@ -22,7 +22,7 @@ func (routes nativeGoSourceRoutes) runPairedInvocation(peer context.Context, slo
 	writer.invocationID = invocationID
 	writer.attemptID = call.Attempt.AttemptId
 	writer.observer = slot.observation.ctx
-	report, err := routes.runInvocation(work, call, slot.observation.attempt, invocationID, writer)
+	report, err := routes.runNativeInvocation(work, call, slot.observation.attempt, invocationID, writer)
 	stopWork()
 	return errors.Join(err, reportSettledNativeSourceAttempt(slot, report, writer, routes.timeout))
 }
