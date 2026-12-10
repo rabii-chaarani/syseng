@@ -131,8 +131,13 @@ func encodeValue(value reflect.Value) (Value, error) {
 		if declared, ok := value.Interface().(modeledRecord); ok {
 			fields := make(Slots, value.NumField())
 			for i := 0; i < value.NumField(); i++ {
-				name := fieldName(value.Type().Field(i))
+				field := value.Type().Field(i)
+				name := fieldName(field)
 				if name == "" || name == "-" {
+					continue
+				}
+				if optionalEnum(field) && value.Field(i).IsZero() {
+					fields[name] = nil
 					continue
 				}
 				element, err := encodeValue(value.Field(i))
@@ -215,6 +220,12 @@ func decodeValue(value Value, target reflect.Value, factory func(string) any) er
 	return fmt.Errorf("cannot read model value %T as %s", value, target.Type())
 }
 
+// Optional enums are generated as named strings whose zero value represents absence.
+func optionalEnum(field reflect.StructField) bool {
+	_, option, _ := strings.Cut(field.Tag.Get("json"), ",")
+	return option == "omitempty" && field.Type.Kind() == reflect.String && field.Type.PkgPath() != ""
+}
+
 func decodeRecord(record Record, target reflect.Value, factory func(string) any) error {
 	if target.Kind() == reflect.Interface && factory != nil {
 		prototype := factory(record.Type)
@@ -232,12 +243,23 @@ func decodeRecord(record Record, target reflect.Value, factory func(string) any)
 	if target.Kind() != reflect.Struct {
 		return fmt.Errorf("model type %s cannot populate %s", record.Type, target.Type())
 	}
+	return decodeRecordFields(record, target, factory)
+}
+
+func decodeRecordFields(record Record, target reflect.Value, factory func(string) any) error {
 	for i := 0; i < target.NumField(); i++ {
-		name := fieldName(target.Type().Field(i))
+		field := target.Type().Field(i)
+		name := fieldName(field)
 		if name == "" || name == "-" {
 			continue
 		}
-		if err := decodeValue(record.Fields[name], target.Field(i), factory); err != nil {
+		value := record.Fields[name]
+		if optionalEnum(field) {
+			if sequence, ok := value.(Sequence); value == nil || (ok && len(sequence) == 0) {
+				continue
+			}
+		}
+		if err := decodeValue(value, target.Field(i), factory); err != nil {
 			return fmt.Errorf("%s.%s: %w", record.Type, name, err)
 		}
 	}
