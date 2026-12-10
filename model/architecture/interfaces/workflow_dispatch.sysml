@@ -1,5 +1,7 @@
 package SysengWorkflowDispatchInterface {
+    private import SysengUC01DraftValidationInterface::*;
     private import ScalarValues::String;
+    private import SysengUC01DraftEffectInterface::*;
     private import SysengWorkflowContracts::*;
     private import SysengUC15Interface::AgentAttempt;
     private import SysengModelEvidenceInterface::*;
@@ -69,6 +71,17 @@ package SysengWorkflowDispatchInterface {
         attribute effectId : String;
         attribute kind : EffectKind;
         attribute target : String;
+        item draftUpdate : UC01DraftEffectBinding[0..1] default = () {
+            doc /* Required for the governed draft source commit only. The
+                   gateway pairs it with the exact R4 recordUpdate under the
+                   same authenticated invocation and effect ID. */
+        }
+        item draftValidationRegistration : UC01DraftValidationRegistration[0..1] default = () {
+            doc /* Distinct registration-only updateProject. Pair the same
+                   invocation and effect ID with the exact registration-only
+                   recordUpdate. draftUpdate must be absent. A missing or
+                   contradictory binding cannot fall back to another update. */
+        }
     }
 
     item def StagedWorkflowResult {
@@ -85,6 +98,11 @@ package SysengWorkflowDispatchInterface {
         attribute effectId : String;
         attribute outcome : String;
         attribute blocker : String[0..1];
+        item draftUpdate : UC01DraftEffectReceipt[0..1] default = ();
+        item draftValidationRegistration : UC01DraftValidationRegistrationReceipt[0..1] default = () {
+            doc /* Only the paired registration settlement of this effect.
+                   An effect permit alone cannot attest a Records registration. */
+        }
     }
 
     port def WorkflowDispatchPort {
@@ -94,6 +112,11 @@ package SysengWorkflowDispatchInterface {
         in item dispatch : WorkflowDispatch;
         out item staged : StagedWorkflowResult[0..1];
         in item effectReceipt : StagedEffectReceipt[0..1];
+        in item draftEditRules : UC01DraftRuleEvidence[0..1] default = () {
+            doc /* Only from the gateway to Design Control after the matching
+                   authorized semantic observation. Design Control uses
+                   the initial complete evaluation before staging an edit. */
+        }
         out item modelRequest : ModelEvidenceCall[0..1] {
             doc /* Early simulation launch and lookup operations are rejected
                    on this shared lane for every workflow owner. */
@@ -102,7 +125,11 @@ package SysengWorkflowDispatchInterface {
         out item repositoryRequest : RepositoryEvidenceCall[0..1];
         in item repositoryEvidence : RepositoryEvidenceResult[0..1];
         out item recordSelection : RecordSelection[0..1];
-        in item projectRecords : ProjectRecordsResult[0..1];
+        in item projectRecords : ProjectRecordsResult[0..1] {
+            doc /* Only the authorized projection for this workflow owner.
+                   Omit activeDraftPolicy. For governed edits the gateway
+                   supplies draftEditRules, without rule bytes. */
+        }
         out item recordUpdate : ProjectRecordUpdate[0..1];
         in item commitReceipt : StoreReceipt[0..1];
         in item planningAdmission : PlanningAdmissionProof[0..1] {

@@ -47,7 +47,20 @@ package SysengDesktopDeployment {
         doc /* Native deployment of the local Syseng application. Broker
                access authenticates the host and engineer roles separately.
                OS access controls constrain workers independently of their
-               process tree supervision. */
+               process tree supervision.
+
+               The protected deployment administrator uses the operating
+               system or managed-device installation authority to enroll
+               and revoke the authorized human engineer credential for each
+               project. The native broker verifies the administrative
+               provenance and current enrollment independently of the agent
+               and transported configuration. Only the enrolled engineer
+               authorizes the complete immutable UC01 edit-rule set. The
+               broker verifies that authorization for the project, current
+               enrollment, applicable revision scope, rule identity and
+               revision, and exact normalized rule bytes. Startup
+               configuration can carry the proof. Authority comes from the
+               protected enrollment and the verified engineer proof. */
         attribute buildTarget : String;
         attribute transport : BrokerTransport;
         attribute cleanup : WorkerCleanup;

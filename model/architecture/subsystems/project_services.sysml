@@ -9,7 +9,15 @@ package SysengProjectServices {
     part def ProjectRecords {
         doc /* SQLite holds authoritative project approvals, planning records
                and retained evidence. A UC02 save commits its request and
-               exact candidate in one transaction before publication. */
+               exact candidate in one transaction before publication.
+
+               Project Records retains the verified active UC01 edit-rule
+               enrollment and scoped policy from protected deployment
+               provisioning. It holds this state separately from the
+               attempt's workflow policy. At restart re-establish the
+               protected current selection before UC01 draft writes. A retired
+               enrollment or policy cannot reactivate through replay. If
+               currentness cannot be established, the rule is unavailable. */
         port access : ProjectRecordsPort;
     }
 

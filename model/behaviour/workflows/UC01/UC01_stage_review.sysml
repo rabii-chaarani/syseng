@@ -5,6 +5,9 @@ package SysengUC01Review {
     private import SysengUC01Drafts::*;
     private import SysengUC01Ledger::UC01ReviewLedger;
     private import SysengUC01Stage::*;
+    private import SysengUC01SettledDraftReview::*;
+    private import SysengUC01DraftValidationInterface::UC01DraftValidationRegistrationReceipt;
+    private import SysengUC01GovernedValidationChecks::RegistrationPreservesHistory;
     private import SysengUC01Preparation::*;
     private import SysengUC01Edit::PrepareAgentEdit;
     private import SysengUC01Reassessment::ReassessDependentDrafts;
@@ -17,6 +20,8 @@ package SysengUC01Review {
     action def ReviewCurrentStage {
         doc /* Orders draft work, authorized commit, invalidation, validation and approval. */
         in item reviewCall : UC01ReviewCall;
+        in item settledDraft : UC01SettledDraftReview[0..1] default = ();
+        in item registeredDraft : UC01DraftValidationRegistrationReceipt[0..1] default = ();
         in item earlyScenarioReview : UC01EarlyScenarioReview[0..1] default = ();
         out item offeredScenario : UC01EarlyScenarioProposal[0..1] = ();
         out item scenarioAgreement : UC01AcceptedEarlyScenario[0..1] = ();
@@ -116,8 +121,40 @@ package SysengUC01Review {
             }
         } then done;
 
+        action continueSettledDraft {
+            assign offeredScenario := ();
+            assign scenarioAgreement := ();
+            assign stageReview := new UC01StageReview(
+                outcome = UC01Outcome::blocked, reason = "",
+                current = new UC01ReviewLedger(working = settledDraft.review.current.working,
+                    approved = settledDraft.review.current.approved, revalidate = settledDraft.review.current.revalidate,
+                    committedKeys = settledDraft.review.current.committedKeys,
+                    attemptIds = registeredDraft.registeredLedger.attemptIds,
+                    lastValidationSequence = registeredDraft.registeredLedger.lastValidationSequence),
+                editEvidence = settledDraft.review.editEvidence, checkEvidence = (), offered = (),
+                withheld = false, affectedStages = settledDraft.review.affectedStages);
+            assign preparedCandidate := settledDraft.candidate;
+        }
+        action reportStaleCommittedDraft {
+            assign offeredScenario := ();
+            assign scenarioAgreement := ();
+            assign stageReview := new UC01StageReview(
+                outcome = UC01Outcome::blocked, reason = "the committed draft or prepared validation attempt is stale",
+                current = settledDraft.review.current, editEvidence = settledDraft.review.editEvidence,
+                checkEvidence = (), offered = (), withheld = false, affectedStages = settledDraft.review.affectedStages);
+            assign preparedCandidate := settledDraft.candidate;
+        } then done;
+
         first start;
-        then prepareStage;
+        then decide reviewEntry;
+        if settledDraft->isEmpty() then prepareStage;
+        if settledDraft->notEmpty() and registeredDraft->notEmpty() and RegistrationPreservesHistory(registeredDraft, settledDraft.review.current) and
+            registeredDraft.registration.expectedDesignVersion == settledDraft.designVersion and
+            SameRevision(registeredDraft.registration.source.revision, settledDraft.candidate.revision) and
+            registeredDraft.registration.validation.attemptId == reviewCall.plan.validation.attemptId and
+            registeredDraft.registration.validation.sequence == reviewCall.plan.validation.sequence and
+            MatchesPreparedCommit(settledDraft, reviewCall) then continueSettledDraft;
+        else reportStaleCommittedDraft;
         succession first prepareStage then preparationRoute;
         decide preparationRoute;
         if stageReview.reason != "" then done;
@@ -132,7 +169,10 @@ package SysengUC01Review {
         succession first observeCommittedDraft then committed;
         merge committed;
         then registerAttempt;
-        succession first registerAttempt then validate;
+        succession first registerAttempt then readyToValidate;
+        succession first continueSettledDraft then readyToValidate;
+        merge readyToValidate;
+        then validate;
         succession first validate then validationRoute;
         decide validationRoute;
         if validate.checkResult.outcome == UC01Outcome::accepted then issueOffer;

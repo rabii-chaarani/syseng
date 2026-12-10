@@ -1,5 +1,8 @@
 package SysengModelEvidenceInterface {
     private import ScalarValues::String;
+    private import SysengUC01DraftPreparationInterface::*;
+    private import SysengUC01DraftValidationInterface::*;
+    private import SysengUC01WorkingDraftSourceInterface::UC01WorkingDraftSource;
     private import ScalarValues::Boolean;
     private import SequenceFunctions::notEmpty;
     private import SysengWorkflowContracts::*;
@@ -40,6 +43,7 @@ package SysengModelEvidenceInterface {
         enum resolveTraceAction;
         enum verifyTraceActions;
         enum inspectSourceGeneration;
+        enum inspectDraftEdit;
     }
 
     item def ModelSelectionResolutionCall {
@@ -86,7 +90,36 @@ package SysengModelEvidenceInterface {
         item planningRead : PlanningInputReadKey[0..1];
         attribute modelEntry : String;
         attribute operation : ModelEvidenceOperation;
-        item draft : SourceFile[*] ordered;
+        item draft : SourceFile[*] ordered {
+            doc /* For inspectDraftEdit, this is the exact normalized
+                   candidate overlay on the matching Records selection.
+                   Only the authenticated Design Control agent invocation
+                   may request this read-only operation. Inspection creates
+                   no working draft, approval or validation registration. */
+        }
+        item registeredDraftValidation : UC01RegisteredDraftValidation[0..1] default = () {
+            doc /* Only on the governed UC01 validate exchange after the exact
+                   registration settles. The outer scope, entry and exchange
+                   must match the nested registration and validation exchange.
+                   The registered source is the canonical overlay. Generic draft,
+                   scenarioClosure and other mode-specific payloads are absent.
+                   Reject contradictions without falling back to generic validate. */
+        }
+        item draftReadSet : UC01DraftReadSet[0..1] default = () {
+            doc /* Required for inspectDraftEdit. The gateway attaches the
+                   matching Records observation to its model exchange.
+                   Approved input identities constrain the candidate, but
+                   the result must identify the actual independently
+                   resolved input reads. Fail if a required input cannot
+                   be resolved or the actual reads cannot be attested. */
+        }
+        item draftPredecessor : UC01WorkingDraftSource[0..1] default = () {
+            doc /* For inspectDraftEdit, the independently retained source
+                   of the observed working predecessor, read at the same
+                   design version. Verify its complete source before
+                   computing the before/after delta. Missing source blocks
+                   a proposal against a known predecessor. */
+        }
         item scenarioClosure : UC01ScenarioClosureRequest[0..1] default = () {
             doc /* Present only on the protected draft's validate exchange
                    when independently establishing proposed early-run terms. */
@@ -126,7 +159,19 @@ package SysengModelEvidenceInterface {
         item scope : EvidenceScope;
         item exchange : EvidenceExchange[0..1];
         item planningRead : PlanningInputReadReceipt[0..1];
+        item registeredDraftValidation : UC01RegisteredDraftValidationEvidence[0..1] default = () {
+            doc /* Only attributable evidence from the authorized registered
+                   validation exchange. The response scope and exchange and
+                   the exact registered source and attempt must agree.
+                   Missing or mismatched evidence grants no validation credit
+                   and cannot fall back to a generic result. */
+        }
         attribute draftFingerprint : String[0..1];
+        item affectedDraft : UC01AffectedDraft[0..1] default = () {
+            doc /* Only for the matching inspectDraftEdit exchange at the
+                   exact immutable base, entry and overlay. A complete
+                   independent observation or a blocker is required. */
+        }
         item scenarioClosure : UC01ScenarioClosureReceipt[0..1] default = () {
             doc /* A complete independent preflight on the matching protected
                    validate exchange. Absent when closure cannot be attested. */

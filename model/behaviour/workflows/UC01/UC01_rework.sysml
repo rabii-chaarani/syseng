@@ -119,7 +119,7 @@ package SysengUC01ReviewSequence {
         item feedback : UC01FeedbackResolution[0..1];
     }
 
-    private calc def PendingAfterReview {
+    calc def PendingAfterReview {
         doc /* Preserves selected order while adding newly affected work. */
         in attribute order : String[*] ordered;
         in attribute prevPending : String[*];

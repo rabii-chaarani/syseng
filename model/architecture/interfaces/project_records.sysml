@@ -1,6 +1,11 @@
 package SysengRecordsInterface {
     private import ScalarValues::*;
+    private import SysengUC01DraftPreparationInterface::*;
+    private import SysengUC01DraftEffectInterface::*;
+    private import SysengUC01DraftPolicyInterface::*;
+    private import SysengUC01DraftValidationInterface::*;
     private import SysengWorkflowContracts::AuthenticatedCaller;
+    private import SysengWorkflowContracts::EvidenceExchange;
     private import SysengUC01Ledger::UC01ReviewLedger;
     private import SysengUC01Drafts::UC01RevisionBinding;
     private import SysengUC01WorkingDraftSourceInterface::UC01WorkingDraftSource;
@@ -38,6 +43,18 @@ package SysengRecordsInterface {
                    cannot supply its source or authority. */
         }
         item checkedScenarioOffer : UC01ScenarioReviewScope[0..1] default = ();
+        item draftPreparation : UC01DraftPreparationRead[0..1] default = ();
+        item draftRegistrationRead : UC01DraftRegistrationRead[0..1] default = () {
+            doc /* Select an exact retained registration on the authorized owner lane.
+                   No generic design, policy or other Records read uses this field. */
+        }
+        item draftPolicy : UC01DraftPolicySelection[0..1] default = ();
+        item draftReadback : EvidenceExchange[0..1] default = () {
+            doc /* Fresh gateway-issued read for the exact workingDraftSource
+                   selection after the matching Design Control agent write,
+                   or to reconcile an unknown outcome before a fresh edit.
+                   This correlation proves only which read was performed. */
+        }
     }
 
     item def RetainedExamination {
@@ -66,6 +83,9 @@ package SysengRecordsInterface {
     item def ProjectRecordsResult {
         doc /* Authoritative records and any blocker for the selected scope.
                The ordinary tool reply is a projection of workflow results. */
+        item draftRegistrationObservation : UC01DraftRegistrationObservation[0..1] default = () {
+            doc /* The independent scoped observation of the requested registration. */
+        }
         item design : UC01ReviewLedger[0..1];
         attribute designVersion : String[0..1] default = () {
             doc /* For the scoped Design Control design read, return an
@@ -82,6 +102,15 @@ package SysengRecordsInterface {
                    review caller. ModelAdapter verifies the normalized
                    fingerprint and materialization before review uses them.
                    Ordinary reads do not return the working source. */
+        }
+        item draftReadSet : UC01DraftReadSet[0..1] default = ();
+        item activeDraftPolicy : UC01ActiveDraftPolicy[0..1] default = ();
+        item draftReadback : EvidenceExchange[0..1] default = () {
+            doc /* Exact scoped read exchange for the authoritative design,
+                   version and source observed together. An absent source
+                   or later design alone cannot settle an unknown write.
+                   If current Records cannot establish the exact outcome,
+                   keep reconciliation pending. */
         }
         item scenarioAuthority : UC01ScenarioAgreementRecord[0..1] default = ();
         item checkedScenarioOffer : UC01CheckedScenarioOffer[0..1] default = ();
@@ -105,7 +134,26 @@ package SysengRecordsInterface {
                must preserve intervening facts or be refused when its
                predecessor can no longer be established as current. */
         item caller : AuthenticatedCaller;
+        item draftValidationRegistration : UC01DraftValidationRegistration[0..1] default = () {
+            doc /* Dedicated governed owner update under the existing updateProject
+                   effect. Mutually exclusive with design replacement, a draft
+                   source commit, planning and other update modes. Records
+                   records one prepared attempt without replacing caller-supplied
+                   design or source. Refuse a stale compare without mutation. */
+        }
         item design : UC01ReviewLedger[0..1];
+        item draftWrite : UC01DraftWriteKey[0..1] default = () {
+            doc /* Gateway-issued identity for the exact working-draft
+                   commit associated with the admitted staged effect.
+                   Required with workingDraftSourceCommit on this route. */
+        }
+        item draftRuleAuthority : UC01DraftPolicyIdentity[0..1] default = () {
+            doc /* Required on the paired governed draft update. At commit
+                   compare the complete current active authority with the
+                   fenced attempt, alongside design version, predecessor
+                   and approved input observations. Refuse when any fact
+                   can no longer be established or has changed. */
+        }
         item workingDraftSourceCommit : UC01WorkingDraftSourceCommit[0..1] default = () {
             doc /* Set only for an authorized working-draft publication on
                    the Design Control route, with design present and the
@@ -135,6 +183,30 @@ package SysengRecordsInterface {
     item def StoreReceipt {
         doc /* The store reports whether the selected record was committed. */
         attribute committed : Boolean;
+        item draftValidationRegistration : UC01DraftValidationRegistrationReceipt[0..1] default = () {
+            doc /* Present only for the exact scoped registration. Registered
+                   requires committed=true, a nonempty distinct settled version and
+                   the registered ledger. Other dispositions require committed=false
+                   with no settled version or ledger. A missing or contradictory
+                   result after forwarding is unknown and does not prove no write.
+                   A generic committed flag cannot substitute for this receipt. */
+        }
+        item draftWrite : UC01DraftWriteKey[0..1] default = () {
+            doc /* Present for the matching scoped update. A missing or
+                   mismatched response cannot establish a settled write. */
+        }
+        attribute draftWriteDisposition : UC01DraftWriteDisposition[0..1] default = () {
+            doc /* noAttempt and failed require committed=false and no
+                   committed design version or source. committed requires
+                   committed=true and the exact successor, version and
+                   source. A mismatched, contradictory or absent receipt
+                   after forwarding is unknown at the gateway. Ordinary
+                   updates omit this field. */
+        }
+        attribute committedDraftDesignVersion : String[0..1] default = () {
+            doc /* The actual project design version produced by the
+                   matching atomic commit. Absent for any other outcome. */
+        }
         item committedWorkingDraftSource : UC01WorkingDraftSource[0..1] default = () {
             doc /* Exact source binding stored with the committed current
                    working draft. Absent for an unrelated or refused update. */

@@ -1,5 +1,6 @@
 package SysengDesignAndPlanning {
     private import SysengUC01Lifecycle::UC01WorkflowLifecycle;
+    private import SysengUC01GovernedDraftLifecycle::UC01GovernedDraftLifecycle;
     private import SysengUC01EarlySimulationLifecycle::UC01EarlyInvocation;
     private import SysengUC02Lifecycle::UC02RequestLifecycle;
     private import SysengWorkflowDispatchInterface::WorkflowDispatchPort;
@@ -14,6 +15,11 @@ package SysengDesignAndPlanning {
         port reviews : EngineerReviewPort;
         part designInvocation[0..*] {
             exhibit state lifecycle : UC01WorkflowLifecycle;
+        }
+        part governedDraftInvocation[0..*] {
+            doc /* The admitted draft continuation has its own required providers.
+                   The provider-free opening occurrence remains separate. */
+            exhibit state lifecycle : UC01GovernedDraftLifecycle;
         }
         part earlySimulationInvocation[0..*] {
             exhibit state lifecycle : UC01EarlyInvocation;
