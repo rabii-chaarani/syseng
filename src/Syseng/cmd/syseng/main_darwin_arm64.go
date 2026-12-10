@@ -27,6 +27,8 @@ func run(args []string) error {
 		return runHostCommand(args[1:])
 	case "broker":
 		return runBrokerChild(args[1:])
+	case "provision-draft-rules":
+		return runDraftRuleProvisionCommand(args[1:])
 	case "adapter":
 		return runAdapterChild(args[1:])
 	default:

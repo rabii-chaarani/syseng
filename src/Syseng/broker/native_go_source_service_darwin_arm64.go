@@ -29,6 +29,7 @@ func RunNativeGoSourceBroker(ctx context.Context, cfg NativeGoSourceConfig, read
 		return err
 	}
 	defer store.Close()
+	reportNativeDraftRuleAuthority(ctx, cfg, store, reader)
 	providers := nativeGoProviders{
 		reader: reader, sysml: cfg.SysMLExecutable, scratchParent: cfg.ScratchParent, goModule: cfg.GoModule,
 	}

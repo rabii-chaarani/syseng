@@ -32,6 +32,7 @@ type NativeGoSourceConfig struct {
 	GoModule          repositoryadapter.GoModuleTool
 	Snapshots         []repositoryadapter.GitSnapshotRegistration
 	Policies          []projectrecords.CurrentAttemptPolicyConfig
+	DraftRuleAnchor   *projectrecords.DraftRuleAnchor `json:"-"`
 }
 
 type nativeGoSourceRoutes struct {
