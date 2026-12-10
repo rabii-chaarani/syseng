@@ -8,7 +8,7 @@ import (
 
 const DesignOperation = "syseng_design"
 
-// DecodeOpeningDesignCall accepts the independently verifiable question path.
+// DecodeOpeningDesignCall accepts the independently verifiable interview question paths.
 func DecodeOpeningDesignCall(arguments json.RawMessage) (contracts.DesignCall, error) {
 	if err := checkOpeningDesignFields(arguments); err != nil {
 		return contracts.DesignCall{}, err

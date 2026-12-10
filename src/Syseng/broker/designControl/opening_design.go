@@ -6,49 +6,39 @@ import (
 
 	brokercontracts "github.com/rabii-chaarani/syseng/src/Syseng/broker/contracts"
 	owner "github.com/rabii-chaarani/syseng/src/Syseng/broker/designControl/contracts"
-	"github.com/rabii-chaarani/syseng/src/Syseng/broker/internal/sourcepublication"
 	"github.com/rabii-chaarani/syseng/src/Syseng/contracts"
 	"github.com/rabii-chaarani/syseng/src/Syseng/internal/observationwire"
 	"github.com/rabii-chaarani/syseng/src/Syseng/modelvalue"
 )
 
-// OpeningDesign evaluates the available problem-only input in its own occurrence.
-func OpeningDesign(ctx context.Context, dispatch brokercontracts.WorkflowDispatch) (*brokercontracts.StagedWorkflowResult, string, string, error) {
+// OpeningDesign evaluates the initial interview in its provider-free occurrence.
+func OpeningDesign(ctx context.Context, dispatch brokercontracts.WorkflowDispatch) (*brokercontracts.StagedWorkflowResult, OpeningDesignTrace, error) {
 	request, ok := dispatch.Request.(contracts.DesignCall)
 	if !ok {
-		return nil, "", "", errors.New("Design Control expected a typed DesignCall")
+		return nil, OpeningDesignTrace{}, errors.New("Design Control expected a typed DesignCall")
 	}
 	if _, err := observationwire.DesignFingerprint(request); err != nil {
-		return nil, "", "", err
+		return nil, OpeningDesignTrace{}, err
 	}
 	invocation, err := NewDesignInvocation(nil, nil)
 	if err != nil {
-		return nil, "", "", err
+		return nil, OpeningDesignTrace{}, err
 	}
 	initial, err := invocation.Start(ctx)
 	if err != nil {
-		return nil, "", "", err
+		return nil, OpeningDesignTrace{}, err
 	}
 	result, err := invocation.SendUC01DesignRequest(ctx, owner.UC01DesignRequest{
-		ProblemInput: request.ProblemInput, FinalStageName: "Final validation",
+		ProblemInput: request.ProblemInput, NeedsInput: request.NeedsInput, FinalStageName: "Final validation",
 	})
 	if err != nil {
-		return nil, "", "", err
+		return nil, OpeningDesignTrace{}, err
 	}
-
-	staged, err := stageOpeningDesign(dispatch.InvocationId, result.Slots["latestResult"])
-	return staged, initial.State, result.State, err
-}
-
-func stageOpeningDesign(invocation string, output modelvalue.Value) (*brokercontracts.StagedWorkflowResult, error) {
-	typed, err := modelvalue.ToGo[owner.UC01DesignResult](output, nil)
+	trace := observeOpeningDesign(initial.State, result)
+	typed, err := modelvalue.ToGo[owner.UC01DesignResult](result.Slots["latestResult"], nil)
 	if err != nil {
-		return nil, err
+		return nil, trace, err
 	}
-	reply := contracts.DesignReply(typed)
-	effect, _, err := sourcepublication.ForDesignReply(invocation, reply)
-	if err != nil {
-		return nil, err
-	}
-	return &brokercontracts.StagedWorkflowResult{Reply: reply, Effects: []brokercontracts.StagedEffect{effect}}, nil
+	staged, err := stageOpeningDesign(dispatch.InvocationId, typed, trace)
+	return staged, trace, err
 }

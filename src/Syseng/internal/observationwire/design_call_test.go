@@ -9,7 +9,9 @@ func TestOpeningDesignWireRejectsLostFields(t *testing.T) {
 		`{"problemInput":{"text":"design","text":"different"}}`,
 		`{"problemInput":{"text":"\ud800"}}`,
 		`{"problemInput":{"text":"design"},"draft":null}`,
-		`{"problemInput":{"text":"design"},"needsInput":{}}`,
+		`{"problemInput":{"text":"design"},"needsInput":null}`,
+		`{"problemInput":{"text":"design"},"needsInput":{"rationale":[null]}}`,
+		`{"problemInput":{"text":"design"},"needsInput":{"examples":null}}`,
 		`{"problemInput":{"text":"design"},"simulation":{}}`,
 	} {
 		if _, err := DecodeOpeningDesignCall([]byte(raw)); err == nil {

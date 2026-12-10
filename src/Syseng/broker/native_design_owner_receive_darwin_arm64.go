@@ -3,16 +3,17 @@ package broker
 import (
 	"context"
 	"encoding/json"
+	"os"
+
 	brokercontracts "github.com/rabii-chaarani/syseng/src/Syseng/broker/contracts"
 	"github.com/rabii-chaarani/syseng/src/Syseng/broker/designControl"
-	"os"
 )
 
 func receiveOpeningDesign(ctx context.Context, port brokercontracts.WorkflowDispatchPort, failed chan<- error) {
 	select {
 	case <-ctx.Done():
 	case dispatch := <-port.Dispatch:
-		staged, initial, final, err := designcontrol.OpeningDesign(ctx, dispatch)
+		staged, trace, err := designcontrol.OpeningDesign(ctx, dispatch)
 		if err != nil {
 			failed <- err
 			return
@@ -22,7 +23,8 @@ func receiveOpeningDesign(ctx context.Context, port brokercontracts.WorkflowDisp
 			"attemptId": dispatch.Attempt.AttemptId, "operation": dispatch.Attempt.Operation,
 			"fingerprint": *dispatch.Attempt.RequestFingerprint, "project": dispatch.Caller.ProjectId,
 			"principal": dispatch.Caller.PrincipalId, "role": string(dispatch.Caller.Role),
-			"initialState": initial, "finalState": final,
+			"initialState": trace.InitialState, "finalState": trace.FinalState,
+			"captureAction": trace.CaptureAction, "orderAction": trace.OrderAction,
 		})
 		select {
 		case <-ctx.Done():
