@@ -6,6 +6,7 @@ import (
 	"errors"
 	"time"
 
+	"github.com/rabii-chaarani/syseng/src/Syseng/broker/gateway"
 	projectrecords "github.com/rabii-chaarani/syseng/src/Syseng/broker/projectRecords"
 	repositoryadapter "github.com/rabii-chaarani/syseng/src/Syseng/broker/repositoryAdapter"
 	"github.com/rabii-chaarani/syseng/src/Syseng/contracts"
@@ -36,6 +37,7 @@ type NativeGoSourceConfig struct {
 }
 
 type nativeGoSourceRoutes struct {
+	managed   *gateway.ManagedFirstUse
 	attempts  *CodexAttemptRoutes
 	providers nativeGoProviders
 	policy    *projectrecords.PolicyStore

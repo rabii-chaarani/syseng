@@ -148,7 +148,7 @@ func runProjectRecords(ctx context.Context, db *sql.DB, policyStore *PolicyStore
 }
 
 func readRecords(ctx context.Context, db *sql.DB, selection *brokercontracts.RecordSelection) (*brokercontracts.ProjectRecordsResult, error) {
-	if selection == nil || !validCaller(selection.Caller) {
+	if invalidFirstRead(selection) {
 		return blockedRecords(invalidCallerBlocker), nil
 	}
 	caller := selection.Caller
@@ -234,7 +234,7 @@ func readRecords(ctx context.Context, db *sql.DB, selection *brokercontracts.Rec
 }
 
 func commitUpdate(ctx context.Context, db *sql.DB, update *brokercontracts.ProjectRecordUpdate) (*brokercontracts.StoreReceipt, error) {
-	if update == nil || !validCaller(update.Caller) {
+	if invalidFirstUpdate(update) {
 		return blockedReceipt(invalidCallerBlocker), nil
 	}
 	if update.PlanningCheckpoint != nil {
@@ -291,7 +291,7 @@ func commitUpdate(ctx context.Context, db *sql.DB, update *brokercontracts.Proje
 		if caller.Role != sysengcontracts.CallerRoleEngineer {
 			return blockedReceipt(invalidCallerBlocker), nil
 		}
-		err = saveRecord(ctx, db, caller.ProjectId, "", "", designRecord, "current", update.Design)
+		err = saveOrdinaryDesign(ctx, db, caller.ProjectId, update.Design)
 	case update.Examination != nil:
 		record := update.Examination
 		if record.ExaminationId == "" || !sameCaller(record.Caller, caller) {

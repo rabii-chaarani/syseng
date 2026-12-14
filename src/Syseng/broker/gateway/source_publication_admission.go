@@ -24,6 +24,7 @@ type sourcePublicationAuthority struct {
 	passed       gatewaycontracts.AttemptConditions
 	revision     string
 	used         atomic.Bool
+	firstStarted atomic.Bool
 	evidence     atomic.Pointer[SourcePublicationEvidence]
 }
 

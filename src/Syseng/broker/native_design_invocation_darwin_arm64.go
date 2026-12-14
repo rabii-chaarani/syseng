@@ -27,7 +27,7 @@ func (routes nativeGoSourceRoutes) runDesignInvocation(ctx context.Context, call
 	}
 	dispatch := brokercontracts.WorkflowDispatch{InvocationId: invocationID, Caller: call.Attempt.Caller,
 		Attempt: &call.Attempt, Request: call.Request.(contracts.DesignCall)}
-	staged, err := dispatchOpeningDesign(ctx, dispatch)
+	staged, _, err := runManagedInterview(ctx, dispatch, admitted, routes.managed)
 	if err != nil {
 		return report, err
 	}
