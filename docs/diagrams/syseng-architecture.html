@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Syseng local architecture</title>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500;600&family=Noto+Serif:ital@0;1&family=Noto+Sans+KR:wght@400;500;600&family=Noto+Serif+KR:wght@400&family=Noto+Sans+TC:wght@400;500;600&family=Noto+Serif+TC:wght@400&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --color-paper:   #f5f5f5;   /* white-smoke */
+      --color-ink:     #2d3142;   /* jet-black */
+      --color-muted:   #4f5d75;   /* blue-slate */
+      --color-accent:  #bf4520;   /* burnt-tangerine */
+      --font-sans:     'Geist', system-ui, sans-serif;
+      --font-serif:    'Instrument Serif', 'Noto Serif', 'Noto Serif KR', serif;
+      --font-mono:     'Geist Mono', ui-monospace, monospace;
+    }
+
+    body {
+      font-family: var(--font-sans);
+      background: var(--color-paper);
+      color: var(--color-ink);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 3rem 2rem;
+    }
+
+    .frame { max-width: 1200px; width: 100%; }
+    /* The SVG holds its readable width (min-width == the viewBox width, so the
+       type ramp is never silently scaled down). This wrapper lets a narrow
+       screen scroll the diagram instead of the whole page. */
+    .diagram-container { width: 100%; overflow-x: auto; }
+
+    .eyebrow {
+      font-family: var(--font-mono);
+      font-size: 0.66rem;
+      font-weight: 500;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--color-muted);
+      margin-bottom: 0.5rem;
+    }
+
+    h1 {
+      font-family: var(--font-serif);
+      font-size: clamp(1.5rem, 2.4vw + 0.75rem, 2rem);
+      font-weight: 400;
+      letter-spacing: -0.02em;
+      line-height: 1.15;
+      color: var(--color-ink);
+      margin-bottom: 1.5rem;
+    }
+
+    svg { width: 100%; min-width: 960px; display: block; }
+    /* Paper has no scrollbar, so the local scroller would clip instead of
+       scroll. Let the diagram scale down to the sheet: smaller but whole
+       beats sharp but cut off. Must come after the svg rule above - a media
+       query adds no specificity, so a later plain rule would win. */
+    @media print {
+      .diagram-container { overflow-x: visible; }
+      svg { min-width: 0; }
+    }
+
+    .name { font: 600 12px var(--font-sans); fill: #2d3142; }
+    .sublabel { font: 400 9px var(--font-mono); fill: #4f5d75; }
+    .arrow-label { font: 400 8px var(--font-mono); fill: #5a6580; letter-spacing: 0.06em; }
+    .zone-label { font: 500 8px var(--font-mono); fill: #5a6580; letter-spacing: 0.14em; }
+    .caption { margin-top: 0.7rem; max-width: 76ch; color: var(--color-muted); font-size: 0.88rem; line-height: 1.5; }
+  </style>
+</head>
+<body>
+  <div class="frame">
+    <p class="eyebrow">Architecture · Syseng</p>
+    <h1>Syseng local architecture</h1>
+
+    <!-- Replace syseng-architecture with a unique slug for this diagram before export. -->
+    <div class="diagram-container">
+      <svg viewBox="0 0 960 600" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="syseng-architecture-title syseng-architecture-desc">
+        <title id="syseng-architecture-title">Syseng local architecture</title>
+        <desc id="syseng-architecture-desc">The agent hosts enter the gateway, and the engineer uses distinct routes for workflow calls and exact-draft decisions.</desc>
+        <defs>
+          <marker id="arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#4f5d75"/></marker>
+          <marker id="arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#bf4520"/></marker>
+          <marker id="arrow-link" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#2e5aa8"/></marker>
+
+          <!-- OPTIONAL: dot-pattern background. Uncomment the <pattern> and the second <rect> below if you want the dotted paper look. -->
+          <!--
+          <pattern id="dots" width="22" height="22" patternUnits="userSpaceOnUse">
+            <circle cx="1" cy="1" r="0.9" fill="rgba(45,49,66,0.10)"/>
+          </pattern>
+          -->
+          <marker id="arrow-reverse" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto-start-reverse"><polygon points="0 0, 8 3, 0 6" fill="#4f5d75"/></marker>
+        </defs>
+
+        <rect width="100%" height="100%" fill="#f5f5f5"/>
+        <!-- <rect width="100%" height="100%" fill="url(#dots)" opacity="0.55"/> -->
+
+        <rect x="48" y="176" width="864" height="288" rx="8" fill="#2d3142" fill-opacity="0.02" stroke="#2d3142" stroke-opacity="0.24" stroke-width="0.8" stroke-dasharray="5,4"/>
+        <text x="884" y="198" class="zone-label" text-anchor="end">LOCAL GO BROKER</text>
+        <path d="M 156,128 V 244" fill="none" stroke="#2e5aa8" stroke-width="1.2" marker-end="url(#arrow-link)"/>
+        <path d="M 352,128 V 200 Q 352,208 344,208 H 258 Q 250,208 250,216 V 244" fill="none" stroke="#2e5aa8" stroke-width="1.2" marker-end="url(#arrow-link)"/>
+        <path d="M 720,128 V 156 Q 720,164 712,164 H 360 A 8,8 0 0,0 344,164 H 220 Q 212,164 212,172 V 244" fill="none" stroke="#2e5aa8" stroke-width="1.2" marker-end="url(#arrow-link)"/>
+        <path d="M 784,128 V 204 Q 784,212 776,212 H 528 Q 520,212 520,220 V 244" fill="none" stroke="#2e5aa8" stroke-width="1.2" marker-end="url(#arrow-link)"/>
+        <path d="M 308,264 H 400" fill="none" stroke="#bf4520" stroke-width="1.2" marker-end="url(#arrow-accent)"/>
+        <path d="M 400,292 H 308" fill="none" stroke="#4f5d75" stroke-width="1.2" stroke-dasharray="5,4" marker-end="url(#arrow)"/>
+        <path d="M 252,308 V 328 Q 252,336 260,336 H 792 Q 800,336 800,328 V 308" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
+        <path d="M 160,308 V 400 Q 160,408 168,408 H 400" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
+        <path d="M 506,444 V 492" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
+        <rect x="164" y="148" width="68" height="12" rx="2" fill="#f5f5f5"/>
+        <text x="167" y="157" class="arrow-label" text-anchor="start">MCP ADAPTER</text>
+        <rect x="360" y="148" width="68" height="12" rx="2" fill="#f5f5f5"/>
+        <text x="363" y="157" class="arrow-label" text-anchor="start">MCP ADAPTER</text>
+        <rect x="491" y="144" width="88" height="12" rx="2" fill="#f5f5f5"/>
+        <text x="535" y="153" class="arrow-label" text-anchor="middle">ENGINEER WORK</text>
+        <rect x="606" y="192" width="92" height="12" rx="2" fill="#f5f5f5"/>
+        <text x="652" y="201" class="arrow-label" text-anchor="middle">REVIEW DECISION</text>
+        <rect x="328" y="244" width="52" height="12" rx="2" fill="#f5f5f5"/>
+        <text x="354" y="253" class="arrow-label" text-anchor="middle">DISPATCH</text>
+        <rect x="312" y="272" width="84" height="12" rx="2" fill="#f5f5f5"/>
+        <text x="354" y="281" class="arrow-label" text-anchor="middle">PROPOSE EFFECT</text>
+        <rect x="640" y="316" width="84" height="12" rx="2" fill="#f5f5f5"/>
+        <text x="682" y="325" class="arrow-label" text-anchor="middle">STORE EVIDENCE</text>
+        <rect x="250" y="388" width="60" height="12" rx="2" fill="#f5f5f5"/>
+        <text x="280" y="397" class="arrow-label" text-anchor="middle">AUTHORIZE</text>
+        <rect x="514" y="466" width="80" height="12" rx="2" fill="#f5f5f5"/>
+        <text x="517" y="475" class="arrow-label" text-anchor="start">PINNED INPUTS</text>
+        <rect x="72" y="64" width="168" height="64" rx="6" fill="#f5f5f5"/>
+        <rect x="72" y="64" width="168" height="64" rx="6" fill="#f5f5f5" stroke="#bfc0c0" stroke-width="1"/>
+        <text x="156" y="93" class="name" text-anchor="middle">Codex</text>
+        <text x="156" y="111" class="sublabel" text-anchor="middle">Host controls and observer</text>
+        <rect x="268" y="64" width="168" height="64" rx="6" fill="#f5f5f5"/>
+        <rect x="268" y="64" width="168" height="64" rx="6" fill="#f5f5f5" stroke="#bfc0c0" stroke-width="1"/>
+        <text x="352" y="93" class="name" text-anchor="middle">Claude Code</text>
+        <text x="352" y="111" class="sublabel" text-anchor="middle">Host controls and observer</text>
+        <rect x="684" y="64" width="200" height="64" rx="6" fill="#f5f5f5"/>
+        <rect x="684" y="64" width="200" height="64" rx="6" fill="#f5f5f5" stroke="#bfc0c0" stroke-width="1"/>
+        <text x="784" y="93" class="name" text-anchor="middle">Engineer CLI</text>
+        <text x="784" y="111" class="sublabel" text-anchor="middle">Authenticated human role</text>
+        <rect x="92" y="244" width="216" height="64" rx="6" fill="#f5f5f5"/>
+        <rect x="92" y="244" width="216" height="64" rx="6" fill="#f1e7e4" stroke="#bf4520" stroke-width="1"/>
+        <text x="200" y="273" class="name" text-anchor="middle">Operation gateway</text>
+        <text x="200" y="291" class="sublabel" text-anchor="middle">UC15 · admitted project effects</text>
+        <rect x="400" y="244" width="212" height="64" rx="6" fill="#f5f5f5"/>
+        <rect x="400" y="244" width="212" height="64" rx="6" fill="#f5f5f5" stroke="#bfc0c0" stroke-width="1"/>
+        <text x="506" y="273" class="name" text-anchor="middle">Workflow modules</text>
+        <text x="506" y="291" class="sublabel" text-anchor="middle">UC01–UC14 · owned lifecycles</text>
+        <rect x="704" y="244" width="192" height="64" rx="6" fill="#f5f5f5"/>
+        <rect x="704" y="244" width="192" height="64" rx="6" fill="#f5f5f5" stroke="#bfc0c0" stroke-width="1"/>
+        <text x="800" y="273" class="name" text-anchor="middle">Project records</text>
+        <text x="800" y="291" class="sublabel" text-anchor="middle">SQLite · request and evidence</text>
+        <rect x="400" y="380" width="212" height="64" rx="6" fill="#f5f5f5"/>
+        <rect x="400" y="380" width="212" height="64" rx="6" fill="#f5f5f5" stroke="#bfc0c0" stroke-width="1"/>
+        <text x="506" y="409" class="name" text-anchor="middle">Tool adapters</text>
+        <text x="506" y="427" class="sublabel" text-anchor="middle">Model · repository · test runner</text>
+        <rect x="374" y="492" width="264" height="48" rx="6" fill="#f5f5f5"/>
+        <rect x="374" y="492" width="264" height="48" rx="6" fill="#f5f5f5" stroke="#bfc0c0" stroke-width="1"/>
+        <text x="506" y="513" class="name" text-anchor="middle">Model and project inputs</text>
+        <text x="506" y="531" class="sublabel" text-anchor="middle">OpenSysML · Git · codebaseGraph</text>
+        <line x1="48" y1="552" x2="912" y2="552" stroke="#bfc0c0" stroke-width="0.8"/>
+        <text x="48" y="573" class="sublabel" text-anchor="start">Blue · client and engineer channels</text>
+        <text x="340" y="573" class="sublabel" text-anchor="start">Dashed arrow · proposed effect</text>
+        <text x="636" y="573" class="sublabel" text-anchor="start">Dashed box · broker boundary</text>
+
+      </svg>
+    </div>
+    <p class="caption">Stage 7 draft. The engineer sends planning and engineering workflow calls through the gateway and records exact-draft decisions through the review channel. Each host observes agent attempts independently of its MCP adapter.</p>
+  </div>
+</body>
+</html>

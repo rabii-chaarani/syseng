@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="700" viewBox="0 0 1120 700" role="img" aria-labelledby="title desc">
+<title id="title">UC11 workflow order — revision B</title>
+<desc id="desc">Resolve changed paths, identify tests to update, identify tests to run, then return both lists. An unresolved path affects both lists. Each action-specific evidence gap affects its own list. A clarified submission starts a fresh invocation.</desc>
+<style>text{font-family:Arial,Helvetica,sans-serif;fill:#172a39}.title{font-size:32px;font-weight:bold}.body{font-size:17px}.label{font-size:19px;font-weight:bold}.id{font-family:monospace;font-size:13px;fill:#365d6c}.kicker{font-size:14px;font-weight:bold;fill:#365d6c;letter-spacing:1.5px}</style>
+<defs><marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0L7 4L0 8Z" fill="#396979"/></marker></defs>
+<rect width="1120" height="700" fill="#fafbf9"/>
+<text x="32" y="35" class="kicker">UC11  /  STAGE 5.1  /  REVISION B</text>
+<text x="32" y="80" class="title">Identify tests for changed files</text>
+<text x="32" y="115" class="body">The agent submits the repository state and changed paths. A clarified request starts a fresh invocation.</text>
+<text x="32" y="162" class="kicker">ACTION ORDER</text><text x="505" y="162" class="kicker">OBSERVABLE OUTCOMES</text>
+<g id="resolvePaths"><rect x="32" y="180" width="422" height="104" rx="8" fill="#e9f2f2" stroke="#96afb7"/>
+<text x="50" y="204" class="id">resolvePaths</text><text x="50" y="229" class="label">Resolve changed paths</text><text x="50" y="253" class="body">Use change evidence for submitted paths,</text><text x="50" y="274" class="body">including removed files.</text>
+<path d="M454 232H488" stroke="#87969b" stroke-dasharray="4 4"/>
+<text x="505" y="213" class="label">Unresolved path</text><text x="505" y="241" class="body">Record its path and reason. Both lists become incomplete.</text><text x="505" y="266" class="body">An unavailable state leaves every submitted path unresolved.</text></g><path d="M242 285v19" fill="none" stroke="#396979" stroke-width="2" marker-end="url(#arrow)"/>
+<g id="assessUpdates"><rect x="32" y="308" width="422" height="104" rx="8" fill="#e9f2f2" stroke="#96afb7"/>
+<text x="50" y="332" class="id">assessUpdates</text><text x="50" y="357" class="label">Identify tests to update</text><text x="50" y="381" class="body">Group supported update links by test.</text><text x="50" y="402" class="body">Keep every supporting file or behaviour.</text>
+<path d="M454 360H488" stroke="#87969b" stroke-dasharray="4 4"/>
+<text x="505" y="341" class="label">Update evidence</text><text x="505" y="369" class="body">A gap makes the update list incomplete. Keep supported tests.</text><text x="505" y="394" class="body">No gap and no links establishes an empty update for that path.</text></g><path d="M242 413v19" fill="none" stroke="#396979" stroke-width="2" marker-end="url(#arrow)"/>
+<g id="assessRuns"><rect x="32" y="436" width="422" height="104" rx="8" fill="#e9f2f2" stroke="#96afb7"/>
+<text x="50" y="460" class="id">assessRuns</text><text x="50" y="485" class="label">Identify tests to run</text><text x="50" y="509" class="body">Group supported run links by test.</text><text x="50" y="530" class="body">A test can also appear in the update list.</text>
+<path d="M454 488H488" stroke="#87969b" stroke-dasharray="4 4"/>
+<text x="505" y="469" class="label">Run evidence</text><text x="505" y="497" class="body">A gap makes the run list incomplete. Keep supported tests.</text><text x="505" y="522" class="body">No gap and no links establishes an empty run for that path.</text></g><path d="M242 541v19" fill="none" stroke="#396979" stroke-width="2" marker-end="url(#arrow)"/>
+<g id="returnSelections"><rect x="32" y="564" width="422" height="104" rx="8" fill="#e9f2f2" stroke="#96afb7"/>
+<text x="50" y="588" class="id">returnSelections</text><text x="50" y="613" class="label">Return both lists</text><text x="50" y="637" class="body">Include bases, path and evidence gaps,</text><text x="50" y="658" class="body">and established empty results.</text>
+<path d="M454 616H488" stroke="#87969b" stroke-dasharray="4 4"/>
+<text x="505" y="597" class="label">List completeness</text><text x="505" y="625" class="body">Each list is complete when every submitted path resolves</text><text x="505" y="650" class="body">and that action has no evidence gaps.</text></g>
+</svg>

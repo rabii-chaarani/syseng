@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 840 620" role="img" aria-labelledby="title desc">
+<title id="title">UC13 · Locate code elements to edit</title>
+<desc id="desc">Match edit roles against the submitted state and check uniqueness. Complete replies give all targets. Incomplete replies give gaps and supported targets. Clarification starts a new invocation.</desc>
+<defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10Z" fill="#465971"/></marker></defs>
+<style>text{font-family:system-ui,sans-serif;fill:#192e48;text-anchor:middle;font-size:17px}.box{fill:#edf3f8;stroke:#8da2b7;stroke-width:1.5}.arrow{fill:none;stroke:#465971;stroke-width:2;marker-end:url(#arrow)}.small{font-size:15px}</style>
+<rect width="840" height="620" fill="#fff"/>
+<text x="420" y="39" style="font-size:25px;font-weight:bold">UC13 · Locate code elements to edit</text>
+<text x="420" y="67" class="small">Workflow order · Revision B</text>
+<g class="box"><rect x="200" y="90" width="440" height="52" rx="9"/><rect x="200" y="170" width="440" height="64" rx="9"/><rect x="200" y="262" width="440" height="64" rx="9"/></g>
+<text x="420" y="122">Agent submits change intent and repository state</text>
+<text x="420" y="196">Match required edit roles to definitions</text><text x="420" y="218">in the submitted state</text>
+<text x="420" y="288">Collect uniquely supported targets</text><text x="420" y="310">and identify unresolved roles or questions</text>
+<path class="arrow" d="M420 142v26"/><path class="arrow" d="M420 234v26"/>
+<path class="arrow" d="M420 326v26H205v53"/><path class="arrow" d="M420 352H635v53"/>
+<text x="265" y="387">No gaps</text><text x="565" y="387">Gaps remain</text>
+<rect x="40" y="408" width="330" height="76" rx="9" fill="#e2f4ef" stroke="#438273"/>
+<rect x="470" y="408" width="330" height="76" rx="9" fill="#fff1dc" stroke="#af8041"/>
+<text x="205" y="438">Return complete set</text><text x="205" y="461">of exact targets</text>
+<text x="635" y="438">Return incomplete status, specific</text><text x="635" y="461">gaps and any exact targets</text>
+<text x="205" y="516" class="small">Agent can follow the locations.</text>
+<text x="635" y="516" class="small">Agent may clarify and submit again.</text>
+<path class="arrow" stroke-dasharray="5 5" d="M800 445h22V116H642"/>
+<text x="420" y="568" class="small">Each target includes its qualified name, definition location and relevance.</text>
+<text x="420" y="593" class="small">Both replies end the invocation before the agent opens source.</text>
+</svg>
