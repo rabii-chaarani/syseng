@@ -1,0 +1,280 @@
+package broker
+
+import (
+	"bytes"
+	"context"
+	"crypto/ed25519"
+	"crypto/rand"
+	"database/sql"
+	"encoding/hex"
+	"encoding/json"
+	"net"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"testing"
+	"time"
+
+	bc "github.com/rabii-chaarani/syseng/src/Syseng/broker/contracts"
+	first "github.com/rabii-chaarani/syseng/src/Syseng/broker/internal/firstneeds"
+)
+
+func TestManagedRoleChild(t *testing.T) {
+	role := os.Getenv("SYSENG_ROLE_CHILD")
+	if role == "" {
+		return
+	}
+	root, err := hex.DecodeString(os.Getenv("SYSENG_LAUNCH_ROOT"))
+	mustFirst(t, err)
+	signer, err := first.NewLaunchSigner(bc.UC01ManagedChannel(role), os.Getenv("SYSENG_LAUNCH_ID"), managedCaller(), os.Getenv("SYSENG_EXPECTED_CALL"))
+	mustFirst(t, err)
+	stream, err := net.Dial("unix", os.Getenv("SYSENG_ROLE_SOCKET"))
+	mustFirst(t, err)
+	defer stream.Close()
+	mustFirst(t, signer.ServeLaunch(root, stream))
+}
+
+func launchRole(t *testing.T, f *installCase, role string) *proofProcess {
+	dir, err := os.MkdirTemp("/private/tmp", "role-")
+	mustFirst(t, err)
+	t.Cleanup(func() { os.RemoveAll(dir) })
+	path := filepath.Join(dir, "enroll")
+	listener, err := net.ListenUnix("unix", &net.UnixAddr{Name: path, Net: "unix"})
+	mustFirst(t, err)
+	defer listener.Close()
+	ctx, cancel := context.WithTimeout(context.Background(), 45*time.Second)
+	cmd := exec.CommandContext(ctx, os.Args[0], "-test.run=^TestManagedRoleChild$")
+	cmd.Env = []string{"SYSENG_ROLE_CHILD=" + role, "SYSENG_LAUNCH_ROOT=" + hex.EncodeToString(f.root), "SYSENG_LAUNCH_ID=" + f.spec.Installation, "SYSENG_EXPECTED_CALL=" + f.fp, "SYSENG_ROLE_SOCKET=" + path}
+	mustFirst(t, cmd.Start())
+	p := &proofProcess{cmd: cmd, role: role}
+	t.Cleanup(func() {
+		defer cancel()
+		if p.conn != nil {
+			p.conn.Close()
+		}
+		stop := time.AfterFunc(5*time.Second, cancel)
+		defer stop.Stop()
+		if err := cmd.Wait(); err != nil {
+			t.Error(err)
+		}
+	})
+	mustFirst(t, listener.SetDeadline(time.Now().Add(7*time.Second)))
+	p.conn, err = listener.AcceptUnix()
+	mustFirst(t, err)
+	mustFirst(t, p.conn.SetDeadline(time.Now().Add(36*time.Second)))
+	pid, uid, err := nativeSourcePeer(p.conn)
+	mustFirst(t, err)
+	if pid != cmd.Process.Pid || uid != uint32(os.Geteuid()) {
+		t.Fatal("wrong enrolled process")
+	}
+	p.send, p.receive = json.NewEncoder(p.conn), json.NewDecoder(p.conn)
+	mustFirst(t, p.receive.Decode(&p.key))
+	return p
+}
+
+func launchedInstallation(t *testing.T) *installCase {
+	f := newInstallCase(t)
+	// Use fresh controller, roles and installation for the production signer.
+	f.root, f.private, _ = ed25519.GenerateKey(rand.Reader)
+	f.spec.Installation = rand.Text()
+	for n, r := range f.spec.Roles {
+		role := launchRole(t, f, string(r.Channel))
+		f.roles[n] = role
+		f.spec.Roles[n] = first.Role{Channel: r.Channel, Public: role.key, PID: int64(role.cmd.Process.Pid)}
+	}
+	f.signature = ed25519.Sign(f.private, f.spec.Bytes())
+	for _, p := range f.roles {
+		mustFirst(t, p.send.Encode(first.Enrollment{Spec: f.spec, Signature: f.signature}))
+		var got string
+		mustFirst(t, p.receive.Decode(&got))
+		if got != first.Digest(f.spec.Bytes()) {
+			t.Fatal("bad enrollment")
+		}
+	}
+	mustFirst(t, f.install(t.Context()))
+	return f
+}
+
+func TestDeploymentJointRestore(t *testing.T) {
+	f := launchedInstallation(t)
+	old := map[string][]byte{}
+	for _, p := range []string{f.spec.Control, f.spec.Records, f.spec.Journal} {
+		data, err := os.ReadFile(p)
+		mustFirst(t, err)
+		old[p] = data
+	}
+	live := f.open(t)
+	ctx := t.Context()
+	state, err := live.Interview(ctx, f.dispatch("issued"))
+	mustFirst(t, err)
+	if state != "firstNeedsAvailable" {
+		t.Fatal(state)
+	}
+	got, err := live.Read(ctx, f.dispatch("fresh-read"))
+	mustFirst(t, err)
+	version := f.checkHead(t, got)
+	mustFirst(t, live.Close())
+	live = f.open(t)
+	got, err = live.Read(ctx, f.dispatch("restart-read"))
+	mustFirst(t, err)
+	if f.checkHead(t, got) != version {
+		t.Fatal("lost version")
+	}
+	mustFirst(t, live.Close())
+	for p, data := range old {
+		mustFirst(t, os.WriteFile(p, data, 0600))
+	}
+	restored := f.open(t)
+	state, err = restored.Interview(ctx, f.dispatch("joint-restore"))
+	mustFirst(t, err)
+	if state != "closed" {
+		t.Fatal("spent live signer allowed a second writer", state)
+	}
+	verifyNoDesign(t, f)
+	var key []byte
+	mustFirst(t, restored.journal.QueryRow("SELECT retained FROM first_needs").Scan(&key))
+	if key != nil {
+		t.Fatal("restored journal was spent a second time")
+	}
+}
+
+func verifyNoDesign(t *testing.T, f *installCase) {
+	db, err := sql.Open("sqlite", f.spec.Records)
+	mustFirst(t, err)
+	defer db.Close()
+	var count int
+	mustFirst(t, db.QueryRow("SELECT count(*) FROM project_records WHERE record_type in ('design','design-version','uc01-first-consumed','uc01-first-settlement','uc01-draft-stage-schedule')").Scan(&count))
+	if count != 0 {
+		t.Fatal("partial Design")
+	}
+}
+
+func TestDeploymentRollbackAfterSpend(t *testing.T) {
+	f := launchedInstallation(t)
+	ctx := t.Context()
+	db, err := sql.Open("sqlite", f.spec.Records)
+	mustFirst(t, err)
+	defer db.Close()
+	_, err = db.Exec("CREATE TRIGGER cut BEFORE INSERT ON project_records WHEN NEW.record_type='uc01-first-settlement' BEGIN SELECT RAISE(ABORT,'controlled interruption'); END")
+	mustFirst(t, err)
+	live := f.open(t)
+	state, err := live.Interview(ctx, f.dispatch("rollback"))
+	mustFirst(t, err)
+	if state != "awaitingSettlement" {
+		t.Fatal(state)
+	}
+	var original, after []byte
+	mustFirst(t, live.journal.QueryRow("SELECT retained FROM first_needs").Scan(&original))
+	var key bc.UC01FirstNeedsEffectKey
+	mustFirst(t, json.Unmarshal(original, &key))
+	if key.AdmittedAttemptId != "managed-rollback" || key.ReservationId == "" {
+		t.Fatal("no original binding")
+	}
+	mustFirst(t, live.Close())
+	_, err = db.Exec("DROP TRIGGER cut")
+	mustFirst(t, err)
+	reopened := f.open(t)
+	state, err = reopened.Interview(ctx, f.dispatch("recovery"))
+	mustFirst(t, err)
+	if state != "awaitingSettlement" {
+		t.Fatal("unexpected recovery", state)
+	}
+	mustFirst(t, reopened.journal.QueryRow("SELECT retained FROM first_needs").Scan(&after))
+	if !bytes.Equal(original, after) {
+		t.Fatal("writer replayed")
+	}
+	if _, err = reopened.Read(ctx, f.dispatch("check")); err == nil {
+		t.Fatal("unconfirmed read")
+	}
+	verifyNoDesign(t, f)
+}
+
+func TestDeploymentRevokeAndRestore(t *testing.T) {
+	f := launchedInstallation(t)
+	ctx := t.Context()
+	live := f.open(t)
+	state, err := live.Interview(ctx, f.dispatch("issue"))
+	mustFirst(t, err)
+	if state != "firstNeedsAvailable" {
+		t.Fatal(state)
+	}
+	mustFirst(t, live.Close())
+	old, err := os.ReadFile(f.spec.Control)
+	mustFirst(t, err)
+	current := f.open(t)
+	got, err := current.Read(ctx, f.dispatch("valid"))
+	mustFirst(t, err)
+	f.checkHead(t, got)
+	mustFirst(t, current.Revoke(ctx))
+	mustFirst(t, current.Close())
+	mustFirst(t, os.WriteFile(f.spec.Control, old, 0600))
+	// Restoring a pre-revocation controller image cannot revive either role.
+	if _, err = f.open(t).Read(ctx, f.dispatch("stale")); err == nil {
+		t.Fatal("restored expired grant")
+	}
+}
+
+func TestDeploymentAtomicReservation(t *testing.T) {
+	f := launchedInstallation(t)
+	ctx := t.Context()
+	live := f.open(t)
+	_, err := live.journal.Exec("CREATE TRIGGER cut BEFORE UPDATE ON first_needs BEGIN SELECT RAISE(ABORT,'journal write interrupted'); END")
+	mustFirst(t, err)
+	state, err := live.Interview(ctx, f.dispatch("abort"))
+	mustFirst(t, err)
+	if state != "closed" {
+		t.Fatal(state)
+	}
+	var count int
+	mustFirst(t, live.control.QueryRow("SELECT count(*) FROM activation WHERE spent IS NOT NULL OR receipt IS NOT NULL").Scan(&count))
+	if count != 0 {
+		t.Fatal("controller committed without journal")
+	}
+	verifyNoDesign(t, f)
+}
+
+func TestDeploymentNoSubstitution(t *testing.T) {
+	f := launchedInstallation(t)
+	ctx := t.Context()
+	live := f.open(t)
+	// Attempt to move an enrollment to the other role process.
+	f.roles[0].key, f.roles[1].key = f.roles[1].key, f.roles[0].key
+	if _, err := live.Interview(ctx, f.dispatch("foreign")); err == nil {
+		t.Fatal("rebound process accepted")
+	}
+	verifyNoDesign(t, f)
+}
+
+func TestDeploymentRevocationBeforeFirstUse(t *testing.T) {
+	f := launchedInstallation(t)
+	ctx := t.Context()
+	old, err := os.ReadFile(f.spec.Control)
+	mustFirst(t, err)
+	live := f.open(t)
+	mustFirst(t, live.Revoke(ctx))
+	mustFirst(t, live.Close())
+	mustFirst(t, os.WriteFile(f.spec.Control, old, 0600))
+	if state, err := f.open(t).Interview(ctx, f.dispatch("restored")); err == nil || state == "firstNeedsAvailable" {
+		t.Fatal("prior authority reactivated", state)
+	}
+	verifyNoDesign(t, f)
+}
+
+func TestDeploymentRejectsUncorroboratedRead(t *testing.T) {
+	f := launchedInstallation(t)
+	ctx := t.Context()
+	live := f.open(t)
+	state, err := live.Interview(ctx, f.dispatch("write"))
+	mustFirst(t, err)
+	if state != "firstNeedsAvailable" {
+		t.Fatal(state)
+	}
+	db, err := sql.Open("sqlite", f.spec.Records)
+	mustFirst(t, err)
+	defer db.Close()
+	_, err = db.Exec("DELETE FROM project_records WHERE record_type='design-version'")
+	mustFirst(t, err)
+	if receipt, err := live.Read(ctx, f.dispatch("after-version-loss")); err == nil || receipt != nil {
+		t.Fatal("returned unbound schedule")
+	}
+}

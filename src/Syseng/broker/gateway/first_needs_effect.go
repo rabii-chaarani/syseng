@@ -15,7 +15,7 @@ func (r *firstRun) forward(ctx context.Context, g FirstUseGrant, key bc.UC01Firs
 		if ctx.Err() != nil || r.authority.lifetime.Err() != nil || r.authority.used.Load() {
 			return errFirstUse
 		}
-		if err := r.reserve(ctx, key); err != nil {
+		if err := g.Reserve(key, func() error { return r.reserve(ctx, key) }); err != nil {
 			return err
 		}
 		obs.SuppressedBeforeForwarding = false

@@ -25,10 +25,11 @@ type Request struct {
 }
 
 type Grant struct {
-	Request  Request
-	State    State
-	Session  bc.UC01ManagedFirstNeedsSession
-	Ordinary bool
+	beforeEntry func(bc.UC01FirstNeedsEffectKey) error
+	Request     Request
+	State       State
+	Session     bc.UC01ManagedFirstNeedsSession
+	Ordinary    bool
 	// Required if a worker supplied any fact used for this admission.
 	WorkerRequired bool
 	Worker         *bc.UC01ManagedWorkerObservation

@@ -1,25 +1,28 @@
-# Managed first-use candidate
+# Managed first-use development deployment
 
-This isolated Darwin arm64 candidate connects four generated Design Control callbacks to Gateway and Project Records. It does not provide a managed installer or an XPC authority. The ordinary host has no managed initializer configured. The only enabled composition here is a controlled test with disposable databases. No acceptance for a live Design, deployment, or subsequent draft follows.
+The private installer verifies an Ed25519-signed project assignment, the exact registered Git commit and canonical entry bytes, and two role enrollments. It creates independent controller, broker journal and Project Records files exclusively. Provisioning supplies an initial authorization counterpart and policy. Only the admitted Design Control interview can create the Design, owner-selected schedule and version.
 
-## Run the controls
+## Run on a fresh store
 
-From the checkout root with Go 1.27.4 and canonical temporary storage, run
+Use Go 1.27.4 on Darwin arm64 with the codebaseGraph repository containing commit `9321292cea1465f13df0dedb8ce00f8c04e05b57`. The installed Git path is `/opt/homebrew/bin/git`. Run these commands at the Syseng checkout root.
 
 ```sh
+python3 -B tests/Syseng/broker/managed/verify_provision.py --git-dir /absolute/path/to/codebaseGraph/.git --race
 TMPDIR=/private/tmp python3 -B tests/Syseng/broker/managed/verify.py --race --count 3
 ```
 
-The runner overlays the two fixture files onto the broker test package so they can exercise the private entry point. It never adds a project operation, grants a runtime identity, or opens a deployed store. The fixtures supply a controlled first-state counterpart and simulated deployment verifier. The generated owner, Gateway admission, live policy check, protected reservation SQL, Records transaction and current readback run as Go code. The tests inspect the stored rows independently, including the version, order, empty Design, original receipt and consumed reservation. The selected codebaseGraph commit is a test identifier only.
+The first runner starts separate role processes with process-held keys and kernel-checked local sockets. It uses temporary directories with private permissions and removes them on teardown. The development launcher supplies controlled OS role and isolation projections. The joint restore and post-spend interruption controls run the production LaunchSigner implementation in those processes. Other controls exercise the broker with narrowly scoped test signers. No developer credentials are installed. No codebaseGraph checkout is changed.
 
-## Installation boundary
+The second runner isolates the four generated provider callbacks, including the negative cases for lost replies and stale state. Both test runners use Go overlays to exercise private code. The ordinary native route remains off for initialization.
 
-The unexported native route field must remain nil on the ordinary profile. A qualified deployment must independently provide the following inputs before integration.
+## Observe the transaction
 
-- An implementation of the private Authority contract. Hold current authorization through the callback, independently verifying each enrolled process and both actual received messages, purpose, session, challenge consumption, exact request, independent first-use proof and canonical immutable base. Corroborate any worker against independent confinement evidence. Check protected currentness outside both restore domains. A revoked, uncertain or restored authority cannot enter the writer.
-- A separately protected, provisioned SQLite journal with durable commits and one row per project. The controlled schema is in the fixture. Only an independently provisioned unused slot may be spent. The initializer never creates a journal or creates authority from a missing row.
-- The same policy store used by the admitted interview. The approved counterpart must already exist in Project Records, independently bound to the same first-use proof, first-state version, policy and base. No fixture material is an installation input.
+The installer uses a single on-disk SQLite connection with both auxiliary files attached, DELETE rollback journals and EXTRA synchronization. An interrupted installation cannot activate empty files. A second installation cannot replace an existing file. The controller consumes the signed proof and saves the journal's complete original effect key together. A later failure in the separate Records transaction cannot authorize another writer.
 
-Design Control runs the generated default selector and submits one updateProject proposal. The current-policy transaction checks the counterpart and vacancy before spending the journal slot. The journal and project stores do not share a transaction. On a lost acknowledgement or a rollback after reservation, a later authenticated invocation resolves the retained original effect through a read. No writer runs on recovery. Missing corroboration remains unresolved. A historical commit with stale current state cannot make Needs writable.
+Readback requires a new signed admission, fresh exchange, current policy, the same protected reservation and a matching original settlement. Records checks the canonical Design, empty earlier approval and working sets, exact ordered schedule, base and version within one transaction. No initial draft is inferred from a missing Design. The controls close and reopen the stores before comparing the second read to the first.
 
-Production qualification requires actual protected enrollment and fresh process identity, live grant and recovery witnesses, worker isolation, supervised interruption and restore controls on an authorized target. The current local candidate was generated in static output mode only. Do not install it as a native-verified snapshot.
+## Qualification boundary
+
+The local runner implements development qualification. It does not register a daemon, install signed Mach XPC services or confer product enrollment. Installation must provide trusted launch and key handoff, role-specific signed binaries, independent OS endpoint evidence, private directories protected through all ancestors, an isolated broker account, independent controller currentness, confined workers and a restore boundary outside caller control. An installed authority must retire its grant if independent state is lost. The development signers die on teardown. Recreating them does not recreate the original keys.
+
+The candidate model is a static emission. A successful development run does not authorize installation or native rollout.
