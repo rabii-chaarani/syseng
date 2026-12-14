@@ -20,6 +20,7 @@ import (
 type unixHandler func(context.Context, contracts.AuthenticatedCaller, json.RawMessage) (json.RawMessage, error)
 
 type UnixHandlers struct {
+	earlySimulation  *earlySimulationGateway
 	AgentDispatch    unixHandler
 	HostObservation  unixHandler
 	EngineerWorkflow unixHandler
@@ -156,7 +157,7 @@ func serveUnixConnection(ctx context.Context, conn *net.UnixConn, resolve func(c
 	if request.Channel == "engineer.workflow" {
 		verified, retire := engineeradmission.WithVerifiedIngress(ctx, caller, request.Payload)
 		defer retire()
-		ctx = verified
+		ctx = handlers.bindEarlyPeer(verified, conn, resolve)
 	}
 	if handlers.superviseRequest(request.Channel) {
 		requestCtx, stop, err := superviseUnixRequest(ctx, conn)

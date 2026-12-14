@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"strings"
+	"sync/atomic"
 
 	brokercontracts "github.com/rabii-chaarani/syseng/src/Syseng/broker/contracts"
 	"github.com/rabii-chaarani/syseng/src/Syseng/broker/internal/engineeradmission"
@@ -14,6 +15,7 @@ type EngineerEarlySimulation struct {
 	project string
 	design  brokercontracts.WorkflowDispatchPortPeer
 	active  chan struct{}
+	intent  atomic.Pointer[engineeradmission.EarlyIntent]
 	pending *brokercontracts.UC01EarlyTarget
 }
 
@@ -28,14 +30,9 @@ func (admission *EngineerEarlySimulation) Dispatch(ctx context.Context, payload 
 	if ctx == nil {
 		return contracts.EarlySimulationReply{}, errors.New("early simulation requires a verified request context")
 	}
-	caller, request, err := engineeradmission.ConsumeEarlySimulation(ctx, payload)
-	if err != nil {
-		return contracts.EarlySimulationReply{}, err
-	}
-	if caller.ProjectId != admission.project || strings.TrimSpace(caller.PrincipalId) == "" {
-		return contracts.EarlySimulationReply{}, errors.New("engineer is outside the early simulation project")
-	}
-	id, err := newEngineerInvocationID()
+	ctx, retire := context.WithCancel(ctx)
+	defer retire()
+	intent, err := engineeradmission.ConsumeEarlySimulation(ctx, payload, admission.project, newEngineerInvocationID)
 	if err != nil {
 		return contracts.EarlySimulationReply{}, err
 	}
@@ -52,11 +49,16 @@ func (admission *EngineerEarlySimulation) Dispatch(ctx context.Context, payload 
 		}
 	}
 
-	dispatch := brokercontracts.WorkflowDispatch{InvocationId: id, Caller: caller, Request: request}
-	if err := sendEarlySimulation(ctx, admission.design.Dispatch, dispatch); err != nil {
+	admission.intent.Store(intent)
+	defer func() {
+		retire()
+		admission.intent.Store(nil)
+	}()
+	if err := sendEarlySimulation(ctx, admission.design.Dispatch, intent.Dispatch()); err != nil {
 		return contracts.EarlySimulationReply{}, err
 	}
-	admission.pending = &brokercontracts.UC01EarlyTarget{AttemptId: id, Revision: request.Revision, ScenarioId: request.ScenarioId}
+	target := intent.Target()
+	admission.pending = &target
 	return admission.awaitReply(ctx)
 }
 
