@@ -17,7 +17,22 @@ package SysengProjectServices {
                attempt's workflow policy. At restart re-establish the
                protected current selection before UC01 draft writes. A retired
                enrollment or policy cannot reactivate through replay. If
-               currentness cannot be established, the rule is unavailable. */
+               currentness cannot be established, the rule is unavailable.
+
+               For first Needs initialization, atomically compare current
+               first-project/default-only status, registered base, proof
+               freshness, the exact live writer admission, and absence of
+               earlier design, schedule or scenario authority. Commit the
+               empty canonical Design ledger, initial schedule, design
+               version, proof consumption and original settlement in one
+               Records transaction. Protected reservation precedes this
+               transaction. There is no cross-store atomic commit. A failed
+               transaction leaves no partial design or schedule and does not
+               release the old reservation. Original settlement can remain
+               confirmed when its schedule is no longer current. Separately
+               corroborate the current scoped version, head, canonical base
+               and absent Needs predecessor before allowing draft preparation.
+               Unknown settlement requires read-only reconciliation. */
         port access : ProjectRecordsPort;
     }
 

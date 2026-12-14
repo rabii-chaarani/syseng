@@ -1,6 +1,7 @@
 package SysengDesignAndPlanning {
     private import SysengUC01Lifecycle::UC01WorkflowLifecycle;
     private import SysengUC01GovernedDraftLifecycle::UC01GovernedDraftLifecycle;
+    private import SysengUC01InitialScheduleLifecycle::FirstNeedsScheduleLifecycle;
     private import SysengUC01EarlySimulationLifecycle::UC01EarlyInvocation;
     private import SysengUC02Lifecycle::UC02RequestLifecycle;
     private import SysengWorkflowDispatchInterface::WorkflowDispatchPort;
@@ -15,6 +16,14 @@ package SysengDesignAndPlanning {
         port reviews : EngineerReviewPort;
         part designInvocation[0..*] {
             exhibit state lifecycle : UC01WorkflowLifecycle;
+        }
+        part initialScheduleInvocation[0..*] {
+            doc /* Design Control alone initiates first Needs schedule creation
+                   after an actual complete governed interview and before a
+                   governed draft. Route this bounded effect and its evidence
+                   through the existing Gateway and Records exchanges. The
+                   problem-only design opening needs no initialization provider. */
+            exhibit state lifecycle : FirstNeedsScheduleLifecycle;
         }
         part governedDraftInvocation[0..*] {
             doc /* The admitted draft continuation has its own required providers.

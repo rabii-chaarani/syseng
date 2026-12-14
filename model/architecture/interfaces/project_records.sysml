@@ -1,5 +1,7 @@
 package SysengRecordsInterface {
     private import ScalarValues::*;
+    private import SysengUC01InitialScheduleEffect::UC01FirstNeedsCreate;
+    private import SysengUC01InitialScheduleReadback::*;
     private import SysengUC01DraftPreparationInterface::*;
     private import SysengUC01DraftEffectInterface::*;
     private import SysengUC01DraftPolicyInterface::*;
@@ -44,6 +46,14 @@ package SysengRecordsInterface {
         }
         item checkedScenarioOffer : UC01ScenarioReviewScope[0..1] default = ();
         item draftPreparation : UC01DraftPreparationRead[0..1] default = ();
+        item firstNeedsRead : UC01FirstNeedsRead[0..1] default = () {
+            doc /* Exclusive full-key read from Gateway for exact original
+                   initialization settlement and eligible current state.
+                   Gateway resolves this key under its authenticated
+                   private owner lookup. An owner-supplied key on the
+                   generic lane is refused. Neither ordinary reads nor
+                   plain updates may turn this into first-state authority. */
+        }
         item draftRegistrationRead : UC01DraftRegistrationRead[0..1] default = () {
             doc /* Select an exact retained registration on the authorized owner lane.
                    No generic design, policy or other Records read uses this field. */
@@ -104,6 +114,7 @@ package SysengRecordsInterface {
                    Ordinary reads do not return the working source. */
         }
         item draftReadSet : UC01DraftReadSet[0..1] default = ();
+        item firstNeedsReadback : UC01FirstNeedsReadback[0..1] default = ();
         item activeDraftPolicy : UC01ActiveDraftPolicy[0..1] default = ();
         item draftReadback : EvidenceExchange[0..1] default = () {
             doc /* Exact scoped read exchange for the authoritative design,
@@ -134,6 +145,12 @@ package SysengRecordsInterface {
                must preserve intervening facts or be refused when its
                predecessor can no longer be established as current. */
         item caller : AuthenticatedCaller;
+        item firstNeedsCreate : UC01FirstNeedsCreate[0..1] default = () {
+            doc /* Exclusive initialization update on the admitted owner path.
+                   All ordinary schedule, design, draft, scenario, planning
+                   and examination update modes are absent. Records builds
+                   the empty canonical Design itself. */
+        }
         item draftValidationRegistration : UC01DraftValidationRegistration[0..1] default = () {
             doc /* Dedicated governed owner update under the existing updateProject
                    effect. Mutually exclusive with design replacement, a draft
@@ -142,6 +159,16 @@ package SysengRecordsInterface {
                    design or source. Refuse a stale compare without mutation. */
         }
         item design : UC01ReviewLedger[0..1];
+        item draftStageSchedule : UC01DraftStageScheduleUpdate[0..1] default = () {
+            doc /* Only with the canonical Design update on the protected
+                   engineer route. Compare the prior design version and
+                   persist Design, its fresh version and the schedule in one
+                   transaction. Ordinary changes without a schedule retire
+                   it. A governed draft write must preserve or reassess the
+                   authoritative schedule atomically with its compare-and-commit.
+                   A governed registration that leaves pending work unchanged
+                   must rebind the schedule to its new version. */
+        }
         item draftWrite : UC01DraftWriteKey[0..1] default = () {
             doc /* Gateway-issued identity for the exact working-draft
                    commit associated with the admitted staged effect.
@@ -183,6 +210,12 @@ package SysengRecordsInterface {
     item def StoreReceipt {
         doc /* The store reports whether the selected record was committed. */
         attribute committed : Boolean;
+        item firstNeedsSettlement : UC01FirstNeedsSettlement[0..1] default = () {
+            doc /* Present only for matching first Needs creation. Its exact
+                   authoritative outcome and generic committed flag agree.
+                   Other receipt modes are absent. Any contradiction or
+                   identity mismatch after possible entry is unknown. */
+        }
         item draftValidationRegistration : UC01DraftValidationRegistrationReceipt[0..1] default = () {
             doc /* Present only for the exact scoped registration. Registered
                    requires committed=true, a nonempty distinct settled version and

@@ -1,6 +1,9 @@
 package SysengWorkflowDispatchInterface {
     private import SysengUC01DraftValidationInterface::*;
     private import ScalarValues::String;
+    private import SysengUC01InitialScheduleEffect::UC01FirstNeedsProposal;
+    private import SysengUC01InitialScheduleReadback::UC01FirstNeedsSettlement;
+    private import SysengUC01InitialScheduleRecoverySelector::*;
     private import SysengUC01DraftEffectInterface::*;
     private import SysengWorkflowContracts::*;
     private import SysengUC15Interface::AgentAttempt;
@@ -71,6 +74,14 @@ package SysengWorkflowDispatchInterface {
         attribute effectId : String;
         attribute kind : EffectKind;
         attribute target : String;
+        item firstNeedsProposal : UC01FirstNeedsProposal[0..1] default = () {
+            doc /* Exclusive updateProject mode from the selected Design
+                   Control interview occurrence. Other effect bindings and
+                   owner-supplied records mutations are absent. The kind is
+                   updateProject, the effect IDs agree, and the target
+                   resolves to the admitted project. Gateway constructs
+                   the separate Records admission bound to the exact schedule. */
+        }
         item draftUpdate : UC01DraftEffectBinding[0..1] default = () {
             doc /* Required for the governed draft source commit only. The
                    gateway pairs it with the exact R4 recordUpdate under the
@@ -98,6 +109,15 @@ package SysengWorkflowDispatchInterface {
         attribute effectId : String;
         attribute outcome : String;
         attribute blocker : String[0..1];
+        item firstNeedsSettlement : UC01FirstNeedsSettlement[0..1] default = () {
+            doc /* Matching known settlement only, never the protected
+                   live writer admission. The outer effect ID and exclusive
+                   mode agree with the settlement. The produced effect
+                   reports a passed effect fence. Once forwarded, either
+                   committed or noCommit may settle in Records. Suppression
+                   before forwarding carries no Records settlement. A passed
+                   fence or omitted settlement proves no store outcome. */
+        }
         item draftUpdate : UC01DraftEffectReceipt[0..1] default = ();
         item draftValidationRegistration : UC01DraftValidationRegistrationReceipt[0..1] default = () {
             doc /* Only the paired registration settlement of this effect.
@@ -124,6 +144,19 @@ package SysengWorkflowDispatchInterface {
         in item modelEvidence : ModelEvidenceResult[0..1];
         out item repositoryRequest : RepositoryEvidenceCall[0..1];
         in item repositoryEvidence : RepositoryEvidenceResult[0..1];
+        in item firstNeedsRecoveryReference : UC01FirstNeedsRecoveryReference[0..1] {
+            doc /* Independent protected reference before possible write
+                   forwarding or at fresh authorized recovery enrollment.
+                   Do not derive it from a writer response. Design Control
+                   receives it only for the exact current owner scope. */
+        }
+        out item firstNeedsRecoverySelection : UC01FirstNeedsRecoverySelection[0..1] {
+            doc /* Private Design Control settlement-only lookup. Gateway
+                   resolves the retained key and independently authorizes
+                   the current exchange. No ordinary Records selector can
+                   supply the original key on this owner lane. */
+        }
+        in item firstNeedsRecoveryObservation : UC01FirstNeedsRecoveryObservation[0..1];
         out item recordSelection : RecordSelection[0..1];
         in item projectRecords : ProjectRecordsResult[0..1] {
             doc /* Only the authorized projection for this workflow owner.

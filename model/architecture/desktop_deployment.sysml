@@ -6,6 +6,7 @@ package SysengDesktopDeployment {
         doc /* Protected local IPC used by the broker and its role processes. */
         enum unixDomainSocket;
         enum localNamedPipe;
+        enum machXpc;
     }
 
     enum def WorkerCleanup {
@@ -60,7 +61,19 @@ package SysengDesktopDeployment {
                enrollment, applicable revision scope, rule identity and
                revision, and exact normalized rule bytes. Startup
                configuration can carry the proof. Authority comes from the
-               protected enrollment and the verified engineer proof. */
+               protected enrollment and the verified engineer proof.
+
+               Protected deployment provisioning independently establishes
+               first-project identity, default-only order authority and the
+               exact registered immutable base for first Needs initialization.
+               The native broker owns the protected deployment record of
+               first-use reservations and retirement. It keeps that record
+               outside the restorable project image, independently of edit
+               rules and under the deployment trust boundary. It reserves a
+               proof once for the exact project, base and effect before writer
+               entry. A reservation remains ineligible for new entry even
+               when its Records outcome is absent, unknown or restored. An
+               absent or restored project record cannot renew authority. */
         attribute buildTarget : String;
         attribute transport : BrokerTransport;
         attribute cleanup : WorkerCleanup;
@@ -69,10 +82,61 @@ package SysengDesktopDeployment {
     part def MacOSAppleSilicon :> DesktopDeployment {
         doc /* Uses a Unix domain socket in a protected directory and
                supervises workers with process groups. Qualify each
-               Codex and Claude Code profile on the supported macOS build. */
+               Codex and Claude Code profile on the supported macOS build.
+               First-use initialization is disabled in the ordinary profile. */
         attribute :>> buildTarget = "darwin/arm64";
         attribute :>> transport = BrokerTransport::unixDomainSocket;
         attribute :>> cleanup = WorkerCleanup::processGroup;
+    }
+
+    part def MacOSManagedFirstNeeds :> MacOSAppleSilicon {
+        doc /* Protected installation runs the existing native broker as a
+               managed daemon under a dedicated operating-system identity.
+               The managed broker owns its endpoints and enforces authorized
+               session enrollment and mutual broker/client identity across
+               OS users for existing logical IPC roles. The managed
+               dispatch and host observation lanes use Mach XPC and verified
+               per-message peer requirements at the listener and both ends
+               of each accepted session before activation. Pin distinct
+               installed broker, host and adapter role artifacts. Verify the
+               independently enrolled live process for the received message
+               in addition to its code signature. A process replacement or
+               unverifiable message has no managed admission. Caller configuration
+               cannot establish either peer identity or select the broker's
+               endpoints. Ordinary problem-only opening is provider-free.
+
+               The protected deployment controller owns direct execution
+               enrollment and a private, one-use launch handoff to the exact
+               installed broker, host and adapter role instances. It
+               independently verifies the created process lifetime and pins
+               the public verification key for that role. Enforce OS
+               isolation of the process-held private key from
+               caller and peer processes. Close the enrollment handoff and
+               prevent inheritance of credentials or handles into children
+               and tool workers. Same-signature replacements do not inherit
+               enrollment. The enrolled role has no general signing service
+               and uses its key only for its authorized canonical messages.
+
+               The broker owns one authoritative protected reservation store
+               outside supported project and broker cache restore images.
+               It independently checks the active deployment generation and
+               exact first-use proof. Project Records owns the canonical
+               Design, schedule, version and original transaction settlement.
+               A copy in the project or broker cache grants no reservation
+               authority. Loss or restoration of the authority domain
+               disables first use until protected deployment independently
+               re-establishes current state.
+
+               The deployment confines Go, Git and OpenSysML workers under
+               privileges limited to the approved project, repository and
+               scratch work. Their execution does not inherit the broker's
+               reservation store or protected Records write authority. */
+        attribute managedFirstUseTransport : BrokerTransport = BrokerTransport::machXpc {
+            doc /* Only the managed dispatch and host-observation lanes use
+                   this allocation. The ordinary Unix/MCP deployment and
+                   its provider-free opening retain their existing routes.
+                   A Unix connection identity cannot authorize this work. */
+        }
     }
 
     part def WindowsX64 :> DesktopDeployment {

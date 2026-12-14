@@ -5,7 +5,6 @@ package SysengUC01GovernedDraftPreparation {
     private import SysengWorkflowContracts::CallerRole;
     private import SysengUC01GovernedDraftCorrelation::*;
     private import SysengUC01GovernedDraftObservations::*;
-    private import SysengUC01Stage::*;
     private import SysengUC01Preparation::*;
     private import SysengUC01ReviewSequence::UC01SequenceResult;
     private import SysengUC01GovernedDraftWrite::CommitGovernedDraft;
