@@ -1,0 +1,4 @@
+{{range .Declarations}}pub fn {{.Name}}({{range $index, $parameter := .Parameters}}{{if $index}}, {{end}}{{.Name}}: {{.Type}}{{end}}){{if .Result}} -> {{.Result}}{{end}} {
+    {{.Body}}
+}
+{{end -}}

@@ -1,0 +1,30 @@
+package projectRecords
+
+import (
+	"errors"
+	"net/url"
+	"path/filepath"
+	"strings"
+)
+
+func policySQLiteURL(path string) (string, error) {
+	if path == ":memory:" {
+		path = "file::memory:?mode=memory&cache=shared"
+	}
+	if !strings.HasPrefix(path, "file:") {
+		absolute, err := filepath.Abs(path)
+		if err != nil {
+			return "", err
+		}
+		path = (&url.URL{Scheme: "file", Path: filepath.ToSlash(absolute)}).String()
+	}
+	uri, err := url.Parse(path)
+	if err != nil || uri.Scheme != "file" {
+		return "", errors.New("invalid SQLite file URI")
+	}
+	query := uri.Query()
+	query.Set("_txlock", "immediate")
+	query.Add("_pragma", "busy_timeout(10000)")
+	uri.RawQuery = query.Encode()
+	return uri.String(), nil
+}
