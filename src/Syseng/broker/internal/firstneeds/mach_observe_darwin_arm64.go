@@ -15,9 +15,7 @@ func (m *MachEndpoint) Observe(ctx context.Context, r Role, q Request) (bc.UC01M
 	pending := m.pending
 	m.pending = nil
 	if pending == nil || *pending != q || ctx.Err() != nil || r.PID != m.role.PID || r.Channel != m.role.Channel || !bytes.Equal(r.Public, m.role.Public) || !m.wire.live() {
-		if pending != nil {
-			m.wire.close()
-		}
+		m.wire.close()
 		return bc.UC01ManagedMessageEvidence{}, ErrUnverified
 	}
 	image := brokerImage()

@@ -48,7 +48,7 @@ func (o *observedMach) Observe(ctx context.Context, r first.Role, q first.Reques
 	m, err := o.MachEndpoint.Observe(ctx, r, q)
 	if err == nil {
 		e := m.Enrollment
-		if e.PeerProcessId != r.PID || e.PeerEffectiveUserId != int64(os.Geteuid()) || e.Daemon.EffectiveUserId != e.PeerEffectiveUserId || e.Daemon.ProcessId != int64(os.Getpid()) || e.Channel != r.Channel || m.CanonicalRequestFingerprint != q.Interview.InterviewFingerprint {
+		if e.Daemon.ExecutableIdentity != os.Getenv("BROKER_HASH") || e.RoleArtifactIdentity == "" || e.PeerLifetimeIdentity == "" || e.ConnectionIdentity == "" || e.PeerProcessId != r.PID || e.PeerEffectiveUserId != int64(os.Geteuid()) || e.Daemon.EffectiveUserId != e.PeerEffectiveUserId || e.Daemon.ProcessId != int64(os.Getpid()) || e.Channel != r.Channel || m.CanonicalRequestFingerprint != q.Interview.InterviewFingerprint {
 			panic("incorrect observed identity")
 		}
 		o.purposes = append(o.purposes, q.Purpose)
@@ -139,7 +139,7 @@ func TestMachBroker(t *testing.T) {
 		}
 		handoff[i]()
 		err = ep.Accept(t.Context())
-		if mode != "" {
+		if mode != "" && mode != "duplicate" {
 			if err == nil || ep.Accept(t.Context()) == nil {
 				t.Fatal("invalid launch accepted")
 			}
@@ -155,18 +155,29 @@ func TestMachBroker(t *testing.T) {
 	mustFirst(t, err)
 	defer inst.Close()
 	state, err := inst.Interview(t.Context(), f.dispatch("mach"))
-	if err != nil || state == "firstNeedsAvailable" || state == "ordinaryInterview" {
+	if err != nil || state != "closed" {
 		t.Fatal(state, err)
 	}
 	for i, l := range lanes {
 		if fmt.Sprint(l.purposes) != "[admit preflight]" {
 			t.Fatal(l.purposes)
 		}
+		if mode != "duplicate" {
+			continue
+		}
 		if _, err = l.Observe(t.Context(), f.spec.Roles[i], l.last); err == nil {
 			t.Fatal("duplicate accepted")
 		}
+		next := first.Challenge{Channel: f.spec.Roles[i].Channel, Installation: f.spec.Installation, Manifest: first.Digest(f.spec.Bytes()), Nonce: rand.Text(), Request: l.last}
+		if _, err = l.Respond(t.Context(), next); err == nil {
+			t.Fatal("session survived duplicate observation")
+		}
 	}
 	fmt.Println("gateway denied", state)
+	if mode == "duplicate" {
+		fmt.Println("terminal duplicate refusal")
+		return
+	}
 	c := first.Challenge{Channel: f.spec.Roles[0].Channel, Installation: f.spec.Installation, Manifest: first.Digest(f.spec.Bytes()), Nonce: rand.Text(), Request: lanes[0].last}
 	_, err = lanes[0].Respond(t.Context(), c)
 	mustFirst(t, err)

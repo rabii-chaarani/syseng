@@ -29,8 +29,8 @@ def signed(binary, dest, name):
 
 def inspect_stores(d):
     checks = {
-        'journal': 'select count(*) from first_needs where retained is null',
-        'control': 'select count(*) from activation where spent is null and receipt is null',
+        'journal': 'select count(*)=1 and count(retained)=0 from first_needs',
+        'control': 'select count(*)=1 and count(spent)=0 and count(receipt)=0 from activation',
         'records': """select count(*) from project_records where record_type in
          ('design','design-version','uc01-draft-stage-schedule','uc01-first-settlement','uc01-first-consumed')"""}
     for store,query in checks.items():
@@ -78,10 +78,11 @@ def exercise(binary, git, mode, d):
             if '\nPASS\n' in data or 'FAIL' in data: break
             time.sleep(.1)
         require(pids and '\nPASS\n' in data,'job failed')
-        if mode:
+        if mode and mode!='duplicate':
             require('terminal refusal '+mode in data and not (d/'records'/'state.sqlite').exists(),'negative')
         else:
-            require('gateway denied' in data and 'replay and loss refused' in data,'controls')
+            control='terminal duplicate refusal' if mode else 'replay and loss refused'
+            require('gateway denied closed' in data and control in data,'controls')
             inspect_stores(d)
     finally:
         if log.exists(): print(log.read_text(),flush=True)
@@ -106,6 +107,6 @@ if __name__=='__main__':
         manifest.write_text(json.dumps(mapping))
         binary=tmp/'test'
         subprocess.run(['go','test','-race','-mod=readonly','-overlay',manifest,'-c','-o',binary,'./src/Syseng/broker'],cwd=ROOT,check=True)
-        for mode in ('','instance','code','mac'):
+        for mode in ('duplicate','','instance','code','mac'):
             with tempfile.TemporaryDirectory(dir=tmp) as d:
                 exercise(binary,git,mode,Path(d))

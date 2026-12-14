@@ -6,7 +6,7 @@ Each role sends a fixed authenticated hello. The broker responds with a fixed au
 
 ## Native verification
 
-Run on Darwin arm64 with cgo and an active GUI session. The command creates and removes four randomized jobs in the current user's GUI domain. All signing is temporary and ad hoc. The launcher verifies the service PID, process tree and executable paths before releasing enrollment. It checks the persisted stores independently after the denial and verifies removal of each job and both primary role processes.
+Run on Darwin arm64 with cgo and an active GUI session. The command creates and removes five randomized jobs in the current user's GUI domain. All signing is temporary and ad hoc. The launcher verifies the service PID, process tree and executable paths before releasing enrollment. It checks the persisted stores independently after the denial and verifies removal of each job and both primary role processes.
 
 ```sh
 SYSENG_TEST_PROJECT_GIT=/absolute/path/to/codebaseGraph/.git python3 -B tests/Syseng/broker/managed/verify_mach.py
