@@ -141,6 +141,14 @@ class GoBindingVerifierTest(unittest.TestCase):
         for relative in verifier.RUNTIME_DIRECTORIES:
             shutil.copytree(ROOT / relative, self.root / relative)
 
+        # The synthetic graph uses the UC08 revision, so keep its exact
+        # module inputs and pre-optional-enum codec together.
+        fixtures = ROOT / "tests/model/runtime_fixtures"
+        shutil.copyfile(fixtures / "before_optional_enum/values.go.txt",
+                        self.root / "src/Syseng/modelvalue/values.go")
+        for name in ("go.mod", "go.sum"):
+            shutil.copyfile(fixtures / "af0_pre_sdk" / name, self.root / name)
+
         self.manifest = {
             "version": 1,
             "model": REVISION,
