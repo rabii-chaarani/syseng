@@ -61,3 +61,18 @@ func TestAdmissionCannotUseDenial(t *testing.T) {
 		}
 	}
 }
+
+func TestQualifiedScopeTracksSourceAndTestEdits(t *testing.T) {
+	const owner = "Syseng.broker.codeEvidence"
+	s := snapshot{Files: map[string]string{"src/Syseng/broker/codeEvidence/owner.go": "base", "tests/Syseng/broker/codeEvidence/exercise.go": "base"}}
+	for path := range s.Files {
+		before := scopeHash(s, owner)
+		s.Files[path] = "updated"
+		if before == scopeHash(s, owner) {
+			t.Errorf("lost scoped change in %s", path)
+		}
+	}
+	if canonicalComponent(owner) != "CodeEvidence" {
+		t.Fatal("wrong delivery component")
+	}
+}

@@ -257,7 +257,7 @@ func validateDelivery(tx *sql.Tx, r request, s snapshot) (any, error) {
 		return nil, err
 	}
 	if r.stage != "draft" {
-		component := t.WorkItem + ".check"
+		component := canonicalComponent(t.WorkItem) + ".check"
 		var verified int
 		switch t.WorkItem {
 		case "PlanGenerator", "GoCompiler", "Traceability", "DevBaseline", "GoVerification":

@@ -59,11 +59,23 @@ func (p *graphPlan) requireProof(id, reason string, s snapshot) {
 	p.nodes[key] = n
 }
 
+func canonicalComponent(owner string) string {
+	local := owner[strings.LastIndex(owner, ".")+1:]
+	if local == "" {
+		return owner
+	}
+	return strings.ToUpper(local[:1]) + local[1:]
+}
+
 func scopeHash(s snapshot, group string) string {
+	group = canonicalComponent(group)
 	scoped := map[string]string{}
 	for path, digest := range s.Files {
 		lower := "/" + strings.ToLower(path) + "/"
 		if strings.Contains(lower, "/"+strings.ToLower(group)+"/") || strings.HasPrefix(path, "model/") ||
+			(group == "LocalBroker" && strings.Contains(lower, "/syseng/broker/")) ||
+			(group == "OperationGateway" && strings.Contains(lower, "/syseng/broker/gateway/")) ||
+			(group == "Syseng" && strings.Contains(lower, "/syseng/")) ||
 			strings.HasPrefix(path, "go.") || strings.HasPrefix(path, "src/Syseng/model") && !strings.HasPrefix(path, "src/Syseng/modelAdapter") ||
 			(group == "PlanGenerator" && strings.HasPrefix(path, "planning/")) {
 			scoped[path] = digest
