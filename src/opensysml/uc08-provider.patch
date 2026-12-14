@@ -1,0 +1,1509 @@
+diff --git a/internal/exec/runtime/action_body_run.go b/internal/exec/runtime/action_body_run.go
+index ff9f31b7..02512fe9 100644
+--- a/internal/exec/runtime/action_body_run.go
++++ b/internal/exec/runtime/action_body_run.go
+@@ -446,6 +446,9 @@ func (w *usageWork) perform() error {
+ 			}
+ 			return e.enterSubflow(idx, w.perf)
+ 		}
++		if !w.performs {
++			e.enterScenarioBody(w.perf, w.graph)
++		}
+ 		if err := e.executeBody(w.perf, w.graph, w.usage); err != nil {
+ 			err = e.terminatedUsage(w.perf, w.graph, err)
+ 			if ended = unwound(err); ended == nil {
+diff --git a/internal/exec/runtime/action_executor.go b/internal/exec/runtime/action_executor.go
+index 095bd7fe..61432326 100644
+--- a/internal/exec/runtime/action_executor.go
++++ b/internal/exec/runtime/action_executor.go
+@@ -1892,6 +1892,9 @@ func (e *ActionExecutor) completeWithoutFlow() error {
+ 	if err := e.checkResultParameters(); err != nil {
+ 		return err
+ 	}
++	if err := e.enterScenarioExecutor(); err != nil {
++		return err
++	}
+ 	e.beginRootPerformance()
+ 	if err := e.bindInputs(); err != nil {
+ 		return err
+@@ -2053,6 +2056,9 @@ func (e *ActionExecutor) initialize() error {
+ 		return err
+ 	}
+ 
++	if err := e.enterScenarioExecutor(); err != nil {
++		return err
++	}
+ 	e.beginRootPerformance()
+ 	if err := e.bindInputs(); err != nil {
+ 		return err
+@@ -3116,6 +3122,9 @@ func (e *ActionExecutor) awaitSignal(token *Token, accept lower.Accept, usage *a
+ 	if tr := e.trace(); tr != nil {
+ 		tr.recordActionAccept(e.traceOrigin(), token.ID, e.stepCount+1, nodeIdentifier(token.Node()),
+ 			msg.Serial, acceptedEventName(msg), msg.Payload)
++		if tr.scenario != nil {
++			tr.recordScenario(token.frame, ScenarioObservation{Kind: "accept", Element: scenarioOrigin(token.Location.Origin())})
++		}
+ 	}
+ 	if accepting, err := e.materializeOccurrence(); err != nil {
+ 		return nil, false, err
+diff --git a/internal/exec/runtime/action_frame.go b/internal/exec/runtime/action_frame.go
+index 8a9238e4..33cdb0c7 100644
+--- a/internal/exec/runtime/action_frame.go
++++ b/internal/exec/runtime/action_frame.go
+@@ -80,8 +80,9 @@ type performanceOwner interface {
+ 
+ // actionFrame is one performance: the action's own (node nil) or a nested node's.
+ type actionFrame struct {
+-	node  ast.Node
+-	graph *lower.ActionGraph // the flow this performance runs, nil for a leaf node
++	scenarioEntered bool
++	node            ast.Node
++	graph           *lower.ActionGraph // the flow this performance runs, nil for a leaf node
+ 	// flow is the graph node is a node of: parent's own, or the flow of a block
+ 	// in a body parent runs (lower/block_graph.go). nil for the action's own.
+ 	flow   *lower.ActionGraph
+@@ -801,6 +802,7 @@ func (e *performances) endPerformance(perf *actionFrame) error {
+ 	if perf.node != nil {
+ 		e.markPerformance(perf.flow, perf.node, true)
+ 	}
++	e.noteScenarioOutputs(perf)
+ 	e.endNodeOccurrence(perf)
+ 	return nil
+ }
+diff --git a/internal/exec/runtime/action_subflow.go b/internal/exec/runtime/action_subflow.go
+index fb8cf700..8340794d 100644
+--- a/internal/exec/runtime/action_subflow.go
++++ b/internal/exec/runtime/action_subflow.go
+@@ -81,6 +81,7 @@ func (e *ActionExecutor) enterSubflow(tokenIdx int, perf *actionFrame) error {
+ 	token.repetitionGroup = 0
+ 	if tr := e.trace(); tr != nil {
+ 		tr.recordActionNodeEnter(ActionNodeName(node))
++		e.enterScenarioBody(perf, perf.flow)
+ 	}
+ 	perf.live = len(starts)
+ 	if len(starts) == 0 {
+@@ -191,6 +192,9 @@ func (e *ActionExecutor) enterBodyFlow(perf *actionFrame) (*subflowFrame, error)
+ 	}
+ 	if tr := e.trace(); tr != nil {
+ 		tr.recordActionNodeEnter(name)
++		if node != nil {
++			e.enterScenarioBody(perf, perf.flow)
++		}
+ 	}
+ 	return &subflowFrame{exec: e, perf: perf, name: name}, nil
+ }
+diff --git a/internal/exec/runtime/assign_chain.go b/internal/exec/runtime/assign_chain.go
+index 7c6f3736..2d3342fa 100644
+--- a/internal/exec/runtime/assign_chain.go
++++ b/internal/exec/runtime/assign_chain.go
+@@ -14,9 +14,23 @@ import (
+ // Actions::AssignmentAction, which "updates the accessedFeature of its target
+ // Occurrence with the given replacementValues".
+ func assignThroughChain(ec *EvalContext, host string, s lower.Assign, value Value) error {
+-	if err := writeThroughChain(ec, s.Chain, s.Target, value); err != nil {
++	target, err := ec.chainCarrier(s.Chain)
++	if err == nil {
++		err = writeOnReached(ec, target, s.Chain, s.Target, value)
++	}
++	if err != nil {
+ 		return fmt.Errorf("%s: assignment to %s: %w", host, s.Chain.Text, err)
+ 	}
++	if tr := ec.ctx.trace; tr != nil && tr.scenario != nil {
++		slot, ok := ec.ctx.featureSlot(target, ec.chainTargetMember(s.Chain, s.Target))
++		if !ok {
++			slot = s.Target
++		}
++		fv := target.FeatureValues[slot]
++		tr.recordScenario(ec.scenarioPerformance(), ScenarioObservation{
++			Kind: "assignment", Element: ec.ctx.scenarioSymbol(fv.Feature.Symbol), Value: fv.HeldValue(),
++		})
++	}
+ 	return nil
+ }
+ 
+diff --git a/internal/exec/runtime/context.go b/internal/exec/runtime/context.go
+index e1954996..c8ab7550 100644
+--- a/internal/exec/runtime/context.go
++++ b/internal/exec/runtime/context.go
+@@ -1061,9 +1061,12 @@ func (ctx *Context) beginRunBoundary() func() {
+ // restores them. A commit inside an enclosing journal leaves the entries to it.
+ func (ctx *Context) beginJournal() (commit, rollback func()) {
+ 	mark := ctx.markJournal()
++	endScenario := ctx.trace.holdScenario()
++	scenarioMark := captureTrace(ctx.trace)
+ 	ctx.journals++
+ 	commit = func() {
+ 		ctx.journals--
++		defer endScenario()
+ 		if ctx.journals == 0 {
+ 			ctx.journalWrites, ctx.journalUndos = ctx.journalWrites[:mark.writes], ctx.journalUndos[:mark.undos]
+ 		}
+@@ -1071,6 +1074,10 @@ func (ctx *Context) beginJournal() (commit, rollback func()) {
+ 	rollback = func() {
+ 		ctx.journals--
+ 		ctx.rollbackJournal(mark)
++		if ctx.trace != nil && ctx.trace.scenario != nil {
++			scenarioMark.restore(ctx.trace)
++		}
++		endScenario()
+ 	}
+ 	return commit, rollback
+ }
+@@ -2162,6 +2169,9 @@ func (ctx *Context) followedWhole(top bool) error {
+ // completes it; any other is begun by begin. Every way of starting an action passes through here.
+ func (ctx *Context) startAction(exec *ActionExecutor, begin func(*ActionExecutor) error) error {
+ 	if exec.tool != nil {
++		if exec.trace() != nil && exec.trace().scenario != nil {
++			return errors.New("external action tool is outside the native scenario interpreter")
++		}
+ 		if err := exec.performByTool(exec.tool); err != nil {
+ 			return fmt.Errorf("perform action by tool: %w", err)
+ 		}
+diff --git a/internal/exec/runtime/signal.go b/internal/exec/runtime/signal.go
+index 86b3a062..404608b4 100644
+--- a/internal/exec/runtime/signal.go
++++ b/internal/exec/runtime/signal.go
+@@ -35,6 +35,8 @@ import (
+ // none. A binding connector makes a boundary port and an inner port one object,
+ // so an accept on either port takes a message that reached the other.
+ type Message struct {
++	scenarioElement string
++	scenarioOwner   any
+ 	// Serial is the bus's number for the message, unique within a context's run; 0 for none.
+ 	Serial     uint64
+ 	SignalType string
+@@ -143,6 +145,9 @@ func (ctx *Context) enqueue(msg Message, from *Instance, behavior *symbols.Symbo
+ 	if ctx.trace != nil {
+ 		target, _ := ctx.Instance(msg.Object)
+ 		ctx.trace.RecordSend(TraceOrigin{At: ctx.clock.now, Object: from, Behavior: behavior}, msg, target)
++		if msg.scenarioOwner != nil {
++			ctx.trace.recordScenario(msg.scenarioOwner, ScenarioObservation{Kind: "send", Element: msg.scenarioElement})
++		}
+ 	}
+ }
+ 
+@@ -1234,6 +1239,10 @@ func (ctx *Context) send(ec *EvalContext, scope *symbols.Scope, conns []lower.Co
+ 		ctx.abandonCreationSince(mark, attached)
+ 		return err
+ 	}
++	if ctx.trace != nil && ctx.trace.scenario != nil {
++		msg.scenarioOwner = ec.scenarioPerformance()
++		msg.scenarioElement = scenarioWrittenNode(s.Scope, s.Node, "send")
++	}
+ 	msg.dependence = ctx.standingOf(ctx.model.expressionFootprint(scope, s.Message), true)
+ 	receivers, err := ec.valuedReceivers(s)
+ 	if err != nil {
+diff --git a/internal/exec/runtime/snapshot.go b/internal/exec/runtime/snapshot.go
+index cb4ebd39..27c5693d 100644
+--- a/internal/exec/runtime/snapshot.go
++++ b/internal/exec/runtime/snapshot.go
+@@ -112,6 +112,9 @@ func captureTrace(tr *TraceRecorder) traceCapture {
+ 
+ func (c traceCapture) restore(tr *TraceRecorder) {
+ 	if tr != nil {
++		if s := tr.scenario; s != nil && s.cursor > c.dropped+len(c.records) {
++			s.err = errors.New("native rollback reached published scenario evidence")
++		}
+ 		tr.records, tr.enabled, tr.depth = c.records, c.enabled, c.depth
+ 		tr.dropped, tr.horizon = c.dropped, c.horizon
+ 		tr.printed = min(c.printed, len(c.records))
+diff --git a/internal/exec/runtime/state_executor.go b/internal/exec/runtime/state_executor.go
+index 97cf048b..84c1f4d1 100644
+--- a/internal/exec/runtime/state_executor.go
++++ b/internal/exec/runtime/state_executor.go
+@@ -1107,6 +1107,7 @@ func (e *StateExecutor) processNextEvent() error {
+ 
+ 	e.markDispatch()
+ 	mark, at := e.traceMark()
++	defer e.trace().holdScenario()()
+ 	dispatch, err := e.dispatchEvent(event)
+ 	if err != nil {
+ 		return err
+@@ -1136,8 +1137,11 @@ func (e *StateExecutor) recordAccept(event Event, mark int, at float64) {
+ 	switch payload := event.Payload.(type) {
+ 	case Message:
+ 		tr.recordAcceptAt(mark, origin, payload.Serial, acceptedEventName(payload), payload.Payload)
++		element := e.ctx.scenarioMessage(payload)
++		tr.recordScenarioAt(mark, e, ScenarioObservation{Kind: "accept", Element: element})
+ 	case Call:
+ 		tr.recordAcceptAt(mark, origin, 0, payload.Operation, payload.Args)
++		tr.recordScenarioAt(mark, e, ScenarioObservation{Kind: "accept", Element: e.ctx.scenarioSymbol(payload.Declared)})
+ 	}
+ }
+ 
+@@ -1334,7 +1338,14 @@ func (e *StateExecutor) releaseFired(n int) {
+ func (e *StateExecutor) noteFired(transitions ...*lower.Transition) {
+ 	for _, trans := range transitions {
+ 		if trans != nil && trans.Decl != nil {
+-			e.fired = append(e.fired, e.firedTransition(trans))
++			fired := e.firedTransition(trans)
++			e.fired = append(e.fired, fired)
++			if tr := e.trace(); tr != nil && tr.scenario != nil {
++				tr.recordScenarioFiring(e, ScenarioObservation{
++					Kind: "stateTransition", Element: scenarioOrigin(fired.Origin),
++					SourceState: e.scenarioVertex(fired.Source), TargetState: e.scenarioVertex(fired.Target),
++				})
++			}
+ 		}
+ 	}
+ }
+@@ -1391,9 +1402,18 @@ func (e *StateExecutor) FiredNodes(f FiredTransition) (decl, source, target, own
+ 
+ // unfireOnError drops the transitions logged since mark when *err is set: a
+ // firing that failed midway took none of them.
+-func (e *StateExecutor) unfireOnError(mark int, err *error) {
+-	if *err != nil {
+-		e.fired = e.fired[:mark]
++func (e *StateExecutor) unfireOnError(err *error) func() {
++	mark := len(e.fired)
++	first := e.FiredCount()
++	end := e.trace().holdScenario()
++	return func() {
++		if *err != nil {
++			e.fired = e.fired[:mark]
++			if tr := e.trace(); tr != nil && tr.scenario != nil {
++				tr.discardScenarioFirings(e, first)
++			}
++		}
++		end()
+ 	}
+ }
+ 
+@@ -2636,7 +2656,7 @@ func (e *StateExecutor) triggerMatches(trigger ast.Node, scope *symbols.Scope, e
+ // whose guard is false leaves the machine where it is; one whose route is open
+ // at a junction draw has the draw made as the move begins.
+ func (e *StateExecutor) fireTransition(trans *lower.Transition, r route) (fired bool, err error) {
+-	defer e.unfireOnError(len(e.fired), &err)
++	defer e.unfireOnError(&err)()
+ 	pass, err := e.passesGuard(trans)
+ 	if err != nil || !pass {
+ 		return false, err
+@@ -5598,7 +5618,7 @@ func (e *StateExecutor) initialize() (err error) {
+ 	}
+ 	defer e.ctx.beginExecutorRun(&e.driven)()
+ 	defer e.completedWhole(&err)
+-	defer e.unfireOnError(len(e.fired), &err)
++	defer e.unfireOnError(&err)()
+ 	defer e.counting(&dueProgress{})()
+ 	e.ctx.beginPerformanceLife(e.occurrence, e.ctx.newActivation())
+ 	e.clearJoinArrivals()
+@@ -5730,7 +5750,11 @@ func (e *StateExecutor) startIn(owner ast.Node) (*ast.StateNode, error) {
+ 				return nil, nil
+ 			}
+ 			if entry.Decl != nil {
+-				e.fired = append(e.fired, e.firedEntry(owner, i+1, entry))
++				fired := e.firedEntry(owner, i+1, entry)
++				e.fired = append(e.fired, fired)
++				if tr := e.trace(); tr != nil && tr.scenario != nil {
++					tr.recordScenarioFiring(e, e.scenarioInitialTransition(entry, fired))
++				}
+ 			}
+ 			return target, nil
+ 		}
+@@ -6108,6 +6132,7 @@ func (e *StateExecutor) performEntry(state *ast.StateNode) error {
+ 
+ 		// Record trace
+ 		if trace := e.trace(); trace != nil {
++			trace.recordScenario(e, ScenarioObservation{Kind: "stateEnter", Element: e.scenarioVertex(e.vertexRef(state))})
+ 			trace.recordStateEntryWithSource(
+ 				e.traceOrigin(), state.Name, e.StatePath(state), e.regionPathName(state),
+ 				len(e.behaviorsOf(state).Entry) > 0, e.stateSourceOrigin(state),
+@@ -6245,6 +6270,7 @@ func (e *StateExecutor) exitState(state *ast.StateNode) error {
+ 
+ 	// Record trace
+ 	if !e.graph.HiddenStates[state] && e.trace() != nil {
++		e.trace().recordScenario(e, ScenarioObservation{Kind: "stateExit", Element: e.scenarioVertex(e.vertexRef(state))})
+ 		e.trace().recordStateExitWithSource(
+ 			e.traceOrigin(), state.Name, e.StatePath(state), e.regionPathName(state),
+ 			len(e.behaviorsOf(state).Exit) > 0, e.stateSourceOrigin(state),
+diff --git a/internal/exec/runtime/state_region_transition.go b/internal/exec/runtime/state_region_transition.go
+index 3a25219a..7057cedb 100644
+--- a/internal/exec/runtime/state_region_transition.go
++++ b/internal/exec/runtime/state_region_transition.go
+@@ -151,7 +151,7 @@ func (e *StateExecutor) fireTransitionInRegion(region *ast.StateRegion, trans *l
+ 	if isSynchronizationTarget(trans.Target) {
+ 		return e.fireTransition(trans, r)
+ 	}
+-	defer e.unfireOnError(len(e.fired), &err)
++	defer e.unfireOnError(&err)()
+ 
+ 	pass, err := e.passesGuard(trans)
+ 	if err != nil || !pass {
+diff --git a/internal/exec/runtime/state_run_to_completion.go b/internal/exec/runtime/state_run_to_completion.go
+index 57653aec..1996aeaa 100644
+--- a/internal/exec/runtime/state_run_to_completion.go
++++ b/internal/exec/runtime/state_run_to_completion.go
+@@ -211,7 +211,7 @@ func (e *StateExecutor) performHeld(item heldEntry) (err error) {
+ 		begun = append(begun, e.graph.Machine)
+ 	}
+ 	e.resumeEntering(begun)
+-	defer e.unfireOnError(len(e.fired), &err)
++	defer e.unfireOnError(&err)()
+ 	if owner == nil && item.awaits != nil {
+ 		// The machine's own entry was parked: its body starts now.
+ 		if len(e.graph.TopRegions) == 0 {
+diff --git a/internal/exec/runtime/state_space.go b/internal/exec/runtime/state_space.go
+index 5ee32d81..1605412f 100644
+--- a/internal/exec/runtime/state_space.go
++++ b/internal/exec/runtime/state_space.go
+@@ -165,6 +165,9 @@ func (e *ActionExecutor) initializeDynamics() error {
+ 	if err := e.checkResultParameters(); err != nil {
+ 		return err
+ 	}
++	if err := e.enterScenarioExecutor(); err != nil {
++		return err
++	}
+ 	run := &stateSpaceRun{dyn: dyn}
+ 	e.dynamics = run
+ 
+diff --git a/internal/exec/runtime/state_statements.go b/internal/exec/runtime/state_statements.go
+index 164877f6..db0fe58b 100644
+--- a/internal/exec/runtime/state_statements.go
++++ b/internal/exec/runtime/state_statements.go
+@@ -237,6 +237,12 @@ func (h *stateStmtHost) dataFrame() frame {
+ // and are re-entered (perform).
+ func (h *stateStmtHost) run() error {
+ 	_, err := h.exec.ctx.runStatements(func() *stmtEngine {
++		if tr := h.exec.trace(); tr != nil && tr.scenario != nil {
++			node := h.behavior.Node
++			tr.recordScenario(h, ScenarioObservation{
++				Kind: "actionEntry", Element: scenarioWrittenNode(h.behavior.Scope, node, "state behavior"),
++			})
++		}
+ 		engine := newStmtEngineOver(h.exec.ctx, h, h.dataFrame(), h.attrs)
+ 		engine.env.perf = h.perfs.root
+ 		return engine
+diff --git a/internal/exec/runtime/statements.go b/internal/exec/runtime/statements.go
+index 3f235906..9bd2b171 100644
+--- a/internal/exec/runtime/statements.go
++++ b/internal/exec/runtime/statements.go
+@@ -923,7 +923,9 @@ func (e *stmtEngine) execute(stmt lower.Statement) (stmtFlow, error) {
+ 	case lower.Assign:
+ 		value, err := e.assign(s)
+ 		if err == nil {
+-			e.noteAssign(s.Target, e.heldAfterAssign(s, value))
++			held := e.heldAfterAssign(s, value)
++			e.noteAssign(s.Target, held)
++			e.noteScenarioAssign(s, held)
+ 		}
+ 		return flowNext, err
+ 	case lower.Declare:
+diff --git a/internal/exec/runtime/trace.go b/internal/exec/runtime/trace.go
+index b410a496..4ff2a885 100644
+--- a/internal/exec/runtime/trace.go
++++ b/internal/exec/runtime/trace.go
+@@ -55,6 +55,7 @@ const (
+ 	TraceDecide
+ 	// TraceComplete is an action's performance completing. The trace prints no line for it.
+ 	TraceComplete
++	traceScenario
+ )
+ 
+ // String names the kind as a query reads it.
+@@ -105,8 +106,11 @@ type TraceOrigin struct {
+ // TraceRecord is one entry of a run's trace. The printed line is derived from
+ // the record, so what a query reads and what `-trace` prints cannot drift.
+ type TraceRecord struct {
+-	Kind   TraceKind
+-	Origin TraceOrigin
++	scenarioOwner       any
++	scenarioFiring      int
++	scenarioObservation ScenarioObservation
++	Kind                TraceKind
++	Origin              TraceOrigin
+ 	// State is the state entered, exited or stepped; From and To are a fired
+ 	// transition's endpoints.
+ 	State, From, To string
+@@ -149,7 +153,7 @@ func (r TraceRecord) Line() (line string, printed bool) {
+ 	switch r.Kind {
+ 	case TraceLine:
+ 		return strings.Repeat(traceIndent, r.depth) + r.text, true
+-	case TraceAccept, TraceSend, TraceStep, TraceWait, TraceAssign, TraceDecide, TraceComplete:
++	case TraceAccept, TraceSend, TraceStep, TraceWait, TraceAssign, TraceDecide, TraceComplete, traceScenario:
+ 		return "", false
+ 	case TraceTransition:
+ 		if r.Event == "" {
+@@ -233,10 +237,11 @@ func (r TraceRecord) PayloadTexts() []string {
+ // Clear marks records printed rather than dropping them: a query reads the whole
+ // run, or the most recent limit records of one bounded by NewEventRecorder.
+ type TraceRecorder struct {
+-	records []TraceRecord
+-	printed int
+-	enabled bool
+-	depth   int
++	scenario *scenarioTrace
++	records  []TraceRecord
++	printed  int
++	enabled  bool
++	depth    int
+ 	// queryOnly keeps no TraceLine: nothing prints the recorder, queries read it.
+ 	queryOnly bool
+ 	// limit is the most records kept, 0 for all; dropped and horizon count and date the oldest discarded.
+@@ -281,6 +286,7 @@ func (tr *TraceRecorder) add(r TraceRecord) {
+ 	}
+ 	tr.records = append(tr.records, r)
+ 	tr.trim()
++	tr.flushScenario()
+ }
+ 
+ // trim drops the oldest records past the limit, remembering how many and up to when.
+diff --git a/internal/frontend/grpc/service.go b/internal/frontend/grpc/service.go
+index 69718508..b08c9f88 100644
+--- a/internal/frontend/grpc/service.go
++++ b/internal/frontend/grpc/service.go
+@@ -562,6 +562,7 @@ type Service struct {
+ type Option func(*serviceOptions)
+ 
+ type serviceOptions struct {
++	builtinOnly bool
+ 	unavailable []string
+ 	serve       []string
+ 	records     *libs.Cache
+@@ -655,9 +656,14 @@ func newService(cacheSize int, version string, opts []Option) (*Service, error)
+ 	if err != nil {
+ 		return nil, err
+ 	}
+-	registry, err := engineset.DefaultFromEnv()
+-	if err != nil {
+-		return nil, err
++	var registry *analysis.Registry
++	if options.builtinOnly {
++		registry = analysis.Default()
++	} else {
++		registry, err = engineset.DefaultFromEnv()
++		if err != nil {
++			return nil, err
++		}
+ 	}
+ 	engines, err := registry.Serving(options.serve)
+ 	if err != nil {
+diff --git a/internal/frontend/jsonrpc/jsonrpc.go b/internal/frontend/jsonrpc/jsonrpc.go
+index 05aacf8d..1293e82c 100644
+--- a/internal/frontend/jsonrpc/jsonrpc.go
++++ b/internal/frontend/jsonrpc/jsonrpc.go
+@@ -29,9 +29,9 @@ const (
+ // jsonrpcVersion is the only version this server answers.
+ const jsonrpcVersion = "2.0"
+ 
+-// maxBodyBytes bounds one frame, so a client that miscounts a header cannot
++// MaxBodyBytes bounds one frame, so a client that miscounts a header cannot
+ // make the server allocate without limit.
+-const maxBodyBytes = 128 << 20
++const MaxBodyBytes = 128 << 20
+ 
+ // The canonical gRPC status codes an answer is reported under, numbered as
+ // every transport of the service numbers them.
+@@ -223,8 +223,8 @@ func readFrame(r *bufio.Reader) (frame, error) {
+ 	if err != nil || length < 0 {
+ 		return frame{}, fmt.Errorf("frame has an unreadable Content-Length %q", written)
+ 	}
+-	if length > maxBodyBytes {
+-		return frame{}, fmt.Errorf("frame of %d bytes exceeds the %d-byte limit", length, maxBodyBytes)
++	if length > MaxBodyBytes {
++		return frame{}, fmt.Errorf("frame of %d bytes exceeds the %d-byte limit", length, MaxBodyBytes)
+ 	}
+ 
+ 	// A charset parameter is the LSP spelling; only the media type selects the
+diff --git a/internal/ir/lower/entry_transition.go b/internal/ir/lower/entry_transition.go
+index 9189b520..4931b0d5 100644
+--- a/internal/ir/lower/entry_transition.go
++++ b/internal/ir/lower/entry_transition.go
+@@ -14,6 +14,8 @@ type EntryTransition struct {
+ 	// Decl is the member as written: a TransitionMember, a SuccessionEdge, a
+ 	// succession usage or a `first start then s;` marker.
+ 	Decl ast.Node
++	// Source is the native entry subaction the transition leaves.
++	Source ast.Node
+ 	// Guard is nil for an unconditional entry transition.
+ 	Guard ast.Node
+ 	// GuardID is Guard in the table of the machine.
+@@ -178,7 +180,7 @@ func (g *StateGraph) entryOwner(state *ast.StateNode) ast.Node {
+ 
+ // lowerEntryTransition lowers a sourceless transition whose preceding member is
+ // the entry action into an entry transition of entryOwner's body.
+-func lowerEntryTransition(graph *StateGraph, member *ast.TransitionMember, owner, entryOwner ast.Node, scope *symbols.Scope) error {
++func lowerEntryTransition(graph *StateGraph, member *ast.TransitionMember, source, owner, entryOwner ast.Node, scope *symbols.Scope) error {
+ 	if member.Trigger != nil || len(member.Effect) > 0 {
+ 		return &EntryTransitionShapeError{Transition: member}
+ 	}
+@@ -190,7 +192,7 @@ func lowerEntryTransition(graph *StateGraph, member *ast.TransitionMember, owner
+ 		return err
+ 	}
+ 	entryScope := symbols.TriggerScope(scope, member)
+-	entry := &EntryTransition{Decl: member, Guard: member.Guard, Scope: entryScope}
++	entry := &EntryTransition{Decl: member, Source: source, Guard: member.Guard, Scope: entryScope}
+ 	return addEntryTransitionTarget(graph, entry, target, entryOwner, scope)
+ }
+ 
+diff --git a/internal/ir/lower/state_graph.go b/internal/ir/lower/state_graph.go
+index 912b3376..58d821cf 100644
+--- a/internal/ir/lower/state_graph.go
++++ b/internal/ir/lower/state_graph.go
+@@ -1839,7 +1839,7 @@ func (g *StateGraph) startsAt(decl, guard ast.Node, body transitionBody, source,
+ 	if err != nil || vertex == nil {
+ 		return false, err
+ 	}
+-	entryTransition := &EntryTransition{Decl: decl, Guard: guard, Scope: body.scope}
++	entryTransition := &EntryTransition{Decl: decl, Source: entry, Guard: guard, Scope: body.scope}
+ 	if err := addEntryTransitionTarget(g, entryTransition, vertex, body.entryOwner, body.scope); err != nil {
+ 		return false, err
+ 	}
+@@ -2186,7 +2186,7 @@ func collectSuccessionEdge(graph *StateGraph, n *ast.SuccessionEdge, body transi
+ 	// subaction names the state it starts in (SysML 7.19.3), the same as
+ 	// a named entry action with a succession out of it does.
+ 	if sourceVertex == nil && isEntrySubaction(n.SourceMember) && targetVertex != nil {
+-		return addEntryTransitionTarget(graph, &EntryTransition{Decl: n, Scope: scope}, targetVertex, entryOwner, scope)
++		return addEntryTransitionTarget(graph, &EntryTransition{Decl: n, Source: unwrapMembership(n.SourceMember), Scope: scope}, targetVertex, entryOwner, scope)
+ 	}
+ 
+ 	if sourceVertex == nil {
+@@ -2206,7 +2206,7 @@ func collectSuccessionEdge(graph *StateGraph, n *ast.SuccessionEdge, body transi
+ // state when it leaves the entry action, otherwise an edge between vertices.
+ func collectTransitionMember(graph *StateGraph, n *ast.TransitionMember, body transitionBody) error {
+ 	memberList, scope, owner, entryOwner := body.members, body.scope, body.owner, body.entryOwner
+-	if n.Source != nil && graph.entryActionSource(body, n.Source) {
++	if source := graph.entryActionSource(body, n.Source); source != nil {
+ 		if n.Trigger != nil {
+ 			return &EntryTransitionShapeError{Transition: n}
+ 		}
+@@ -2218,7 +2218,7 @@ func collectTransitionMember(graph *StateGraph, n *ast.TransitionMember, body tr
+ 			return err
+ 		}
+ 		entryScope := symbols.TriggerScope(scope, n)
+-		entry := &EntryTransition{Decl: n, Guard: n.Guard, Effect: transitionEffects(n, entryScope, graph.resolver, graph.Exprs), Scope: entryScope}
++		entry := &EntryTransition{Decl: n, Source: source, Guard: n.Guard, Effect: transitionEffects(n, entryScope, graph.resolver, graph.Exprs), Scope: entryScope}
+ 		return addEntryTransitionTarget(graph, entry, target, entryOwner, scope)
+ 	}
+ 	// `transition initial then off;` out of the entry action names the
+@@ -2233,7 +2233,7 @@ func collectTransitionMember(graph *StateGraph, n *ast.TransitionMember, body tr
+ 	// body starts in by its guard.
+ 	if n.Source == nil {
+ 		if source := ast.ImplicitTransitionSource(memberList, n); source != nil && IsEntryTransition(source) {
+-			return lowerEntryTransition(graph, n, owner, entryOwner, scope)
++			return lowerEntryTransition(graph, n, source, owner, entryOwner, scope)
+ 		}
+ 	}
+ 	trans, err := lowerTransitionMember(graph, n, memberList, owner, scope)
+@@ -2248,13 +2248,16 @@ func collectTransitionMember(graph *StateGraph, n *ast.TransitionMember, body tr
+ 	return nil
+ }
+ 
+-func (g *StateGraph) entryActionSource(body transitionBody, source ast.Node) bool {
++func (g *StateGraph) entryActionSource(body transitionBody, source ast.Node) ast.Node {
++	if isNilEndpoint(source) {
++		return nil
++	}
+ 	entry, ok := g.endpoints.Endpoint(body.scope, source)
+-	if !ok {
+-		return false
++	if ok && (ast.IsEntryAction(ast.EntryActions(body.members), entry) ||
++		ast.IsEntryAction(ast.StateEntryActions(body.containingState), entry)) {
++		return entry
+ 	}
+-	return ast.IsEntryAction(ast.EntryActions(body.members), entry) ||
+-		ast.IsEntryAction(ast.StateEntryActions(body.containingState), entry)
++	return nil
+ }
+ 
+ // collectStateNodeTransitions collects the transitions within a state's
+diff --git a/cmd/syseng-uc08-provider/main.go b/cmd/syseng-uc08-provider/main.go
+new file mode 100644
+index 00000000..3f7e55b6
+--- /dev/null
++++ b/cmd/syseng-uc08-provider/main.go
+@@ -0,0 +1,15 @@
++package main
++
++import (
++	"fmt"
++	"os"
++
++	"github.com/Open-MBEE/OpenSysML/internal/frontend/grpc"
++)
++
++func main() {
++	if err := grpc.RunUC08Provider(os.Stdin, os.Stdout); err != nil {
++		fmt.Fprintln(os.Stderr, err)
++		os.Exit(1)
++	}
++}
+diff --git a/internal/exec/runtime/uc08_scenario.go b/internal/exec/runtime/uc08_scenario.go
+new file mode 100644
+index 00000000..30be8630
+--- /dev/null
++++ b/internal/exec/runtime/uc08_scenario.go
+@@ -0,0 +1,411 @@
++package runtime
++
++import (
++	"errors"
++	"fmt"
++	"math"
++	"sort"
++
++	"github.com/Open-MBEE/OpenSysML/internal/ir/lower"
++	"github.com/Open-MBEE/OpenSysML/internal/ir/program"
++	"github.com/Open-MBEE/OpenSysML/internal/semantic/semantics"
++	"github.com/Open-MBEE/OpenSysML/internal/semantic/symbols"
++	"github.com/Open-MBEE/OpenSysML/internal/syntax/ast"
++)
++
++// ScenarioInput is one entry of the ordered provider launch.
++type ScenarioInput struct {
++	Feature      string
++	DeclaredType string
++	Value        Value
++}
++
++// ValidateScenarioInputs validates the flat prepared input array against the
++// effective native signature before any default, action or state can run.
++func (ctx *Context) ValidateScenarioInputs(action *symbols.Symbol, supplied []ScenarioInput) (map[string]Value, error) {
++	params := ctx.actionParametersOf(action)
++	targets := make(map[string]*writeTarget, len(params))
++	for _, param := range params {
++		if param.Direction != ast.DirIn && param.Direction != ast.DirInOut {
++			continue
++		}
++		if targets[param.Name] != nil {
++			return nil, fmt.Errorf("ambiguous input feature %q", param.Name)
++		}
++		targets[param.Name] = ctx.writeTargetOf(param.Symbol, param.Name)
++	}
++	groups := make(map[string]*Sequence, len(targets))
++	for _, entry := range supplied {
++		target := targets[entry.Feature]
++		if target == nil || target.typ == nil || ctx.QualifiedName(target.typ) != entry.DeclaredType {
++			return nil, fmt.Errorf("input %q does not match its native declared type", entry.Feature)
++		}
++		group := groups[entry.Feature]
++		if group == nil {
++			group = NewSequence()
++			groups[entry.Feature] = group
++		}
++		if entry.Value.Kind == ValNull || entry.Value.Kind == ValInvalid || entry.Value.Kind == ValSet {
++			return nil, fmt.Errorf("input %q must carry a typed scalar or ordered sequence", entry.Feature)
++		}
++		values := elementsOf(entry.Value)
++		for _, element := range values {
++			if !scenarioScalarMatches(entry.DeclaredType, element) {
++				return nil, fmt.Errorf("input %q has an invalid protobuf Value for %s", entry.Feature, entry.DeclaredType)
++			}
++			group.Append(element)
++		}
++	}
++	inputs := make(map[string]Value, len(groups))
++	for _, param := range params {
++		target := targets[param.Name]
++		if target == nil {
++			continue
++		}
++		group := groups[param.Name]
++		if group == nil && param.Optional {
++			continue
++		}
++		if group == nil {
++			return nil, fmt.Errorf("missing input %q", param.Name)
++		}
++		value := NewSequenceValue(group)
++		if err := ctx.checkTarget(param.Symbol.Scope, "input "+param.Name, target, &value, admitWritten); err != nil {
++			return nil, err
++		}
++		inputs[param.Name] = value
++	}
++	return inputs, nil
++}
++
++func scenarioScalarMatches(typ string, value Value) bool {
++	switch typ {
++	case "ScalarValues::String":
++		return value.Kind == ValString
++	case "ScalarValues::Integer":
++		return value.Kind == ValConst && value.Const.Kind == semantics.ValInt
++	case "ScalarValues::Boolean":
++		return value.Kind == ValConst && value.Const.Kind == semantics.ValBool
++	case "ScalarValues::Real":
++		return value.Kind == ValConst && value.Const.Kind == semantics.ValReal && !math.IsNaN(value.Const.Real) && !math.IsInf(value.Const.Real, 0)
++	default:
++		return false
++	}
++}
++
++// ScenarioObservation is a runtime event already tied to its canonical model
++// element. It is distinct from CLI text and token activity.
++type ScenarioObservation struct {
++	Kind        string
++	Element     string
++	SourceState string
++	TargetState string
++	Value       Value
++}
++
++type scenarioTrace struct {
++	admit   func() error
++	observe func(ScenarioObservation, int) error
++	root    *actionFrame
++	ids     map[any]int
++	held    int
++	cursor  int
++	err     error
++}
++
++// AttachScenario opts this recorder into UC08. Other clients keep the ordinary trace.
++func (tr *TraceRecorder) AttachScenario(admit func() error, observe func(ScenarioObservation, int) error) {
++	tr.scenario = &scenarioTrace{admit: admit, observe: observe, ids: make(map[any]int)}
++}
++
++// ScenarioEvidenceError reports lost or unpublishable native evidence. No terminal
++// receipt can be asserted after this error.
++func (tr *TraceRecorder) ScenarioEvidenceError() error {
++	return tr.scenario.err
++}
++
++func (e *ActionExecutor) enterScenarioExecutor() error {
++	tr := e.trace()
++	if tr == nil || tr.scenario == nil {
++		return nil
++	}
++	session := tr.scenario
++	if session.err != nil {
++		return session.err
++	}
++	if e.beginsRun {
++		if err := session.admit(); err != nil {
++			return err
++		}
++		session.root = e.root
++		session.ids[e.root] = 1
++		tr.flushScenario()
++		return nil
++	}
++	tr.recordScenario(e.root, ScenarioObservation{Kind: "actionEntry", Element: e.ctx.scenarioSymbol(e.performed)})
++	return nil
++}
++
++func (e *ActionExecutor) enterScenarioBody(perf *actionFrame, graph *lower.ActionGraph) {
++	if tr := e.trace(); tr != nil && tr.scenario != nil && !perf.scenarioEntered {
++		perf.scenarioEntered = true
++		element := scenarioOrigin(refOf(graph, perf.node).Origin())
++		if element == "" && perf.body {
++			// A loop or branch block owns a graph but is not one of its nodes.
++			element = scenarioWrittenNode(perf.scope, perf.node, fmt.Sprintf("%T", perf.node))
++		}
++		tr.recordScenario(perf, ScenarioObservation{Kind: "actionEntry", Element: element})
++	}
++}
++
++func (ctx *Context) ScenarioOutputs(action *symbols.Symbol, outputs map[string]Value) {
++	tr := ctx.trace
++	if tr == nil || tr.scenario == nil {
++		return
++	}
++	for _, param := range ctx.actionParametersOf(action) {
++		if param.Direction != ast.DirOut && param.Direction != ast.DirInOut {
++			continue
++		}
++		if value, ok := outputs[param.Name]; ok {
++			tr.recordScenario(tr.scenario.root, ScenarioObservation{
++				Kind: "output", Element: ctx.scenarioSymbol(param.Symbol), Value: value,
++			})
++		}
++	}
++}
++
++func (ctx *Context) scenarioSymbol(sym *symbols.Symbol) string {
++	if sym == nil {
++		return ""
++	}
++	name := ctx.QualifiedName(sym)
++	origin := sym.Origin()
++	if name != "" && ctx.model.resolver != nil && ctx.model.resolver.Index() != nil && len(ctx.model.resolver.Index().LookupQualified(name)) == 1 {
++		return name
++	}
++	return scenarioOrigin(program.Origin{Doc: origin.Doc, Span: origin.Span, Path: sym.Kind.String() + "/" + name})
++}
++
++func scenarioOrigin(origin program.Origin) string {
++	if origin.Name != "" && origin.Path != "" && len(origin.Path) > len(origin.Name) {
++		return origin.Path
++	}
++	if origin.Doc == "" || origin.Span.Len <= 0 {
++		return ""
++	}
++	return fmt.Sprintf("%s:%d:%d#%s", origin.Doc, origin.Span.Offset, origin.Span.Len, origin.Path)
++}
++
++func (tr *TraceRecorder) recordScenario(owner any, obs ScenarioObservation) {
++	if tr != nil && tr.scenario != nil {
++		tr.add(TraceRecord{Kind: traceScenario, scenarioOwner: owner, scenarioObservation: obs})
++	}
++}
++
++// holdScenario defers publication where the native executor can reorder trace
++// events. Snapshot restore keeps the corresponding trace prefix.
++func (tr *TraceRecorder) holdScenario() func() {
++	if tr == nil || tr.scenario == nil {
++		return func() {}
++	}
++	tr.scenario.held++
++	return func() {
++		tr.scenario.held--
++		tr.flushScenario()
++	}
++}
++
++func (tr *TraceRecorder) flushScenario() {
++	s := tr.scenario
++	if s == nil || s.root == nil || s.held != 0 || s.err != nil {
++		return
++	}
++	if s.cursor < tr.dropped {
++		s.err = errors.New("native scenario trace exceeded its retained evidence")
++		return
++	}
++	for s.cursor < tr.dropped+len(tr.records) {
++		record := tr.records[s.cursor-tr.dropped]
++		s.cursor++
++		if record.Kind != traceScenario || record.scenarioObservation.Kind == "" {
++			continue
++		}
++		owner := record.scenarioOwner
++		id := 0
++		if owner != nil {
++			id = s.ids[owner]
++			if id == 0 {
++				id = len(s.ids) + 1
++				s.ids[owner] = id
++			}
++		}
++		if err := s.observe(record.scenarioObservation, id); err != nil {
++			s.err = err
++			return
++		}
++	}
++}
++
++func (ctx *Context) scenarioMessage(message Message) string {
++	if message.Event != nil {
++		return ctx.scenarioSymbol(message.Event)
++	}
++	if message.Signal != nil {
++		return ctx.scenarioSymbol(message.Signal)
++	}
++	return message.scenarioElement
++}
++
++func (e *StateExecutor) scenarioVertex(v program.VertexRef) string {
++	switch v.Kind {
++	case program.VertexState:
++		if v.State() == e.machineID() {
++			return e.ctx.scenarioSymbol(e.stateMachine)
++		}
++		return scenarioOrigin(e.graph.Origins[v.State()])
++	case program.VertexPseudostate:
++		return scenarioOrigin(e.graph.PseudoOrigins[v.Pseudo()])
++	case program.VertexTerminate:
++		node := e.vertexDecl(v)
++		if node != nil {
++			return scenarioOrigin(program.Origin{Doc: e.graph.DocOf(node), Span: node.Span(), Path: fmt.Sprintf("%s#terminate[%d]", e.ctx.QualifiedName(e.stateMachine), v.Index)})
++		}
++	}
++	return ""
++}
++
++func (ec *EvalContext) scenarioPerformance() any {
++	for i := len(ec.frames) - 1; i >= 0; i-- {
++		if ec.frames[i].perf != nil {
++			return ec.frames[i].perf
++		}
++	}
++	return ec.ctx.scenarioPerformance(nil)
++}
++
++func (ctx *Context) scenarioPerformance(perf *actionFrame) any {
++	if perf != nil {
++		return perf
++	}
++	if run := ctx.innermostRun(); run != nil {
++		switch exec := run.exec.(type) {
++		case *ActionExecutor:
++			return exec.root
++		case *StateExecutor:
++			return exec
++		}
++	}
++	return nil
++}
++
++func scenarioWrittenNode(scope *symbols.Scope, node ast.Node, label string) string {
++	if scope == nil || node == nil {
++		return ""
++	}
++	if sym := scope.MemberDeclaring(node); sym != nil {
++		label = label + "/" + sym.Name
++	}
++	if owner := symbols.FQNOf(scope.Owner()); owner != "" {
++		label = owner + "#" + label
++	}
++	return scenarioOrigin(program.Origin{Doc: symbols.DocNameOf(scope), Span: node.Span(), Path: label})
++}
++
++func (e *stmtEngine) noteScenarioAssign(s lower.Assign, held Value) {
++	tr := e.ctx.trace
++	if tr == nil || tr.scenario == nil || s.Chain != nil {
++		return
++	}
++	feature := s.Feature
++	if feature == nil {
++		if target, ok := e.ctx.writeTargetIn(s.Scope, s.Target); ok {
++			feature = target.feature
++		}
++	}
++	owner := e.ctx.scenarioPerformance(e.env.perf)
++	switch host := e.host.(type) {
++	case *actionStmtHost:
++		owner = host.around()
++	case *stateStmtHost:
++		owner = host
++	}
++	tr.recordScenario(owner, ScenarioObservation{Kind: "assignment", Element: e.ctx.scenarioSymbol(feature), Value: held})
++}
++
++func (tr *TraceRecorder) recordScenarioAt(mark int, owner any, obs ScenarioObservation) {
++	if tr.scenario == nil {
++		return
++	}
++	record := TraceRecord{Kind: traceScenario, scenarioOwner: owner, scenarioObservation: obs}
++	mark = min(max(mark-tr.dropped, 0), len(tr.records))
++	tr.records = append(tr.records, TraceRecord{})
++	copy(tr.records[mark+1:], tr.records[mark:])
++	tr.records[mark] = record
++	tr.trim()
++}
++
++func (e *performances) noteScenarioOutputs(perf *actionFrame) {
++	tr := e.ctx.trace
++	if tr == nil || tr.scenario == nil {
++		return
++	}
++	names := make([]string, 0, len(perf.features))
++	for name, direction := range perf.features {
++		if direction == ast.DirOut || direction == ast.DirInOut {
++			names = append(names, name)
++		}
++	}
++	sort.Strings(names)
++	for _, name := range names {
++		if value, ok := perf.data[perf.key(name)]; ok {
++			feature, _ := e.ctx.lookupName(perf.scope, name)
++			tr.recordScenario(perf, ScenarioObservation{Kind: "output", Element: e.ctx.scenarioSymbol(feature), Value: value})
++		}
++	}
++}
++
++func (tr *TraceRecorder) recordScenarioFiring(e *StateExecutor, obs ScenarioObservation) {
++	tr.add(TraceRecord{
++		Kind: traceScenario, scenarioOwner: e, scenarioObservation: obs, scenarioFiring: e.FiredCount(),
++	})
++}
++
++func (tr *TraceRecorder) discardScenarioFirings(e *StateExecutor, first int) {
++	// Trace captures share the part of the record slice they saved. Clearing an
++	// abandoned report must not alter any capture still available to an outer move.
++	for i, record := range tr.records {
++		if record.scenarioOwner == e && record.scenarioFiring > first {
++			if tr.dropped+i < tr.scenario.cursor {
++				tr.scenario.err = errors.New("native state firing rollback reached published evidence")
++				return
++			}
++			tr.records = append([]TraceRecord(nil), tr.records...)
++			for j := i; j < len(tr.records); j++ {
++				record := &tr.records[j]
++				if record.scenarioOwner == e && record.scenarioFiring > first {
++					record.scenarioObservation = ScenarioObservation{}
++				}
++			}
++			return
++		}
++	}
++}
++
++func (e *StateExecutor) scenarioInitialTransition(entry *lower.EntryTransition, fired FiredTransition) ScenarioObservation {
++	origin := fired.Origin
++	owner := fmt.Sprintf("%s#entry[%d,%d]", e.ctx.QualifiedName(e.stateMachine), fired.Entry.Owner, fired.Entry.Region)
++	origin.Path = fmt.Sprintf("%s/transition[%d]", owner, fired.Entry.Index)
++	source := ""
++	if entry.Source != nil {
++		if sym := entry.Scope.MemberDeclaring(entry.Source); sym != nil && sym.Named() {
++			source = e.ctx.scenarioSymbol(sym)
++		} else {
++			source = scenarioOrigin(program.Origin{Doc: e.graph.DocOf(entry.Source), Span: entry.Source.Span(), Path: owner})
++		}
++	}
++	return ScenarioObservation{
++		Kind: "stateTransition", Element: scenarioOrigin(origin),
++		SourceState: source, TargetState: e.scenarioVertex(fired.Target),
++	}
++}
+diff --git a/internal/frontend/grpc/uc08_provider.go b/internal/frontend/grpc/uc08_provider.go
+new file mode 100644
+index 00000000..af892f7b
+--- /dev/null
++++ b/internal/frontend/grpc/uc08_provider.go
+@@ -0,0 +1,457 @@
++package grpc
++
++import (
++	"bufio"
++	"bytes"
++	"context"
++	"crypto/sha256"
++	"encoding/hex"
++	"encoding/json"
++	"errors"
++	"fmt"
++	"io"
++	"path"
++	"strconv"
++	"strings"
++	"sync"
++	"sync/atomic"
++	"unicode/utf8"
++
++	pb "github.com/Open-MBEE/OpenSysML/api/proto"
++	"github.com/Open-MBEE/OpenSysML/internal/exec/runtime"
++	"github.com/Open-MBEE/OpenSysML/internal/frontend/jsonrpc"
++	"github.com/Open-MBEE/OpenSysML/internal/frontend/protoconv"
++	"github.com/Open-MBEE/OpenSysML/internal/semantic/symbols"
++	"github.com/Open-MBEE/OpenSysML/internal/workspace/libs"
++	"google.golang.org/protobuf/encoding/protojson"
++)
++
++type uc08Binding struct {
++	Exchange struct {
++		InvocationID string `json:"invocationId"`
++		RequestID    string `json:"requestId"`
++	} `json:"exchange"`
++	PreparedBindingID string `json:"preparedBindingId"`
++	ModelDigest       string `json:"modelDigest"`
++	Scenario          string `json:"scenario"`
++}
++
++type uc08Selection struct {
++	Scope struct {
++		ProjectID  string `json:"projectId"`
++		SnapshotID string `json:"snapshotId"`
++	} `json:"scope"`
++	ModelEntry string `json:"modelEntry"`
++}
++
++type uc08Input struct {
++	Feature      string          `json:"feature"`
++	DeclaredType string          `json:"declaredType"`
++	Value        json.RawMessage `json:"value"`
++}
++
++type uc08Command struct {
++	Kind      string          `json:"kind"`
++	Binding   uc08Binding     `json:"binding"`
++	Selection *uc08Selection  `json:"selection"`
++	Sources   json.RawMessage `json:"sources"`
++	Inputs    []uc08Input     `json:"inputs"`
++}
++
++type uc08Observation struct {
++	Kind        string          `json:"kind"`
++	Element     string          `json:"element"`
++	Performance string          `json:"performance"`
++	SourceState string          `json:"sourceState,omitempty"`
++	TargetState string          `json:"targetState,omitempty"`
++	Value       json.RawMessage `json:"value,omitempty"`
++}
++
++type uc08Frame struct {
++	Kind        string           `json:"kind"`
++	Binding     uc08Binding      `json:"binding"`
++	Sequence    int              `json:"sequence"`
++	Observation *uc08Observation `json:"observation,omitempty"`
++	Reason      string           `json:"reason,omitempty"`
++}
++
++// uc08Session arbitrates native entry, cooperative stop, and terminal publication.
++// The model goroutine alone writes evidence.
++type uc08Session struct {
++	mu        sync.Mutex
++	cancel    context.CancelFunc
++	admitted  bool
++	stop      atomic.Bool
++	invalid   error
++	committed bool
++	binding   uc08Binding
++	encoder   *json.Encoder
++	sequence  int
++}
++
++func (s *uc08Session) publish(kind, reason string, obs *uc08Observation) error {
++	s.sequence++
++	return s.encoder.Encode(uc08Frame{
++		Kind: kind, Binding: s.binding, Sequence: s.sequence, Observation: obs, Reason: reason,
++	})
++}
++
++func (s *uc08Session) admit() error {
++	s.mu.Lock()
++	defer s.mu.Unlock()
++	if s.invalid != nil {
++		return s.invalid
++	}
++	if s.stop.Load() {
++		return runtime.ErrInterrupted
++	}
++	if err := s.publish("admitted", "", nil); err != nil {
++		s.invalid = err
++		return err
++	}
++	s.admitted = true
++	return nil
++}
++
++func (s *uc08Session) readCancel(input *bufio.Scanner) {
++	var cancel uc08Command
++	err := readUC08Command(input, &cancel)
++	if errors.Is(err, io.EOF) {
++		return
++	}
++	if err == nil && (cancel.Kind != "cancel" || cancel.Binding != s.binding ||
++		cancel.Selection != nil || cancel.Sources != nil || cancel.Inputs != nil) {
++		err = errors.New("invalid cancel for the bound scenario session")
++	}
++	s.mu.Lock()
++	if !s.committed {
++		s.invalid = err
++		s.stop.Store(true)
++		s.cancel()
++	}
++	s.mu.Unlock()
++	if err == nil && input.Scan() {
++		s.mu.Lock()
++		if !s.committed {
++			s.invalid = errors.New("extra scenario command")
++		}
++		s.mu.Unlock()
++	}
++}
++
++func (s *uc08Session) finish(kind, reason string) error {
++	s.mu.Lock()
++	defer s.mu.Unlock()
++	if s.invalid != nil {
++		return s.invalid
++	}
++	s.committed = true
++	return s.publish(kind, reason, nil)
++}
++
++// RunUC08Provider serves one private ModelAdapter launch over UTF-8 JSONL.
++func RunUC08Provider(in io.Reader, out io.Writer) error {
++	input := bufio.NewScanner(in)
++	input.Buffer(make([]byte, 4096), jsonrpc.MaxBodyBytes+1)
++	input.Split(uc08Line)
++	var launch uc08Command
++	if err := readUC08Command(input, &launch); err != nil {
++		return fmt.Errorf("read scenario launch: %w", err)
++	}
++	if launch.Kind != "launch" || launch.Binding.Exchange.InvocationID == "" || launch.Binding.Exchange.RequestID == "" ||
++		launch.Binding.PreparedBindingID == "" || launch.Binding.Scenario == "" {
++		return errors.New("missing or invalid scenario launch binding")
++	}
++
++	ctx, cancel := context.WithCancel(context.Background())
++	defer cancel()
++	session := &uc08Session{binding: launch.Binding, encoder: json.NewEncoder(out), cancel: cancel}
++	go session.readCancel(input)
++	return executeUC08(ctx, session, launch)
++}
++
++func uc08Line(data []byte, atEOF bool) (int, []byte, error) {
++	if i := bytes.IndexByte(data, '\n'); i >= 0 {
++		return i + 1, data[:i], nil
++	}
++	if atEOF && len(data) != 0 {
++		return 0, nil, errors.New("scenario command is missing its newline")
++	}
++	return 0, nil, nil
++}
++
++func readUC08Command(input *bufio.Scanner, dest *uc08Command) error {
++	if !input.Scan() {
++		if err := input.Err(); err != nil {
++			return err
++		}
++		return io.EOF
++	}
++	return decodeUC08JSON(input.Bytes(), dest)
++}
++
++func decodeUC08JSON(data []byte, dest any) error {
++	if !utf8.Valid(data) || !json.Valid(data) || !validUC08Unicode(data) {
++		return errors.New("invalid UTF-8 JSON object")
++	}
++	dec := json.NewDecoder(bytes.NewReader(data))
++	dec.UseNumber()
++	if err := checkUC08JSONNames(dec); err != nil {
++		return err
++	}
++	dec = json.NewDecoder(bytes.NewReader(data))
++	dec.DisallowUnknownFields()
++	return dec.Decode(dest)
++}
++
++func uc08Documents(launch uc08Command) ([]*pb.SourceDocument, error) {
++	if launch.Selection == nil || launch.Selection.Scope.ProjectID == "" || launch.Selection.Scope.SnapshotID == "" ||
++		!uc08RelativePath(launch.Selection.ModelEntry) || launch.Inputs == nil {
++		return nil, errors.New("invalid bound selection or missing inputs array")
++	}
++	digest := sha256.Sum256(launch.Sources)
++	if hex.EncodeToString(digest[:]) != launch.Binding.ModelDigest {
++		return nil, errors.New("immutable source digest does not match launch binding")
++	}
++	var sources []struct {
++		Path     string  `json:"path"`
++		Contents *string `json:"contents"`
++	}
++	if err := decodeUC08JSON(launch.Sources, &sources); err != nil {
++		return nil, fmt.Errorf("read immutable sources: %w", err)
++	}
++	var selected bool
++	var previous string
++	docs := make([]*pb.SourceDocument, 0, len(sources))
++	for _, source := range sources {
++		if !uc08RelativePath(source.Path) || source.Path <= previous || source.Contents == nil {
++			return nil, errors.New("sources require unique, ordered project-relative paths and exact contents")
++		}
++		previous = source.Path
++		selected = selected || source.Path == launch.Selection.ModelEntry
++		docs = append(docs, &pb.SourceDocument{Name: source.Path, Source: &pb.SourceDocument_Content{Content: *source.Contents}})
++	}
++	if !selected {
++		return nil, errors.New("bound model entry is absent from immutable sources")
++	}
++	return docs, nil
++}
++
++func uc08RelativePath(name string) bool {
++	return name != "" && name != "." && name != ".." && path.Clean(name) == name &&
++		!path.IsAbs(name) && !strings.HasPrefix(name, "../") && !strings.ContainsAny(name, "\\:\x00")
++}
++
++func encodeUC08Observation(s *Service, rt *runtime.Context, cached *CachedModel, record runtime.ScenarioObservation, performance int) (*uc08Observation, error) {
++	obs := &uc08Observation{Kind: record.Kind, Element: record.Element,
++		Performance: strconv.Itoa(performance), SourceState: record.SourceState, TargetState: record.TargetState}
++	if obs.Element == "" || performance == 0 || (record.Kind == "stateTransition" && (obs.SourceState == "" || obs.TargetState == "")) {
++		return nil, fmt.Errorf("native %s observation has no canonical identity", record.Kind)
++	}
++	if record.Kind == "output" || record.Kind == "assignment" {
++		value := s.valueToProto(rt, record.Value, cached)
++		if !uc08LosslessValue(value) {
++			return nil, errors.New("native observation has no lossless protobuf value")
++		}
++		var err error
++		obs.Value, err = protojson.Marshal(value)
++		if err != nil {
++			return nil, err
++		}
++	}
++	return obs, nil
++}
++
++func executeUC08(ctx context.Context, session *uc08Session, launch uc08Command) error {
++	docs, err := uc08Documents(launch)
++	if err != nil {
++		return err
++	}
++	s, err := newService(1, "syseng-uc08-v0.13.0", []Option{func(opts *serviceOptions) {
++		opts.builtinOnly = true
++	}})
++	if err != nil {
++		return err
++	}
++	defer s.Close()
++	s.libIndexes = newLibraryBase(func() (*symbols.Index, libs.Source) {
++		return libs.FrozenLibraryFrom(libs.BundledSource())
++	})
++	parsed, err := s.ParseSources(ctx, &pb.ParseSourcesRequest{Documents: docs})
++	if err != nil {
++		if session.stop.Load() && errors.Is(ctx.Err(), context.Canceled) {
++			return session.finish("notStarted", "cancelled before native entry")
++		}
++		return err
++	}
++	for _, diagnostic := range parsed.Diagnostics {
++		if diagnostic.Severity == "error" {
++			return session.finish("notStarted", fmt.Sprintf("model diagnostic %s: %s", diagnostic.Code, diagnostic.Message))
++		}
++	}
++	cached, ok := s.cache.Get(parsed.ModelHash)
++	if !ok {
++		return errors.New("immutable parsed model is unavailable")
++	}
++	rt, release := s.newRuntime(ctx, cached)
++	defer release()
++	// Only the built-in interpreter runs in this child.
++	rt.SetToolRunner(nil)
++	sourcePaths := make(map[string]bool, len(docs))
++	for _, doc := range docs {
++		sourcePaths[doc.Name] = true
++	}
++	var action *symbols.Symbol
++	for _, candidate := range cached.LookupDeclaredMember(launch.Binding.Scenario) {
++		if (candidate.Kind == symbols.SymbolActionDef || candidate.Kind.IsActionUsage()) && sourcePaths[candidate.Origin().Doc] &&
++			rt.QualifiedName(candidate) == launch.Binding.Scenario {
++			if action != nil {
++				return session.finish("notStarted", "canonical scenario is ambiguous")
++			}
++			action = candidate
++		}
++	}
++	if action == nil {
++		return session.finish("notStarted", "canonical scenario was not found in the bound model sources")
++	}
++	var entries []runtime.ScenarioInput
++	for _, input := range launch.Inputs {
++		pv := &pb.Value{}
++		if err := protojson.Unmarshal(input.Value, pv); err != nil || pv.Kind == nil {
++			return session.finish("notStarted", fmt.Sprintf("input %q has no valid protobuf Value", input.Feature))
++		}
++		value, err := protoconv.ProtoToRuntimeValueWith(rt, pv, cached.Index, rt.Semantics(), cached.SymbolContext())
++		if err != nil {
++			return session.finish("notStarted", fmt.Sprintf("input %q: %v", input.Feature, err))
++		}
++		entries = append(entries, runtime.ScenarioInput{Feature: input.Feature, DeclaredType: input.DeclaredType, Value: value})
++	}
++	inputs, err := rt.ValidateScenarioInputs(action, entries)
++	if err != nil {
++		return session.finish("notStarted", err.Error())
++	}
++	recorder := runtime.NewEventRecorder(s.maxHeldEvents)
++	rt.SetTrace(recorder)
++	rt.SetInterrupt(&session.stop)
++	recorder.AttachScenario(session.admit, func(record runtime.ScenarioObservation, performance int) error {
++		obs, err := encodeUC08Observation(s, rt, cached, record, performance)
++		if err == nil {
++			err = session.publish("observed", "", obs)
++		}
++		if err != nil {
++			session.stop.Store(true)
++		}
++		return err
++	})
++	outputs, err := rt.ExecuteActionWithInputs(action, inputs)
++	if obsErr := recorder.ScenarioEvidenceError(); obsErr != nil {
++		return obsErr
++	}
++	if !session.admitted {
++		if err == nil {
++			return errors.New("native executor returned without admission")
++		}
++		return session.finish("notStarted", err.Error())
++	}
++	if err != nil {
++		return session.finish("interrupted", err.Error())
++	}
++	rt.ScenarioOutputs(action, outputs)
++	if err := recorder.ScenarioEvidenceError(); err != nil {
++		return err
++	}
++	return session.finish("completed", "")
++}
++
++// The standard JSON decoder accepts repeated object members and replaces
++// unpaired UTF-16 escapes. Either would alter the bound command's meaning.
++func checkUC08JSONNames(dec *json.Decoder) error {
++	token, err := dec.Token()
++	if err != nil {
++		return err
++	}
++	switch token {
++	case json.Delim('{'):
++		names := make(map[string]bool)
++		for dec.More() {
++			key, err := dec.Token()
++			if err != nil {
++				return err
++			}
++			name := key.(string) // json.Valid established the object grammar.
++			if names[name] {
++				return fmt.Errorf("duplicate JSON member %q", name)
++			}
++			names[name] = true
++			if err := checkUC08JSONNames(dec); err != nil {
++				return err
++			}
++		}
++	case json.Delim('['):
++		for dec.More() {
++			if err := checkUC08JSONNames(dec); err != nil {
++				return err
++			}
++		}
++	default:
++		return nil
++	}
++	_, err = dec.Token()
++	return err
++}
++
++func validUC08Unicode(data []byte) bool {
++	for i := 0; i < len(data); i++ {
++		if data[i] != '\\' {
++			continue
++		}
++		i++
++		if data[i] != 'u' {
++			continue
++		}
++		code, _ := strconv.ParseUint(string(data[i+1:i+5]), 16, 16)
++		i += 4
++		switch {
++		case code >= 0xdc00 && code <= 0xdfff:
++			return false
++		case code >= 0xd800 && code <= 0xdbff:
++			if i+6 >= len(data) || data[i+1] != '\\' || data[i+2] != 'u' {
++				return false
++			}
++			next, _ := strconv.ParseUint(string(data[i+3:i+7]), 16, 16)
++			if next < 0xdc00 || next > 0xdfff {
++				return false
++			}
++			i += 6
++		}
++	}
++	return true
++}
++
++func uc08LosslessValue(value *pb.Value) bool {
++	if value == nil || value.Kind == nil {
++		return false
++	}
++	if _, unsupported := protoconv.UnsupportedReason(value); unsupported {
++		return false
++	}
++	var children []*pb.Value
++	switch value.Kind.(type) {
++	case *pb.Value_Sequence:
++		children = value.GetSequence().GetElements()
++	case *pb.Value_Set:
++		children = value.GetSet().GetElements()
++	case *pb.Value_Array:
++		children = value.GetArray().GetElements()
++	case *pb.Value_EnumLiteral:
++		if payload := value.GetEnumLiteral().GetValue(); payload != nil {
++			return uc08LosslessValue(payload)
++		}
++	}
++	for _, child := range children {
++		if !uc08LosslessValue(child) {
++			return false
++		}
++	}
++	return true
++}

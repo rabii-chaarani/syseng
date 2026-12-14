@@ -1,0 +1,13 @@
+package {{.Package}}
+{{if eq (len .Imports) 1}}
+import {{printf "%q" (index .Imports 0)}}
+{{else if .Imports}}
+import (
+{{range .Imports}}{{printf "%q" .}}
+{{end}})
+{{end}}
+{{range .Declarations}}
+func {{.Name}}({{.Parameters}}){{with .Result}} {{.}}{{end}} {
+{{with .Return}}return {{.}}
+{{end}}}
+{{end}}
