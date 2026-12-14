@@ -20,7 +20,7 @@ import (
 
 func (r request) execute(tx *sql.Tx) (any, error) {
 	switch r.command {
-	case "show":
+	case "show", "resume":
 		return taskDetailWithSubtasks(tx, r.task)
 	case "status":
 		return ledgerStatus(tx)
@@ -40,16 +40,20 @@ func applyReceiptChecks(tx *sql.Tx) (any, error) {
 	if err != nil {
 		return nil, err
 	}
+	return result, verifyAmendedSchedule(tx)
+}
+
+func verifyAmendedSchedule(tx *sql.Tx) error {
 	if _, err := schedule(tx); err != nil {
-		return nil, err
+		return err
 	}
 	var invalid int
-	err = tx.QueryRow(`SELECT count(*) FROM pragma_foreign_key_check`).Scan(&invalid)
+	err := tx.QueryRow(`SELECT count(*) FROM pragma_foreign_key_check`).Scan(&invalid)
 	if err != nil {
-		return nil, err
+		return err
 	}
 	if invalid != 0 {
-		return nil, fmt.Errorf("ledger has %d invalid foreign keys", invalid)
+		return fmt.Errorf("ledger has %d invalid foreign keys", invalid)
 	}
-	return result, nil
+	return nil
 }

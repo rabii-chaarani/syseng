@@ -23,7 +23,22 @@ import (
 func (r *request) parseCommand(args []string) error {
 	set := flags(r.command)
 	switch r.command {
-	case "ready", "status", receiptAmendment, taskSubtasksAmendment:
+	case "audit", "reconcile":
+		set.StringVar(&r.approvedRoot, "approved-root", "", "checkout matching the original approved model digest")
+		set.StringVar(&r.root, "root", "", "authoritative checkout")
+		if r.command == "reconcile" {
+			set.StringVar(&r.expect, "expect", "", "audit revision")
+		}
+	case "delivery":
+		if len(args) == 0 {
+			return fmt.Errorf("supply draft, merge or release")
+		}
+		r.stage, args = args[0], args[1:]
+		set.StringVar(&r.task, "task", "", "scope")
+		set.StringVar(&r.head, "head", "", "candidate commit")
+		set.StringVar(&r.base, "base", "", "base commit")
+		set.StringVar(&r.evidence, "evidence", "", "JSON receipt")
+	case "session", "ready", "status", receiptAmendment, taskSubtasksAmendment:
 	case "list":
 		set.StringVar(&r.state, "state", "", "task state")
 	default:
@@ -56,5 +71,6 @@ func (r *request) taskFlags(set *flag.FlagSet) {
 	}
 	if r.command == "complete" {
 		set.StringVar(&r.evidence, "evidence", "", "completion evidence")
+		set.StringVar(&r.redEvidence, "red-evidence", "", "structured replay of historical Red")
 	}
 }

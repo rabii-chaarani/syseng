@@ -39,7 +39,7 @@ func orderTasks(ids []string, graph map[string][]string) (map[string]int, error)
 	for len(rank) != len(ids) {
 		wave := available(ids, graph, rank)
 		if len(wave) == 0 {
-			return nil, fmt.Errorf("ledger prerequisites contain a cycle")
+			return nil, fmt.Errorf("ledger prerequisites contain a cycle: %v", cyclePath(ids, graph))
 		}
 		for _, id := range wave {
 			rank[id] = len(rank) + 1
@@ -65,4 +65,37 @@ func orderedPrerequisites(ids []string, rank map[string]int) bool {
 		}
 	}
 	return true
+}
+
+// Report the actual cycle instead of all the downstream tasks it blocked.
+func cyclePath(ids []string, graph map[string][]string) []string {
+	visited := map[string]bool{}
+	active := map[string]int{}
+	var path []string
+	var visit func(string) []string
+	visit = func(id string) []string {
+		if start, ok := active[id]; ok {
+			return append(path[start:], id)
+		}
+		if visited[id] {
+			return nil
+		}
+		visited[id] = true
+		active[id] = len(path)
+		path = append(path, id)
+		for _, dep := range graph[id] {
+			if cycle := visit(dep); len(cycle) > 0 {
+				return cycle
+			}
+		}
+		delete(active, id)
+		path = path[:len(path)-1]
+		return nil
+	}
+	for _, id := range ids {
+		if cycle := visit(id); len(cycle) > 0 {
+			return cycle
+		}
+	}
+	return nil
 }

@@ -9,19 +9,22 @@ import "database/sql"
 const summaryColumns = `id,label,work_item,batch,batch_position,serial_order,state,agent,updated_at,detail,phase`
 
 type taskSummary struct {
-	ID             string  `json:"id"`
-	Label          string  `json:"label"`
-	WorkItem       string  `json:"work_item"`
-	Batch          int     `json:"batch"`
-	BatchPosition  int     `json:"batch_position"`
-	SerialOrder    int     `json:"serial_order"`
-	State          string  `json:"state"`
-	Agent          *string `json:"agent"`
-	UpdatedAt      *string `json:"updated_at"`
-	Phase          *string `json:"phase"`
-	Evidence       *string `json:"evidence,omitempty"`
-	Blocker        *string `json:"blocker,omitempty"`
-	ExecutionOrder int     `json:"execution_order,omitempty"`
+	ID             string   `json:"id"`
+	Label          string   `json:"label"`
+	WorkItem       string   `json:"work_item"`
+	Batch          int      `json:"batch"`
+	BatchPosition  int      `json:"batch_position"`
+	SerialOrder    int      `json:"serial_order"`
+	State          string   `json:"state"`
+	Agent          *string  `json:"agent"`
+	UpdatedAt      *string  `json:"updated_at"`
+	Phase          *string  `json:"phase"`
+	Evidence       *string  `json:"evidence,omitempty"`
+	Blocker        *string  `json:"blocker,omitempty"`
+	ExecutionOrder int      `json:"execution_order,omitempty"`
+	Suspended      bool     `json:"suspended,omitempty"`
+	Waiting        []string `json:"waiting_for,omitempty"`
+	Superseded     bool     `json:"superseded,omitempty"`
 	detail         *string
 }
 

@@ -35,6 +35,8 @@ Check the [model approval status](README.md#model-approval-status) for capabilit
 
 ## Implementation task ledger
 
+At the start of every working session run `python3 planning/task-ledger/session.py`. If the installed plan audit fails, resolve it before dispatch. Use the shared ledger's `resume` check before continuing any existing claim. Follow the [reconciliation and delivery checks](planning/task-ledger/README.md#reconcile-the-shared-plan) before opening or updating a draft PR, merging or releasing. Run the checks again when the candidate or base changes.
+
 Use `go run ./planning/task-ledger` from the root of the checkout that owns the shared ledger. In a linked worktree, pass `--db` with the main checkout’s `planning/task-ledger/syseng-tasks.sqlite3` path from `git worktree list --porcelain`. Follow the applicable MBSE approval gates and use a unique agent ID.
 
 - Use `ready` and `show <task>` to select approved work. Claim it with `claim <task> --agent <id>` before starting.

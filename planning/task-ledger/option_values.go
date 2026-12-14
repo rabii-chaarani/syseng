@@ -17,6 +17,12 @@ func (r *request) checkFlags(extra []string) error {
 		return fmt.Errorf("unexpected arguments %v", extra)
 	case r.state != "" && !slices.Contains(states, r.state):
 		return fmt.Errorf("unknown task state %q", r.state)
+	case r.command == "reconcile" && len(r.expect) != 64:
+		return fmt.Errorf("reconcile requires --expect from audit")
+	case r.command == "delivery":
+		if !slices.Contains([]string{"draft", "merge", "release"}, r.stage) || r.task == "" || r.evidence == "" || len(r.head) != 40 || len(r.base) != 40 {
+			return fmt.Errorf("delivery requires stage, --task, --head, --base and --evidence")
+		}
 	case r.task != "" && r.writes() && r.agent == "":
 		return fmt.Errorf("%s requires a nonempty --agent", r.command)
 	case r.command == "block" && r.reason == "":

@@ -18,6 +18,11 @@ import (
 
 const usage = `Usage: ledger [--db PATH] COMMAND
 
+  audit --root PATH               Preview reconciliation and print revision
+  reconcile --root PATH --expect REV  Apply exactly the previewed revision
+  session                         Reconcile the installed plan before dispatch
+  resume TASK --agent ID          Check whether the current owner can continue
+  delivery STAGE --task ID --head SHA --base SHA --evidence JSON
   status                          Show plan pins and task counts
   list [--state STATE]            Show current prerequisite order
   ready                           Show tasks eligible for claim
@@ -25,7 +30,7 @@ const usage = `Usage: ledger [--db PATH] COMMAND
   claim TASK --agent ID
   block TASK --agent ID --reason TEXT
   release TASK --agent ID
-  complete TASK --agent ID --evidence TEXT
+  complete TASK --agent ID --evidence TEXT [--red-evidence JSON]
   add-native-receipt-checks        Install the native qualification amendment
   add-task-subtasks                Install generated subtasks for recorded tasks`
 
@@ -35,11 +40,12 @@ const taskSubtasksAmendment = "add-task-subtasks"
 var states = []string{"pending", "claimed", "blocked", "completed"}
 
 type request struct {
-	database, command, task, state, agent, reason, evidence string
+	database, command, task, state, agent, reason, evidence    string
+	approvedRoot, root, expect, stage, head, base, redEvidence string
 }
 
 func (r request) writes() bool {
-	return slices.Contains([]string{"claim", "block", "release", "complete", receiptAmendment, taskSubtasksAmendment}, r.command)
+	return slices.Contains([]string{"audit", "reconcile", "session", "resume", "delivery", "claim", "block", "release", "complete", receiptAmendment, taskSubtasksAmendment}, r.command)
 }
 
 func flags(name string) *flag.FlagSet {

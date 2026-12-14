@@ -51,5 +51,9 @@ func taskDetail(tx *sql.Tx, id string) (taskView, error) {
 	}
 	plan, err := metadata(tx)
 	task.ModelRevision, task.PlanSHA256 = plan["model_revision"], plan["plan_sha256"]
+	if err != nil {
+		return task, err
+	}
+	err = annotate(tx, &task.taskSummary)
 	return task, err
 }
