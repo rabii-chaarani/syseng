@@ -4,11 +4,14 @@ import (
 	"encoding/json"
 	"os"
 	"testing"
+
+	"github.com/rabii-chaarani/syseng/planning/internal/discovery"
 )
 
 // decodedTDDPlan keeps only the output fields exercised by the generator tests.
 type decodedTDDPlan struct {
-	Tasks map[string]decodedTDDTask `json:"tasks"`
+	Tasks               map[string]decodedTDDTask `json:"tasks"`
+	BehaviorObligations []discovery.Obligation    `json:"behaviorObligations"`
 }
 
 // decodedTDDTask retains Model as raw JSON because its traced value is asserted separately.

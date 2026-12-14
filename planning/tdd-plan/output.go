@@ -10,6 +10,7 @@ import (
 	"encoding/hex"
 	"encoding/json"
 
+	"github.com/rabii-chaarani/syseng/planning/internal/discovery"
 	"github.com/rabii-chaarani/syseng/planning/internal/tasksubtasks"
 )
 
@@ -20,6 +21,7 @@ type generatedPlan struct {
 	OrderedKeys                []string                   `json:"orderedKeys"`
 	ParallelBatches            [][]string                 `json:"parallelBatches"`
 	Tasks                      map[string]json.RawMessage `json:"tasks"`
+	BehaviorObligations        []discovery.Obligation     `json:"behaviorObligations,omitempty"`
 	// Subtasks augments the scheduled parents when explicitly enabled.
 	Subtasks map[string][]tasksubtasks.Step `json:"subtasks,omitempty"`
 }
