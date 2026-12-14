@@ -1,9 +1,6 @@
 package main
 
 import (
-	"fmt"
-	"strings"
-
 	"github.com/rabii-chaarani/syseng/planning/internal/discovery"
 )
 
@@ -39,67 +36,4 @@ func (p *graphPlan) scenarioBehaviours() error {
 		}
 	}
 	return nil
-}
-
-func (p *graphPlan) unresolvedReferences() error {
-	for pair, reason := range p.edges {
-		if _, ok := p.tasks[pair[0]]; !ok {
-			if _, created := p.nodes[pair[0]]; !created {
-				return fmt.Errorf("missing consumer %s", pair[0])
-			}
-		}
-		if _, ok := p.tasks[pair[1]]; ok {
-			continue
-		}
-		if _, created := p.nodes[pair[1]]; created {
-			continue
-		}
-		delete(p.edges, pair)
-		parent := pair[0]
-		owner := p.tasks[parent].WorkItem
-		if n, created := p.nodes[parent]; created {
-			owner = n.Owner
-			parent = n.Parent
-		}
-		if owner == "" {
-			return fmt.Errorf("no allocation for %s", pair[0])
-		}
-		id := p.resolve(parent, "missing "+pair[1], "Identify and verify the missing supplier "+pair[1]+" for "+pair[0]+" ("+reason+").")
-		if pair[0] != parent {
-			p.depend(pair[0], id, "missing supplier")
-		}
-	}
-	return nil
-}
-
-func (p *graphPlan) contextualize(o discovery.Obligation) error {
-	// The original use-case Green already owns aggregate acceptance.
-	if strings.HasPrefix(o.ID, "Behavior.Aggregate.") {
-		return nil
-	}
-	parent, ok := p.tasks[o.Parent]
-	if !ok {
-		return fmt.Errorf("unknown parent %s", o.Parent)
-	}
-	if parent.State == "completed" {
-		// Existing accepted work needs a verification obligation only when a
-		// required observation cannot be established from its recorded evidence.
-		if o.Unresolved != "" {
-			check := parent.WorkItem + ".check"
-			if v, ok := p.tasks[check]; ok && v.State != "completed" {
-				p.resolve(check, o.ID, o.Unresolved)
-			}
-		}
-		return nil
-	}
-	if o.Parent == "DesignControl.UC01" && len(o.Cases) == 1 {
-		switch o.Cases[0] {
-		case "VC-UC01-05", "VC-UC01-06", "VC-UC01-09":
-			return nil
-		}
-	}
-	if o.ID == o.Parent {
-		return fmt.Errorf("behaviour shadows parent %s", o.ID)
-	}
-	return p.behaviour(o)
 }

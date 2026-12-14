@@ -5,8 +5,6 @@ import (
 	"encoding/json"
 	"maps"
 	"slices"
-
-	"github.com/rabii-chaarani/syseng/planning/internal/discovery"
 )
 
 type graphPlan struct {
@@ -19,7 +17,7 @@ type graphPlan struct {
 }
 
 // Read a single ledger snapshot before applying any inferred links.
-func newGraph(tx *sql.Tx) (*graphPlan, []discovery.Task, error) {
+func newGraph(tx *sql.Tx) (*graphPlan, []planInputTask, error) {
 	p := &graphPlan{
 		tasks:    make(map[string]taskSummary),
 		nodes:    make(map[string]node),
@@ -46,7 +44,7 @@ func newGraph(tx *sql.Tx) (*graphPlan, []discovery.Task, error) {
 }
 
 // Generated rows never become inputs to the next discovery pass.
-func scanBaseTask(row scanner) (t discovery.Task, err error) {
+func scanBaseTask(row scanner) (t planInputTask, err error) {
 	var cases string
 	err = row.Scan(&t.ID, &t.Group, &t.Phase, &cases)
 	if err == nil {

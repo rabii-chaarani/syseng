@@ -12,20 +12,19 @@ import (
 func TestUnapprovedInputSuspendsActiveClaim(t *testing.T) {
 	root, path := testPlanRoot(t), subtaskFixture(t)
 	setTestApproval(t, path, root)
-	_, err := managedCommand(path, "claim", "Other.red", "--agent", "owner")
-	requireSubtaskSuccess(t, err)
+	mustManage(t, path, "claim", "Other.red", "--agent", "owner")
 	migrate(t, path, root)
 	input := filepath.Join(root, "model/entry.sysml")
 	requireSubtaskSuccess(t, os.WriteFile(input, []byte("package Changed;"), 0600))
-	if _, err = managedCommand(path, "resume", "Other.red", "--agent", "owner"); err == nil {
-		t.Fatal("resumed with unapproved source")
-	}
-	result, err := managedCommand(path, "session")
-	requireSubtaskSuccess(t, err)
-	report := result.(planReport)
-	if len(report.Suspended) != 1 || report.Suspended[0] != "Other.red" {
-		t.Fatal(report.Suspended)
-	}
+	mustReject(t, path, "", "resume", "Other.red", "--agent", "owner")
+	requireOnlySuspendedTask(t, mustManage(t, path, "session").(planReport), "Other.red")
+	checkApprovalGuardUnavailable(t, path)
+	requireSubtaskSuccess(t, os.WriteFile(input, []byte("package Test;"), 0600))
+	mustManage(t, path, "resume", "Other.red", "--agent", "owner")
+}
+
+func checkApprovalGuardUnavailable(t *testing.T, path string) {
+	t.Helper()
 	db, err := sql.Open("sqlite", path)
 	requireSubtaskSuccess(t, err)
 	defer db.Close()
@@ -34,9 +33,6 @@ func TestUnapprovedInputSuspendsActiveClaim(t *testing.T) {
 	if available != 0 {
 		t.Fatal("the automatic guard is claimable")
 	}
-	requireSubtaskSuccess(t, os.WriteFile(input, []byte("package Test;"), 0600))
-	_, err = managedCommand(path, "resume", "Other.red", "--agent", "owner")
-	requireSubtaskSuccess(t, err)
 }
 
 func TestAdmissionCannotUseDenial(t *testing.T) {

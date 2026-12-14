@@ -2,7 +2,6 @@ package main
 
 import (
 	"encoding/json"
-	"fmt"
 	"strings"
 )
 
@@ -14,10 +13,6 @@ type modelTrace struct {
 type traceIndex struct {
 	Traces         []modelTrace
 	ActionBindings []providerSite
-	Verification   []struct {
-		ID    string
-		Owner []string
-	}
 }
 
 // Follow the qualified occurrence and the generated table, not a substring
@@ -42,48 +37,9 @@ func (p *graphPlan) traceCoverage(raw []byte) error {
 		if trace.Kind != "action" && trace.Kind != "lifecycle" && trace.Kind != "transition" {
 			continue
 		}
-		occurrence := strings.Join(trace.Occurrence, "/")
-		symbol := trace.Symbol
-		if trace.Kind == "action" && strings.HasPrefix(symbol, "Run") {
-			symbol = "TableWorkflow" + strings.TrimPrefix(symbol, "Run")
-		}
-		mapped := tables[occurrence+"/"+trace.Path+"/"+symbol]
-		if trace.Kind == "lifecycle" {
-			mapped = routes[occurrence+"/"+trace.Model]
-		}
-		if mapped && trace.Symbol != "" && occurrence != "" {
-			continue
-		}
-		consumer := p.consumerOf(trace.Occurrence)
-		if _, ok := p.tasks[consumer]; !ok {
-			continue
-		}
-		resolution := p.resolve(consumer, "missing "+trace.Kind+" route "+trace.Model, fmt.Sprintf("Establish the execution route and observable outcome for %s at %s using %s (%s).", trace.Model, occurrence, trace.Path, trace.Symbol))
-		// No direct proof of a smaller scope: protect every possible Red at
-		// this occurrence. Never infer a caller from a similar test name.
-		for _, n := range p.nodes {
-			if n.Kind != "red" {
-				continue
-			}
-			if p.tasks[n.Parent].WorkItem+".check" == consumer {
-				p.depend(n.ID, resolution, "unresolved allocation on the same component")
-			}
+		if !trace.matched(tables, routes) {
+			p.missingRoute(trace)
 		}
 	}
 	return nil
-}
-
-func (p *graphPlan) consumerOf(occurrence []string) string {
-	if len(occurrence) == 0 {
-		return "Syseng.assemble.red"
-	}
-	parts := strings.Split(occurrence[len(occurrence)-1], "__")
-	name := parts[len(parts)-1]
-	for _, id := range sortedIDs(p.tasks) {
-		t := p.tasks[id]
-		if strings.EqualFold(t.WorkItem, name) && id == t.WorkItem+".check" {
-			return id
-		}
-	}
-	return "Syseng.assemble.red"
 }

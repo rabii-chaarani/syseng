@@ -1,7 +1,3 @@
-// Validate values before taking a database lock. Trimming owner and evidence
-// strings preserves the legacy distinction between a supplied value and
-// a whitespace-only argument. The state filter accepts the ledger's known
-// states, and a mutation's syntax never carries task state or ownership.
 package main
 
 import (
@@ -20,15 +16,7 @@ func (r *request) checkFlags(extra []string) error {
 	case r.command == "reconcile" && len(r.expect) != 64:
 		return fmt.Errorf("reconcile requires --expect from audit")
 	case r.command == "delivery":
-		if !slices.Contains([]string{"draft", "merge", "release"}, r.stage) || r.task == "" || r.evidence == "" || len(r.head) != 40 || len(r.base) != 40 {
-			return fmt.Errorf("delivery requires stage, --task, --head, --base and --evidence")
-		}
-	case r.task != "" && r.writes() && r.agent == "":
-		return fmt.Errorf("%s requires a nonempty --agent", r.command)
-	case r.command == "block" && r.reason == "":
-		return fmt.Errorf("block requires a nonempty --reason")
-	case r.command == "complete" && r.evidence == "":
-		return fmt.Errorf("complete requires nonempty --evidence")
+		return r.deliveryFlags()
 	}
-	return nil
+	return r.ownerFlags()
 }

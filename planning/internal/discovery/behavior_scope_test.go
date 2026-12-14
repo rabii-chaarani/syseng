@@ -20,18 +20,8 @@ func TestProjectUsesRedScopeAndPreservesPrerequisiteOrder(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	var grouped, aggregate *Obligation
-	for index := range got {
-		switch got[index].ID {
-		case "Behavior.VC-UC02-01":
-			grouped = &got[index]
-		case "Behavior.Aggregate.Planning.UC02":
-			aggregate = &got[index]
-		}
-	}
-	if grouped == nil || aggregate == nil {
-		t.Fatalf("Project obligations = %#v, want grouped case and aggregate", got)
-	}
+	grouped := findObligation(t, got, "Behavior.VC-UC02-01")
+	aggregate := findObligation(t, got, "Behavior.Aggregate.Planning.UC02")
 	if !reflect.DeepEqual(grouped.Cases, []string{"VC-UC02-01", "VC-UC02-02"}) {
 		t.Fatalf("grouped cases = %v", grouped.Cases)
 	}

@@ -2,8 +2,6 @@ package main
 
 import (
 	"database/sql"
-	"encoding/json"
-	"fmt"
 )
 
 // Distinguish tooling outside the product chain from an unassigned product
@@ -24,19 +22,6 @@ func (p *graphPlan) accountForCoverage(tx *sql.Tx) error {
 			p.report.Dispositions[id] = "Support tooling: verify against the applicable baseline and delivery evidence."
 		} else {
 			p.report.Dispositions[id] = "Unassigned consumer: identify applicable downstream scope before integrated acceptance."
-		}
-	}
-	return nil
-}
-
-func verifyGeneratedMembers(s snapshot) error {
-	var manifest struct{ Files map[string]string }
-	if err := json.Unmarshal(s.Manifest, &manifest); err != nil {
-		return err
-	}
-	for path, hash := range manifest.Files {
-		if hash == "" || s.Files[path] != hash {
-			return fmt.Errorf("generated member missing or stale: %s", path)
 		}
 	}
 	return nil
