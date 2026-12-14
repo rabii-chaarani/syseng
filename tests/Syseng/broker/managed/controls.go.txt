@@ -262,3 +262,37 @@ func TestFirstNeedsReopenedStorage(t *testing.T) {
 	}
 	verifyStoredFirst(t, f)
 }
+
+func TestFirstNeedsIndependentRows(t *testing.T) {
+	for _, when := range []string{"before", "after"} {
+		t.Run(when, func(t *testing.T) {
+			f := newManagedFixture(t)
+			if when == "after" {
+				f.run("first", "firstNeedsAvailable")
+			}
+			caller := managedCaller()
+			caller.Role = api.CallerRoleEngineer
+			f.gate.Records.Update <- &bc.ProjectRecordUpdate{Caller: caller, PlanningRules: &bc.ConfigurePlanningRules{}}
+			if receipt := <-f.gate.Records.Commit; receipt == nil || !receipt.Committed {
+				t.Fatal("planning control did not commit")
+			}
+			f.run("new-interview", "firstNeedsAvailable")
+			verifyStoredFirst(t, f)
+			f.counts(1, 5)
+		})
+	}
+}
+
+func TestFirstNeedsConflictingAuthority(t *testing.T) {
+	for _, kind := range []string{"scenario-authority", "uc01-working-draft-source", "uc01-scenario-agreement", "design-version"} {
+		t.Run(kind, func(t *testing.T) {
+			f := newManagedFixture(t)
+			_, err := f.db.Exec("INSERT INTO project_records VALUES('codebaseGraph','','',?,'other',?)", kind, []byte("conflict"))
+			mustFirst(t, err)
+			f.run("preflight", "closed")
+			if len(f.calls) != 1 {
+				t.Fatal(f.calls)
+			}
+		})
+	}
+}

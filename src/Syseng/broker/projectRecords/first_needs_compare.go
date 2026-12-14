@@ -21,10 +21,8 @@ func firstVacant(ctx context.Context, tx *sql.Tx, project string, state firstSta
 	if err != nil || existing == nil || *existing != state {
 		return errFirstState
 	}
-	var n int
-	err = tx.QueryRowContext(ctx, `SELECT count(*) FROM project_records WHERE project_id=?
- AND record_type NOT IN ('attempt-policy-current','attempt-policy-initialized')`, project).Scan(&n)
-	if err != nil || n != 1 {
+	// The sole design-related row must be the verified counterpart.
+	if !firstInventory(ctx, tx, project, 1) {
 		return errFirstState
 	}
 	return nil
