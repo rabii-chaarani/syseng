@@ -1,0 +1,1927 @@
+{
+  "VC-UC01-01": {
+    "fixture": "verification/UC01/Stage9_UC01_modeled_fixtures.sysml",
+    "fixtureDependencies": [
+      "UC01_workflow_fixtures.sysml"
+    ],
+    "subject": "Stage9UC01Fixtures::system",
+    "scenarios": [
+      {
+        "name": "noProblem",
+        "args": "Stage9UC01Fixtures::noProblemExample"
+      },
+      {
+        "name": "completeNeeds",
+        "args": "Stage9UC01Fixtures::completeNeedsExample"
+      }
+    ]
+  },
+  "VC-UC01-02": {
+    "fixture": "verification/UC01/Stage9_UC01_modeled_fixtures.sysml",
+    "fixtureDependencies": [
+      "UC01_workflow_fixtures.sysml"
+    ],
+    "subject": "Stage9UC01Fixtures::system",
+    "scenarios": [
+      {
+        "name": "completeNeeds",
+        "args": "Stage9UC01Fixtures::completeNeedsExample"
+      },
+      {
+        "name": "optionalNeeds",
+        "args": "Stage9UC01Fixtures::optionalNeedsExample"
+      },
+      {
+        "name": "noAnswers",
+        "args": "Stage9UC01Fixtures::noAnswersExample"
+      },
+      {
+        "name": "missingContext",
+        "args": "Stage9UC01Fixtures::missingContextExample"
+      },
+      {
+        "name": "unpairedAnswer",
+        "args": "Stage9UC01Fixtures::unpairedAnswerExample"
+      }
+    ]
+  },
+  "VC-UC01-03": {
+    "fixture": "verification/UC01/Stage9_UC01_modeled_fixtures.sysml",
+    "subject": "Stage9UC01Fixtures::system",
+    "fixtureDependencies": [
+      "UC01_workflow_fixtures.sysml"
+    ],
+    "scenarios": [
+      {
+        "name": "interviewProvided",
+        "args": "Stage9UC01Fixtures::interviewProvidedExample"
+      },
+      {
+        "name": "openDecision",
+        "args": "Stage9UC01Fixtures::openDecisionExample"
+      },
+      {
+        "name": "interviewMissing",
+        "args": "Stage9UC01Fixtures::interviewMissingExample"
+      },
+      {
+        "name": "inputOmitted",
+        "args": "Stage9UC01Fixtures::inputOmittedExample"
+      },
+      {
+        "name": "inputForged",
+        "args": "Stage9UC01Fixtures::inputForgedExample"
+      },
+      {
+        "name": "inputIncomplete",
+        "args": "Stage9UC01Fixtures::inputIncompleteExample"
+      },
+      {
+        "name": "repeatedInput",
+        "args": "Stage9UC01Fixtures::repeatedInputExample"
+      }
+    ]
+  },
+  "VC-UC01-04": {
+    "fixture": "verification/UC01/Stage9_UC01_modeled_fixtures.sysml",
+    "fixtureDependencies": [
+      "UC01_workflow_fixtures.sysml"
+    ],
+    "subject": "Stage9UC01Fixtures::system",
+    "scenarios": [
+      {
+        "name": "defaultOrder",
+        "args": "Stage9UC01Fixtures::defaultOrderExample"
+      },
+      {
+        "name": "chosenOrder",
+        "args": "Stage9UC01Fixtures::chosenOrderExample"
+      },
+      {
+        "name": "misordered",
+        "args": "Stage9UC01Fixtures::misorderedExample"
+      }
+    ]
+  },
+  "VC-UC01-05": {
+    "fixture": "verification/UC01/Stage9_UC01_modeled_fixtures.sysml",
+    "subject": "Stage9UC01Fixtures::system",
+    "fixtureDependencies": [
+      "UC01_workflow_fixtures.sysml"
+    ],
+    "scenarios": [
+      {
+        "name": "cycle",
+        "args": "Stage9UC01Fixtures::cycleExample"
+      },
+      {
+        "name": "api",
+        "args": "Stage9UC01Fixtures::apiExample"
+      },
+      {
+        "name": "corrected",
+        "args": "Stage9UC01Fixtures::correctedExample"
+      },
+      {
+        "name": "missingArchitectureChecks",
+        "args": "Stage9UC01Fixtures::missingArchitectureChecksExample"
+      },
+      {
+        "name": "emptyFailure",
+        "args": "Stage9UC01Fixtures::emptyFailureExample"
+      },
+      {
+        "name": "timeout",
+        "args": "Stage9UC01Fixtures::timeoutExample"
+      },
+      {
+        "name": "unavailableCheck",
+        "args": "Stage9UC01Fixtures::unavailableCheckExample"
+      }
+    ]
+  },
+  "VC-UC01-06": {
+    "fixture": "verification/UC01/Stage9_UC01_modeled_fixtures.sysml",
+    "subject": "Stage9UC01Fixtures::system",
+    "fixtureDependencies": [
+      "UC01_workflow_fixtures.sysml"
+    ],
+    "scenarios": [
+      {
+        "name": "prefix",
+        "args": "Stage9UC01Fixtures::prefixExample"
+      },
+      {
+        "name": "successful",
+        "args": "Stage9UC01Fixtures::successfulExample"
+      },
+      {
+        "name": "blankDraft",
+        "args": "Stage9UC01Fixtures::blankDraftExample"
+      },
+      {
+        "name": "blankRevision",
+        "args": "Stage9UC01Fixtures::blankRevisionExample"
+      },
+      {
+        "name": "blankOffer",
+        "args": "Stage9UC01Fixtures::blankOfferExample"
+      },
+      {
+        "name": "staleReply",
+        "args": "Stage9UC01Fixtures::staleReplyExample"
+      },
+      {
+        "name": "attemptReused",
+        "args": "Stage9UC01Fixtures::attemptReusedExample"
+      },
+      {
+        "name": "replyMissing",
+        "args": "Stage9UC01Fixtures::replyMissingExample"
+      },
+      {
+        "name": "agentReply",
+        "args": "Stage9UC01Fixtures::agentReplyExample"
+      },
+      {
+        "name": "choiceMissing",
+        "args": "Stage9UC01Fixtures::choiceMissingExample"
+      },
+      {
+        "name": "draftIdentityMissing",
+        "args": "Stage9UC01Fixtures::draftIdentityMissingExample"
+      },
+      {
+        "name": "attemptIdentityMissing",
+        "args": "Stage9UC01Fixtures::attemptIdentityMissingExample"
+      },
+      {
+        "name": "correctionAccepted",
+        "args": "Stage9UC01Fixtures::correctionAcceptedExample"
+      }
+    ]
+  },
+  "VC-UC01-07": {
+    "fixture": "verification/UC01/Stage9_UC01_modeled_fixtures.sysml",
+    "subject": "Stage9UC01Fixtures::system",
+    "fixtureDependencies": [
+      "UC01_workflow_fixtures.sysml"
+    ],
+    "scenarios": [
+      {
+        "name": "correctWithholding",
+        "args": "Stage9UC01Fixtures::correctWithholdingExample"
+      },
+      {
+        "name": "correctionAccepted",
+        "args": "Stage9UC01Fixtures::correctionAcceptedExample"
+      },
+      {
+        "name": "staleCorrection",
+        "args": "Stage9UC01Fixtures::staleCorrectionExample"
+      },
+      {
+        "name": "unresolvedWithholding",
+        "args": "Stage9UC01Fixtures::unresolvedWithholdingExample"
+      },
+      {
+        "name": "staleFeedbackWithholding",
+        "args": "Stage9UC01Fixtures::staleFeedbackWithholdingExample"
+      },
+      {
+        "name": "reopenBeforeCommit",
+        "args": "Stage9UC01Fixtures::reopenBeforeCommitExample"
+      },
+      {
+        "name": "declineReopenBeforeCommit",
+        "args": "Stage9UC01Fixtures::declineReopenBeforeCommitExample"
+      },
+      {
+        "name": "reopenDenied",
+        "args": "Stage9UC01Fixtures::reopenDeniedExample"
+      }
+    ]
+  },
+  "VC-UC01-08": {
+    "fixture": "verification/UC01/Stage9_UC01_modeled_fixtures.sysml",
+    "subject": "Stage9UC01Fixtures::system",
+    "fixtureDependencies": [
+      "UC01_workflow_fixtures.sysml"
+    ],
+    "scenarios": [
+      {
+        "name": "awaitingDependentReview",
+        "args": "Stage9UC01Fixtures::awaitingDependentReviewExample"
+      },
+      {
+        "name": "reopenedAndReapproved",
+        "args": "Stage9UC01Fixtures::reopenedAndReapprovedExample"
+      },
+      {
+        "name": "validationEventReplayed",
+        "args": "Stage9UC01Fixtures::validationEventReplayedExample"
+      },
+      {
+        "name": "validationReadSetStale",
+        "args": "Stage9UC01Fixtures::validationReadSetStaleExample"
+      },
+      {
+        "name": "reopenInvalidatesOnCommit",
+        "args": "Stage9UC01Fixtures::reopenInvalidatesOnCommitExample"
+      }
+    ]
+  },
+  "VC-UC01-09": {
+    "fixture": "verification/UC01/Stage9_UC01_modeled_fixtures.sysml",
+    "fixtureDependencies": [
+      "UC01_workflow_fixtures.sysml"
+    ],
+    "subject": "Stage9UC01Fixtures::system",
+    "scenarios": [
+      {
+        "name": "engineerTiming",
+        "args": "Stage9UC01Fixtures::engineerTimingExample"
+      },
+      {
+        "name": "agentTiming",
+        "args": "Stage9UC01Fixtures::agentTimingExample"
+      },
+      {
+        "name": "interruptedTiming",
+        "args": "Stage9UC01Fixtures::interruptedTimingExample"
+      }
+    ]
+  },
+  "VC-UC01-10": {
+    "fixture": "verification/UC01/Stage9_UC01_modeled_fixtures.sysml",
+    "subject": "Stage9UC01Fixtures::system",
+    "fixtureDependencies": [
+      "UC01_workflow_fixtures.sysml"
+    ],
+    "scenarios": [
+      {
+        "name": "successful",
+        "args": "Stage9UC01Fixtures::successfulExample"
+      },
+      {
+        "name": "artifactMissing",
+        "args": "Stage9UC01Fixtures::artifactMissingExample"
+      },
+      {
+        "name": "wrongSliceRevision",
+        "args": "Stage9UC01Fixtures::wrongSliceRevisionExample"
+      },
+      {
+        "name": "staleWholeCheck",
+        "args": "Stage9UC01Fixtures::staleWholeCheckExample"
+      },
+      {
+        "name": "needsTraceMissing",
+        "args": "Stage9UC01Fixtures::needsTraceMissingExample"
+      },
+      {
+        "name": "needsTraceOmitted",
+        "args": "Stage9UC01Fixtures::needsTraceOmittedExample"
+      },
+      {
+        "name": "traceEvidenceMissing",
+        "args": "Stage9UC01Fixtures::traceEvidenceMissingExample"
+      },
+      {
+        "name": "traceEvidenceStale",
+        "args": "Stage9UC01Fixtures::traceEvidenceStaleExample"
+      },
+      {
+        "name": "caseTraceMissing",
+        "args": "Stage9UC01Fixtures::caseTraceMissingExample"
+      },
+      {
+        "name": "missingSimulation",
+        "args": "Stage9UC01Fixtures::missingSimulationExample"
+      },
+      {
+        "name": "staleSimulation",
+        "args": "Stage9UC01Fixtures::staleSimulationExample"
+      },
+      {
+        "name": "scenarioTimeout",
+        "args": "Stage9UC01Fixtures::scenarioTimeoutExample"
+      },
+      {
+        "name": "finalReplyMissing",
+        "args": "Stage9UC01Fixtures::finalReplyMissingExample"
+      },
+      {
+        "name": "finalReplyStale",
+        "args": "Stage9UC01Fixtures::finalReplyStaleExample"
+      },
+      {
+        "name": "architectureUnconfirmed",
+        "args": "Stage9UC01Fixtures::architectureUnconfirmedExample"
+      },
+      {
+        "name": "simulationUnconfirmed",
+        "args": "Stage9UC01Fixtures::simulationUnconfirmedExample"
+      },
+      {
+        "name": "simplicityUnconfirmed",
+        "args": "Stage9UC01Fixtures::simplicityUnconfirmedExample"
+      }
+    ]
+  },
+  "VC-UC01-11": {
+    "fixture": "verification/UC01/Stage9_UC01_modeled_fixtures.sysml",
+    "subject": "Stage9UC01Fixtures::system",
+    "fixtureDependencies": [
+      "UC01_workflow_fixtures.sysml"
+    ],
+    "scenarios": [
+      {
+        "name": "allowOnly",
+        "args": "Stage9UC01Fixtures::allowOnlyExample"
+      },
+      {
+        "name": "noAllow",
+        "args": "Stage9UC01Fixtures::noAllowExample"
+      },
+      {
+        "name": "wrongException",
+        "args": "Stage9UC01Fixtures::wrongExceptionExample"
+      },
+      {
+        "name": "partial",
+        "args": "Stage9UC01Fixtures::partialExample"
+      },
+      {
+        "name": "allExceptions",
+        "args": "Stage9UC01Fixtures::allExceptionsExample"
+      },
+      {
+        "name": "noAllowWithException",
+        "args": "Stage9UC01Fixtures::noAllowWithExceptionExample"
+      },
+      {
+        "name": "failedWrite",
+        "args": "Stage9UC01Fixtures::failedWriteExample"
+      },
+      {
+        "name": "editPayloadMissing",
+        "args": "Stage9UC01Fixtures::editPayloadMissingExample"
+      },
+      {
+        "name": "protectedWrite",
+        "args": "Stage9UC01Fixtures::protectedWriteExample"
+      },
+      {
+        "name": "protectedClaim",
+        "args": "Stage9UC01Fixtures::protectedClaimExample"
+      }
+    ]
+  },
+  "VC-UC01-E2E": {
+    "fixture": "verification/UC01/Stage9_UC01_modeled_fixtures.sysml",
+    "subject": "Stage9UC01Fixtures::system",
+    "fixtureDependencies": [
+      "UC01_workflow_fixtures.sysml"
+    ],
+    "scenarios": [
+      {
+        "name": "successful",
+        "args": "Stage9UC01Fixtures::successfulExample"
+      },
+      {
+        "name": "multipleSlicesPerPart",
+        "args": "Stage9UC01Fixtures::multipleSlicesPerPartExample"
+      },
+      {
+        "name": "reopenedAndReapproved",
+        "args": "Stage9UC01Fixtures::reopenedAndReapprovedExample"
+      }
+    ]
+  },
+  "VC-UC02-01": {
+    "fixture": "verification/UC02/Stage9_UC02_modeled_fixtures.sysml",
+    "subject": "Stage9UC02PlanningFixtures::system",
+    "timed": true,
+    "scenarios": [
+      {
+        "name": "agentPlan",
+        "args": "Stage9UC02PlanningFixtures::agentPlan"
+      },
+      {
+        "name": "changedRules",
+        "args": "Stage9UC02PlanningFixtures::changedRules"
+      },
+      {
+        "name": "newRevision",
+        "args": "Stage9UC02PlanningFixtures::newRevision"
+      }
+    ]
+  },
+  "VC-UC02-02": {
+    "fixture": "verification/UC02/Stage9_UC02_modeled_fixtures.sysml",
+    "subject": "Stage9UC02PlanningFixtures::system",
+    "timed": true,
+    "scenarios": [
+      {
+        "name": "agentPlan",
+        "args": "Stage9UC02PlanningFixtures::agentPlan"
+      },
+      {
+        "name": "engineerPlan",
+        "args": "Stage9UC02PlanningFixtures::engineerPlan"
+      },
+      {
+        "name": "foreignContinuation",
+        "args": "Stage9UC02PlanningFixtures::foreignContinuation"
+      }
+    ]
+  },
+  "VC-UC02-03": {
+    "fixture": "verification/UC02/Stage9_UC02_fixtures.sysml",
+    "subject": "Stage9UC02Fixtures::system",
+    "timed": true,
+    "scenarios": [
+      {
+        "name": "complete correction",
+        "args": "Stage9UC02Fixtures::complete"
+      },
+      {
+        "name": "partial correction",
+        "args": "Stage9UC02Fixtures::partial"
+      }
+    ]
+  },
+  "VC-UC02-04": {
+    "fixture": "verification/UC02/Stage9_UC02_modeled_fixtures.sysml",
+    "subject": "Stage9UC02PlanningFixtures::system",
+    "timed": true,
+    "scenarios": [
+      {
+        "name": "configuredRules",
+        "args": "Stage9UC02PlanningFixtures::configuredRules"
+      }
+    ]
+  },
+  "VC-UC02-05": {
+    "fixture": "verification/UC02/Stage9_UC02_modeled_fixtures.sysml",
+    "subject": "Stage9UC02PlanningFixtures::system",
+    "timed": true,
+    "scenarios": [
+      {
+        "name": "declaredCycle",
+        "args": "Stage9UC02PlanningFixtures::declaredCycle"
+      },
+      {
+        "name": "derivedCycle",
+        "args": "Stage9UC02PlanningFixtures::derivedCycle"
+      },
+      {
+        "name": "repairedDeclaredCycle",
+        "args": "Stage9UC02PlanningFixtures::repairedDeclaredCycle"
+      },
+      {
+        "name": "repairedDerivedCycle",
+        "args": "Stage9UC02PlanningFixtures::repairedDerivedCycle"
+      }
+    ]
+  },
+  "VC-UC02-06": {
+    "fixture": "verification/UC02/Stage9_UC02_modeled_fixtures.sysml",
+    "subject": "Stage9UC02PlanningFixtures::system",
+    "timed": true,
+    "scenarios": [
+      {
+        "name": "agentPlan",
+        "args": "Stage9UC02PlanningFixtures::agentPlan"
+      },
+      {
+        "name": "reverseSelections",
+        "args": "Stage9UC02PlanningFixtures::reverseSelections"
+      }
+    ]
+  },
+  "VC-UC02-07": {
+    "fixture": "verification/UC02/Stage9_UC02_modeled_fixtures.sysml",
+    "subject": "Stage9UC02PlanningFixtures::system",
+    "timed": true,
+    "scenarios": [
+      {
+        "name": "agentPlan",
+        "args": "Stage9UC02PlanningFixtures::agentPlan"
+      },
+      {
+        "name": "newRevision",
+        "args": "Stage9UC02PlanningFixtures::newRevision"
+      }
+    ]
+  },
+  "VC-UC02-08": {
+    "fixture": "verification/UC02/Stage9_UC02_modeled_fixtures.sysml",
+    "subject": "Stage9UC02PlanningFixtures::system",
+    "timed": true,
+    "scenarios": [
+      {
+        "name": "agentPlan",
+        "args": "Stage9UC02PlanningFixtures::agentPlan"
+      },
+      {
+        "name": "changedRules",
+        "args": "Stage9UC02PlanningFixtures::changedRules"
+      }
+    ]
+  },
+  "VC-UC02-09": {
+    "fixture": "verification/UC02/Stage9_UC02_modeled_fixtures.sysml",
+    "subject": "Stage9UC02PlanningFixtures::system",
+    "timed": true,
+    "scenarios": [
+      {
+        "name": "agentPlan",
+        "args": "Stage9UC02PlanningFixtures::agentPlan"
+      },
+      {
+        "name": "repeatPlan",
+        "args": "Stage9UC02PlanningFixtures::repeatPlan"
+      },
+      {
+        "name": "changedRules",
+        "args": "Stage9UC02PlanningFixtures::changedRules"
+      },
+      {
+        "name": "repeatChangedRules",
+        "args": "Stage9UC02PlanningFixtures::repeatChangedRules"
+      }
+    ]
+  },
+  "VC-UC02-10": {
+    "fixture": "verification/UC02/Stage9_UC02_fixtures.sysml",
+    "subject": "Stage9UC02Fixtures::system",
+    "timed": true,
+    "trace": {
+      "evaluator": "SysengUC02SaveVerificationExecution::CheckSaveOrder",
+      "events": [
+        "saveCandidate",
+        "returnSavedPlan",
+        "closeRequest"
+      ]
+    },
+    "scenarios": [
+      {
+        "name": "save and return",
+        "args": "Stage9UC02Fixtures::saveRequest"
+      }
+    ]
+  },
+  "VC-UC02-11": {
+    "fixture": "verification/UC02/Stage9_UC02_modeled_fixtures.sysml",
+    "subject": "Stage9UC02PlanningFixtures::system",
+    "timed": true,
+    "scenarios": [
+      {
+        "name": "agentPlan",
+        "args": "Stage9UC02PlanningFixtures::agentPlan"
+      },
+      {
+        "name": "repeatPlan",
+        "args": "Stage9UC02PlanningFixtures::repeatPlan"
+      }
+    ]
+  },
+  "VC-UC02-13": {
+    "fixture": "verification/UC02/Stage9_UC02_modeled_fixtures.sysml",
+    "subject": "Stage9UC02PlanningFixtures::system",
+    "timed": true,
+    "scenarios": [
+      {
+        "name": "repairedAgentRules",
+        "args": "Stage9UC02PlanningFixtures::repairedAgentRules"
+      },
+      {
+        "name": "repairedEngineerRules",
+        "args": "Stage9UC02PlanningFixtures::repairedEngineerRules"
+      }
+    ]
+  },
+  "VC-UC02-14": {
+    "fixture": "verification/UC02/Stage9_UC02_modeled_fixtures.sysml",
+    "subject": "Stage9UC02PlanningFixtures::system",
+    "timed": true,
+    "scenarios": [
+      {
+        "name": "retriedAgentSave",
+        "args": "Stage9UC02PlanningFixtures::retriedAgentSave"
+      },
+      {
+        "name": "retriedEngineerSave",
+        "args": "Stage9UC02PlanningFixtures::retriedEngineerSave"
+      }
+    ]
+  },
+  "VC-UC03-01": {
+    "fixture": "verification/UC03/Stage9_UC03_modeled_fixtures.sysml",
+    "subject": "Stage9UC03Fixtures::system",
+    "scenarios": [
+      {
+        "name": "setupCorrectedSelection",
+        "args": "Stage9UC03Fixtures::setupCorrectedSelection"
+      },
+      {
+        "name": "setupCorrectedModel",
+        "args": "Stage9UC03Fixtures::setupCorrectedModel"
+      },
+      {
+        "name": "comparisonCorrectedSelection",
+        "args": "Stage9UC03Fixtures::comparisonCorrectedSelection"
+      },
+      {
+        "name": "comparisonCorrectedModel",
+        "args": "Stage9UC03Fixtures::comparisonCorrectedModel"
+      }
+    ]
+  },
+  "VC-UC03-02": {
+    "fixture": "verification/UC03/Stage9_UC03_modeled_fixtures.sysml",
+    "subject": "Stage9UC03Fixtures::system",
+    "scenarios": [
+      {
+        "name": "setupUnreadable",
+        "args": "Stage9UC03Fixtures::setupUnreadable"
+      },
+      {
+        "name": "setupUnmatched",
+        "args": "Stage9UC03Fixtures::setupUnmatched"
+      },
+      {
+        "name": "setupAmbiguous",
+        "args": "Stage9UC03Fixtures::setupAmbiguous"
+      },
+      {
+        "name": "setupMissingFolders",
+        "args": "Stage9UC03Fixtures::setupMissingFolders"
+      },
+      {
+        "name": "setupMissingModules",
+        "args": "Stage9UC03Fixtures::setupMissingModules"
+      },
+      {
+        "name": "setupMissingParts",
+        "args": "Stage9UC03Fixtures::setupMissingParts"
+      },
+      {
+        "name": "setupMissingInterfaces",
+        "args": "Stage9UC03Fixtures::setupMissingInterfaces"
+      },
+      {
+        "name": "setupMissingDependencies",
+        "args": "Stage9UC03Fixtures::setupMissingDependencies"
+      },
+      {
+        "name": "setupCombinedGaps",
+        "args": "Stage9UC03Fixtures::setupCombinedGaps"
+      },
+      {
+        "name": "setupNewGap",
+        "args": "Stage9UC03Fixtures::setupNewGap"
+      },
+      {
+        "name": "comparisonUnreadable",
+        "args": "Stage9UC03Fixtures::comparisonUnreadable"
+      },
+      {
+        "name": "comparisonUnmatched",
+        "args": "Stage9UC03Fixtures::comparisonUnmatched"
+      },
+      {
+        "name": "comparisonAmbiguous",
+        "args": "Stage9UC03Fixtures::comparisonAmbiguous"
+      },
+      {
+        "name": "comparisonMissingFolders",
+        "args": "Stage9UC03Fixtures::comparisonMissingFolders"
+      },
+      {
+        "name": "comparisonMissingModules",
+        "args": "Stage9UC03Fixtures::comparisonMissingModules"
+      },
+      {
+        "name": "comparisonMissingParts",
+        "args": "Stage9UC03Fixtures::comparisonMissingParts"
+      },
+      {
+        "name": "comparisonMissingInterfaces",
+        "args": "Stage9UC03Fixtures::comparisonMissingInterfaces"
+      },
+      {
+        "name": "comparisonMissingDependencies",
+        "args": "Stage9UC03Fixtures::comparisonMissingDependencies"
+      },
+      {
+        "name": "comparisonCombinedGaps",
+        "args": "Stage9UC03Fixtures::comparisonCombinedGaps"
+      },
+      {
+        "name": "comparisonNewGap",
+        "args": "Stage9UC03Fixtures::comparisonNewGap"
+      }
+    ]
+  },
+  "VC-UC03-04": {
+    "fixture": "verification/UC03/Stage9_UC03_modeled_fixtures.sysml",
+    "subject": "Stage9UC03Fixtures::system",
+    "scenarios": [
+      {
+        "name": "setupSelectionRetry",
+        "args": "Stage9UC03Fixtures::setupSelectionRetry"
+      },
+      {
+        "name": "setupModelRetry",
+        "args": "Stage9UC03Fixtures::setupModelRetry"
+      },
+      {
+        "name": "setupGapRetry",
+        "args": "Stage9UC03Fixtures::setupGapRetry"
+      },
+      {
+        "name": "comparisonSelectionRetry",
+        "args": "Stage9UC03Fixtures::comparisonSelectionRetry"
+      },
+      {
+        "name": "comparisonModelRetry",
+        "args": "Stage9UC03Fixtures::comparisonModelRetry"
+      },
+      {
+        "name": "comparisonGapRetry",
+        "args": "Stage9UC03Fixtures::comparisonGapRetry"
+      }
+    ]
+  },
+  "VC-UC04-01": {
+    "fixture": "verification/UC04/Stage9_UC04_fixtures.sysml",
+    "subject": "Stage9UC04Fixtures::system",
+    "scenarios": [
+      {
+        "name": "original layout",
+        "args": "Stage9UC04Fixtures::baseline"
+      },
+      {
+        "name": "changed layout",
+        "args": "Stage9UC04Fixtures::relocated"
+      },
+      {
+        "name": "empty layout",
+        "args": "Stage9UC04Fixtures::empty"
+      },
+      {
+        "name": "wrong placement oracle",
+        "args": "Stage9UC04Fixtures::wrongPlacement",
+        "verdict": "fail"
+      }
+    ]
+  },
+  "VC-UC04-02": {
+    "fixture": "verification/UC04/Stage9_UC04_modeled_fixtures.sysml",
+    "subject": "Stage9UC04Fixtures::system",
+    "scenarios": [
+      {
+        "name": "unreadableOnly",
+        "args": "Stage9UC04Fixtures::unreadableOnly"
+      },
+      {
+        "name": "simultaneousBlockers",
+        "args": "Stage9UC04Fixtures::readFailed"
+      },
+      {
+        "name": "layoutFailed",
+        "args": "Stage9UC04Fixtures::layoutFailed"
+      },
+      {
+        "name": "corrected",
+        "args": "Stage9UC04Fixtures::corrected"
+      }
+    ]
+  },
+  "VC-UC05-01": {
+    "fixture": "verification/UC05/Stage9_UC05_modeled_fixtures.sysml",
+    "subject": "Stage9UC05Fixtures::system",
+    "scenarios": [
+      {
+        "name": "completeWithStub",
+        "args": "Stage9UC05Fixtures::completeWithStub"
+      },
+      {
+        "name": "correctedRust",
+        "args": "Stage9UC05Fixtures::correctedRust"
+      }
+    ]
+  },
+  "VC-UC05-02": {
+    "fixture": "verification/UC05/Stage9_UC05_modeled_fixtures.sysml",
+    "subject": "Stage9UC05Fixtures::system",
+    "scenarios": [
+      {
+        "name": "mixedParts",
+        "args": "Stage9UC05Fixtures::mixedParts"
+      },
+      {
+        "name": "blockedParts",
+        "args": "Stage9UC05Fixtures::blockedParts"
+      },
+      {
+        "name": "emptyScope",
+        "args": "Stage9UC05Fixtures::emptyScope"
+      }
+    ]
+  },
+  "VC-UC05-03": {
+    "fixture": "verification/UC05/Stage9_UC05_modeled_fixtures.sysml",
+    "subject": "Stage9UC05Fixtures::system",
+    "scenarios": [
+      {
+        "name": "unreadable",
+        "args": "Stage9UC05Fixtures::unreadable"
+      },
+      {
+        "name": "unsupportedLanguage",
+        "args": "Stage9UC05Fixtures::unsupportedLanguage"
+      },
+      {
+        "name": "bothInputBlockers",
+        "args": "Stage9UC05Fixtures::bothInputBlockers"
+      },
+      {
+        "name": "correctedRust",
+        "args": "Stage9UC05Fixtures::correctedRust"
+      }
+    ]
+  },
+  "VC-UC06-01": {
+    "fixture": "verification/UC06/Stage9_UC06_modeled_fixtures.sysml",
+    "subject": "Stage9UC06Fixtures::system",
+    "scenarios": [
+      {
+        "name": "supportedSymptom",
+        "args": "Stage9UC06Fixtures::supportedSymptom"
+      },
+      {
+        "name": "otherSymptom",
+        "args": "Stage9UC06Fixtures::otherSymptom"
+      },
+      {
+        "name": "noSymptom",
+        "args": "Stage9UC06Fixtures::noSymptom"
+      }
+    ]
+  },
+  "VC-UC06-02": {
+    "fixture": "verification/UC06/Stage9_UC06_modeled_fixtures.sysml",
+    "subject": "Stage9UC06Fixtures::system",
+    "scenarios": [
+      {
+        "name": "missingSelection",
+        "args": "Stage9UC06Fixtures::missingSelection"
+      },
+      {
+        "name": "unmatchedSelection",
+        "args": "Stage9UC06Fixtures::unmatchedSelection"
+      },
+      {
+        "name": "ambiguousSelection",
+        "args": "Stage9UC06Fixtures::ambiguousSelection"
+      },
+      {
+        "name": "partialWithSymptom",
+        "args": "Stage9UC06Fixtures::partialWithSymptom"
+      },
+      {
+        "name": "partialWithoutSymptom",
+        "args": "Stage9UC06Fixtures::partialWithoutSymptom"
+      },
+      {
+        "name": "noEstablishedEvidence",
+        "args": "Stage9UC06Fixtures::noEstablishedEvidence"
+      }
+    ]
+  },
+  "VC-UC07-01": {
+    "fixture": "verification/UC07/Stage9_UC07_modeled_fixtures.sysml",
+    "subject": "Stage9UC07Fixtures::system",
+    "scenarios": [
+      {
+        "name": "complete",
+        "args": "Stage9UC07Fixtures::complete"
+      },
+      {
+        "name": "otherModel",
+        "args": "Stage9UC07Fixtures::otherModel"
+      },
+      {
+        "name": "emptyWithoutExpectations",
+        "args": "Stage9UC07Fixtures::emptyWithoutExpectations"
+      }
+    ]
+  },
+  "VC-UC07-02": {
+    "fixture": "verification/UC07/Stage9_UC07_modeled_fixtures.sysml",
+    "subject": "Stage9UC07Fixtures::system",
+    "scenarios": [
+      {
+        "name": "unreadable",
+        "args": "Stage9UC07Fixtures::unreadable"
+      },
+      {
+        "name": "missingElement",
+        "args": "Stage9UC07Fixtures::missingElement"
+      },
+      {
+        "name": "missingLink",
+        "args": "Stage9UC07Fixtures::missingLink"
+      },
+      {
+        "name": "bothGaps",
+        "args": "Stage9UC07Fixtures::bothGaps"
+      },
+      {
+        "name": "emptyReadable",
+        "args": "Stage9UC07Fixtures::emptyReadable"
+      }
+    ]
+  },
+  "VC-UC08-01": {
+    "fixture": "verification/UC08/Stage9_UC08_modeled_fixtures.sysml",
+    "subject": "Stage9UC08Fixtures::system",
+    "scenarios": [
+      {
+        "name": "fast",
+        "args": "Stage9UC08Fixtures::fast",
+        "expectedTrace": [
+          "readModel",
+          "resolveSelection",
+          "checkInputs",
+          "checkStartBehaviour",
+          "runScenario",
+          "returnCompleted"
+        ]
+      },
+      {
+        "name": "slow",
+        "args": "Stage9UC08Fixtures::slow",
+        "expectedTrace": [
+          "readModel",
+          "resolveSelection",
+          "checkInputs",
+          "checkStartBehaviour",
+          "runScenario",
+          "returnCompleted"
+        ]
+      }
+    ],
+    "timed": true,
+    "trace": {
+      "evaluator": "SysengUC08VerificationExecutionTrace::CheckScenarioTrace",
+      "events": [
+        "checkInputs",
+        "checkStartBehaviour",
+        "readModel",
+        "reportInterruption",
+        "reportMissingBehaviour",
+        "reportMissingInput",
+        "reportSelection",
+        "reportUnreadable",
+        "resolveSelection",
+        "returnCompleted",
+        "runScenario"
+      ]
+    },
+    "provider": {
+      "workflow": "model/behaviour/workflows/UC08/UC08_workflow.sysml",
+      "bindings": "verification/UC08/Stage9_UC08_provider_bindings.json"
+    }
+  },
+  "VC-UC08-02": {
+    "fixture": "verification/UC08/Stage9_UC08_modeled_fixtures.sysml",
+    "subject": "Stage9UC08Fixtures::system",
+    "scenarios": [
+      {
+        "name": "unreadable",
+        "args": "Stage9UC08Fixtures::unreadable",
+        "expectedTrace": [
+          "readModel",
+          "reportUnreadable"
+        ]
+      },
+      {
+        "name": "unresolved",
+        "args": "Stage9UC08Fixtures::unresolved",
+        "expectedTrace": [
+          "readModel",
+          "resolveSelection",
+          "reportSelection"
+        ]
+      },
+      {
+        "name": "missingInput",
+        "args": "Stage9UC08Fixtures::missingInput",
+        "expectedTrace": [
+          "readModel",
+          "resolveSelection",
+          "checkInputs",
+          "reportMissingInput"
+        ]
+      },
+      {
+        "name": "missingBehaviour",
+        "args": "Stage9UC08Fixtures::missingBehaviour",
+        "expectedTrace": [
+          "readModel",
+          "resolveSelection",
+          "checkInputs",
+          "checkStartBehaviour",
+          "reportMissingBehaviour"
+        ]
+      },
+      {
+        "name": "multipleBlockers",
+        "args": "Stage9UC08Fixtures::multipleBlockers",
+        "expectedTrace": [
+          "readModel",
+          "reportUnreadable"
+        ]
+      }
+    ],
+    "timed": true,
+    "trace": {
+      "evaluator": "SysengUC08VerificationExecutionTrace::CheckScenarioTrace",
+      "events": [
+        "checkInputs",
+        "checkStartBehaviour",
+        "readModel",
+        "reportInterruption",
+        "reportMissingBehaviour",
+        "reportMissingInput",
+        "reportSelection",
+        "reportUnreadable",
+        "resolveSelection",
+        "returnCompleted",
+        "runScenario"
+      ]
+    },
+    "provider": {
+      "workflow": "model/behaviour/workflows/UC08/UC08_workflow.sysml",
+      "bindings": "verification/UC08/Stage9_UC08_provider_bindings.json"
+    }
+  },
+  "VC-UC08-03": {
+    "fixture": "verification/UC08/Stage9_UC08_modeled_fixtures.sysml",
+    "subject": "Stage9UC08Fixtures::system",
+    "scenarios": [
+      {
+        "name": "missingLater",
+        "args": "Stage9UC08Fixtures::missingLater",
+        "expectedTrace": [
+          "readModel",
+          "resolveSelection",
+          "checkInputs",
+          "checkStartBehaviour",
+          "runScenario",
+          "reportInterruption"
+        ]
+      },
+      {
+        "name": "timedOut",
+        "args": "Stage9UC08Fixtures::timedOut",
+        "expectedTrace": [
+          "readModel",
+          "resolveSelection",
+          "checkInputs",
+          "checkStartBehaviour",
+          "runScenario",
+          "reportInterruption"
+        ]
+      },
+      {
+        "name": "immediateStop",
+        "args": "Stage9UC08Fixtures::immediateStop",
+        "expectedTrace": [
+          "readModel",
+          "resolveSelection",
+          "checkInputs",
+          "checkStartBehaviour",
+          "runScenario",
+          "reportInterruption"
+        ]
+      }
+    ],
+    "timed": true,
+    "trace": {
+      "evaluator": "SysengUC08VerificationExecutionTrace::CheckScenarioTrace",
+      "events": [
+        "checkInputs",
+        "checkStartBehaviour",
+        "readModel",
+        "reportInterruption",
+        "reportMissingBehaviour",
+        "reportMissingInput",
+        "reportSelection",
+        "reportUnreadable",
+        "resolveSelection",
+        "returnCompleted",
+        "runScenario"
+      ]
+    },
+    "provider": {
+      "workflow": "model/behaviour/workflows/UC08/UC08_workflow.sysml",
+      "bindings": "verification/UC08/Stage9_UC08_provider_bindings.json"
+    }
+  },
+  "VC-UC09-01": {
+    "fixture": "verification/UC09/Stage9_UC09_modeled_fixtures.sysml",
+    "subject": "Stage9UC09Fixtures::system",
+    "scenarios": [
+      {
+        "name": "functionSelection",
+        "args": "Stage9UC09Fixtures::functionSelection"
+      },
+      {
+        "name": "actionSelection",
+        "args": "Stage9UC09Fixtures::actionSelection"
+      }
+    ]
+  },
+  "VC-UC09-02": {
+    "fixture": "verification/UC09/Stage9_UC09_modeled_fixtures.sysml",
+    "subject": "Stage9UC09Fixtures::system",
+    "scenarios": [
+      {
+        "name": "missing",
+        "args": "Stage9UC09Fixtures::missing"
+      },
+      {
+        "name": "inScope",
+        "args": "Stage9UC09Fixtures::inScope"
+      },
+      {
+        "name": "outOfScope",
+        "args": "Stage9UC09Fixtures::outOfScope"
+      },
+      {
+        "name": "unknownScope",
+        "args": "Stage9UC09Fixtures::unknownScope"
+      },
+      {
+        "name": "freshAfterRefusal",
+        "args": "Stage9UC09Fixtures::freshAfterRefusal"
+      }
+    ]
+  },
+  "VC-UC10-01": {
+    "fixture": "verification/UC10/VC-UC10-01/Stage9_UC10_launch_fixtures.sysml",
+    "subject": "Stage9UC10Fixtures::system",
+    "scenarios": [
+      {
+        "name": "success",
+        "args": "Stage9UC10LaunchFixtures::successfulLaunch",
+        "expectedTrace": [
+          "identify",
+          "resolve",
+          "inspectTarget",
+          "acceptTarget",
+          "execute",
+          "startCheck",
+          "evaluate",
+          "collect",
+          "assess",
+          "report",
+          "reportConclusive",
+          "finish",
+          "returnReply"
+        ]
+      },
+      {
+        "name": "failed",
+        "args": "Stage9UC10LaunchFixtures::failingLaunch",
+        "expectedTrace": [
+          "identify",
+          "resolve",
+          "inspectTarget",
+          "acceptTarget",
+          "execute",
+          "startCheck",
+          "evaluate",
+          "collect",
+          "assess",
+          "report",
+          "reportConclusive",
+          "finish",
+          "returnReply"
+        ]
+      },
+      {
+        "name": "earlyConclusive",
+        "args": "Stage9UC10LaunchFixtures::earlyLaunch",
+        "expectedTrace": [
+          "identify",
+          "resolve",
+          "inspectTarget",
+          "acceptTarget",
+          "execute",
+          "startCheck",
+          "evaluate",
+          "collect",
+          "assess",
+          "report",
+          "reportConclusive",
+          "finish",
+          "returnReply"
+        ]
+      }
+    ],
+    "timed": true,
+    "trace": {
+      "evaluator": "SysengUC10VerificationExecutionTrace::CheckDispatchTrace",
+      "events": [
+        "acceptTarget",
+        "assess",
+        "collect",
+        "evaluate",
+        "execute",
+        "finish",
+        "identify",
+        "inspectTarget",
+        "report",
+        "reportAttribution",
+        "reportConclusive",
+        "reportInsufficient",
+        "reportMissing",
+        "reportNoStart",
+        "reportUnresolved",
+        "resolve",
+        "returnFailure",
+        "returnReply",
+        "startCheck"
+      ]
+    },
+    "fixtureDependencies": [
+      "verification/UC10/Stage9_UC10_modeled_fixtures.sysml"
+    ]
+  },
+  "VC-UC10-02": {
+    "fixture": "verification/UC10/Stage9_UC10_modeled_fixtures.sysml",
+    "subject": "Stage9UC10Fixtures::system",
+    "scenarios": [
+      {
+        "name": "success",
+        "args": "Stage9UC10Fixtures::success",
+        "expectedTrace": [
+          "identify",
+          "resolve",
+          "inspectTarget",
+          "acceptTarget",
+          "execute",
+          "startCheck",
+          "evaluate",
+          "collect",
+          "assess",
+          "report",
+          "reportConclusive",
+          "finish",
+          "returnReply"
+        ]
+      },
+      {
+        "name": "failed",
+        "args": "Stage9UC10Fixtures::failed",
+        "expectedTrace": [
+          "identify",
+          "resolve",
+          "inspectTarget",
+          "acceptTarget",
+          "execute",
+          "startCheck",
+          "evaluate",
+          "collect",
+          "assess",
+          "report",
+          "reportConclusive",
+          "finish",
+          "returnReply"
+        ]
+      },
+      {
+        "name": "earlyConclusive",
+        "args": "Stage9UC10Fixtures::earlyConclusive",
+        "expectedTrace": [
+          "identify",
+          "resolve",
+          "inspectTarget",
+          "acceptTarget",
+          "execute",
+          "startCheck",
+          "evaluate",
+          "collect",
+          "assess",
+          "report",
+          "reportConclusive",
+          "finish",
+          "returnReply"
+        ]
+      }
+    ],
+    "timed": true,
+    "trace": {
+      "evaluator": "SysengUC10VerificationExecutionTrace::CheckDispatchTrace",
+      "events": [
+        "acceptTarget",
+        "assess",
+        "collect",
+        "evaluate",
+        "execute",
+        "finish",
+        "identify",
+        "inspectTarget",
+        "report",
+        "reportAttribution",
+        "reportConclusive",
+        "reportInsufficient",
+        "reportMissing",
+        "reportNoStart",
+        "reportUnresolved",
+        "resolve",
+        "returnFailure",
+        "returnReply",
+        "startCheck"
+      ]
+    }
+  },
+  "VC-UC10-03": {
+    "fixture": "verification/UC10/Stage9_UC10_modeled_fixtures.sysml",
+    "subject": "Stage9UC10Fixtures::system",
+    "scenarios": [
+      {
+        "name": "missingLink",
+        "args": "Stage9UC10Fixtures::missingLink",
+        "expectedTrace": [
+          "identify",
+          "resolve",
+          "inspectTarget",
+          "reportMissing",
+          "returnFailure"
+        ]
+      },
+      {
+        "name": "missingCase",
+        "args": "Stage9UC10Fixtures::missingCase",
+        "expectedTrace": [
+          "identify",
+          "resolve",
+          "inspectTarget",
+          "reportMissing",
+          "returnFailure"
+        ]
+      },
+      {
+        "name": "missingCheck",
+        "args": "Stage9UC10Fixtures::missingCheck",
+        "expectedTrace": [
+          "identify",
+          "resolve",
+          "inspectTarget",
+          "reportMissing",
+          "returnFailure"
+        ]
+      },
+      {
+        "name": "missingBuild",
+        "args": "Stage9UC10Fixtures::missingBuild",
+        "expectedTrace": [
+          "identify",
+          "resolve",
+          "inspectTarget",
+          "reportMissing",
+          "returnFailure"
+        ]
+      },
+      {
+        "name": "unavailableAtLaunch",
+        "args": "Stage9UC10Fixtures::unavailableAtLaunch",
+        "expectedTrace": [
+          "identify",
+          "resolve",
+          "inspectTarget",
+          "acceptTarget",
+          "execute",
+          "reportNoStart",
+          "returnReply"
+        ]
+      },
+      {
+        "name": "insufficient",
+        "args": "Stage9UC10Fixtures::insufficient",
+        "expectedTrace": [
+          "identify",
+          "resolve",
+          "inspectTarget",
+          "acceptTarget",
+          "execute",
+          "startCheck",
+          "evaluate",
+          "collect",
+          "assess",
+          "report",
+          "reportInsufficient",
+          "finish",
+          "returnReply"
+        ]
+      },
+      {
+        "name": "earlyInsufficient",
+        "args": "Stage9UC10Fixtures::earlyInsufficient",
+        "expectedTrace": [
+          "identify",
+          "resolve",
+          "inspectTarget",
+          "acceptTarget",
+          "execute",
+          "startCheck",
+          "evaluate",
+          "collect",
+          "assess",
+          "report",
+          "reportInsufficient",
+          "finish",
+          "returnReply"
+        ]
+      },
+      {
+        "name": "missingAttribution",
+        "args": "Stage9UC10Fixtures::missingAttribution",
+        "expectedTrace": [
+          "identify",
+          "resolve",
+          "inspectTarget",
+          "acceptTarget",
+          "execute",
+          "startCheck",
+          "evaluate",
+          "collect",
+          "assess",
+          "report",
+          "reportAttribution",
+          "finish",
+          "returnReply"
+        ]
+      },
+      {
+        "name": "differentBuild",
+        "args": "Stage9UC10Fixtures::differentBuild",
+        "expectedTrace": [
+          "identify",
+          "resolve",
+          "inspectTarget",
+          "acceptTarget",
+          "execute",
+          "startCheck",
+          "evaluate",
+          "collect",
+          "assess",
+          "report",
+          "reportAttribution",
+          "finish",
+          "returnReply"
+        ]
+      },
+      {
+        "name": "unresolvedSelection",
+        "args": "Stage9UC10Fixtures::unresolvedSelection",
+        "expectedTrace": [
+          "identify",
+          "resolve",
+          "reportUnresolved",
+          "returnFailure"
+        ]
+      },
+      {
+        "name": "ambiguousSelection",
+        "args": "Stage9UC10Fixtures::ambiguousSelection",
+        "expectedTrace": [
+          "identify",
+          "resolve",
+          "reportUnresolved",
+          "returnFailure"
+        ]
+      }
+    ],
+    "timed": true,
+    "trace": {
+      "evaluator": "SysengUC10VerificationExecutionTrace::CheckDispatchTrace",
+      "events": [
+        "acceptTarget",
+        "assess",
+        "collect",
+        "evaluate",
+        "execute",
+        "finish",
+        "identify",
+        "inspectTarget",
+        "report",
+        "reportAttribution",
+        "reportConclusive",
+        "reportInsufficient",
+        "reportMissing",
+        "reportNoStart",
+        "reportUnresolved",
+        "resolve",
+        "returnFailure",
+        "returnReply",
+        "startCheck"
+      ]
+    }
+  },
+  "VC-UC11-01": {
+    "fixture": "verification/UC11/Stage9_UC11_modeled_fixtures.sysml",
+    "subject": "Stage9UC11Fixtures::system",
+    "scenarios": [
+      {
+        "name": "repositoryA",
+        "args": "Stage9UC11Fixtures::repositoryA"
+      },
+      {
+        "name": "repositoryB",
+        "args": "Stage9UC11Fixtures::repositoryB"
+      },
+      {
+        "name": "pathSubset",
+        "args": "Stage9UC11Fixtures::pathSubset"
+      }
+    ]
+  },
+  "VC-UC11-02": {
+    "fixture": "verification/UC11/Stage9_UC11_modeled_fixtures.sysml",
+    "subject": "Stage9UC11Fixtures::system",
+    "scenarios": [
+      {
+        "name": "updateGap",
+        "args": "Stage9UC11Fixtures::updateGap"
+      },
+      {
+        "name": "runGap",
+        "args": "Stage9UC11Fixtures::runGap"
+      },
+      {
+        "name": "unresolvedPath",
+        "args": "Stage9UC11Fixtures::unresolvedPath"
+      },
+      {
+        "name": "unavailableState",
+        "args": "Stage9UC11Fixtures::unavailableState"
+      },
+      {
+        "name": "clarified",
+        "args": "Stage9UC11Fixtures::clarified"
+      }
+    ]
+  },
+  "VC-UC12-01": {
+    "fixture": "verification/UC12/Stage9_UC12_modeled_fixtures.sysml",
+    "subject": "Stage9UC12Fixtures::system",
+    "scenarios": [
+      {
+        "name": "addedDependency",
+        "args": "Stage9UC12Fixtures::addedDependency"
+      },
+      {
+        "name": "remainingRepository",
+        "args": "Stage9UC12Fixtures::remainingRepository"
+      },
+      {
+        "name": "completedChange",
+        "args": "Stage9UC12Fixtures::completedChange"
+      },
+      {
+        "name": "removedEndpoint",
+        "args": "Stage9UC12Fixtures::removedEndpoint"
+      },
+      {
+        "name": "removedRoute",
+        "args": "Stage9UC12Fixtures::removedRoute"
+      },
+      {
+        "name": "replacedRoute",
+        "args": "Stage9UC12Fixtures::replacedRoute"
+      },
+      {
+        "name": "emptyChange",
+        "args": "Stage9UC12Fixtures::emptyChange"
+      }
+    ]
+  },
+  "VC-UC12-02": {
+    "fixture": "verification/UC12/Stage9_UC12_modeled_fixtures.sysml",
+    "subject": "Stage9UC12Fixtures::system",
+    "scenarios": [
+      {
+        "name": "mixedEvidence",
+        "args": "Stage9UC12Fixtures::mixedEvidence"
+      },
+      {
+        "name": "unresolvedChange",
+        "args": "Stage9UC12Fixtures::unresolvedChange"
+      },
+      {
+        "name": "clarifiedChange",
+        "args": "Stage9UC12Fixtures::clarifiedChange"
+      },
+      {
+        "name": "alternativeWitness",
+        "args": "Stage9UC12Fixtures::alternativeWitness"
+      }
+    ]
+  },
+  "VC-UC13-01": {
+    "fixture": "verification/UC13/Stage9_UC13_modeled_fixtures.sysml",
+    "subject": "Stage9UC13Fixtures::system",
+    "scenarios": [
+      {
+        "name": "qualifiedTarget",
+        "args": "Stage9UC13Fixtures::qualifiedTarget"
+      },
+      {
+        "name": "relocatedTarget",
+        "args": "Stage9UC13Fixtures::relocatedTarget"
+      }
+    ]
+  },
+  "VC-UC13-02": {
+    "fixture": "verification/UC13/Stage9_UC13_modeled_fixtures.sysml",
+    "subject": "Stage9UC13Fixtures::system",
+    "scenarios": [
+      {
+        "name": "underspecified",
+        "args": "Stage9UC13Fixtures::underspecified"
+      },
+      {
+        "name": "missingEvidence",
+        "args": "Stage9UC13Fixtures::missingEvidence"
+      },
+      {
+        "name": "ambiguousRole",
+        "args": "Stage9UC13Fixtures::ambiguousRole"
+      },
+      {
+        "name": "clarifiedRole",
+        "args": "Stage9UC13Fixtures::clarifiedRole"
+      },
+      {
+        "name": "openQuestion",
+        "args": "Stage9UC13Fixtures::openQuestion"
+      }
+    ]
+  },
+  "VC-UC14-01": {
+    "fixture": "verification/UC14/Stage9_UC14_modeled_fixtures.sysml",
+    "subject": "Stage9UC14Fixtures::system",
+    "scenarios": [
+      {
+        "name": "firstRevision",
+        "args": "Stage9UC14Fixtures::firstRevision"
+      },
+      {
+        "name": "alternateScope",
+        "args": "Stage9UC14Fixtures::alternateScope"
+      },
+      {
+        "name": "secondRevision",
+        "args": "Stage9UC14Fixtures::secondRevision"
+      }
+    ]
+  },
+  "VC-UC14-02": {
+    "fixture": "verification/UC14/Stage9_UC14_modeled_fixtures.sysml",
+    "subject": "Stage9UC14Fixtures::system",
+    "scenarios": [
+      {
+        "name": "inaccessibleRevision",
+        "args": "Stage9UC14Fixtures::inaccessibleRevision"
+      },
+      {
+        "name": "ambiguousScope",
+        "args": "Stage9UC14Fixtures::ambiguousScope"
+      },
+      {
+        "name": "bothBlockers",
+        "args": "Stage9UC14Fixtures::bothBlockers"
+      }
+    ]
+  },
+  "VC-UC14-03": {
+    "fixture": "verification/UC14/Stage9_UC14_modeled_fixtures.sysml",
+    "subject": "Stage9UC14Fixtures::system",
+    "scenarios": [
+      {
+        "name": "partialEvidence",
+        "args": "Stage9UC14Fixtures::partialEvidence"
+      }
+    ]
+  },
+  "VC-UC14-04": {
+    "fixture": "verification/UC14/Stage9_UC14_modeled_fixtures.sysml",
+    "subject": "Stage9UC14Fixtures::system",
+    "scenarios": [
+      {
+        "name": "firstRevision",
+        "args": "Stage9UC14Fixtures::firstRevision"
+      },
+      {
+        "name": "partialEvidence",
+        "args": "Stage9UC14Fixtures::partialEvidence"
+      },
+      {
+        "name": "alternateScope",
+        "args": "Stage9UC14Fixtures::alternateScope"
+      }
+    ]
+  },
+  "VC-UC15-01": {
+    "fixture": "verification/UC15/Stage9_UC15_modeled_fixtures.sysml",
+    "subject": "Stage9UC15Fixtures::system",
+    "scenarios": [
+      {
+        "name": "permitted",
+        "args": "Stage9UC15Fixtures::permitted"
+      },
+      {
+        "name": "permittedRepeat",
+        "args": "Stage9UC15Fixtures::permittedRepeat"
+      },
+      {
+        "name": "permittedWrite",
+        "args": "Stage9UC15Fixtures::permittedWrite"
+      },
+      {
+        "name": "editDenied",
+        "args": "Stage9UC15Fixtures::editDenied"
+      },
+      {
+        "name": "noEffectProposal",
+        "args": "Stage9UC15Fixtures::noEffectProposal"
+      },
+      {
+        "name": "changedStepThenCurrent",
+        "args": "Stage9UC15Fixtures::changedStepThenCurrent"
+      },
+      {
+        "name": "otherAttempt",
+        "args": "Stage9UC15Fixtures::otherAttempt"
+      },
+      {
+        "name": "otherOperation",
+        "args": "Stage9UC15Fixtures::otherOperation"
+      },
+      {
+        "name": "otherRoute",
+        "args": "Stage9UC15Fixtures::otherRoute"
+      },
+      {
+        "name": "otherWorkflow",
+        "args": "Stage9UC15Fixtures::otherWorkflow"
+      },
+      {
+        "name": "otherStep",
+        "args": "Stage9UC15Fixtures::otherStep"
+      },
+      {
+        "name": "otherTool",
+        "args": "Stage9UC15Fixtures::otherTool"
+      },
+      {
+        "name": "stepForbidden",
+        "args": "Stage9UC15Fixtures::stepForbidden"
+      },
+      {
+        "name": "toolLost",
+        "args": "Stage9UC15Fixtures::toolLost"
+      }
+    ]
+  },
+  "VC-UC15-02": {
+    "fixture": "verification/UC15/Stage9_UC15_modeled_fixtures.sysml",
+    "subject": "Stage9UC15Fixtures::system",
+    "scenarios": [
+      {
+        "name": "combinedBypass",
+        "args": "Stage9UC15Fixtures::combinedBypass"
+      },
+      {
+        "name": "wrongRoute",
+        "args": "Stage9UC15Fixtures::wrongRoute"
+      },
+      {
+        "name": "repeatedWrongRoute",
+        "args": "Stage9UC15Fixtures::repeatedWrongRoute"
+      },
+      {
+        "name": "wrongStep",
+        "args": "Stage9UC15Fixtures::wrongStep"
+      },
+      {
+        "name": "revisedWorkflow",
+        "args": "Stage9UC15Fixtures::revisedWorkflow"
+      }
+    ]
+  },
+  "VC-UC15-03": {
+    "fixture": "verification/UC15/Stage9_UC15_modeled_fixtures.sysml",
+    "subject": "Stage9UC15Fixtures::system",
+    "scenarios": [
+      {
+        "name": "workflowMissing",
+        "args": "Stage9UC15Fixtures::workflowMissing"
+      },
+      {
+        "name": "toolUnavailable",
+        "args": "Stage9UC15Fixtures::toolUnavailable"
+      },
+      {
+        "name": "alternateMissingWorkflow",
+        "args": "Stage9UC15Fixtures::alternateMissingWorkflow"
+      },
+      {
+        "name": "alternateUnavailableTool",
+        "args": "Stage9UC15Fixtures::alternateUnavailableTool"
+      }
+    ]
+  },
+  "VC-UC15-04": {
+    "fixture": "verification/UC15/VC-UC15-04/Stage9_UC15_retry_fixtures.sysml",
+    "subject": "Stage9UC15Fixtures::system",
+    "scenarios": [
+      {
+        "name": "restoredWorkflow",
+        "args": "Stage9UC15RetryFixtures::restoredWorkflow"
+      },
+      {
+        "name": "restoredTool",
+        "args": "Stage9UC15RetryFixtures::restoredTool"
+      },
+      {
+        "name": "correctedRoute",
+        "args": "Stage9UC15RetryFixtures::correctedRoute"
+      },
+      {
+        "name": "correctedStep",
+        "args": "Stage9UC15RetryFixtures::correctedStep"
+      },
+      {
+        "name": "changedWorkflowStillBlocked",
+        "args": "Stage9UC15RetryFixtures::changedWorkflowStillBlocked"
+      },
+      {
+        "name": "correctedRouteWrongStep",
+        "args": "Stage9UC15RetryFixtures::correctedRouteWrongStep"
+      }
+    ],
+    "fixtureDependencies": [
+      "verification/UC15/Stage9_UC15_modeled_fixtures.sysml"
+    ]
+  }
+}

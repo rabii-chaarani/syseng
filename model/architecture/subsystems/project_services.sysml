@@ -1,0 +1,34 @@
+package SysengProjectServices {
+    private import SysengRecordsInterface::ProjectRecordsPort;
+    private import SysengModelEvidenceInterface::ModelEvidencePort;
+    private import SysengRepositoryEvidenceInterface::RepositoryEvidencePort;
+    private import SysengVerificationExecutionInterface::VerificationExecutionPort;
+
+    part def ProjectRecords {
+        doc /* SQLite holds authoritative project approvals, planning records
+               and retained evidence. A UC02 save commits its request and
+               exact candidate in one transaction before publication. */
+        port access : ProjectRecordsPort;
+    }
+
+    part def ModelAdapter {
+        doc /* The pinned OpenSysML CLI provides model loading, validation,
+               semantic queries and simulation on the selected inputs. */
+        port access : ModelEvidencePort;
+    }
+
+    part def RepositoryAdapter {
+        doc /* Resolves Git revisions and immutable worktree manifests.
+               Uses codebaseGraph evidence from a matching generation and
+               reports stale or unsupported evidence as gaps. */
+        port access : RepositoryEvidencePort;
+    }
+
+    part def TestRunner {
+        doc /* Supervises isolated executable checks against identified
+               builds. Bounds execution, cleans up descendant processes and
+               retains observations and the stop reason. Outputs are staged
+               for the gateway to release. */
+        port execute : VerificationExecutionPort;
+    }
+}
