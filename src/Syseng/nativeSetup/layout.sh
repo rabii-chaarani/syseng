@@ -43,11 +43,18 @@ exec /usr/bin/lockf -ks -t 0 controller/lease /bin/sh -eu -c '
     expected="$1"
     action="$2"
     release="syseng-native-407 layout-v1 model=7a1e04544841ce7396ad565764ac488ce709daf28ef9d9e3537d6a4d2403b7fd"
+    # A copied marker cannot authorize a replacement directory. This
+    # inventory is for empty staging only, never a runtime trust token.
+    inventory() {
+        /usr/bin/printf "%s\n" "$release"
+        /usr/bin/stat -f "%N %d:%i" . deployment deployment/bin deployment/run
+    }
     if test "$action" = prepare; then
         /bin/mkdir -m 700 deployment
         /bin/mkdir -m 700 deployment/bin deployment/run
         set -C
-        /usr/bin/printf "%s\n" "$release" > deployment/release
+        recorded=$(inventory)
+        /usr/bin/printf "%s\n" "$recorded" > deployment/release
     fi
     check_path() {
         test ! -L "$1"
@@ -61,11 +68,13 @@ exec /usr/bin/lockf -ks -t 0 controller/lease /bin/sh -eu -c '
     test -f deployment/release
     check_path deployment/release 600 "$3"
     test "$(/usr/bin/stat -f "%l" deployment/release)" -eq 1
-    /usr/bin/printf "%s\n" "$release" | /usr/bin/cmp - deployment/release
+    live=$(inventory)
+    /usr/bin/printf "%s\n" "$live" | /usr/bin/cmp - deployment/release
+    listing=$(/usr/bin/find deployment -mindepth 1 -print)
+    test "$(/usr/bin/printf "%s\n" "$listing" | /usr/bin/wc -l)" -eq 3
     # Retirement applies only to the virgin pre-service layout. Require an
     # exact inventory before deleting even the release marker.
     if test "$action" = retire; then
-        test "$(/usr/bin/find deployment -mindepth 1 -print | /usr/bin/wc -l)" -eq 3
         /bin/rmdir deployment/run deployment/bin
         /bin/rm deployment/release
         /bin/rmdir deployment

@@ -76,11 +76,11 @@ with tempfile.TemporaryDirectory(dir='/private/tmp') as folder:
         file.chmod(mode|0o040)
         invoke('check',False)
         file.chmod(mode)
-    (site/'bin').rmdir()
+    (site/'bin').rename(root/'saved-bin')
     (site/'bin').symlink_to(root/'backup')
     invoke('check',False)
     (site/'bin').unlink()
-    (site/'bin').mkdir()
+    (root/'saved-bin').rename(site/'bin')
     (site/'run/live').touch()
     invoke('retire',False)
     assert meta.read_bytes()==data
@@ -90,3 +90,47 @@ with tempfile.TemporaryDirectory(dir='/private/tmp') as folder:
     assert not site.exists() and (root/'bootstrap-ready').is_file()
     invoke('retire',False)
     print('PASS scoped teardown preserves Records and administrator root')
+
+# Check refusals against the complete on-disk inventory. Run this with
+# the original layout checks so the expected cleanup is exercised too.
+def snapshot(root):
+    return [(str(p.relative_to(root)),p.lstat().st_ino,p.lstat().st_mode,
+             os.readlink(p) if p.is_symlink() else p.read_bytes() if p.is_file() else None)
+            for p in sorted(root.rglob('*'))]
+
+
+with tempfile.TemporaryDirectory(dir='/private/tmp') as folder:
+    root=Path(folder)
+    for name in ('backup','journal','controller','records'):
+        (root/name).mkdir()
+    (root/'controller/lease').touch()
+    (root/'bootstrap-ready').write_text('native407\n')
+    test=replace(source,'root=/private/var/db/syseng-native-test-407','root='+shlex.quote(folder))
+    test=replace(test,'owner=0','owner='+str(os.getuid()))
+    def operation(action,ok=True,script=test):
+        before=snapshot(root)
+        p=subprocess.run(['/bin/sh','-c',script,'fixture',action],capture_output=True,text=True,timeout=15)
+        if ok!=(p.returncode==0):
+            raise AssertionError((action,p.returncode,p.stdout,p.stderr))
+        if not ok:
+            assert snapshot(root)==before, 'denial changed the installation'
+    operation('prepare')
+    site=root/'deployment'
+    extra=site/'unknown'
+    extra.write_bytes(b'preserve me')
+    operation('check',False)
+    operation('retire',False)
+    extra.unlink()
+    for name in ['run','bin']:
+        saved=root/'original'
+        (site/name).rename(saved)
+        (site/name).mkdir()
+        operation('check',False)
+        operation('retire',False)
+        (site/name).rmdir()
+        saved.rename(site/name)
+        operation('check')
+    for action in ('check','retire'):
+        operation(action,False,replace(test,'/usr/bin/find deployment','/usr/bin/false deployment'))
+    operation('retire')
+    print('PASS matching-mode replacements, unexpected content and scan errors denied without mutation')
