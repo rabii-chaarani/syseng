@@ -10,13 +10,15 @@ func managedFiles(s installation, fresh bool) error {
 	if !installedStorePaths(s) {
 		return errInstallation
 	}
-	dirs := map[string]bool{}
+	var dirs managedParents
 	for _, name := range []string{s.Journal, s.Records, s.Control} {
 		parent := filepath.Dir(name)
-		if dirs[parent] || !filepath.IsAbs(name) || filepath.Clean(name) != name {
+		if !filepath.IsAbs(name) || filepath.Clean(name) != name {
 			return errInstallation
 		}
-		dirs[parent] = true
+		if err := dirs.add(parent); err != nil {
+			return err
+		}
 		if err := checkManagedChain(parent); err != nil {
 			return err
 		}
