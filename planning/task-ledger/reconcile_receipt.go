@@ -24,7 +24,7 @@ func checkReceipt(tx *sql.Tx, t taskView, phase, evidence, redReplay string, s s
 	if phase == "red" && t.ImplementationTask != nil {
 		scope = *t.ImplementationTask
 	}
-	if proof.Scope.ID != scope || !acceptsModel(tx, t.ID, proof.Model.SHA256, s) {
+	if proof.Scope.ID != scope || !receiptModel(tx, t, phase, evidence, proof, s) {
 		return fmt.Errorf("receipt must match scope %s and model %s", scope, s.Approved["revision"])
 	}
 	return checkBoundary(t, phase, evidence, proof)
