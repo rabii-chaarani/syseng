@@ -9,7 +9,7 @@ import (
 // still have a separate, privately owned parent below that directory.
 func safeManagedDirectory(name string) bool {
 	info, err := os.Lstat(name)
-	if err != nil || !info.IsDir() || !noManagedGrant(name) {
+	if err != nil || !info.IsDir() || !allowedManagedAncestor(name, info) {
 		return false
 	}
 	st, ok := info.Sys().(*syscall.Stat_t)
