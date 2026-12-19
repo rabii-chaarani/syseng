@@ -22,8 +22,8 @@ func run(args []string) error {
 	if len(args) == 0 {
 		return errors.New("usage: syseng host -config <absolute JSON>")
 	}
-	if args[0] == "managed-broker" {
-		return managedBroker(args[1:])
+	if entry := installedEntry(args[0]); entry != nil {
+		return entry(args[1:])
 	}
 	switch args[0] {
 	case "host":

@@ -2,9 +2,9 @@ package main
 
 import "os"
 
-func installedBroker() bool {
+func installedService(executable string, group uint32, dirs ...string) bool {
 	path, err := nativeExecutable()
-	if err != nil || path != nativeBroker {
+	if err != nil || path != executable {
 		return false
 	}
 	for _, d := range []string{"/", "/private", "/private/var", "/private/var/db"} {
@@ -12,10 +12,13 @@ func installedBroker() bool {
 			return false
 		}
 	}
-	for _, d := range []string{nativeRoot, nativeInstall, nativeInstall + "/bin"} {
-		if !protectedObject(d, 461, os.ModeDir|0710) {
+	if !protectedObject(nativeRoot, 461, os.ModeDir|0710) {
+		return false
+	}
+	for _, d := range dirs {
+		if !protectedObject(d, group, os.ModeDir|0710) {
 			return false
 		}
 	}
-	return verifyServiceImage()
+	return verifyServiceImage(path, group)
 }

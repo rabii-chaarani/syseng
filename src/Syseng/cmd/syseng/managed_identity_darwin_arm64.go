@@ -3,19 +3,20 @@ package main
 import (
 	"os"
 	"os/user"
+	"strconv"
 )
 
-// Only the installer-controlled system job can supply this identity.
+// These checks guard an inactive service entry, never a project grant.
 // Parent PID is a precondition, never evidence of an admitted caller.
-func serviceIdentity() bool {
-	const service = "_syseng_test"
-	if os.Getppid() != 1 || os.Getuid() != 461 || os.Geteuid() != 461 || os.Getgid() != 461 || os.Getegid() != 461 {
+func serviceIdentity(service string, uid int) bool {
+	expected := strconv.Itoa(uid)
+	if os.Getppid() != 1 || os.Getuid() != uid || os.Geteuid() != uid || os.Getgid() != uid || os.Getegid() != uid {
 		return false
 	}
 	u, err := user.Lookup(service)
-	if err != nil || u.Uid != "461" || u.Gid != "461" {
+	if err != nil || u.Uid != expected || u.Gid != expected {
 		return false
 	}
 	g, err := user.LookupGroup(service)
-	return err == nil && g.Gid == "461"
+	return err == nil && g.Gid == expected
 }

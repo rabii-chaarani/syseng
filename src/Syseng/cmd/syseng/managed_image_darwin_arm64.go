@@ -7,16 +7,16 @@ import (
 	"os"
 )
 
-func verifyServiceImage() bool {
-	const pin = nativeBroker + ".sha256"
-	if !protectedObject(nativeBroker, 461, 0550) || !protectedObject(pin, 461, 0440) {
+func verifyServiceImage(path string, group uint32) bool {
+	pin := path + ".sha256"
+	if !protectedObject(path, group, 0550) || !protectedObject(pin, group, 0440) {
 		return false
 	}
 	expected, err := os.ReadFile(pin)
 	if err != nil {
 		return false
 	}
-	file, err := os.Open(nativeBroker)
+	file, err := os.Open(path)
 	if err != nil {
 		return false
 	}

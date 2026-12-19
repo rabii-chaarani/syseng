@@ -11,9 +11,13 @@ func managedBroker(args []string) error {
 	if len(args) != 0 {
 		return errors.New("managed broker rejects arguments")
 	}
-	if !serviceIdentity() || !installedBroker() {
+	if !serviceIdentity("_syseng_test", 461) || !installedService(nativeBroker, 461, nativeInstall, nativeInstall+"/bin") {
 		return errors.New("managed broker requires the installed service identity")
 	}
+	return idleManagedCheck()
+}
+
+func idleManagedCheck() error {
 	ctx, stop := signalContext()
 	defer stop()
 	select {
