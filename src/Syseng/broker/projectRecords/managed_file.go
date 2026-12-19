@@ -12,7 +12,7 @@ func privatePath(name string, directory bool) error {
 	if err != nil {
 		return err
 	}
-	if info.Mode().Perm()&0077 != 0 || info.IsDir() != directory {
+	if info.Mode().Perm()&0077 != 0 || info.IsDir() != directory || !noManagedGrant(name) {
 		return errInstallation
 	}
 	stat, ok := info.Sys().(*syscall.Stat_t)

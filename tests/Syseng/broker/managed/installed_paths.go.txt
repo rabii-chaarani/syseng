@@ -1,0 +1,24 @@
+//go:build darwin && arm64
+
+package projectRecords
+
+import "testing"
+
+func TestInstalledPaths(t *testing.T) {
+	const root = "/private/var/db/syseng-native-test-407/"
+	s := installation{Records: root + "records/state.sqlite", Control: root + "activation/state.sqlite", Journal: root + "journal/state.sqlite"}
+	if !allowedStorePaths(461, s) {
+		t.Fatal("valid service paths refused")
+	}
+	for _, bad := range []string{"/private/tmp/test.sqlite", root + "controller/state.sqlite", s.Journal, root + "records/../records/state.sqlite", root + "backup/state.sqlite"} {
+		x := s
+		x.Records = bad
+		if allowedStorePaths(461, x) {
+			t.Fatalf("Records redirected to %q", bad)
+		}
+	}
+	s.Control, s.Journal = s.Journal, s.Control
+	if allowedStorePaths(461, s) {
+		t.Fatal("controller and reservation swapped")
+	}
+}

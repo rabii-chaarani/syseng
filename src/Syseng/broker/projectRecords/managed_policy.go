@@ -14,6 +14,9 @@ func managedPolicy(s installation) CurrentAttemptPolicyConfig {
 // Reopening the deployment must never seed a missing, revoked or rolled
 // back policy. The actual revision is checked again inside the fence.
 func OpenManagedPolicyStore(ctx context.Context, s installation) (*PolicyStore, error) {
+	if err := managedFiles(s, false); err != nil {
+		return nil, err
+	}
 	policy := managedPolicy(s)
 	scopes, err := approvedPolicyScopes([]CurrentAttemptPolicyConfig{policy})
 	if err != nil {

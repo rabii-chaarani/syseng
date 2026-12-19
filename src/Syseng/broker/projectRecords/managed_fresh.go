@@ -6,7 +6,10 @@ import "os"
 
 func managedFile(name string, fresh bool) error {
 	if !fresh {
-		return privatePath(name, false)
+		if err := privatePath(name, false); err != nil {
+			return err
+		}
+		return checkManagedSidecars(name)
 	}
 	for _, suffix := range []string{"", "-journal", "-shm", "-wal"} {
 		if _, err := os.Lstat(name + suffix); !os.IsNotExist(err) {
