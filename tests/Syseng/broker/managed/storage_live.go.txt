@@ -3,6 +3,7 @@
 package projectRecords
 
 import (
+	"bytes"
 	"database/sql"
 	"errors"
 	_ "modernc.org/sqlite"
@@ -119,10 +120,10 @@ func TestInstalledStoreBoundary(t *testing.T) {
 		must(err)
 	}
 	must(tx.Commit())
-	child := exec.CommandContext(ctx, os.Args[0], "-test.run=^TestNoInheritedStoreHandle$", "-test.timeout=15s")
+	child := exec.CommandContext(ctx, os.Args[0], "-test.run=^TestNoInheritedStoreHandle$", "-test.timeout=15s", "-test.v")
 	child.Env = []string{"PATH=/usr/bin:/bin", "HOME=/var/empty"}
 	out, err := child.CombinedOutput()
-	if err != nil {
+	if err != nil || !bytes.Contains(out, []byte("--- PASS: TestNoInheritedStoreHandle ")) {
 		t.Fatalf("child check: %v %s", err, out)
 	}
 	must(conn.Close())

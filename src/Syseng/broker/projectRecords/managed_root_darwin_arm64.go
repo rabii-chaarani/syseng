@@ -13,6 +13,6 @@ func allowedManagedAncestor(path string, info os.FileInfo) bool {
 		return noManagedGrant(path)
 	}
 	st, ok := info.Sys().(*syscall.Stat_t)
-	return ok && st.Uid == 0 && st.Gid == 461 && info.Mode() == os.ModeDir|0710 &&
+	return os.Geteuid() == 461 && os.Getegid() == 461 && ok && st.Uid == 0 && st.Gid == 461 && info.Mode() == os.ModeDir|0710 &&
 		controllerSearchOnly(path, 462, "6B0129B9-E041-4D3F-A8CA-AA0F76A4D485")
 }
