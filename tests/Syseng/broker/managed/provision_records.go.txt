@@ -52,7 +52,7 @@ func TestProvisionCutChild(t *testing.T) {
 	conn := installationConn(t, s)
 	tx, err := conn.BeginTx(context.Background(), nil)
 	provisionOK(t, err)
-	provisionOK(t, stageFirstRows(context.Background(), tx, s))
+	provisionOK(t, stageFirstRows(context.Background(), tx, s, first.Digest([]byte("fixture"))))
 	os.Exit(71)
 }
 
@@ -61,6 +61,8 @@ func TestProvisionAtomic(t *testing.T) {
 		t.Run(mode, func(t *testing.T) {
 			s := first.InstallSpec{Caller: api.AuthenticatedCaller{ProjectId: "project", PrincipalId: "caller", Role: api.CallerRoleAgent}, State: first.State{PolicyRevision: "p1", Base: bc.BoundModelSelection{Scope: bc.EvidenceScope{ProjectId: "project"}}},
 				Records: filepath.Join(t.TempDir(), "main"), Journal: filepath.Join(t.TempDir(), "journal"), Control: filepath.Join(t.TempDir(), "authority")}
+			s.Roles[0].Public = []byte("dispatch-fixture")
+			s.Roles[1].Public = []byte("observation-fixture")
 			for _, path := range []string{s.Control, s.Journal, s.Records} {
 				provisionOK(t, os.WriteFile(path, nil, 0600))
 			}
@@ -81,7 +83,7 @@ func TestProvisionAtomic(t *testing.T) {
 				}
 				_, err := c.ExecContext(t.Context(), "CREATE TABLE "+table+"(existing text)")
 				provisionOK(t, err)
-				if err = installFirstRows(t.Context(), c, s); err == nil {
+				if err = installFirstRows(t.Context(), c, s, first.Digest([]byte("fixture"))); err == nil {
 					t.Fatal("overwrote installation")
 				}
 				c.Close()
@@ -103,7 +105,7 @@ func checkNoActivation(t *testing.T, s first.InstallSpec) {
 	if n != 0 {
 		t.Fatal("partial controller")
 	}
-	if err := ProvisionFirstUse(t.Context(), s); err == nil {
+	if err := ProvisionFirstUse(t.Context(), s, make([]byte, 32)); err == nil {
 		t.Fatal("reused interrupted installation")
 	}
 	if store, err := OpenManagedPolicyStore(t.Context(), s); err == nil {

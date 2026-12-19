@@ -17,7 +17,7 @@ func provisionManaged(ctx context.Context, root ed25519.PublicKey, s first.Insta
 	if err := checkInstallation(ctx, root, s, sig, reader); err != nil {
 		return err
 	}
-	return records.ProvisionFirstUse(ctx, s)
+	return records.ProvisionFirstUse(ctx, s, root)
 }
 
 func checkInstallation(ctx context.Context, root ed25519.PublicKey, s first.InstallSpec, sig []byte, reader *repo.ImmutableGitReader) error {

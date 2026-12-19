@@ -9,19 +9,19 @@ import (
 	first "github.com/rabii-chaarani/syseng/src/Syseng/broker/internal/firstneeds"
 )
 
-func installFirstRows(ctx context.Context, c *sql.Conn, s first.InstallSpec) error {
+func installFirstRows(ctx context.Context, c *sql.Conn, s first.InstallSpec, issuer string) error {
 	tx, err := c.BeginTx(ctx, nil)
 	if err != nil {
 		return err
 	}
 	defer tx.Rollback()
-	if err = stageFirstRows(ctx, tx, s); err != nil {
+	if err = stageFirstRows(ctx, tx, s, issuer); err != nil {
 		return err
 	}
 	return tx.Commit()
 }
 
-func stageFirstRows(ctx context.Context, tx *sql.Tx, s first.InstallSpec) error {
+func stageFirstRows(ctx context.Context, tx *sql.Tx, s first.InstallSpec, issuer string) error {
 	raw, err := encode(s.State)
 	if err != nil {
 		return err
@@ -42,6 +42,9 @@ func stageFirstRows(ctx context.Context, tx *sql.Tx, s first.InstallSpec) error 
 		if _, err = tx.ExecContext(ctx, step.sql, step.args...); err != nil {
 			return err
 		}
+	}
+	if err = first.PinInstallation(ctx, tx, issuer, s); err != nil {
+		return err
 	}
 	return initializeCurrentAttemptPolicy(ctx, tx, managedPolicy(s))
 }

@@ -10,7 +10,8 @@ func (s *LaunchSigner) Respond(c Challenge) ([]byte, error) {
 	if !s.matches(c) || s.used[c.Nonce] {
 		return nil, ErrUnverified
 	}
-	if !s.allow(c.Request) {
+	// Enrollment only proves liveness. It must not create business admission.
+	if !s.permitMessage(c.Request) {
 		return nil, ErrUnverified
 	}
 	s.used[c.Nonce] = true

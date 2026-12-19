@@ -4,9 +4,9 @@ package projectRecords
 
 import (
 	"context"
+	"crypto/ed25519"
 	"database/sql"
 	"net/url"
-	"os"
 
 	first "github.com/rabii-chaarani/syseng/src/Syseng/broker/internal/firstneeds"
 )
@@ -17,18 +17,15 @@ var errInstallation = first.ErrUnverified
 
 // Use existing files only. A crash can leave empty placeholders, never a
 // usable activation. A retry cannot truncate or repurpose any of them.
-func ProvisionFirstUse(ctx context.Context, s first.InstallSpec) error {
+func ProvisionFirstUse(ctx context.Context, s first.InstallSpec, installer ed25519.PublicKey) error {
+	if len(installer) != ed25519.PublicKeySize {
+		return errInstallation
+	}
 	if err := managedFiles(s, true); err != nil {
 		return err
 	}
-	for _, path := range []string{s.Control, s.Journal, s.Records} {
-		file, err := os.OpenFile(path, os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0600)
-		if err != nil {
-			return err
-		}
-		if err = file.Close(); err != nil {
-			return err
-		}
+	if err := createFirstStores(s); err != nil {
+		return err
 	}
 	db, err := sql.Open("sqlite", managedURI(s.Records))
 	if err != nil {
@@ -43,7 +40,7 @@ func ProvisionFirstUse(ctx context.Context, s first.InstallSpec) error {
 	if err = attachFirstStores(ctx, conn, s); err != nil {
 		return err
 	}
-	return installFirstRows(ctx, conn, s)
+	return installFirstRows(ctx, conn, s, first.Digest(installer))
 }
 
 func managedURI(path string) string {

@@ -10,7 +10,7 @@ func (s *LaunchSigner) matches(c Challenge) bool {
 	if q.Interview.Caller != s.caller {
 		return false
 	}
-	if q.Purpose == "revoke" {
+	if slices.Contains([]string{"renew", "revoke"}, q.Purpose) {
 		return q.Reference == s.manifest
 	}
 	return q.Interview.InterviewFingerprint == s.expected &&
