@@ -13,6 +13,15 @@ func scopedGraphObservation(call contracts.RepositoryEvidenceCall, observed cont
 		return repositoryCallGap(call, "repository evidence graph generation is unavailable")
 	}
 	observed.GraphGeneration = cloneEvidenceString(observed.GraphGeneration)
+	if observed.TraceSelection != nil || observed.TraceLinks != nil {
+		return repositoryCallGap(call, "unexpected trace evidence")
+	}
+	if call.UseCaseId == investigationUseCase {
+		return featureLinks(call, observed)
+	}
+	if observed.MatchedModel != nil || observed.MatchedFeatureKey != nil {
+		return repositoryCallGap(call, "unexpected investigation binding")
+	}
 	observed.EditTargets = slices.Clone(observed.EditTargets)
 	observed.GoModule = nil
 	if observed.Examination != nil && observed.Examination.SnapshotId != call.Scope.SnapshotId {

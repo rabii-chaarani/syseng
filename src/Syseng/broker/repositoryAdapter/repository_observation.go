@@ -25,6 +25,12 @@ func repositoryObservation(ctx context.Context, call contracts.RepositoryEvidenc
 			return repositoryCallGap(call, err.Error())
 		}
 	}
+	if call.UseCaseId != traceUseCase && (call.TraceSelection != nil || call.TraceLinks != nil) {
+		return repositoryCallGap(call, "trace evidence requires UC09")
+	}
+	if call.UseCaseId == investigationUseCase && !validFeatureBinding(call) {
+		return repositoryCallGap(call, "incomplete investigation binding")
+	}
 	if observe == nil {
 		return repositoryCallGap(call, "repository evidence provider is unavailable")
 	}
