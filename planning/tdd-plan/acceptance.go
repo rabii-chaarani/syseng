@@ -29,6 +29,13 @@ func addAcceptance(tasks map[string]*taskRecord, pin string) error {
 			return fmt.Errorf("task %s Red: %w", greenID, err)
 		}
 		brief := acceptance.Resolve(pin, greenID, model, cases)
+		if n, ok := acceptance.Native(greenID); ok {
+			group, _ := taskText(red, "group")
+			behavior, _ := taskText(red, "expectedBehavior")
+			if group != "DesktopDeployment" || behavior != n.Behavior {
+				brief = acceptance.Brief{Gap: "native owner or outcome differs from the reviewed scope"}
+			}
+		}
 		if err := setAcceptance(brief, red, green); err != nil {
 			return err
 		}

@@ -16,6 +16,12 @@ func resolveTask(tx *sql.Tx, s snapshot, t taskView) acceptance.Brief {
 		return historicalBrief(tx, scope, t)
 	}
 	pin := s.Approved["revision"]
+	if n, ok := acceptance.Native(scope); ok {
+		if (t.ID != scope && t.ID != scope+".red") || !nativeApproved(tx, scope) || !nativePair(tx, n) {
+			return acceptance.Brief{Scope: scope, Gap: "native R2 approvals, Mac disposition or pair definition missing or changed"}
+		}
+		pin = n.Model
+	}
 	if !acceptsModel(tx, t.ID, pin, s) {
 		return acceptance.Brief{Scope: scope, Gap: "no matching approved model for this task"}
 	}

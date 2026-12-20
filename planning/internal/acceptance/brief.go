@@ -16,11 +16,14 @@ import (
 var catalog []byte
 
 type Criterion struct {
-	Case         string   `json:"case,omitempty"`
-	Source       string   `json:"source"`
-	Requirements []string `json:"requirements,omitempty"`
-	Condition    string   `json:"condition"`
-	Expected     string   `json:"expected"`
+	Disposition  string        `json:"disposition,omitempty"`
+	Sources      []ModelSource `json:"sources,omitempty"`
+	Checks       []string      `json:"checks,omitempty"`
+	Case         string        `json:"case,omitempty"`
+	Source       string        `json:"source"`
+	Requirements []string      `json:"requirements,omitempty"`
+	Condition    string        `json:"condition"`
+	Expected     string        `json:"expected"`
 }
 type Brief struct {
 	Scope    string      `json:"scope"`
@@ -56,13 +59,16 @@ func init() {
 
 // Revision binds audit previews to the exact approved catalog in the binary.
 func Revision() string {
-	outcomes, _ := json.Marshal(lifecycleOutcomes)
+	outcomes, _ := json.Marshal([]any{lifecycleOutcomes, nativeDigest})
 	return fmt.Sprintf("%x", sha256.Sum256(append(slices.Clone(catalog), outcomes...)))
 }
 
 func Resolve(pin, scope string, model, cases []string) Brief {
 	b := Brief{Scope: scope, Model: pin}
+	n, scoped := Native(scope)
 	switch {
+	case scoped:
+		b.fromNative(n, model, cases)
 	case pin != approved.Model:
 		b.Gap = "no approved acceptance sources for this model revision"
 	case len(cases) > 0:
