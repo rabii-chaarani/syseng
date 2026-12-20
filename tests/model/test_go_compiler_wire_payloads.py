@@ -1,6 +1,8 @@
 """Keep concrete models of abstract port payloads in generated contracts."""
 
+import os
 from pathlib import Path
+from tempfile import TemporaryDirectory
 from types import SimpleNamespace
 import sys
 import unittest
@@ -10,7 +12,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "planning"))
 
 from go_compiler_contracts import Catalog, Package
 from go_compiler_emit import contract_factory
-from go_compiler_model import Model
+from go_compiler_model import Model, discover, export_model
 
 
 def reference(identity):
@@ -18,6 +20,32 @@ def reference(identity):
 
 
 class WirePayloadCompilerTest(unittest.TestCase):
+    def test_variant_below_concrete_request_keeps_inherited_fields(self):
+        source = """
+        package Fixture {
+            private import ScalarValues::*;
+            abstract item def Request;
+            item def Submit :> Request { attribute nameText : String; }
+            item def BatchSubmit :> Submit { attribute entries : String[*]; }
+            item def Unrelated;
+            port def Wire { in item request : Request; }
+            part def Assembly { port server : Wire; }
+        }
+        """
+        with TemporaryDirectory() as directory:
+            root = Path(directory)
+            fixture = root / "fixture.sysml"
+            fixture.write_text(source, encoding="utf-8")
+            model = export_model(os.environ.get("SYSML", "sysml"), root, [fixture])
+        catalog = Catalog(model, discover(model, "Fixture::Assembly"), {}, [])
+        contracts = "\n".join(text for _, text in catalog.render("fixture"))
+        self.assertIn("func (BatchSubmit) IsRequest() {}", contracts)
+        self.assertIn('return "Fixture::BatchSubmit"', contracts)
+        fields = contracts.split("type BatchSubmit struct {", 1)[1].split("}", 1)[0]
+        self.assertIn("NameText string", fields)
+        self.assertIn("Entries modelvalue.List[string]", fields)
+        self.assertNotIn("Unrelated", contracts)
+
     def test_concrete_request_and_reply_subtypes_are_generated(self):
         elements = [
             {"@id": "port", "@type": "PortUsage", "definition": reference("wire")},

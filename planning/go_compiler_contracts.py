@@ -148,7 +148,7 @@ class Catalog:
                        if type_name(model, key) not in SCALARS}
         pending = deque((subtype, self.owners[key], user) for key in self.owners
                         if self.nodes[key].get("isAbstract")
-                        for user in self.users[key] for subtype in self.subtypes[key])
+                        for user in self.users[key] for subtype in self.variants(key))
         visited = set()
         while pending:
             key, fallback_owner, user = pending.popleft()
@@ -168,7 +168,7 @@ class Catalog:
             pending.extend((modeled_field(model, feature), owner, user) for feature in self.fields(node))
             pending.extend((parent, owner, user) for parent in self.parents(node))
             if node.get("isAbstract"):
-                pending.extend((subtype, owner, user) for subtype in self.subtypes[key])
+                pending.extend((subtype, owner, user) for subtype in self.variants(key))
         names = defaultdict(list)
         for key, owner in self.owners.items():
             names[owner, self.short_name(key)].append(key)
@@ -179,6 +179,19 @@ class Catalog:
         seen = {(self.owners[key], symbol) for key, symbol in self.symbols.items()}
         if len(seen) != len(self.symbols):
             raise ValueError("Modeled types collide as Go identifiers")
+
+    def variants(self, key):
+        # Concrete specializations can themselves have valid wire variants.
+        pending = deque(self.subtypes[key])
+        seen = {key}
+        while pending:
+            subtype = pending.popleft()
+            if subtype in seen:
+                continue
+            seen.add(subtype)
+            yield subtype
+            if not self.nodes[subtype].get("isAbstract"):
+                pending.extend(self.subtypes[subtype])
 
     def named_key(self, name):
         if name not in self.by_name:
