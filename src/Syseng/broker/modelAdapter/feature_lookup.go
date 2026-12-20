@@ -40,15 +40,9 @@ func (a Adapter) inspectFeatures(ctx context.Context, call bc.ModelEvidenceCall)
 }
 
 func (export modelAPIExport) projectFeatures(key string) ([]bc.FeatureEvidence, error) {
-	byID := make(map[string]*apiElement, len(export.elements)+len(export.libraryReferences))
-	for _, group := range [][]apiElement{export.elements, export.libraryReferences} {
-		for i := range group {
-			e := &group[i]
-			if e.ID == "" || e.Type == "" || byID[e.ID] != nil {
-				return nil, errors.New("invalid OpenSysML feature identity index")
-			}
-			byID[e.ID] = e
-		}
+	byID, err := export.featureIndex()
+	if err != nil {
+		return nil, err
 	}
 	var features []bc.FeatureEvidence
 	for _, e := range export.elements {
@@ -93,4 +87,18 @@ func effectiveActions(action apiElement, byID map[string]*apiElement) ([]string,
 		actions = append(actions, usage.QualifiedName)
 	}
 	return actions, nil
+}
+
+func (export modelAPIExport) featureIndex() (map[string]*apiElement, error) {
+	byID := make(map[string]*apiElement, len(export.elements)+len(export.libraryReferences))
+	for _, group := range [][]apiElement{export.elements, export.libraryReferences} {
+		for i := range group {
+			e := &group[i]
+			if e.ID == "" || e.Type == "" || byID[e.ID] != nil {
+				return nil, errors.New("invalid OpenSysML feature identity index")
+			}
+			byID[e.ID] = e
+		}
+	}
+	return byID, nil
 }

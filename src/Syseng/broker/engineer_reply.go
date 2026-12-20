@@ -17,21 +17,6 @@ func contractValue(value any) any {
 func matchesEngineerReply(request any, reply api.WorkflowReply) bool {
 	value := contractValue(reply)
 	switch call := request.(type) {
-	case api.InvestigateFeature:
-		_, ok := value.(api.InvestigationReply)
-		return ok
-	case api.ReviewDesign:
-		_, ok := value.(api.DesignReviewReply)
-		return ok
-	case api.ExerciseScenario:
-		_, ok := value.(api.ScenarioExerciseReply)
-		return ok
-	case api.TraceCorrespondences:
-		_, ok := value.(api.CorrespondenceReply)
-		return ok
-	case api.VerifyLinkedBehaviour:
-		_, ok := value.(api.LinkedVerificationReply)
-		return ok
 	case api.RequestEarlySimulation:
 		result, ok := value.(api.EarlySimulationReply)
 		return ok && strings.TrimSpace(result.Target.AttemptId) != "" && result.Target.Revision == call.Revision && result.Target.ScenarioId == call.ScenarioId
@@ -41,10 +26,19 @@ func matchesEngineerReply(request any, reply api.WorkflowReply) bool {
 	case api.ContinuePlanning:
 		result, ok := value.(api.PlanningReply)
 		return ok && strings.TrimSpace(call.RequestId) != "" && result.RequestId == call.RequestId
-	case bc.ConfigurePlanningRules:
-		_, ok := value.(api.PlanningRuleReply)
-		return ok
 	default:
-		return false
+		want, known := engineerReplyTypes[reflect.TypeOf(request)]
+		return known && reflect.TypeOf(value) == want
 	}
+}
+
+// Operations without response identifiers are correlated by their reply type
+// on the invocation's private port.
+var engineerReplyTypes = map[reflect.Type]reflect.Type{
+	reflect.TypeFor[api.InvestigateFeature]():    reflect.TypeFor[api.InvestigationReply](),
+	reflect.TypeFor[api.ReviewDesign]():          reflect.TypeFor[api.DesignReviewReply](),
+	reflect.TypeFor[api.ExerciseScenario]():      reflect.TypeFor[api.ScenarioExerciseReply](),
+	reflect.TypeFor[api.TraceCorrespondences]():  reflect.TypeFor[api.CorrespondenceReply](),
+	reflect.TypeFor[api.VerifyLinkedBehaviour](): reflect.TypeFor[api.LinkedVerificationReply](),
+	reflect.TypeFor[bc.ConfigurePlanningRules](): reflect.TypeFor[api.PlanningRuleReply](),
 }

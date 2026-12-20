@@ -28,24 +28,9 @@ func RunLinkedCheck(ctx context.Context, port bc.WorkflowDispatchPort, resolutio
 		call.CaseId != resolution.CaseId || call.Behaviour != resolution.Behaviour {
 		return errors.New("unmatched verification dispatch")
 	}
-	var runner review.RunnerEvidence
-	if resolution.Target != nil {
-		target := *resolution.Target
-		target.Functions = slices.Clone(target.Functions)
-		select {
-		case <-ctx.Done():
-			return ctx.Err()
-		case port.CheckTarget <- &target:
-		}
-		select {
-		case <-ctx.Done():
-			return ctx.Err()
-		case result := <-port.RunnerEvidence:
-			if result == nil {
-				return errors.New("missing check observation")
-			}
-			runner = assessObservation(*resolution.Target, *result, assess)
-		}
+	runner, err := requestCheckEvidence(ctx, port, resolution.Target, assess)
+	if err != nil {
+		return err
 	}
 	result, _, err := RunVerifyLinkedBehaviourWorkflow(ctx, VerifyLinkedBehaviourWorkflowInput{
 		SelectedBehaviour: call.Behaviour, SelectedCase: call.CaseId, Resolutions: []review.ResolutionEvidence{resolution}, Runner: runner,
@@ -64,14 +49,7 @@ func RunLinkedCheck(ctx context.Context, port bc.WorkflowDispatchPort, resolutio
 func assessObservation(target bc.VerificationTarget, observation bc.RunnerObservation, assess AssessCheck) review.RunnerEvidence {
 	e := review.RunnerEvidence{LaunchObservations: observation.LaunchObservations, LaunchCause: observation.LaunchCause, Ended: observation.Ended}
 	if e.LaunchCause != nil || e.Ended == nil {
-		if e.Ended != nil {
-			e.LaunchObservations = append(e.LaunchObservations, e.Ended.Observations...)
-			e.Ended = nil
-			e.LaunchCause = new("conflicting launch and termination evidence")
-		} else if e.LaunchCause == nil || strings.TrimSpace(*e.LaunchCause) == "" {
-			e.LaunchCause = new("no execution evidence")
-		}
-		return e
+		return incompleteLaunch(e)
 	}
 	e.Determination = review.VerificationVerdictInconclusive
 	e.Reason = new("insufficient execution evidence")
@@ -90,6 +68,40 @@ func assessObservation(target bc.VerificationTarget, observation bc.RunnerObserv
 		if strings.TrimSpace(reason) != "" {
 			e.Reason = &reason
 		}
+	}
+	return e
+}
+
+func requestCheckEvidence(ctx context.Context, port bc.WorkflowDispatchPort, selected *bc.VerificationTarget, assess AssessCheck) (review.RunnerEvidence, error) {
+	var empty review.RunnerEvidence
+	if selected == nil {
+		return empty, nil
+	}
+	target := *selected
+	target.Functions = slices.Clone(target.Functions)
+	select {
+	case <-ctx.Done():
+		return empty, ctx.Err()
+	case port.CheckTarget <- &target:
+	}
+	select {
+	case <-ctx.Done():
+		return empty, ctx.Err()
+	case result := <-port.RunnerEvidence:
+		if result == nil {
+			return empty, errors.New("missing check observation")
+		}
+		return assessObservation(*selected, *result, assess), nil
+	}
+}
+
+func incompleteLaunch(e review.RunnerEvidence) review.RunnerEvidence {
+	if e.Ended != nil {
+		e.LaunchObservations = append(e.LaunchObservations, e.Ended.Observations...)
+		e.Ended = nil
+		e.LaunchCause = new("conflicting launch and termination evidence")
+	} else if e.LaunchCause == nil || strings.TrimSpace(*e.LaunchCause) == "" {
+		e.LaunchCause = new("no execution evidence")
 	}
 	return e
 }
