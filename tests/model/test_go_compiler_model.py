@@ -105,6 +105,7 @@ class LocalSlotMultiplicityTest(unittest.TestCase):
 
 
 class ArchitectureDiscoveryTest(unittest.TestCase):
+    @unittest.skipUnless(os.environ.get("GO") or shutil.which("go"), "set GO to the pinned Go executable")
     def test_cli_emits_only_interface_contracts(self):
         with TemporaryDirectory() as directory:
             root = Path(directory)
@@ -112,9 +113,11 @@ class ArchitectureDiscoveryTest(unittest.TestCase):
             source = FIXTURE.replace("Fixture", "SysengSystem").replace("Assembly", "Syseng")
             (root / "model/system.sysml").write_text(source, encoding="utf-8")
             output = root / "output"
+            argv = ["generate_go.py", "--output", str(output), "--go", os.environ.get("GO", "go"),
+                    "--sysml", os.environ.get("SYSML", "sysml")]
             snapshot = generate_go.snapshot_model
             with patch.object(generate_go, "snapshot_model", lambda path: snapshot(path, root=root)), \
-                    patch.object(sys, "argv", ["generate_go.py", "--output", str(output)]):
+                    patch.object(sys, "argv", argv):
                 generate_go.main()
             files = [path for path in output.rglob("*") if path.is_file()]
             self.assertTrue(files)
