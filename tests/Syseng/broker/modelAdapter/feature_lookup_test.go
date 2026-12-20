@@ -8,6 +8,7 @@ import (
 )
 
 func TestPinnedFeatureLookup(t *testing.T) {
+	t.Setenv("SYSENG_ENABLE_FEATURE_LOOKUP", "1")
 	scope := bc.EvidenceScope{ProjectId: "project", SnapshotId: "snapshot"}
 	root := writeEvidenceFixture(t, map[string]string{
 		"model/library.sysml": "package Lib { private import ScalarValues::*; action def Base { out attribute expected : String; action work; } }",
@@ -46,6 +47,7 @@ func TestPinnedFeatureLookup(t *testing.T) {
 }
 
 func TestFeatureLookupRefusesUnprovenFacts(t *testing.T) {
+	t.Setenv("SYSENG_ENABLE_FEATURE_LOOKUP", "1")
 	scope := bc.EvidenceScope{ProjectId: "p", SnapshotId: "s"}
 	root := writeEvidenceFixture(t, map[string]string{"model/entry.sysml": "package P { action def A :> Unknown; }"})
 	call := bc.ModelEvidenceCall{Scope: scope, ModelEntry: "model/entry.sysml", Operation: bc.ModelEvidenceOperationInspectFeatures, Exchange: &bc.EvidenceExchange{InvocationId: "i", RequestId: "r"}}
@@ -55,5 +57,15 @@ func TestFeatureLookupRefusesUnprovenFacts(t *testing.T) {
 		if got.Blocker == nil || len(got.Features) != 0 || got.FeatureLookupComplete != nil {
 			t.Fatalf("unproven lookup %+v", got)
 		}
+	}
+}
+
+func TestFeatureLookupDefaultsOff(t *testing.T) {
+	t.Setenv("SYSENG_ENABLE_FEATURE_LOOKUP", "")
+	scope := bc.EvidenceScope{ProjectId: "p", SnapshotId: "s"}
+	root := writeEvidenceFixture(t, map[string]string{"model/entry.sysml": "package P { action def A; }"})
+	got := runEvidenceCall(t, root, scope, bc.ModelEvidenceCall{Scope: scope, ModelEntry: "model/entry.sysml", Operation: bc.ModelEvidenceOperationInspectFeatures, Exchange: &bc.EvidenceExchange{InvocationId: "i", RequestId: "r"}, FeatureSelection: new("A")})
+	if got.Blocker == nil || len(got.Features) > 0 || got.FeatureLookupComplete != nil {
+		t.Fatalf("lookup enabled by default %+v", got.Features)
 	}
 }

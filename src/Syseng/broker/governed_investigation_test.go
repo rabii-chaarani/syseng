@@ -19,6 +19,7 @@ import (
 )
 
 func TestGovernedInvestigationProviders(t *testing.T) {
+	t.Setenv("SYSENG_ENABLE_FEATURE_LOOKUP", "1")
 	t.Setenv("SYSENG_ENABLE_MACOS_WORKER", "1")
 	cli, err := exec.LookPath("sysml")
 	if err != nil {

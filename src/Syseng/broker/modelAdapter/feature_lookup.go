@@ -3,12 +3,16 @@ package modeladapter
 import (
 	"context"
 	"errors"
+	"os"
 	"strings"
 
 	bc "github.com/rabii-chaarani/syseng/src/Syseng/broker/contracts"
 )
 
 func (a Adapter) inspectFeatures(ctx context.Context, call bc.ModelEvidenceCall) bc.ModelEvidenceResult {
+	if os.Getenv("SYSENG_ENABLE_FEATURE_LOOKUP") != "1" {
+		return blocked(call.Scope, "feature lookup disabled by configuration")
+	}
 	if call.Exchange == nil || strings.TrimSpace(call.Exchange.InvocationId) == "" || strings.TrimSpace(call.Exchange.RequestId) == "" {
 		return blocked(call.Scope, "feature lookup requires a complete exchange")
 	}
