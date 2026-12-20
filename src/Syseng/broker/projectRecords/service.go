@@ -6,7 +6,6 @@ import (
 	"database/sql"
 	"encoding/gob"
 	"errors"
-	"slices"
 	"strings"
 
 	brokercontracts "github.com/rabii-chaarani/syseng/src/Syseng/broker/contracts"
@@ -236,11 +235,8 @@ func readRecords(ctx context.Context, db *sql.DB, selection *brokercontracts.Rec
 }
 
 func commitUpdate(ctx context.Context, db *sql.DB, update *brokercontracts.ProjectRecordUpdate) (*brokercontracts.StoreReceipt, error) {
-	if invalidFirstUpdate(update) {
-		return blockedReceipt(invalidCallerBlocker), nil
-	}
-	if hasUnsupportedUpdateMode(update) {
-		return blockedReceipt(invalidUpdateBlocker), nil
+	if receipt := validateProjectRecordUpdate(update); receipt != nil {
+		return receipt, nil
 	}
 	if update.PlanningCheckpoint != nil {
 		if update.Design != nil || update.Planning != nil || update.PlanningSave != nil || update.PlanningApplication != nil || update.PlanningPublication != nil || update.PlanningRules != nil || update.Examination != nil {
@@ -310,11 +306,6 @@ func commitUpdate(ctx context.Context, db *sql.DB, update *brokercontracts.Proje
 	return &brokercontracts.StoreReceipt{Committed: true}, nil
 }
 
-func hasUnsupportedUpdateMode(update *brokercontracts.ProjectRecordUpdate) bool {
-	return update.DraftValidationRegistration != nil || update.DraftWrite != nil ||
-		update.DraftRuleAuthority != nil || update.WorkingDraftSourceCommit != nil || update.ScenarioUpdates != nil
-}
-
 func commitPlanning(ctx context.Context, db *sql.DB, caller sysengcontracts.AuthenticatedCaller, request *brokercontracts.RequestEvidence) error {
 	tx, err := db.BeginTx(ctx, nil)
 	if err != nil {
@@ -379,57 +370,6 @@ func saveRecord(ctx context.Context, db *sql.DB, projectID, principalID, role, k
 		return err
 	}
 	return tx.Commit()
-}
-
-func saveRetainedExamination(ctx context.Context, db *sql.DB, caller sysengcontracts.AuthenticatedCaller, record *brokercontracts.RetainedExamination) error {
-	payload, err := encode(record)
-	if err != nil {
-		return err
-	}
-	tx, err := db.BeginTx(ctx, nil)
-	if err != nil {
-		return err
-	}
-	defer tx.Rollback()
-
-	result, err := tx.ExecContext(ctx, `INSERT INTO project_records
-		(project_id, principal_id, role, record_type, record_key, payload)
-		VALUES (?, ?, ?, ?, ?, ?)
-		ON CONFLICT (project_id, principal_id, role, record_type, record_key) DO NOTHING`,
-		caller.ProjectId, caller.PrincipalId, string(caller.Role), examinationRecord, record.ExaminationId, payload)
-	if err != nil {
-		return err
-	}
-	inserted, err := result.RowsAffected()
-	if err != nil {
-		return err
-	}
-	if inserted == 1 {
-		return tx.Commit()
-	}
-
-	var existingPayload []byte
-	if err := tx.QueryRowContext(ctx, `SELECT payload FROM project_records
-		WHERE project_id = ? AND principal_id = ? AND role = ? AND record_type = ? AND record_key = ?`,
-		caller.ProjectId, caller.PrincipalId, string(caller.Role), examinationRecord, record.ExaminationId).Scan(&existingPayload); err != nil {
-		return err
-	}
-	existing, err := decode[brokercontracts.RetainedExamination](existingPayload)
-	if err != nil {
-		return err
-	}
-	if !sameRetainedExamination(existing, *record) {
-		return errors.New("examination ID already retains different evidence")
-	}
-	return nil
-}
-
-func sameRetainedExamination(left, right brokercontracts.RetainedExamination) bool {
-	return left.ExaminationId == right.ExaminationId && sameCaller(left.Caller, right.Caller) &&
-		left.Examined.SnapshotId == right.Examined.SnapshotId && left.Examined.Scope == right.Examined.Scope &&
-		left.Examined.Accessible == right.Examined.Accessible && left.Examined.ClearScope == right.Examined.ClearScope &&
-		slices.Equal(left.Examined.CitedEvidence, right.Examined.CitedEvidence) &&
-		slices.Equal(left.Examined.Gaps, right.Examined.Gaps)
 }
 
 func readRecord[T any](ctx context.Context, query rowQuerier, projectID, principalID, role, kind, key string) (*T, error) {
