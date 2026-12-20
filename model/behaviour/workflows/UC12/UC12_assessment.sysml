@@ -12,6 +12,10 @@ package SysengUC12Assessment {
         attribute unresolvedRelations : String[*];
         attribute incomplete : Boolean;
     }
+    item def ImpactAssessmentReport :> ImpactReport {
+        doc /* Scoped impacts and the named unresolved parts of change evidence. */
+        attribute unresolvedChangeEvidence : String[*];
+    }
     action def AssessDependencies {
         doc /* Preserve all supported witnesses and identify reachable relation gaps. */
         in attribute direct : String[*];

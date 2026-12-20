@@ -53,7 +53,13 @@ On 30 November 2026, the engineer confirmed final approval of all twelve Stage 5
 
 - The engineer approved UC12 through Stage 4. On 30 November 2026, the coordinating chat, acting under engineer delegation, approved the [Stage 5.1 workflow order, revision A](model/behaviour/workflows/UC12/UC12_workflow.sysml) after reviewing its [diagram](docs/diagrams/UC12_workflow.md) and focused execution evidence. Approval covers the action order only. Repository-wide validation and traceability findings remain open with the coordinating chat. Technical review cleared request-scoped assessment with a supported path per downstream effect, retained evidence across gaps, and a fresh assessment after clarification. Run the [focused traces](tests/model/check_uc12_workflow.py) with `python3 tests/model/check_uc12_workflow.py`.
 
-- On 30 November 2026, the coordinating chat approved the [modeled UC12 Stage 5.2 lifecycle, revision A](model/behaviour/state_machines/UC12_lifecycle.sysml) under engineer delegation after reviewing the [lifecycle diagram](docs/diagrams/UC12_lifecycle.md), independently checking the lifecycle MCI of 43, and verifying that the [focused lifecycle driver](tests/model/check_uc12_lifecycle.py) exited 0. Tested lifecycle SHA-256 `f6c6305946c7efb51d494c40beb2b2d6e2187d7c4f8728c86cd0871bcd21d6fd`. The coordinating chat is running the shared final validator. The repository-wide import audit is pending, and implementation traceability remains open.
+- On 30 November 2026, the coordinating chat approved the [modeled UC12 Stage 5.2 lifecycle, revision A](model/behaviour/state_machines/UC12/UC12_lifecycle.sysml) under engineer delegation after reviewing the [lifecycle diagram](docs/diagrams/UC12_lifecycle.md), independently checking the lifecycle MCI of 43, and verifying that the [focused lifecycle driver](tests/model/check_uc12_lifecycle.py) exited 0. Tested lifecycle SHA-256 `f6c6305946c7efb51d494c40beb2b2d6e2187d7c4f8728c86cd0871bcd21d6fd`. The coordinating chat is running the shared final validator. The repository-wide import audit is pending, and implementation traceability remains open.
+
+- The engineer approved the [UC12 Stage 5.1 R2 change-evidence workflow](model/behaviour/workflows/UC12/UC12_change_evidence.sysml) at model SHA-256 `c842ddf0f6697196df2385ec4c33646e378275d3c0737f2d4ddde47cb723e055` and reviewed patch SHA-256 `c39f30f881194dc2830943b2f3fea007633cec0af98d4b78386f37d6da666345`. The new workflow names unresolved change evidence, withholds disputed relationships and retains independently supported paths. It reuses the existing traversal and preserves the legacy workflow entry. The four focused controls, 11 legacy workflow traces, six legacy lifecycle traces and document queries passed. Whole-model validation evaluated 93,438 self-checks and 1,069 imports with zero findings. Stage 5.2 enriched-result retention and later interface and implementation binding verification remain open.
+
+- The engineer approved the [UC12 Stage 5.2 enriched lifecycle](model/behaviour/state_machines/UC12/UC12_change_evidence_lifecycle.sysml) at model SHA-256 `3a19fbdc72e8d7b2d84a69a68b4f8857924c7746e8e108f9aefa0df081f22b2d` and reviewed patch SHA-256 `9845650ce47e4b6c711ed7316eb212841698356e9ef300455ce45aab30199a0d`. Each invocation retains one exact enriched report before choosing its terminal state. Clarification starts a new invocation. Three enriched cases and six legacy cases passed. Omitting retention left the invocation assessing. Whole-model validation reported 93,868 self-checks and 1,075 imports with zero findings. The Code Evidence architecture binding, interfaces and implementation traceability remain open.
+
+- Under the engineer’s standing approval for reviewed use-case revisions, UC12 Stage 6 records the enriched invocation under [Code Evidence](model/architecture/subsystems/code_evidence.sysml) at model SHA-256 `91d7258cd09b3b9ac7de963aeafe3c6fd5c2cf438fee52b222337599b62298c9` and reviewed patch SHA-256 `516f2668aa3a02a7acb9c4f3de9d3fe4fa70f19de77d529d82ff50b0df354b2c`. The legacy and enriched lifecycles both use the existing workflow port and Operation Gateway boundary. The pinned ownership export and all 23 interface connections passed. Whole-model validation reported 93,910 self-checks and 1,076 imports with zero findings. The typed Stage 7 interface and implementation binding verification are the next gates.
 
 - The engineer approved UC09 through Stage 4. On 30 November 2026, the coordinating chat, acting under the engineer’s delegation, approved revision A of the [Stage 5.1 workflow order](model/behaviour/workflows/UC09/UC09_workflow.sysml) after reviewing the diagram and focused execution traces. Approval covers the action order only. The [workflow diagram](docs/diagrams/UC09_workflow.md) shows the main and alternate paths. Each invocation resolves its own selection and returns established counterparts, a clarification request, or a trace gap. Run the [focused traces](tests/model/check_uc09_workflow.py) to check both directions, stale results and scope indications.
 
@@ -297,6 +303,22 @@ verification controls for launch refusal and malformed results, regenerated Go
 bindings and native runner qualification remain open.
 
 Under the engineer’s standing approval for reviewed use-case revisions, UC09 Stage 7 R3 defines typed endpoint and correspondence evidence on the existing ports. Initial resolver responses establish canonical model and repository scopes. Later evidence checks match the established scopes, operation, response type and observed graph generation. The reviewed whole-model SHA-256 is `5c4965c3120fe772f253d7c8d9549881dc85734c3eec36acb4a30c81ba901bc5` and the reviewed patch SHA-256 is `69714b09e9da2c3543b667430ab00540b5a1c442910f75addf1f282f56fb2db6`. All 104 native controls passed. Whole-model validation reported 96,298 self-checks and 1,118 imports with zero findings. Scratch Go regeneration passed 59 of 60 modeled cases. Concrete provider binding and native verification remain open.
+
+Under the engineer’s standing approval for reviewed use-case revisions, UC12
+Stage 7 R3 adds the opt-in typed change evidence exchange on the existing
+Code Evidence and Operation Gateway ports. The approved whole-model SHA-256
+is `881c134df3ab7ee83c33ccd0ba2e1dbeaf4087488bd602064f604b36b9e497c1` and the
+reviewed patch SHA-256 is
+`07197e0a60480a975005f79572d46c16d34d82e06bf2c73e22752480ec541293`.
+The existing assessment operation retains its contract. The enriched operation
+binds comparison replies to the admitted base and head, reports unreachable
+introduced relations, and retains independently supported paths.
+[Interface catalog](docs/interfaces.md)
+
+The 68 focused controls, independent replay, workflow and lifecycle traces,
+interface checker and document queries passed. Whole-model validation reported
+96,340 self-checks and 1,117 imports with zero findings across 234 SysML files.
+Go generation, the default binding audit and native qualification remain open.
 
 Stage 8 qualification requires independent evidence of the actual call route
 and role, outage reports, and denied effects across enabled project routes on
