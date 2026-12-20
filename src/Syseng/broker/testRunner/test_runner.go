@@ -22,18 +22,7 @@ func Run(ctx context.Context, port contracts.VerificationExecutionPort, execute 
 				return
 			}
 
-			var result contracts.RunnerObservation
-			if !completeTarget(target) {
-				cause := "verification target is incomplete"
-				result.LaunchCause = &cause
-			} else if execute == nil {
-				cause := "trusted execution peer is unavailable"
-				result.LaunchCause = &cause
-			} else {
-				target.Functions = slices.Clone(target.Functions)
-				result = retainObservation(execute(ctx, target))
-			}
-
+			result := executeTarget(ctx, target, execute)
 			if ctx.Err() != nil {
 				return
 			}
@@ -44,6 +33,17 @@ func Run(ctx context.Context, port contracts.VerificationExecutionPort, execute 
 			}
 		}
 	}
+}
+
+func executeTarget(ctx context.Context, target contracts.VerificationTarget, execute func(context.Context, contracts.VerificationTarget) contracts.RunnerObservation) contracts.RunnerObservation {
+	if !completeTarget(target) {
+		return contracts.RunnerObservation{LaunchCause: new("verification target is incomplete")}
+	}
+	if execute == nil {
+		return contracts.RunnerObservation{LaunchCause: new("trusted execution peer is unavailable")}
+	}
+	target.Functions = slices.Clone(target.Functions)
+	return retainObservation(execute(ctx, target))
 }
 
 func completeTarget(target contracts.VerificationTarget) bool {
