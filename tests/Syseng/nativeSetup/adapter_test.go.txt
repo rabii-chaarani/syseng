@@ -1,0 +1,231 @@
+//go:build darwin && arm64 && cgo && syseng_enrollment
+
+package main
+
+import (
+	"crypto/sha256"
+	e "github.com/rabii-chaarani/syseng/src/Syseng/nativeSetup/enrollment"
+	"net"
+	"os"
+	"path/filepath"
+	"syscall"
+	"testing"
+	"time"
+	"unsafe"
+)
+
+func TestListenerGroup(t *testing.T) {
+	for _, mode := range []string{"valid", "replaced", "acquire", "import", "non-socket", "connected"} {
+		t.Run(mode, func(t *testing.T) {
+			dir, err := os.MkdirTemp("/private/tmp", "syseng-fd-")
+			if err != nil {
+				t.Fatal(err)
+			}
+			defer os.RemoveAll(dir)
+			var sockets listeners
+			defer sockets.close()
+			var raw []*os.File
+			var imported []*net.UnixListener
+			name := func(i e.Role) string { return filepath.Join(dir, names[i]) }
+			open := func(i e.Role) (*os.File, int) {
+				if mode == "acquire" && i == e.Dispatch {
+					return nil, 1
+				}
+				var f *os.File
+				if mode == "non-socket" && i == e.Host {
+					f, err = os.Open(os.DevNull)
+				} else if mode == "connected" && i == e.Host {
+					pair, why := syscall.Socketpair(syscall.AF_UNIX, syscall.SOCK_STREAM, 0)
+					if why != nil {
+						t.Fatal(why)
+					}
+					syscall.Close(pair[1])
+					f = os.NewFile(uintptr(pair[0]), "connected")
+				} else {
+					addr := name(i)
+					if mode == "replaced" && i == e.Host {
+						addr += ".other"
+					}
+					socket, why := net.ListenUnix("unix", &net.UnixAddr{Name: addr, Net: "unix"})
+					if why != nil {
+						t.Fatal(why)
+					}
+					socket.SetUnlinkOnClose(false)
+					f, err = socket.File()
+					socket.Close()
+				}
+				if err != nil {
+					t.Fatal(err)
+				}
+				raw = append(raw, f)
+				return f, 0
+			}
+			convert := func(f *os.File) (net.Listener, error) {
+				if len(raw) != 3 {
+					t.Fatal("imported before activation completed")
+				}
+				if mode == "import" && len(imported) == 1 {
+					return nil, e.ErrRefused
+				}
+				listener, why := net.FileListener(f)
+				if why == nil {
+					imported = append(imported, listener.(*net.UnixListener))
+				}
+				return listener, why
+			}
+			err = sockets.collect(open, name, convert)
+			if (mode == "valid") != (err == nil) {
+				t.Fatalf("%s %#v", mode, err)
+			}
+			for _, f := range raw {
+				if f.Fd() != ^uintptr(0) {
+					t.Fatal("leaked original")
+				}
+			}
+			if mode == "valid" {
+				sockets.close()
+			}
+			for _, l := range imported {
+				if _, why := l.File(); why == nil {
+					t.Fatal("leaked import")
+				}
+			}
+		})
+	}
+}
+
+// A fixed-width sockaddr_un can contain the exact pathname followed by
+// zero padding. Nonzero data after a NUL is never part of a valid pin.
+func TestFullAddress(t *testing.T) {
+	dir, err := os.MkdirTemp("/private/tmp", "syseng-fd-")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer os.RemoveAll(dir)
+	for _, item := range []string{"clean", "hidden"} {
+		t.Run(item, func(t *testing.T) {
+			path := filepath.Join(dir, item)
+			fd, err := syscall.Socket(syscall.AF_UNIX, syscall.SOCK_STREAM, 0)
+			if err != nil {
+				t.Fatal(err)
+			}
+			f := os.NewFile(uintptr(fd), "listener")
+			defer f.Close()
+			var a syscall.RawSockaddrUnix
+			a.Len = uint8(unsafe.Sizeof(a))
+			a.Family = syscall.AF_UNIX
+			for i, c := range []byte(path) {
+				a.Path[i] = int8(c)
+			}
+			if item == "hidden" {
+				a.Path[len(path)+1] = 1
+			}
+			_, _, errno := syscall.Syscall(syscall.SYS_BIND, uintptr(fd), uintptr(unsafe.Pointer(&a)), unsafe.Sizeof(a))
+			if errno != 0 {
+				t.Fatal(errno)
+			}
+			if err := syscall.Listen(fd, 1); err != nil {
+				t.Fatal(err)
+			}
+			var actual syscall.RawSockaddrUnix
+			size := uint32(unsafe.Sizeof(actual))
+			_, _, errno = syscall.Syscall(syscall.SYS_GETSOCKNAME, uintptr(fd), uintptr(unsafe.Pointer(&actual)), uintptr(unsafe.Pointer(&size)))
+			if errno != 0 {
+				t.Fatal(errno)
+			}
+			t.Logf("size=%d header=%d path=%d sentinel=%d", size, actual.Len, len(path), actual.Path[len(path)+1])
+			if size != uint32(unsafe.Sizeof(actual)) || uint32(actual.Len) != size {
+				t.Fatal("not full width")
+			}
+			if item == "hidden" && (actual.Path[len(path)+1] != 1 || rawCheck(f, path) != 13) {
+				t.Fatal("expected hidden-byte refusal")
+			}
+			if got := rawCheck(f, path); (got == 0) != (item == "clean") {
+				t.Fatalf("shape %d", got)
+			}
+		})
+	}
+}
+
+func TestRouteBarrier(t *testing.T) {
+	for _, bad := range []string{"", "lane", "name", "generation", "missing", "replaced"} {
+		t.Run(bad, func(t *testing.T) {
+			var streams [4]net.Conn
+			var routes [4]route
+			until := time.Now().Add(time.Second)
+			results := make(chan bool, 3)
+			for i := e.Broker; i <= e.Dispatch; i++ {
+				c, p := net.Pipe()
+				streams[i] = c
+				defer c.Close()
+				routes[i] = route{role: i, conn: c, deadline: until, identity: func() bool { return true }, name: [32]byte{byte(i)}, roster: [32]byte{99}}
+				client := routes[i]
+				client.conn = p
+				if i == e.Dispatch {
+					switch bad {
+					case "lane":
+						client.role = e.Host
+					case "name":
+						client.name[0]++
+					case "generation":
+						client.roster[0]++
+					case "missing":
+						p.Close()
+					case "replaced":
+						routes[e.Broker].identity = func() bool { return false }
+					}
+				}
+				go func() { defer p.Close(); results <- client.join() == nil }()
+			}
+			err := barrier(routes)
+			if (bad == "") != (err == nil) {
+				t.Fatal("unexpected barrier result", err)
+			}
+			for _, c := range streams[1:] {
+				c.Close()
+			}
+			for range 3 {
+				if (<-results) != (bad == "") {
+					t.Fatal("incorrect participant release")
+				}
+			}
+		})
+	}
+}
+
+func TestConnectedRouteIdentity(t *testing.T) {
+	dir, err := os.MkdirTemp("/private/tmp", "syseng-route-")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer os.RemoveAll(dir)
+	actual := filepath.Join(dir, "bound")
+	target := filepath.Join(dir, "literal")
+	listener, err := net.ListenUnix("unix", &net.UnixAddr{Name: actual, Net: "unix"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	listener.SetUnlinkOnClose(false)
+	defer listener.Close()
+	if err = os.Rename(actual, target); err != nil {
+		t.Fatal(err)
+	}
+	client, err := net.DialUnix("unix", nil, &net.UnixAddr{Name: target, Net: "unix"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer client.Close()
+	server, err := listener.AcceptUnix()
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer server.Close()
+	src, err := streamName(server, false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	dst, err := streamName(client, true)
+	if err != nil || src != dst || dst != sha256.Sum256([]byte(actual)) {
+		t.Fatalf("kernel identities disagree: %x %x %v", src, dst, err)
+	}
+}
