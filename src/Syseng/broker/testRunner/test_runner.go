@@ -2,6 +2,8 @@ package testRunner
 
 import (
 	"context"
+	"slices"
+	"strings"
 
 	contracts "github.com/rabii-chaarani/syseng/src/Syseng/broker/contracts"
 )
@@ -21,11 +23,15 @@ func Run(ctx context.Context, port contracts.VerificationExecutionPort, execute 
 			}
 
 			var result contracts.RunnerObservation
-			if execute == nil {
+			if !completeTarget(target) {
+				cause := "verification target is incomplete"
+				result.LaunchCause = &cause
+			} else if execute == nil {
 				cause := "trusted execution peer is unavailable"
 				result.LaunchCause = &cause
 			} else {
-				result = execute(ctx, target)
+				target.Functions = slices.Clone(target.Functions)
+				result = retainObservation(execute(ctx, target))
 			}
 
 			if ctx.Err() != nil {
@@ -38,4 +44,29 @@ func Run(ctx context.Context, port contracts.VerificationExecutionPort, execute 
 			}
 		}
 	}
+}
+
+func completeTarget(target contracts.VerificationTarget) bool {
+	for _, field := range []string{target.CaseId, target.ModelRevision, target.Criteria, target.CheckId, target.BuildId} {
+		if strings.TrimSpace(field) == "" {
+			return false
+		}
+	}
+	return len(target.Functions) > 0 && !slices.ContainsFunc(target.Functions, func(name string) bool { return strings.TrimSpace(name) == "" })
+}
+
+func retainObservation(result contracts.RunnerObservation) contracts.RunnerObservation {
+	result.LaunchObservations = slices.Clone(result.LaunchObservations)
+	if result.LaunchCause != nil {
+		result.LaunchCause = new(*result.LaunchCause)
+	}
+	if result.Ended != nil {
+		ended := *result.Ended
+		ended.Observations = slices.Clone(ended.Observations)
+		if ended.ActualBuild != nil {
+			ended.ActualBuild = new(*ended.ActualBuild)
+		}
+		result.Ended = &ended
+	}
+	return result
 }
