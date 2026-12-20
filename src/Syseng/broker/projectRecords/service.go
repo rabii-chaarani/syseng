@@ -7,6 +7,7 @@ import (
 	"encoding/gob"
 	"errors"
 	"slices"
+	"strings"
 
 	brokercontracts "github.com/rabii-chaarani/syseng/src/Syseng/broker/contracts"
 	sysengcontracts "github.com/rabii-chaarani/syseng/src/Syseng/contracts"
@@ -200,7 +201,7 @@ func readRecords(ctx context.Context, db *sql.DB, selection *brokercontracts.Rec
 		}
 	}
 	if selection.ExaminationId != nil {
-		if *selection.ExaminationId == "" {
+		if strings.TrimSpace(*selection.ExaminationId) == "" {
 			return blockedRecords(invalidUpdateBlocker), nil
 		}
 		if result.Examination, err = readRecord[brokercontracts.RetainedExamination](ctx, db, caller.ProjectId, caller.PrincipalId, string(caller.Role), examinationRecord, *selection.ExaminationId); err != nil {
@@ -298,7 +299,7 @@ func commitUpdate(ctx context.Context, db *sql.DB, update *brokercontracts.Proje
 		err = saveOrdinaryDesign(ctx, db, caller.ProjectId, update.Design)
 	case update.Examination != nil:
 		record := update.Examination
-		if record.ExaminationId == "" || !sameCaller(record.Caller, caller) {
+		if strings.TrimSpace(record.ExaminationId) == "" || !sameCaller(record.Caller, caller) {
 			return blockedReceipt(invalidCallerBlocker), nil
 		}
 		err = saveRetainedExamination(ctx, db, caller, record)
@@ -463,7 +464,7 @@ func decode[T any](payload []byte) (T, error) {
 }
 
 func validCaller(caller sysengcontracts.AuthenticatedCaller) bool {
-	return caller.PrincipalId != "" && caller.ProjectId != "" &&
+	return strings.TrimSpace(caller.PrincipalId) != "" && strings.TrimSpace(caller.ProjectId) != "" &&
 		(caller.Role == sysengcontracts.CallerRoleAgent || caller.Role == sysengcontracts.CallerRoleEngineer)
 }
 

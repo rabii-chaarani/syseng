@@ -121,3 +121,28 @@ func sameRetainedExamination(left, right brokercontracts.RetainedExamination) bo
 		slices.Equal(left.Examined.CitedEvidence, right.Examined.CitedEvidence) &&
 		slices.Equal(left.Examined.Gaps, right.Examined.Gaps)
 }
+
+func TestWhitespaceRecordIdentityIsRefused(t *testing.T) {
+	peer, _ := startProjectRecords(t, filepath.Join(t.TempDir(), "records.sqlite"))
+	for _, field := range []string{"principal", "project", "examination"} {
+		caller := sysengcontracts.AuthenticatedCaller{PrincipalId: "agent", ProjectId: "project", Role: sysengcontracts.CallerRoleAgent}
+		id := "exam"
+		switch field {
+		case "principal":
+			caller.PrincipalId = " "
+		case "project":
+			caller.ProjectId = "\t"
+		case "examination":
+			id = " "
+		}
+		rec := &brokercontracts.RetainedExamination{Caller: caller, ExaminationId: id}
+		send(t, peer.Update, &brokercontracts.ProjectRecordUpdate{Caller: caller, Examination: rec})
+		if got := receive(t, peer.Commit); got.Committed || got.Blocker == nil {
+			t.Errorf("accepted blank %s write", field)
+		}
+		send(t, peer.Selection, &brokercontracts.RecordSelection{Caller: caller, ExaminationId: &id})
+		if got := receive(t, peer.Records); got.Blocker == nil || got.Examination != nil {
+			t.Errorf("accepted blank %s read", field)
+		}
+	}
+}
