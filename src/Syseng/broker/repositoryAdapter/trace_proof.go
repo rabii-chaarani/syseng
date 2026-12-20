@@ -9,25 +9,25 @@ import (
 // Multiple observations of the same endpoint still establish one identity.
 // Keep the original sequence intact for downstream evidence consumers.
 func validTraceProof(lookup *bc.TraceEndpointLookupResult) bool {
+	ids, valid := establishedTraceIdentities(lookup.EstablishedEndpointIds)
+	return valid && validUniqueTraceProof(lookup.UniqueEndpointId, ids) && validOutsideScopeProof(lookup, ids)
+}
+
+func establishedTraceIdentities(established []string) (map[string]struct{}, bool) {
 	ids := make(map[string]struct{})
-	for _, id := range lookup.EstablishedEndpointIds {
+	for _, id := range established {
 		if strings.TrimSpace(id) == "" {
-			return false
+			return nil, false
 		}
 		ids[id] = struct{}{}
 	}
-	if proof := lookup.UniqueEndpointId; proof != nil {
-		if _, found := ids[*proof]; !found || len(ids) != 1 {
-			return false
-		}
-	}
-	outside := lookup.OutsideScope
-	if outside == nil {
+	return ids, true
+}
+
+func validUniqueTraceProof(proof *string, ids map[string]struct{}) bool {
+	if proof == nil {
 		return true
 	}
-	if !lookup.Complete && lookup.UniqueEndpointId == nil {
-		return false
-	}
-	_, found := ids[outside.EndpointId]
-	return found && len(ids) == 1 && strings.TrimSpace(outside.ScopeEvidenceId) != ""
+	_, found := ids[*proof]
+	return found && len(ids) == 1
 }

@@ -5,7 +5,6 @@ import (
 	"strings"
 
 	"github.com/rabii-chaarani/syseng/src/Syseng/broker/contracts"
-	"github.com/rabii-chaarani/syseng/src/Syseng/modelvalue"
 )
 
 func scopedGraphObservation(call contracts.RepositoryEvidenceCall, observed contracts.RepositoryEvidenceResult) contracts.RepositoryEvidenceResult {
@@ -24,13 +23,5 @@ func scopedGraphObservation(call contracts.RepositoryEvidenceCall, observed cont
 	}
 	observed.EditTargets = slices.Clone(observed.EditTargets)
 	observed.GoModule = nil
-	if observed.Examination != nil && observed.Examination.SnapshotId != call.Scope.SnapshotId {
-		observed.Examination = nil
-		observed.Gaps = append(append(modelvalue.List[string](nil), observed.Gaps...), "repository examination snapshot does not match the request")
-	}
-	return observed
-}
-
-func repositoryGap(scope contracts.EvidenceScope, reason string) contracts.RepositoryEvidenceResult {
-	return contracts.RepositoryEvidenceResult{Scope: scope, Gaps: modelvalue.List[string]{reason}}
+	return scopedRepositoryExamination(call, observed)
 }
