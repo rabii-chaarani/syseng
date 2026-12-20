@@ -43,7 +43,10 @@ func insertRetainedExamination(ctx context.Context, tx *sql.Tx, caller sysengcon
 	if err != nil {
 		return err
 	}
-	if existing == nil || !sameRetainedExamination(*existing, *record) {
+	if existing == nil {
+		return sql.ErrNoRows
+	}
+	if !sameRetainedExamination(*existing, *record) {
 		return errors.New("examination ID already retains different evidence")
 	}
 	return nil
