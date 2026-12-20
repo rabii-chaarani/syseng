@@ -43,10 +43,7 @@ func TestWithGovernedRecordsCancellationAtReadinessDoesNotInvokeCallback(t *test
 		}
 		var readyObserved atomic.Bool
 		ctx, cancel, observed := newCancelOnDoneCallContext(3, func() {
-			readyObserved.Store(waitForDatabaseChange(path, initial, 3*time.Second))
-			if readyObserved.Load() {
-				time.Sleep(10 * time.Millisecond)
-			}
+			readyObserved.Store(waitForRecordsSchema(path, initial, 3*time.Second))
 		})
 		var callbacks atomic.Int32
 		err = broker.WithGovernedRecords(ctx, path, func(context.Context, *gateway.OperationGateway) error {
@@ -63,7 +60,7 @@ func TestWithGovernedRecordsCancellationAtReadinessDoesNotInvokeCallback(t *test
 		if !readyObserved.Load() || observed.doneCalls.Load() < 3 {
 			t.Fatal("readiness control did not observe the ProjectRecords index")
 		}
-		if !hasProjectRecordsIndex(path) {
+		if !hasProjectRecordsIndexes(path) {
 			t.Fatal("ProjectRecords readiness index was not present after cancellation")
 		}
 		if callbacks.Load() != 0 {
@@ -215,7 +212,7 @@ func initializeRecordsFile(path string) (os.FileInfo, error) {
 	return os.Stat(path)
 }
 
-func waitForDatabaseChange(path string, initial os.FileInfo, timeout time.Duration) bool {
+func waitForRecordsSchema(path string, initial os.FileInfo, timeout time.Duration) bool {
 	timer := time.NewTimer(timeout)
 	defer timer.Stop()
 	ticker := time.NewTicker(time.Millisecond)
@@ -235,18 +232,52 @@ func waitForDatabaseChange(path string, initial os.FileInfo, timeout time.Durati
 				lastSize, lastModified = info.Size(), info.ModTime()
 				changedAt = time.Now()
 			} else if !changedAt.IsZero() && time.Since(changedAt) >= 50*time.Millisecond {
-				return true
+				// Avoid querying during writes. A quiet interval alone cannot
+				// distinguish a stalled migration from a committed schema.
+				if hasProjectRecordsIndexes(path) {
+					return true
+				}
+				changedAt = time.Now()
 			}
 		}
 	}
 }
 
-func hasProjectRecordsIndex(path string) bool {
+func hasProjectRecordsIndexes(path string) bool {
 	db, err := sql.Open("sqlite", path)
 	if err != nil {
 		return false
 	}
 	defer db.Close()
 	var found int64
-	return db.QueryRow(`SELECT EXISTS(SELECT 1 FROM sqlite_master WHERE type = 'index' AND name = 'project_records_planning_id')`).Scan(&found) == nil && found != 0
+	return db.QueryRow(`SELECT COUNT(*) FROM sqlite_master
+        WHERE type = 'index' AND tbl_name = 'project_records' AND name IN (
+            'project_records_planning_id',
+            'project_records_planning_save_fence_id',
+            'project_records_planning_save_checkpoint_id',
+            'project_records_planning_save_receipt_id',
+            'project_records_planning_save_application_id',
+            'project_records_planning_save_publication_id'
+        )`).Scan(&found) == nil && found == 6
+}
+
+func TestReadinessRejectsStablePartialSchema(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "partial.sqlite")
+	initial, err := initializeRecordsFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	db, err := sql.Open("sqlite", path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	// Simulate a stalled startup after the first index but before the
+	// planning-save indexes are committed.
+	if _, err := db.Exec("CREATE TABLE project_records (id INTEGER); CREATE UNIQUE INDEX project_records_planning_id ON project_records(id)"); err != nil {
+		t.Fatal(err)
+	}
+	if waitForRecordsSchema(path, initial, 250*time.Millisecond) {
+		t.Fatal("stable partial schema signalled readiness")
+	}
 }
