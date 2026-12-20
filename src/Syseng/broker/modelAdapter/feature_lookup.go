@@ -55,11 +55,11 @@ func (export modelAPIExport) projectFeatures(key string) ([]bc.FeatureEvidence, 
 		if e.IsLibraryElement || (e.Type != "ActionDefinition" && !strings.HasSuffix(e.Type, "ActionUsage")) {
 			continue
 		}
-		if e.Name != "" && e.QualifiedName == "" {
-			return nil, errors.New("missing qualified action identity")
-		}
 		if e.Name != key && e.QualifiedName != key {
 			continue
+		}
+		if e.QualifiedName == "" {
+			return nil, errors.New("missing qualified action identity")
 		}
 		actions, err := effectiveActions(e, byID)
 		if err != nil {

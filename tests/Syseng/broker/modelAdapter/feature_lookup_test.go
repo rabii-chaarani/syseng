@@ -90,3 +90,19 @@ func TestFeatureLookupRetainsNamedActionsBesideAnonymousUsage(t *testing.T) {
 		})
 	}
 }
+
+func TestUnqualifiedNestedActionOnlyBlocksMatchingSelection(t *testing.T) {
+	t.Setenv("SYSENG_ENABLE_FEATURE_LOOKUP", "1")
+	scope := bc.EvidenceScope{ProjectId: "p", SnapshotId: "s"}
+	root := writeEvidenceFixture(t, map[string]string{"model/entry.sysml": "package Demo { action def Leaf; action def Root { action : Leaf { action nested; } } action def Unrelated; }"})
+	for _, key := range []string{"Demo::Unrelated", "nested"} {
+		got := runEvidenceCall(t, root, scope, bc.ModelEvidenceCall{Scope: scope, ModelEntry: "model/entry.sysml", Operation: bc.ModelEvidenceOperationInspectFeatures, Exchange: &bc.EvidenceExchange{InvocationId: "i", RequestId: "r"}, FeatureSelection: &key})
+		if key == "nested" {
+			if got.Blocker == nil || got.FeatureLookupComplete != nil {
+				t.Fatalf("invented nested identity %+v", got)
+			}
+		} else if got.Blocker != nil || len(got.Features) != 1 || !slices.Equal(got.Features[0].Actions, []string{key}) {
+			t.Errorf("unrelated qualified action lost %+v", got.Features)
+		}
+	}
+}
