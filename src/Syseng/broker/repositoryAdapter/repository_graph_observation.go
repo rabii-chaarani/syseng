@@ -1,6 +1,7 @@
 package repositoryAdapter
 
 import (
+	"slices"
 	"strings"
 
 	"github.com/rabii-chaarani/syseng/src/Syseng/broker/contracts"
@@ -12,6 +13,7 @@ func scopedGraphObservation(call contracts.RepositoryEvidenceCall, observed cont
 		return repositoryCallGap(call, "repository evidence graph generation is unavailable")
 	}
 	observed.GraphGeneration = cloneEvidenceString(observed.GraphGeneration)
+	observed.EditTargets = slices.Clone(observed.EditTargets)
 	observed.GoModule = nil
 	if observed.Examination != nil && observed.Examination.SnapshotId != call.Scope.SnapshotId {
 		observed.Examination = nil

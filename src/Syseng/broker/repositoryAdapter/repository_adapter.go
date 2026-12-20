@@ -77,6 +77,10 @@ func resolveSelection(ctx context.Context, call *contracts.RepositorySelectionRe
 		return block("repository selection caller is invalid")
 	case ctx.Err() != nil:
 		return block("repository selection was cancelled")
+	case strings.TrimSpace(call.SnapshotKey) == "":
+		return block("repository selection key is required")
+	case call.BindTraceGraph != nil && *call.BindTraceGraph:
+		return block("scope-only resolver cannot verify a trace graph binding")
 	case resolve == nil:
 		return block("repository selection resolver is unavailable")
 	}
