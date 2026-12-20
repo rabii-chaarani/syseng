@@ -43,12 +43,16 @@ func DispatchEngineerWorkflow(
 		return err
 	}
 
+	request := contractValue(call)
 	reply := handler(ctx, call)
 	if err := ctx.Err(); err != nil {
 		return err
 	}
 	if isNilContractValue(reply) {
 		return errors.New("engineer workflow handler returned a nil reply")
+	}
+	if !matchesEngineerReply(request, reply) {
+		return errors.New("engineer workflow reply does not match the request")
 	}
 	return sendEngineerWorkflowReply(ctx, port.Reply, reply)
 }
