@@ -174,3 +174,7 @@ func engineerScenarioExchange[Request, Reply any](ctx context.Context, done <-ch
 		return result, ctx.Err()
 	}
 }
+
+func (s *engineerScenarioSession) MatchesInvocation(caller identity.AuthenticatedCaller, id string) bool {
+	return s != nil && caller == s.caller && id == s.invocation
+}

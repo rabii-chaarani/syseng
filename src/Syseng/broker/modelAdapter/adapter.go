@@ -12,6 +12,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"runtime"
 	"sort"
 	"strings"
 
@@ -170,6 +171,8 @@ func (a *Adapter) handle(ctx context.Context, call contracts.ModelEvidenceCall) 
 	}
 
 	switch call.Operation {
+	case contracts.ModelEvidenceOperationInspectFeatures:
+		return a.inspectFeatures(ctx, call)
 	case contracts.ModelEvidenceOperationLoad:
 		return a.load(ctx, call)
 	case contracts.ModelEvidenceOperationValidate:
@@ -692,7 +695,12 @@ func (a Adapter) pinnedSysML() (string, error) {
 	if _, err := io.Copy(hash, file); err != nil {
 		return "", fmt.Errorf("verify pinned OpenSysML executable: %w", err)
 	}
-	if got := hex.EncodeToString(hash.Sum(nil)); got != pinnedSysMLSHA256 {
+	expected := pinnedSysMLSHA256
+	// The portable verification worker uses the Linux release from setup-codex-cloud.sh.
+	if runtime.GOOS == "linux" && runtime.GOARCH == "amd64" {
+		expected = "5306c9fc65b8491f428daa1a2e0d38c5a276cbe11bb10bdb2169b8b5ef2d8a60"
+	}
+	if got := hex.EncodeToString(hash.Sum(nil)); got != expected {
 		return "", fmt.Errorf("OpenSysML executable does not match the approved 0.13.0 pin")
 	}
 	return executable, nil

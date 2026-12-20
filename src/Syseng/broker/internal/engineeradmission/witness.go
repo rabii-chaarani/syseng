@@ -17,6 +17,7 @@ type witnessKey struct{}
 type ingressKey struct{}
 
 type ingress struct {
+	lifetime context.Context
 	caller   contracts.AuthenticatedCaller
 	payload  []byte
 	consumed atomic.Bool
@@ -24,11 +25,16 @@ type ingress struct {
 
 // WithVerifiedIngress records the caller and bytes after the broker resolves the protected channel.
 func WithVerifiedIngress(parent context.Context, caller contracts.AuthenticatedCaller, payload []byte) (context.Context, func()) {
-	entry := &ingress{caller: caller, payload: bytes.Clone(payload)}
-	return context.WithValue(parent, ingressKey{}, entry), func() { entry.consumed.Store(true) }
+	ctx, cancel := context.WithCancel(parent)
+	entry := &ingress{lifetime: ctx, caller: caller, payload: bytes.Clone(payload)}
+	return context.WithValue(ctx, ingressKey{}, entry), func() {
+		entry.consumed.Store(true)
+		cancel()
+	}
 }
 
 type witness struct {
+	ingress   context.Context
 	mu        sync.Mutex
 	lifetime  context.Context
 	caller    contracts.AuthenticatedCaller
@@ -50,7 +56,7 @@ func BindInvestigation(parent context.Context, caller contracts.AuthenticatedCal
 		return nil, nil, errors.New("UC06 admission requires an authenticated engineer caller")
 	}
 	source, ok := parent.Value(ingressKey{}).(*ingress)
-	if !ok || source == nil || source.caller != caller || !bytes.Equal(payload, source.payload) || !source.consumed.CompareAndSwap(false, true) {
+	if !ok || source == nil || source.lifetime.Err() != nil || source.caller != caller || !bytes.Equal(payload, source.payload) || !source.consumed.CompareAndSwap(false, true) {
 		return nil, nil, errors.New("UC06 admission requires verified engineer workflow ingress")
 	}
 	payload = source.payload
@@ -77,8 +83,11 @@ func BindInvestigation(parent context.Context, caller contracts.AuthenticatedCal
 	if request.ModelType() != operation {
 		return nil, nil, errors.New("UC06 admission operation is not the catalogued InvestigateFeature")
 	}
-	requestCtx, cancel := context.WithCancel(parent)
+	requestCtx, cancelRequest := context.WithCancel(parent)
+	stop := context.AfterFunc(source.lifetime, cancelRequest)
+	cancel := func() { stop(); cancelRequest() }
 	entry := &witness{
+		ingress:   source.lifetime,
 		lifetime:  requestCtx,
 		caller:    caller,
 		operation: operation,
@@ -104,7 +113,7 @@ func ConsumeInvestigation(ctx context.Context, payload []byte) (contracts.Authen
 	}
 	entry.mu.Lock()
 	defer entry.mu.Unlock()
-	if err := entry.lifetime.Err(); err != nil {
+	if entry.lifetime.Err() != nil || entry.ingress.Err() != nil {
 		return contracts.AuthenticatedCaller{}, contracts.InvestigateFeature{}, errors.New("UC06 admission witness has expired")
 	}
 	if err := ctx.Err(); err != nil {

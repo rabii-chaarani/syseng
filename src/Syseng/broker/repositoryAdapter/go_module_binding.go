@@ -22,11 +22,3 @@ func validateGoModuleBinding(call contracts.RepositoryEvidenceCall) error {
 	}
 	return nil
 }
-
-func repositoryProviderCall(call contracts.RepositoryEvidenceCall) contracts.RepositoryEvidenceCall {
-	if call.UseCaseId == goModuleUseCase {
-		exchange, model, directory := *call.Exchange, *call.RelatedModel, *call.GoPackageDirectory
-		call.Exchange, call.RelatedModel, call.GoPackageDirectory = &exchange, &model, &directory
-	}
-	return call
-}

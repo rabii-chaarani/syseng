@@ -1,0 +1,105 @@
+name: Milestone 1 verification
+
+on:
+  pull_request:
+    branches: [dev]
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    if: github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'codex/m1-broker-services'
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: ubuntu-24.04
+            platform: linux-amd64
+            archive: d62166d9d2757c5a0e7e0ce589d44e922f96b0ad71e211a7d56aa4fdce161740
+            binary: 5306c9fc65b8491f428daa1a2e0d38c5a276cbe11bb10bdb2169b8b5ef2d8a60
+          - runner: macos-15
+            platform: darwin-arm64
+            archive: 6396c8a76f4dc6fb6844573b17db931855b4e5fa13f615f132096209269a1f3a
+            binary: fd1619dd5f68586709e543d39d1f6cd7bbfcfdd6d38f1169325acf07e9d380fe
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 25
+    env:
+      GOTOOLCHAIN: local
+      CGO_ENABLED: '1'
+      PLATFORM: ${{ matrix.platform }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          ref: ${{ github.event.pull_request.head.sha }}
+      - uses: actions/setup-go@44694675825211faa026b3c33043df3e48a5fa00
+        with:
+          go-version: '1.27.4'
+          cache: false
+      - name: Verify revision and standalone tools
+        shell: bash
+        env:
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          ARCHIVE_SHA: ${{ matrix.archive }}
+          BINARY_SHA: ${{ matrix.binary }}
+        run: |
+          tested=$(git rev-parse HEAD)
+          echo "base=$BASE_SHA head=$HEAD_SHA tested=$tested"
+          test "$tested" = "$HEAD_SHA"
+          go version
+          test "$(go version)" = "go version go1.27.4 ${PLATFORM/-//}"
+          tools=$(mktemp -d "$RUNNER_TEMP/opensysml.XXXXXXXX")
+          cd "$tools"
+          curl -fsSL --retry 3 "https://github.com/Open-MBEE/OpenSysML/releases/download/v0.13.0/sysml-$PLATFORM.tar.gz" -o cli.tgz
+          echo "$ARCHIVE_SHA  cli.tgz" | shasum -a 256 -c -
+          tar -xOzf cli.tgz "sysml-$PLATFORM" > sysml
+          echo "$BINARY_SHA  sysml" | shasum -a 256 -c -
+          chmod 755 sysml
+          ./sysml -version
+          pwd -P >> "$GITHUB_PATH"
+      - name: Verify standalone contracts and broker
+        if: runner.os == 'Linux'
+        shell: bash
+        run: |
+          python3 -m unittest discover -s tests/model -p 'test_go_compiler*.py'
+          go test -count=1 ./...
+          go test -race -count=1 ./src/Syseng/broker/... ./tests/Syseng/broker/...
+          go vet ./src/Syseng/broker/... ./tests/Syseng/broker/...
+      - name: Verify native worker and broker cases
+        if: runner.os == 'macOS'
+        shell: bash
+        env:
+          TMPDIR: /private/tmp
+        run: |
+          go test -count=1 -json ./src/Syseng/broker ./tests/Syseng/broker/modelAdapter \
+            ./tests/Syseng/broker/projectRecords ./tests/Syseng/broker/repositoryAdapter ./tests/Syseng/broker/testRunner \
+            -run '^(TestGovernedInvestigationProviders|TestLinkedCheckProcess|TestLinkedCheckDelivery|TestPinnedFeatureLookup|TestLoadsSelectedSnapshotAndBlocksMismatchedScopeWithoutStaleEvidence|TestExaminationIDCannotReplaceRetainedSnapshot|TestFeatureLinkBinding|TestRunnerTarget.*)$' \
+            | tee "$RUNNER_TEMP/results.jsonl"
+          python3 - "$RUNNER_TEMP/results.jsonl" <<'PY'
+          import json, sys
+          cases = {
+              "src/Syseng/broker": [
+                  "TestLinkedCheckProcess", "TestLinkedCheckDelivery/pass", "TestLinkedCheckDelivery/fail",
+                  "TestLinkedCheckDelivery/interrupted", "TestLinkedCheckDelivery/wrong_actual",
+                  "TestGovernedInvestigationProviders/matching", "TestGovernedInvestigationProviders/wrong_revision",
+                  "TestGovernedInvestigationProviders/unavailable", "TestGovernedInvestigationProviders/wrong_model",
+              ],
+              "tests/Syseng/broker/modelAdapter": [
+                  "TestLoadsSelectedSnapshotAndBlocksMismatchedScopeWithoutStaleEvidence",
+                  "TestPinnedFeatureLookup/Run", "TestPinnedFeatureLookup/Main::Run",
+                  "TestPinnedFeatureLookup/Lib::Base::work", "TestPinnedFeatureLookup/Absent",
+              ],
+              "tests/Syseng/broker/projectRecords": ["TestExaminationIDCannotReplaceRetainedSnapshot"],
+              "tests/Syseng/broker/repositoryAdapter": ["TestFeatureLinkBinding/valid", "TestFeatureLinkBinding/wrong_model"],
+              "tests/Syseng/broker/testRunner": ["TestRunnerTargetAndEvidenceHaveSeparateOwnership", "TestRunnerTargetRequiresCompleteResolution/build"],
+          }
+          required = {("github.com/rabii-chaarani/syseng/" + pkg, name) for pkg, names in cases.items() for name in names}
+          with open(sys.argv[1]) as stream:
+              for event in map(json.loads, stream):
+                  if event["Action"] == "pass":
+                      required.discard((event["Package"], event.get("Test")))
+          if required:
+              sys.exit(f"Missing passing test events: {sorted(required)}")
+          PY

@@ -2,10 +2,8 @@ package repositoryAdapter
 
 import (
 	"context"
-	"strings"
 
 	contracts "github.com/rabii-chaarani/syseng/src/Syseng/broker/contracts"
-	contractbase "github.com/rabii-chaarani/syseng/src/Syseng/internal/contractbase"
 )
 
 // SelectionResolver supplies a trusted mapping from opaque keys to immutable scopes.
@@ -35,64 +33,25 @@ func run(ctx context.Context, port contracts.RepositoryEvidencePort, observe fun
 				resolveRequests = nil
 				continue
 			}
-			result := resolveSelection(ctx, call, resolve)
-			select {
-			case <-ctx.Done():
+			if !deliver(ctx, port.ResolvedSelection, resolveSelection(ctx, call, resolve)) {
 				return
-			case port.ResolvedSelection <- result:
 			}
 		case call, ok := <-port.Request:
 			if !ok {
 				return
 			}
-
-			result := repositoryObservation(ctx, call, observe)
-
-			select {
-			case <-ctx.Done():
+			if !deliver(ctx, port.Result, repositoryObservation(ctx, call, observe)) {
 				return
-			case port.Result <- result:
 			}
 		}
 	}
 }
 
-func resolveSelection(ctx context.Context, call *contracts.RepositorySelectionResolutionCall, resolve SelectionResolver) *contracts.RepositorySelectionResolutionResult {
-	result := &contracts.RepositorySelectionResolutionResult{}
-	if call == nil {
-		blocker := "repository selection call is unavailable"
-		result.Blocker = &blocker
-		return result
-	}
-	result.Exchange = call.Exchange
-	block := func(reason string) *contracts.RepositorySelectionResolutionResult {
-		result.Blocker = &reason
-		return result
-	}
-	switch {
-	case strings.TrimSpace(call.Exchange.InvocationId) == "" || strings.TrimSpace(call.Exchange.RequestId) == "":
-		return block("repository selection exchange is incomplete")
-	case strings.TrimSpace(call.Caller.PrincipalId) == "" || strings.TrimSpace(call.Caller.ProjectId) == "" ||
-		(call.Caller.Role != contractbase.CallerRoleAgent && call.Caller.Role != contractbase.CallerRoleEngineer):
-		return block("repository selection caller is invalid")
-	case ctx.Err() != nil:
-		return block("repository selection was cancelled")
-	case resolve == nil:
-		return block("repository selection resolver is unavailable")
-	}
-
-	scope, err := resolve(ctx, *call)
-	switch {
-	case ctx.Err() != nil:
-		return block("repository selection was cancelled")
-	case err != nil:
-		return block("repository selection could not be resolved")
-	case scope.ProjectId != call.Caller.ProjectId:
-		return block("repository selection resolved outside the caller's project")
-	case strings.TrimSpace(scope.SnapshotId) == "":
-		return block("repository selection resolved without an immutable snapshot ID")
-	default:
-		result.Scope = &scope
-		return result
+func deliver[T any](ctx context.Context, out chan<- T, result T) bool {
+	select {
+	case <-ctx.Done():
+		return false
+	case out <- result:
+		return true
 	}
 }
