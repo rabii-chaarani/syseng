@@ -117,10 +117,10 @@ class Connection:
     target: Endpoint
 
 
-def command(sysml, directory, *args):
+def command(sysml, directory, *args, timeout=120):
     result = subprocess.run(
         [sysml, "-quiet", "-no-record-cache", *map(str, args)],
-        cwd=directory, capture_output=True, text=True, timeout=120,
+        cwd=directory, capture_output=True, text=True, timeout=timeout,
     )
     if result.returncode:
         raise ValueError(f"OpenSysML exited {result.returncode}: {(result.stderr or result.stdout).strip()}")
@@ -137,7 +137,8 @@ def export_model(sysml, directory, sources, inherited=True):
     library = directory / "library-refs.json"
     membership = ("-inherited-members",) if inherited else ()
     command(sysml, directory, *membership, "-convert", "api-json",
-            "-library-references", library, "-o", graph, *source_arguments(directory, sources))
+            "-library-references", library, "-o", graph, *source_arguments(directory, sources),
+            timeout=300 if inherited else 120)
     with graph.open(encoding="utf-8") as data, library.open(encoding="utf-8") as standard:
         return Model(json.load(data), json.load(standard))
 

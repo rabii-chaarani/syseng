@@ -8,6 +8,7 @@ import subprocess
 import sys
 from tempfile import TemporaryDirectory
 import unittest
+from unittest.mock import patch
 
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "planning"))
@@ -104,6 +105,16 @@ class LocalSlotMultiplicityTest(unittest.TestCase):
 
 
 class ArchitectureDiscoveryTest(unittest.TestCase):
+    def test_only_inherited_exports_get_the_longer_deadline(self):
+        with TemporaryDirectory() as directory:
+            root = Path(directory)
+            model = root / "fixture.sysml"
+            model.write_text(FIXTURE, encoding="utf-8")
+            for inherited, seconds in ((True, 300), (False, 120)):
+                with patch("go_compiler_model.subprocess.run", wraps=subprocess.run) as run:
+                    export_model(os.environ.get("SYSML", "sysml"), root, [model], inherited)
+                self.assertEqual(run.call_args.kwargs["timeout"], seconds)
+
     def test_inherited_behaviors_follow_each_component_occurrence(self):
         expected = {"Fixture::Worker::compute", "Fixture::Worker::job::phase"}
         sysml = os.environ.get("SYSML", "sysml")
