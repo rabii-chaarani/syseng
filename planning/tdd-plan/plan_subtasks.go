@@ -7,7 +7,9 @@ package main
 import (
 	"encoding/json"
 	"fmt"
+	"os"
 
+	"github.com/rabii-chaarani/syseng/planning/internal/acceptance"
 	"github.com/rabii-chaarani/syseng/planning/internal/tasksubtasks"
 )
 
@@ -17,15 +19,29 @@ func (p *generatedPlan) addTaskSubtasks(enabled bool) error {
 		return nil
 	}
 	sources := make([]tasksubtasks.Source, 0, len(p.OrderedKeys))
+	briefs := make(map[string]acceptance.Brief)
 	for _, id := range p.OrderedKeys {
-		var source tasksubtasks.Source
+		var source struct {
+			tasksubtasks.Source
+			AcceptanceCriteria []acceptance.Criterion
+			AcceptanceGap      string
+		}
 		if err := json.Unmarshal(p.Tasks[id], &source); err != nil {
 			return fmt.Errorf("read subtask scope for %s: %w", id, err)
 		}
 		source.ID = id
-		sources = append(sources, source)
+		if os.Getenv("SYSENG_ACCEPTANCE") == "1" && (source.Phase == "green" || source.Phase == "red") {
+			briefs[id] = acceptance.Brief{Criteria: source.AcceptanceCriteria, Gap: source.AcceptanceGap}
+		}
+		sources = append(sources, source.Source)
 	}
 	var err error
 	p.Subtasks, err = tasksubtasks.Generate(sources)
-	return err
+	if err != nil {
+		return err
+	}
+	for id, b := range briefs {
+		b.Describe(p.Subtasks[id])
+	}
+	return nil
 }

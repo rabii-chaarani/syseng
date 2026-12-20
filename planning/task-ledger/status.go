@@ -25,7 +25,7 @@ func ledgerStatus(tx *sql.Tx) (map[string]any, error) {
 	if err != nil {
 		return nil, err
 	}
-	ready, err := stringsByRow(tx, "SELECT id FROM ready_tasks")
+	ready, err := readyIDs(tx)
 	if err != nil {
 		return nil, err
 	}

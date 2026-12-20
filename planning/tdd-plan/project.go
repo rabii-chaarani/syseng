@@ -9,6 +9,7 @@ package main
 
 import (
 	"fmt"
+	"os"
 	"strings"
 )
 
@@ -36,6 +37,14 @@ func projectTasks(plan planInput, scaffold scaffoldInput, componentSubtasks bool
 	}
 	if err := addNativeReceipts(tasks, plan.tasks, scaffold); err != nil {
 		return nil, err
+	}
+	if os.Getenv("SYSENG_ACCEPTANCE") == "1" {
+		if plan.revision != scaffold.revision {
+			return nil, fmt.Errorf("acceptance requires matching architecture and scaffold revisions")
+		}
+		if err := addAcceptance(tasks, plan.revision); err != nil {
+			return nil, err
+		}
 	}
 	return tasks, nil
 }

@@ -3,10 +3,22 @@ package main
 import (
 	"database/sql"
 	"strings"
+
+	"github.com/rabii-chaarani/syseng/planning/internal/acceptance"
 )
 
 func runTransition(tx *sql.Tx, r request, s snapshot, report planReport) (any, error) {
-	var err error
+	enabled, err := acceptanceMode(tx)
+	if err != nil {
+		return nil, err
+	}
+	var brief *acceptance.Brief
+	if enabled {
+		brief, err = applyAcceptance(tx, r, s, &report)
+		if err != nil {
+			return nil, err
+		}
+	}
 	revision := report.Revision
 	var result any = report
 	switch r.command {
@@ -25,5 +37,5 @@ func runTransition(tx *sql.Tx, r request, s snapshot, report planReport) (any, e
 	if err != nil {
 		return nil, err
 	}
-	return result, nil
+	return presentBrief(result, brief), nil
 }

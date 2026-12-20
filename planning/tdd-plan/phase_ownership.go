@@ -26,7 +26,7 @@ func referencedCases(key string, base *taskRecord, cases map[string]caseRecord, 
 
 // ownedCases selects this task's use case and rejects a second owner.
 func ownedCases(ids []string, step string, cases map[string]caseRecord, assigned map[string]bool) ([]string, error) {
-	var owned []string
+	owned := []string{}
 	for _, id := range ids {
 		if cases[id].useCase != step {
 			continue

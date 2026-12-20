@@ -13,11 +13,13 @@ package main
 
 import (
 	"database/sql"
+	"github.com/rabii-chaarani/syseng/planning/internal/acceptance"
 
 	"github.com/rabii-chaarani/syseng/planning/internal/nativequalification"
 )
 
 type taskView struct {
+	Brief *acceptance.Brief `json:"acceptance,omitempty"`
 	taskSummary
 	Outcome            string         `json:"outcome"`
 	RecordedOutcome    string         `json:"recorded_outcome,omitempty"`

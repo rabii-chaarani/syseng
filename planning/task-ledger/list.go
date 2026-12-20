@@ -22,7 +22,7 @@ func taskList(tx *sql.Tx, r request) ([]taskSummary, error) {
 		return nil, err
 	}
 	if r.command == "ready" {
-		ids, err := stringsByRow(tx, "SELECT id FROM ready_tasks")
+		ids, err := readyIDs(tx)
 		if err != nil {
 			return nil, err
 		}
