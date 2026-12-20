@@ -41,11 +41,32 @@ class GeneratedActionBindingsTest(unittest.TestCase):
         })
         self.assertTrue(all(row["kind"] == "interpreted" and row["target"]["package"] == RUNTIME for row in rows))
 
-    def test_provider_hops_use_site_keys_and_early_simulation_stays_open(self):
+    def test_provider_hops_and_early_simulation_use_the_pinned_execution_sites(self):
         rows = self.bindings()
         providers = [row for row in rows if row["kind"] == "provider-dispatch"]
         sites = {row["site"]["scope"] for row in providers}
+        self.assertEqual(len(providers), len(sites))
         self.assertEqual(sites, {
+            "SysengUC01EarlySimulation::RunRequestedEarlySimulation::observeIntent",
+            "SysengUC01EarlySimulation::RunRequestedEarlySimulation::selectScenario",
+            "SysengUC01EarlySimulation::RunRequestedEarlySimulation::admitExecution",
+            "SysengUC01EarlySimulation::RunRequestedEarlySimulation::launchScenario",
+            "SysengUC01EarlySimulation::RunRequestedEarlySimulation::observeTerminal",
+            "SysengUC01GovernedDraftPreparation::RunGovernedDraftContinuation::evaluateRules",
+            "SysengUC01GovernedDraftPreparation::RunGovernedDraftContinuation::prepareEffect",
+            "SysengUC01GovernedDraftPreparation::RunGovernedDraftContinuation::readPreparation",
+            "SysengUC01GovernedDraftWrite::CommitGovernedDraft::readCommitted",
+            "SysengUC01GovernedDraftWrite::CommitGovernedDraft::commit",
+            "SysengUC01GovernedValidationRegistration::SettlePreparedDraftRegistration::register",
+            "SysengUC01GovernedValidationRegistration::SettlePreparedDraftRegistration::selectRead",
+            "SysengUC01GovernedValidationRegistration::SettlePreparedDraftRegistration::readRegistration",
+            "SysengUC01GovernedValidationRegistration::SettlePreparedDraftRegistration::identify",
+            "SysengUC01GovernedValidationRun::RegisterAndObserveDraftValidation::identifyValidation",
+            "SysengUC01GovernedValidationRun::RegisterAndObserveDraftValidation::observe",
+            "SysengUC01InitialScheduleCurrent::ReadCurrentFirstNeedsSchedule::read",
+            "SysengUC01InitialScheduleOrder::OrderFirstNeedsSchedule::compareAndInitialize",
+            "SysengUC01InitialScheduleRecovery::FirstNeedsScheduleRecovery::verifyingRecovery::lookup::observe",
+            "SysengUC01InitialScheduleSelection::FirstNeedsScheduleSelection::resolvingSelection::resolve::readPreflight",
             "SysengUC02Save::SaveAndReturn::saveCandidate",
             "SysengUC08Workflow::ExerciseScenarioWorkflow::checkInputs",
             "SysengUC08Workflow::ExerciseScenarioWorkflow::checkStartBehaviour",
@@ -54,7 +75,9 @@ class GeneratedActionBindingsTest(unittest.TestCase):
             "SysengUC08Workflow::ExerciseScenarioWorkflow::runScenario",
         })
         self.assertTrue(all(row["target"]["symbol"] == "(*execution).callProvider" for row in providers))
-        self.assertFalse(any(row["model"].startswith("SysengUC01Simulation__RunEarlySimulation") for row in rows))
+        prefix = "SysengUC01Simulation__RunEarlySimulation"
+        self.assertEqual({row["model"][len(prefix):] for row in rows if row["model"].startswith(prefix)},
+                         {"", "__executeRequestedSimulation", "__reportScenario", "__clearPrevious"})
 
     def test_machine_start_executes_root_entry_before_the_initial_vertex(self):
         from go_compiler_action_bindings import machine_sites

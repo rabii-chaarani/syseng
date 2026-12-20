@@ -115,7 +115,8 @@ class TraceabilityInputBindingTest(unittest.TestCase):
                 return []
 
             def audit_snapshot(graph, source_files, action_bindings, model_sources, root_arg,
-                               metadata_arg, model_sha256, *, model_root=None):
+                               metadata_arg, model_sha256, *, model_root=None, concrete_provider_sites):
+                self.assertEqual(concrete_provider_sites, ())
                 self.assertEqual(graph, {element["@id"]: element})
                 self.assertEqual(model_sha256, expected_model_sha256)
                 self.assertEqual(len(model_sources), 1)
