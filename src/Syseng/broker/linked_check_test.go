@@ -171,3 +171,31 @@ func TestLinkedCheckProcess(t *testing.T) {
 		t.Fatalf("launched %d checks", calls.Load())
 	}
 }
+
+func TestLinkedCheckAdmissionIsOneShot(t *testing.T) {
+	for _, retired := range []bool{false, true} {
+		c, request := registeredCheck()
+		var launched int
+		c.Execute = func(context.Context, bc.VerificationTarget) bc.RunnerObservation {
+			launched++
+			return bc.RunnerObservation{}
+		}
+		payload, _ := json.Marshal(request)
+		ctx, cancel := context.WithCancel(t.Context())
+		verified, retire := engineeradmission.WithVerifiedIngress(ctx, c.Caller, payload)
+		a, err := c.Admit(verified, c.Caller, payload)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if retired {
+			cancel()
+		}
+		a.Execute(t.Context(), c.Target)
+		a.Execute(t.Context(), c.Target)
+		cancel()
+		retire()
+		if (retired && launched != 0) || (!retired && launched != 1) {
+			t.Errorf("retired=%t launches=%d", retired, launched)
+		}
+	}
+}

@@ -5,6 +5,7 @@ import (
 	"errors"
 	"reflect"
 	"slices"
+	"sync/atomic"
 
 	bc "github.com/rabii-chaarani/syseng/src/Syseng/broker/contracts"
 	"github.com/rabii-chaarani/syseng/src/Syseng/broker/internal/engineeradmission"
@@ -27,12 +28,17 @@ type LinkedCheck struct {
 }
 
 type CheckAdmission struct {
+	lifetime     context.Context
+	claimed      *atomic.Bool
 	registration LinkedCheck
 	dispatch     bc.WorkflowDispatch
 	resolution   review.ResolutionEvidence
 }
 
 func (c LinkedCheck) Admit(ctx context.Context, caller api.AuthenticatedCaller, payload []byte) (*CheckAdmission, error) {
+	if ctx == nil {
+		return nil, errors.New("missing verification context")
+	}
 	if err := ctx.Err(); err != nil {
 		return nil, err
 	}
@@ -44,6 +50,7 @@ func (c LinkedCheck) Admit(ctx context.Context, caller api.AuthenticatedCaller, 
 	if err != nil {
 		return nil, err
 	}
+	c.Target.Functions = slices.Clone(c.Target.Functions)
 	r := review.ResolutionEvidence{Behaviour: call.Behaviour, CaseId: call.CaseId}
 	switch {
 	case c.Caller != caller || c.Model != call.Model || c.Repository != call.Repository || c.Behaviour != call.Behaviour || c.Target.CaseId != call.CaseId || c.Execute == nil || c.Assess == nil:
@@ -55,7 +62,7 @@ func (c LinkedCheck) Admit(ctx context.Context, caller api.AuthenticatedCaller, 
 		target.Functions = slices.Clone(target.Functions)
 		r.Target = &target
 	}
-	return &CheckAdmission{registration: c, dispatch: bc.WorkflowDispatch{Caller: caller, InvocationId: id, Request: call}, resolution: r}, nil
+	return &CheckAdmission{lifetime: ctx, claimed: new(atomic.Bool), registration: c, dispatch: bc.WorkflowDispatch{Caller: caller, InvocationId: id, Request: call}, resolution: r}, nil
 }
 
 func (a *CheckAdmission) RunOwner(ctx context.Context, port bc.WorkflowDispatchPort) error {
@@ -63,16 +70,23 @@ func (a *CheckAdmission) RunOwner(ctx context.Context, port bc.WorkflowDispatchP
 }
 
 func (a *CheckAdmission) Execute(ctx context.Context, target bc.VerificationTarget) bc.RunnerObservation {
+	if a == nil || a.claimed == nil || !a.claimed.CompareAndSwap(false, true) || a.lifetime.Err() != nil || ctx == nil {
+		return bc.RunnerObservation{LaunchCause: new("verification admission expired or already used")}
+	}
+	run, cancel := context.WithCancel(ctx)
+	defer cancel()
+	stop := context.AfterFunc(a.lifetime, cancel)
+	defer stop()
 	c := a.registration
 	if a.resolution.Target == nil || !reflect.DeepEqual(target, c.Target) || c.Authorize == nil || ctx.Err() != nil {
 		return bc.RunnerObservation{LaunchCause: new("check target is not authorized")}
 	}
 	proof := target
 	proof.Functions = slices.Clone(target.Functions)
-	if !c.Authorize(ctx, a.dispatch.InvocationId, proof) || ctx.Err() != nil {
+	if !c.Authorize(run, a.dispatch.InvocationId, proof) || run.Err() != nil || a.lifetime.Err() != nil {
 		return bc.RunnerObservation{LaunchCause: new("check launch denied")}
 	}
-	return c.Execute(ctx, target)
+	return c.Execute(run, target)
 }
 
 func (a *CheckAdmission) Exchange(ctx context.Context, peer bc.WorkflowDispatchPortPeer, checks bc.VerificationExecutionPortPeer, done <-chan error) (api.LinkedVerificationReply, error) {
