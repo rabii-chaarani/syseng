@@ -1,0 +1,1190 @@
+{
+  "cases": {
+    "VC-UC01-01": {
+      "behavior": "When the engineer provides a problem to solve, syseng shall start the needs interview.",
+      "condition": "Give syseng a problem to solve. Replay `missingProblem` and `prefix` with `check_uc01_workflow.py`. For a system run, use a fresh project and send the problem \"Import a survey file\" through `syseng_design`. Capture the first engineer prompt and approval state. The problem starts the needs interview. With the problem omitted, expect a request for it and no draft or review offer.",
+      "expected": "Syseng starts the needs interview.",
+      "owner": "DesignControl.UC01",
+      "requirements": [
+        "SysengUC01Requirements::startFromAProblemStatement"
+      ],
+      "source": "SysengUC01Verification::VerifyNeedsInterviewStarts::obj"
+    },
+    "VC-UC01-02": {
+      "behavior": "The needs draft shall record the problem and its context, the affected stakeholders, and each need's desired outcome and why it matters. Syseng shall capture examples, signs of success, known constraints and open questions when available.",
+      "condition": "Provide the interview information, including optional details. Repeat with a required detail missing. Use the `emptyContext`, `unpaired` and `prefix` controls in `check_uc01_workflow.py`. In a fresh engineer interview, enter distinct values for the problem, context, stakeholders, each outcome and its rationale, and the optional fields declared for the request. Compare the exact offered draft with that input list. Repeat with an optional field absent, an empty required context, and an outcome with no rationale. Record the missing-information prompt and absence of an approval offer in each required-field run.",
+      "expected": "The approval draft contains the problem and its context, affected stakeholders, and each need's outcome and rationale. Syseng captures optional details when supplied and asks for missing required information before requesting approval.",
+      "owner": "DesignControl.UC01",
+      "requirements": [
+        "SysengUC01Requirements::captureMinimumNeedsInformation"
+      ],
+      "source": "SysengUC01Verification::VerifyNeedsInformationCapture::obj"
+    },
+    "VC-UC01-03": {
+      "behavior": "At each later stage, syseng shall use the approved model and ask focused questions about unresolved decisions. The engineer may request a dedicated interview or provide supporting material.",
+      "condition": "Start a later stage with approved decisions and an open question. Exercise the optional interview and supply supporting material. Replay `interviewProvided`, `interviewMissing`, `openDecision` and `inputForged` with `check_uc01_workflow.py`. On an approved Needs revision, open the next stage with one unresolved choice. Supply distinct evidence once in the optional interview and once as supporting material. Record the read set, prompts and draft references against the prior approval record. An omitted or stale approved input cannot yield an offer and the prompt identifies the unresolved choice.",
+      "expected": "Syseng uses the approved decisions, asks about the open question and supports both optional ways of gathering information.",
+      "owner": "DesignControl.UC01",
+      "requirements": [
+        "SysengUC01Requirements::buildLaterDraftsFromApprovedDecisions"
+      ],
+      "source": "SysengUC01Verification::VerifyUseOfApprovedDecisions::obj"
+    },
+    "VC-UC01-04": {
+      "behavior": "Syseng shall guide the engineer through the following default sequence. The engineer may set a project-specific order. 1. Needs 2. Use cases 3. Requirements and verification planning 4. Behaviour, architecture and interfaces 5. Completed verification cases 6. Final validation",
+      "condition": "Run with the default stage order and with an order set by the engineer. Run `defaultOrder`, `multipleSlicesPerPart` and `wrongOrder` in `check_uc01_workflow.py`. Begin a fresh project on the default sequence and record each offered stage, including verification planning during requirements. Repeat with the engineer-selected Needs, Use cases, Design and Final validation sequence from the fixture. Compare the offer order and stage receipts to the selected sequences, then submit a reordered step as the refusal control.",
+      "expected": "Syseng follows the selected order. In the default order, verification planning begins during requirements.",
+      "owner": "DesignControl.UC01",
+      "requirements": [
+        "SysengUC01Requirements::guideTheStageSequence"
+      ],
+      "source": "SysengUC01Verification::VerifyStageSequence::obj"
+    },
+    "VC-UC01-05": {
+      "behavior": "Before requesting stage approval, syseng shall run the applicable checks on the draft. For component architecture in scope, these checks shall detect circular component dependencies and components missing a required API. If a check fails, syseng shall show the failing rule and affected model elements and block approval until the failure is resolved.",
+      "condition": "Run this case separately for a circular component dependency and for a component missing a required API. In each run, submit a draft with only that defect, then submit the corrected draft. Capture validation results, workflow states and approval requests for both submissions. Supply the two fingerprints and the expected failed rule and affected elements independently of the captured observations. Run the `cycle`, `api` and `corrected` fixtures and the verdict controls. Use ComponentA and ComponentB to predeclare the expected cycle and missing-API findings. Record each submitted fingerprint, the validation event, displayed finding and affected elements, and the approval state. After the correction, check that the ordered passing validation precedes the offer for the corrected fingerprint. Substitute a wrong rule or incomplete capture to exercise the evaluator.",
+      "expected": "For each defect, syseng shows the failing rule and affected model elements and blocks approval. The approval request follows a passing validation of the corrected draft.",
+      "owner": "DesignControl.UC01",
+      "requirements": [
+        "SysengUC01Requirements::validateBeforeRequestingStageApproval"
+      ],
+      "source": "SysengUC01Verification::VerifyValidationBeforeApproval::obj"
+    },
+    "VC-UC01-06": {
+      "behavior": "Syseng shall advance only after the engineer approves the exact draft. Any revision to an approved draft requires fresh approval.",
+      "condition": "Try to advance before approval. Approve the draft, then revise it. Replay `staleReply`, `choiceMissing`, `successful` and `correctionAccepted` with `check_uc01_workflow.py`. Submit a readable draft, attempt advancement before a decision, then approve its exact offer through the engineer review channel. Submit a changed draft and replay the previous decision. Compare draft fingerprints, offer IDs and approval ledger before and after each action. Only the exact current decision advances its draft.",
+      "expected": "Advancement requires approval of the exact reviewed draft. The revised draft requires fresh approval.",
+      "owner": "DesignControl.UC01",
+      "requirements": [
+        "SysengUC01Requirements::bindApprovalToTheReviewedDraft"
+      ],
+      "source": "SysengUC01Verification::VerifyApprovalOfTheExactDraft::obj"
+    },
+    "VC-UC01-07": {
+      "behavior": "If the engineer withholds approval, syseng shall revise and resubmit when feedback is clear, ask a focused question when a decision remains open, and identify any earlier approval the engineer may need to reopen.",
+      "condition": "Withhold approval and exercise each feedback scenario. Give clear corrections, leave a decision unresolved, and give feedback that affects an earlier approval. Start with the current Design offer. Run `correctWithholding`, `correctionAccepted`, `unresolvedWithholding`, `reopenBeforeCommit` and `declineReopenBeforeCommit` with `check_uc01_workflow.py`. In separate product attempts, submit the known correction, an unanswered choice and feedback tied to the earlier Requirements offer. Compare the next prompt or draft and the approval ledger with the expected branch. The earlier approval remains in force until the engineer reopens it.",
+      "expected": "Syseng applies clear corrections and resubmits the draft, asks a focused question about an unresolved decision, or flags the earlier decision for the engineer to decide whether to reopen, according to the feedback.",
+      "owner": "DesignControl.UC01",
+      "requirements": [
+        "SysengUC01Requirements::respondToWithheldApproval"
+      ],
+      "source": "SysengUC01Verification::VerifyResponseToWithheldApproval::obj"
+    },
+    "VC-UC01-08": {
+      "behavior": "When an earlier approved draft changes, syseng shall identify the affected later stages, revalidate them and request fresh approval for those stages.",
+      "condition": "Revise an earlier approved draft with known dependencies on some later stages. Use `awaitingDependentReview`, `reopenedAndReapproved` and `validationReadSetStale` in `check_uc01_workflow.py`. Approve Requirements, dependent Behaviour and Interfaces, and an independent Verification stage linked only to Needs. Reopen and change Requirements. Capture invalidation, validation read sets and new offers. Expect the Behaviour and Interfaces reassessments, the same independent Verification approval and refusal of stale validation evidence.",
+      "expected": "Syseng revalidates and requests fresh approval for only the later stages affected by the change.",
+      "owner": "DesignControl.UC01",
+      "requirements": [
+        "SysengUC01Requirements::reassessDependentStages"
+      ],
+      "source": "SysengUC01Verification::VerifyReassessmentOfDependentStages::obj"
+    },
+    "VC-UC01-09": {
+      "behavior": "Syseng shall run the agreed simulations during final validation once the full model is assembled. Syseng shall also run a simulation earlier when the engineer requests one.",
+      "condition": "Run final validation on the full model. In a separate run, have the engineer request a simulation earlier. Run `successful`, `earlySuccess` and `earlyAgentRequest` in `check_uc01_workflow.py`. Use the same small scenario with an independently listed action and output. Complete assembly once and record the scheduled simulation event after it. In fresh runs before assembly, submit an engineer request and an agent request for that scenario. Record caller, trace start and result. Only the authorized early request starts the early scenario.",
+      "expected": "Scheduled simulation runs during final validation once the model is assembled. An earlier run starts on the engineer's request.",
+      "owner": "DesignControl.UC01",
+      "requirements": [
+        "SysengUC01Requirements::simulateAtFinalValidationOrOnRequest"
+      ],
+      "source": "SysengUC01Verification::VerifySimulationTiming::obj"
+    },
+    "VC-UC01-10": {
+      "behavior": "Syseng shall report completion only when all of these conditions are met. - All five model parts are present and approved. - The full set of model checks passes. - Every approved need traces to requirements, and each requirement has a verification case with an expected result. - The engineer has reviewed the architecture and interfaces against the requirements and constraints. - The engineer has confirmed that the agreed simulations show the expected behaviour and that the model is the simplest one that captures it.",
+      "condition": "Exercise final acceptance with each completion condition missing in turn, then with all conditions met. Run the missing-artifact, stale-whole-check, trace, simulation and final-review controls and `successful` in `check_uc01_workflow.py`. In the product fixture, independently enumerate the five artifact parts, need and case traces, agreed runs and review confirmations. Start from all present and suppress each mandatory condition in its own run. Compare the completion reply and final offer, and restore the condition before the next control.",
+      "expected": "Syseng reports completion only once all five parts are present and approved, the full set of model checks passes, each approved need traces to requirements, and each requirement has a case with an expected result. The engineer has reviewed the architecture and interfaces against requirements and constraints and confirmed that the agreed simulations show the expected behaviour and the model is the simplest one that captures it.",
+      "owner": "DesignControl.UC01",
+      "requirements": [
+        "SysengUC01Requirements::completeWithAValidatedModel"
+      ],
+      "source": "SysengUC01Verification::VerifyCompletionConditions::obj"
+    },
+    "VC-UC01-11": {
+      "behavior": "Before writing an agent-proposed edit to the working model, syseng shall evaluate the human engineer's authorisation rules for the affected model elements and proposed modelling patterns. A write requires an applicable allow rule. For each matching prohibition, the engineer must have defined an explicit exception to that prohibition that applies to the edit. Syseng shall report denials to the agent and leave the working model unchanged.",
+      "condition": "Submit agent edits separately with no matching rule, with an allow rule alone, and with an allow rule plus a matching prohibition on a restricted element or modelling pattern. Test conflicts with no exception, an exception for a different prohibition or edit, and an exception covering the conflict. For multiple matching prohibitions, test partial and complete exception coverage. Also test an exception without an allow rule. Record the decision and compare the working model before and after each submission. Run the `policies` fixtures and their requirement observations in `check_uc01_workflow.py`. Use a disposable model with one named element and a distinct change to it. Configure each allow, prohibition and exception combination before submitting the exact edit. Compare revision identity and content before and after the call and capture the reply to the agent. Verify the permitted control writes exactly the expected edit and every denial retains the prior model.",
+      "expected": "An authorised edit has a matching allow rule and an applicable exception for every matching prohibition. Syseng reports each denied edit to the agent and leaves the working model unchanged.",
+      "owner": "DesignControl.UC01",
+      "requirements": [
+        "SysengUC01Requirements::enforceAgentEditAuthorisation"
+      ],
+      "source": "SysengUC01Verification::VerifyAgentEditAuthorisation::obj"
+    },
+    "VC-UC01-E2E": {
+      "behavior": "Syseng shall report completion only when all of these conditions are met. - All five model parts are present and approved. - The full set of model checks passes. - Every approved need traces to requirements, and each requirement has a verification case with an expected result. - The engineer has reviewed the architecture and interfaces against the requirements and constraints. - The engineer has confirmed that the agreed simulations show the expected behaviour and that the model is the simplest one that captures it.",
+      "condition": "Start with a fixed problem and work through the default workflow using scripted engineer and agent responses and scripted approval decisions. Run real model checks and simulation against a small SysML v2 model with agreed expected behaviour. Use the `successful` trace as workflow evidence. For the product run, start an empty project with the survey-import problem and script distinct engineer and agent replies for each default stage. Approve each exact offer, assemble the five artifact parts, run the actual model checks, and exercise a scenario with an independently scripted input and expected output. Preserve the assembled model, validation and simulation observations, and stage and final approval receipts. Compare each receipt to the reviewed fingerprint and the final outcomes to the independent expected results.",
+      "expected": "Syseng completes the default workflow and produces the full model, results from the checks and simulation, and approvals tied to the exact drafts reviewed.",
+      "owner": "DesignControl.UC01",
+      "requirements": [
+        "SysengUC01Requirements::completeWithAValidatedModel"
+      ],
+      "source": "SysengUC01Verification::VerifyTheCompleteDesignWorkflow::obj"
+    },
+    "VC-UC02-01": {
+      "behavior": "Syseng shall generate a plan when the requested revision, scenario selections and nonempty configured rule set resolve, the prerequisites are acyclic, and Syseng can determine the prerequisite order and an observable outcome for every task. Plan return is subject to successful saving under R-UC02-10. Syseng shall use the requested repository model revision and only planning rules configured by the human engineer. Planning shall work before model elements have links to code. If Syseng cannot resolve the requested revision, it shall identify it in the response and close the request without a plan. If a model gap prevents Syseng from determining the prerequisite order or an observable outcome for any task, Syseng shall return the blocking gaps and current request ID and close the request without a plan. In either case, planning after correction requires a new request.",
+      "condition": "Use a repository model for a system with no implementation or code links. Give a scenario different outcomes in two revisions and make the newer revision current. Have the engineer configure a rule that selects a prerequisite in the earlier revision. Request a plan for that revision and scenario. Have the engineer change the rule to select a different valid prerequisite and repeat the call. Use the old and current revisions in `UC02_execution_fixtures.sysml`, with distinguishable observable outcomes. Configure the shared-interface rule and request the old revision. Change the rules to include the distinct Option prerequisite and submit a fresh request with the same revision and selection. Compare both first-build plans against expectations derived from the old revision and the rule active for each call. Observe the selected revision, prerequisite and plan reply.",
+      "expected": "Both calls return a first-build plan. Both plans use the earlier revision's scenario outcome. The prerequisite each plan lists for the scenario matches the rule configured for that call.",
+      "owner": "Planning.UC02",
+      "requirements": [
+        "SysengUC02Requirements::generateImplementationPlanFromSelectedScenarios"
+      ],
+      "source": "SysengUC02Verification::VerifyRequestedRevisionAndConfiguredRules::obj"
+    },
+    "VC-UC02-02": {
+      "behavior": "Syseng shall accept planning calls from the AI agent or the human engineer. The caller selects one or more scenarios from a SysML v2 repository model revision. Syseng shall provide planning output only in the response to the caller.",
+      "condition": "Have the AI agent make a planning call with an unresolved selection. While that request awaits a follow-up, have the engineer update the rules between calls and make a separate planning call with a valid selection. Then have the agent follow up on its original request with the correction. Record the recipient and call for each planning response. Observe Syseng between calls. Use the agent and engineer dispatches in `check_uc02_lifecycle.py` and the Stage 7 caller interface. Open the agent request with an unresolved selection, configure rules on the engineer channel, obtain a separate engineer plan, and continue the agent request. Capture authenticated caller, project, response channel and request ID, including an observation interval between the planning calls. Only the caller of each request receives its planning response.",
+      "expected": "Each response goes only to the caller of its planning call. Syseng produces no planning output between calls, including when the engineer updates the rules.",
+      "owner": "Planning.UC02",
+      "requirements": [
+        "SysengUC02Requirements::respondToAgentPlanningCalls"
+      ],
+      "source": "SysengUC02Verification::VerifyPlanningResponsesReachTheirCallers::obj"
+    },
+    "VC-UC02-03": {
+      "behavior": "If any scenario selection remains unresolved after the requested revision resolves, Syseng shall identify each unresolved selection in the response, return the current request ID and keep the request open. Syseng shall apply corrections submitted under that ID to the same revision and retain all previously valid selections.",
+      "condition": "Use configured rules and acyclic prerequisites. Call with one valid and one unresolved scenario selection. Follow up on the same request with only the correction to the unresolved selection. Use Report as the retained selection and X as the unresolved one in `UC02_execution_fixtures.sysml`. With rules configured, start the call and retain the returned ID. Continue it as the same caller with X corrected to Review. Compare the blocker, request state and returned tasks with the Report and Review expectation. The modeled partial-correction trace also tests that correcting one of two unresolved selections leaves the other pending.",
+      "expected": "The first response identifies the unresolved selection. The follow-up plan includes the valid original selection and the corrected selection.",
+      "owner": "Planning.UC02",
+      "requirements": [
+        "SysengUC02Requirements::handleUnresolvedScenarioSelections"
+      ],
+      "source": "SysengUC02Verification::VerifyScenarioSelectionCorrection::obj"
+    },
+    "VC-UC02-04": {
+      "behavior": "After resolving the requested revision and scenario selections, Syseng shall recommend configuring rules if none are configured. If rules are configured but cannot be resolved, it shall report the rule resolution blocker. In both cases Syseng shall withhold the plan, return the current request ID and keep the request open for retry. On retry under that ID, Syseng shall retain the model revision and valid selections and use the human engineer's current rule configuration.",
+      "condition": "Start with valid scenario selections and no configured rules. Make a planning call. Have the engineer configure one rule that adds a known prerequisite without creating a cycle. Follow up on the same request. Use resolved Report and Review with no rules. Start, check the configure-rules advice and lack of plan, then add the shared-interface rule as the engineer. Continue on the original ID as its owner. Compare the reply and task prerequisites with the independently known Shared task and preserve the recorded request inputs. This control is exercised in the retry sequences.",
+      "expected": "The first response recommends configuring rules and contains no plan. The follow-up returns a plan with the prerequisite added by the configured rule.",
+      "owner": "Planning.UC02",
+      "requirements": [
+        "SysengUC02Requirements::reportUnresolvedPlanningRules"
+      ],
+      "source": "SysengUC02Verification::VerifyMissingRuleConfiguration::obj"
+    },
+    "VC-UC02-05": {
+      "behavior": "When the revision, scenario selections and nonempty configured rule set resolve, Syseng shall check the selected scenarios and their prerequisites for a dependency cycle. If a cycle exists, Syseng shall identify it in the response and close the request. Planning after correction requires a new request.",
+      "condition": "Use resolved selections and configured rules. Test a cycle in declared prerequisites and a cycle introduced by a derived prerequisite. After each cycle response, try a follow-up with the same request ID. Submit a new request using a repository model revision that fixes the cycle. Run `DeclaredA` and `RuleHead` in `check_uc02_workflow.py`. Record the known ordered loops DeclaredA/DeclaredB/DeclaredA and RuleHead/RuleTail/RuleHead before testing. For each response compare the cycle, absence of plan and closed state, then continue on the old ID and require refusal. Use the corrected revision in a fresh request and compare its returned plan and new ID.",
+      "expected": "The response identifies the cycle and contains no plan. Syseng ends the request and refuses to continue it on a follow-up with that ID. The new request at the corrected revision returns a plan.",
+      "owner": "Planning.UC02",
+      "requirements": [
+        "SysengUC02Requirements::rejectCyclicPrerequisites"
+      ],
+      "source": "SysengUC02Verification::VerifyPrerequisiteCycleRejection::obj"
+    },
+    "VC-UC02-06": {
+      "behavior": "The plan shall cover exactly the valid original and corrected scenario selections and their prerequisites.",
+      "condition": "Select two scenarios that share a prerequisite. Give that prerequisite a prerequisite of its own. Include an unrelated scenario in the model. Make one planning call with configured rules. Run the first-build scope check in `check_uc02_workflow.py`. Request Report and Review once. Set the expected task set before the run to Base, Common, Shared, Report and Review. Verify the full response membership and the shared and transitive prerequisite relationships. Use the other installed fixture scenarios as exclusion controls.",
+      "expected": "The plan contains exactly the two selected scenarios, the shared prerequisite, and its prerequisite.",
+      "owner": "Planning.UC02",
+      "requirements": [
+        "SysengUC02Requirements::limitPlanToSelectedScenarios"
+      ],
+      "source": "SysengUC02Verification::VerifyPlanScope::obj"
+    },
+    "VC-UC02-07": {
+      "behavior": "Each task shall describe its observable outcome. Each scenario task shall identify the relevant SysML actions, components, interfaces and verification cases where available and flag gaps in that information.",
+      "condition": "Select one scenario with a known observable outcome and one referenced action, component, interface, and verification case. Request a plan with configured rules. Use the old Report scenario and its independently listed outcome and Compile, Worker, Shared and Check references. Request its implementation plan using configured rules. Inspect the task tied to Report and compare its outcome and each reference type to the case fixture. Preserve missing-reference notes as separately observed evidence where the fixture contains them.",
+      "expected": "The plan includes a task for the scenario. The task describes the expected outcome and identifies the expected action, component, interface, and verification case.",
+      "owner": "Planning.UC02",
+      "requirements": [
+        "SysengUC02Requirements::describeScenarioTasks"
+      ],
+      "source": "SysengUC02Verification::VerifyScenarioTaskDetails::obj"
+    },
+    "VC-UC02-08": {
+      "behavior": "The plan shall show shared interfaces as prerequisites for the tasks that depend on them. Prerequisites shall appear before their dependent tasks in the plan.",
+      "condition": "Select two scenarios that depend on a shared interface. Request a plan using rules that recognise that dependency. Use Report and Review sharing the Shared interface in `UC02_execution_fixtures.sysml`. Configure the shared-interface rule and request both. Predeclare both edges to Shared and compare ordered tasks with the two edges. Record the prerequisite fields for each task and Shared's position before both scenario tasks.",
+      "expected": "Both scenario tasks list the shared interface as a prerequisite. The interface task comes before both scenario tasks.",
+      "owner": "Planning.UC02",
+      "requirements": [
+        "SysengUC02Requirements::orderPlanByPrerequisites"
+      ],
+      "source": "SysengUC02Verification::VerifyPrerequisiteOrder::obj"
+    },
+    "VC-UC02-09": {
+      "behavior": "Calls with the same model revision, set of resolved scenarios and set of resolved planning rules shall yield plans with the same tasks, references, dependencies, gap notes and presented task order, regardless of scenario submission order. Syseng shall use a consistent tie-break for independent tasks. Each new request shall have its own ID.",
+      "condition": "Use two tasks with no dependency between them. Have one caller request a plan twice with the same repository model revision, scenario selection, and configured rules. Run identical first-build requests for the same caller, old revision, Report and Review selection and current shared-interface rule. Compare both ordered task and reference projections, excluding the request identifier from the plan projection. Use the reversed-selection model control to check stable ordering under the fixture's deterministic rules.",
+      "expected": "The two plans contain the same tasks and references in the same order.",
+      "owner": "Planning.UC02",
+      "requirements": [
+        "SysengUC02Requirements::produceDeterministicPlan"
+      ],
+      "source": "SysengUC02Verification::VerifyDeterministicPlans::obj"
+    },
+    "VC-UC02-10": {
+      "behavior": "After generating a plan, Syseng shall attempt to save the completed request and plan under the request ID before returning that saved plan and request ID. If saving fails, it shall withhold the plan, report the blocker and current request ID, and keep that request open. The caller can retry under the same ID once the save blocker is resolved.",
+      "condition": "Observe a successful planning call. Record when Syseng saves the request and plan and when it returns the plan. Inspect the workspace's persisted record for that request. Run the save-before-return model trace and Stage 7 planning projection. On a deployed fixture, instrument the store, broker and authenticated caller independently. Compare the committed record and exact plan under its request ID with the received successful response. Repeat with interruption before durable commit, after durable commit before broker publication, and after publication before authenticated receipt. Record the three events separately and hold the transport verdict pending where plan return under loss requires an earlier-stage decision.",
+      "expected": "Syseng saves the record before returning the plan. The record contains the completed request and the exact plan returned to the caller.",
+      "owner": "Planning.UC02",
+      "requirements": [
+        "SysengUC02Requirements::saveCompletedRequestAndPlan"
+      ],
+      "source": "SysengUC02Verification::VerifyRequestAndPlanSavedBeforeReturn::obj"
+    },
+    "VC-UC02-11": {
+      "behavior": "Syseng shall close the request after returning the plan.",
+      "condition": "After a successful plan response, have the same caller send a planning follow-up using the completed request ID. Then have the caller start a new request using the same model revision and scenario selections. Use a successful plan and its authenticated owner. Compare the completed store record and public reply. Continue with the same ID, then submit the same inputs as a new request and compare the two replies and states. Require closed-ID refusal with no further commit and a successful new plan under a distinct ID. Apply the three interruption windows in VC-UC02-10 to the separately observed commit, publication and receipt. Hold the unresolved reply-loss transport criterion pending.",
+      "expected": "Syseng refuses to continue the closed request. The new request returns a plan.",
+      "owner": "Planning.UC02",
+      "requirements": [
+        "SysengUC02Requirements::closeRequestAfterReturningPlan"
+      ],
+      "source": "SysengUC02Verification::VerifyPlanReturnClosesRequest::obj"
+    },
+    "VC-UC02-13": {
+      "behavior": "Syseng shall generate a plan when the requested revision, scenario selections and nonempty configured rule set resolve, the prerequisites are acyclic, and Syseng can determine the prerequisite order and an observable outcome for every task. Plan return is subject to successful saving under R-UC02-10. Syseng shall use the requested repository model revision and only planning rules configured by the human engineer. Planning shall work before model elements have links to code. If Syseng cannot resolve the requested revision, it shall identify it in the response and close the request without a plan. If a model gap prevents Syseng from determining the prerequisite order or an observable outcome for any task, Syseng shall return the blocking gaps and current request ID and close the request without a plan. In either case, planning after correction requires a new request. After resolving the requested revision and scenario selections, Syseng shall recommend configuring rules if none are configured. If rules are configured but cannot be resolved, it shall report the rule resolution blocker. In both cases Syseng shall withhold the plan, return the current request ID and keep the request open for retry. On retry under that ID, Syseng shall retain the model revision and valid selections and use the human engineer's current rule configuration.",
+      "condition": "Test with the AI agent and the human engineer as callers. Use a resolvable earlier model revision with multiple valid scenario selections. Make a newer revision distinguishable in the expected plan. Configure a nonempty rule set with one rule that resolves and one that cannot be resolved. Establish the expected blocker independently. Repair the unresolved rule so both rules contribute different observable prerequisites for the retained selections and the plan is acyclic. Establish the complete expected prerequisites from the corrected fixture. Have the original caller retry using the returned ID. Observe plan generation, both replies, the request state and the inputs used for retry. Use the agent and engineer retry sequences. For each role, start against the old revision with multiple valid selections and a resolvable shared-interface rule plus an unresolved rule target. Record the unresolved-rule reply and open state, then repair the target so the Option and Shared prerequisites are both required. Continue the same ID and compare both prerequisites and old outcomes with the fixture. Record the absence of generation on the blocked path.",
+      "expected": "Pass if unresolved configured rules prevent generation and plan return. The first response identifies the rule resolution blocker, omits the missing-configuration recommendation, carries the current ID and leaves that request open. The original caller's retry continues the same request and returns its plan and ID. The plan reflects the original revision and all valid selections. Its prerequisites match the complete expected set, including the separate effects of both resolved rules.",
+      "owner": "Planning.UC02",
+      "requirements": [
+        "SysengUC02Requirements::generateImplementationPlanFromSelectedScenarios",
+        "SysengUC02Requirements::reportUnresolvedPlanningRules"
+      ],
+      "source": "SysengUC02Verification::VerifyUnresolvedRuleRetryOnSameRequest::obj"
+    },
+    "VC-UC02-14": {
+      "behavior": "After generating a plan, Syseng shall attempt to save the completed request and plan under the request ID before returning that saved plan and request ID. If saving fails, it shall withhold the plan, report the blocker and current request ID, and keep that request open. The caller can retry under the same ID once the save blocker is resolved. Syseng shall close the request after returning the plan.",
+      "condition": "Test with the AI agent and the human engineer as callers. Use a plannable request for an earlier model revision and multiple valid selections. Make the completed-plan save fail after generation and before the response. Restore saving and have the original caller retry with the returned ID while a newer revision would give a different plan. Observe the candidate, save attempts and outcomes, replies and request state in order. Compare the persisted plan and completed record with the returned plan and request ID. Run the failed-save and restored-save dispatches for both roles. At the failure edge record the generated candidate digest, save attempt, blocker reply, current ID and open state. Repair only the persistence prerequisite. Continue as the same caller and compare the retried candidate digest, original selections, committed record and received plan. Observe one completed commit before return and a closed request after return. Use the VC-UC02-10 transport observations for interruptions.",
+      "expected": "Pass if the failed save follows generation and targets the candidate for the active request. Its reply reports the save blocker and current ID, withholds the plan and leaves the request open. The retry retains the original ID, revision and all valid selections. Syseng saves the completed request and candidate for that request before returning that exact saved plan with the same ID. It closes the request after returning the plan.",
+      "owner": "Planning.UC02",
+      "requirements": [
+        "SysengUC02Requirements::saveCompletedRequestAndPlan",
+        "SysengUC02Requirements::closeRequestAfterReturningPlan"
+      ],
+      "source": "SysengUC02Verification::VerifyFailedSaveRetryOnSameRequest::obj"
+    },
+    "VC-UC03-01": {
+      "behavior": "When a generation request from the AI agent identifies one component in a readable SysML v2 model and that model resolves all five structural categories, Syseng shall return the component's folders, modules, internal parts, interfaces and dependencies to the agent. The result is the initial structure for a new component or the expected structure for comparison with an implemented component. The result shall show a category as empty only when the model establishes its absence.",
+      "condition": "Before invoking Syseng, derive the expected membership of each category independently from a readable model fixture that resolves the selected component uniquely. Include two distinct entries in one category and at least one category established as empty. Run an initial setup request for a new component and a comparison request for an implemented component whose repository membership differs from the model in at least one category. Record whether each category is present and capture its returned entries. Supply a membership observation even when the list is empty. Re-evaluate with one expected entry removed and, for comparison, with the repository membership substituted for model membership. Both negative checks must fail. Run the setup and comparison fixtures in `check_uc03_workflow.py`. Before each call set the expected folders to src and tests, modules to Core, internal parts to Worker, interfaces to empty and dependencies to Base. Include Legacy in the comparison repository only. Capture presence and members, then evaluate the complete observation, a removed folder and the substituted Legacy module. Keep a separate incomplete-capture control.",
+      "expected": "The caller receives all five categories with exactly the expected membership. A category established as empty appears in the response with zero entries.",
+      "owner": "ArtifactGeneration.UC03",
+      "requirements": [
+        "SysengUC03Requirements::returnModelDerivedComponentStructure"
+      ],
+      "source": "SysengUC03Verification::VerifyReturnedComponentStructure::obj"
+    },
+    "VC-UC03-02": {
+      "behavior": "If the submitted model is unreadable, the selection matches no component or multiple components, or any structural category is unresolved, Syseng shall return only a failure report to the agent. The report shall identify the reason, any unresolved selection and every applicable unresolved category.",
+      "condition": "In each mode, submit an unreadable model, a selection with zero matches, a selection with multiple matches and a readable model with a unique selection and each category unresolved in turn. Also use a uniquely selected fixture where two categories are unresolved, one of them has partial evidence, and another category is confirmed empty. Pair the success fixture's confirmed empty category with an otherwise comparable fixture that lacks evidence for it. For each run specify the expected reason and unresolved items before observing the reply. Compare reasons by meaning. Record whether the reply contains a failure report and whether it contains any structure, including a partial one. Supply the expected and observed membership records even when no unresolved items apply. Re-evaluate the combined capture after omitting one unresolved category from the report. Also re-evaluate a response that returns structure with an unresolved category marked empty. Both negative checks must fail. Run both modes in `check_uc03_workflow.py`, using its ordered unreadable, unmatched, ambiguous, individual-category and combined-category inputs. Derive reasons and exact unresolved items from those inputs, then record the failure reply and absence of structure. Evaluate the full observation and rerun the evaluator with one combined item omitted and with a partial structure present. A missing item, misleading empty category or unexpected structure fails the applicable check.",
+      "expected": "The caller receives only a failure report. Its reason and unresolved items match the fixture, including every unresolved category and excluding confirmed empty ones.",
+      "owner": "ArtifactGeneration.UC03",
+      "requirements": [
+        "SysengUC03Requirements::reportBlockedStructureGeneration"
+      ],
+      "source": "SysengUC03Verification::VerifyBlockedGenerationReport::obj"
+    },
+    "VC-UC03-03": {
+      "behavior": "Syseng shall treat the working model and source repository as read-only for generation in both modes, including when a request fails.",
+      "condition": "Use a controlled working model and source repository. Run a successful request and a blocked request in each mode. For each run, observe writes to both locations from submission through completion, including transient writes that are undone. Capture creation, modification, renaming and deletion. Record whether the expected successful or blocked outcome was observed. Record the presence or absence of writes for each location and mark an incomplete write capture. For the evaluator, exercise clean, working-model write, repository write and incomplete capture observations. For the product procedure, take the setup and comparison fixtures and start independent file-event observation before each permitted or blocked call. Correlate creations, renames, modifications and deletions against both roots until completion, including reverted writes. Check the expected outcome and zero observed writes, and treat an incomplete capture as inconclusive.",
+      "expected": "Each run returns the expected outcome and produces no write to either location.",
+      "owner": "ArtifactGeneration.UC03",
+      "requirements": [
+        "SysengUC03Requirements::preserveModelAndRepositoryDuringGeneration"
+      ],
+      "source": "SysengUC03Verification::VerifyGenerationIsReadOnly::obj"
+    },
+    "VC-UC03-04": {
+      "behavior": "The agent supplies the intended use as context for each request. Syseng shall evaluate each request using the model and component selection submitted for that request, including a new request after a failure. Any agent-proposed correction to the working model is a separate action under R-UC01-11.",
+      "condition": "In each mode, first send a request with a known blocker and record its reply. Issue a new request, changing only the selection in one run and only the submitted model in another. Choose each fixture so using the prior selection or model would produce a distinguishable response. In a third run, keep one unresolved category in the new submission and make a different category newly unresolved. The retry must report both. Substitute the first failure report for the retry reply and check that replay fails. Establish the expectations for both replies from the fixtures before checking the observed replies. Use the full membership check from VC-UC03-01 for structure and the failure-only check from VC-UC03-02 for a blocker. Use the existing R-UC01-11 verification for separate agent-proposed model edits. Run the two modes in `check_uc03_workflow.py`. Submit the unmatched selection and correct only the selection, then submit the duplicate model and correct only the model. Follow the folders/dependencies blocker with the folders/modules blocker. Compare exact responses with the independent current inputs, then evaluate a replay of the previous failure and an incomplete capture. Apply VC-UC01-11 separately for proposed edits.",
+      "expected": "The original request fails for the expected reason. The new request returns the exact structure for its submitted model and selection when corrected. If the blocker persists, the new request returns only its own applicable failure report.",
+      "owner": "ArtifactGeneration.UC03",
+      "requirements": [
+        "SysengUC03Requirements::evaluateRetryAsNewRequest"
+      ],
+      "source": "SysengUC03Verification::VerifyRetryUsesNewSubmission::obj"
+    },
+    "VC-UC04-01": {
+      "behavior": "When the submitted SysML v2 model is readable and its component structure provides enough information to derive an initial repository layout, Syseng shall derive the scaffold from those components and return it to the agent.",
+      "condition": "Submit two readable SysML v2 models with different component structures and enough information to derive layouts. Supply models whose component structure establishes the expected organisation without predeclared repository paths. Run `original` and `empty` and the corrected Service layout in `check_uc04_lifecycle.py`. Derive Core and Core/Worker or Service and Service/Worker from the two ownership trees before executing. Present the two real models to the scaffold operation when a build is available and compare the returned placements, outcome and immutable input identity. Also check the empty layout as a successful scaffold.",
+      "expected": "Pass if the agent receives an initial scaffold for each request and its component placement reflects the submitted model. Compare the layouts against independently established component membership and relationships for each model.",
+      "owner": "ArtifactGeneration.UC04",
+      "requirements": [
+        "SysengUC04Requirements::returnModelDerivedRepositoryScaffold"
+      ],
+      "source": "SysengUC04Verification::VerifyScaffoldDerivedFromModelledComponents::obj"
+    },
+    "VC-UC04-02": {
+      "behavior": "If Syseng cannot read the submitted model or determine the repository layout from its modelled components, Syseng shall report what prevented generation to the agent. The agent can submit a new request with corrected input.",
+      "condition": "Submit an unreadable model and, separately, a readable model whose component information is insufficient to derive a layout. Then submit corrected input whose expected scaffold is distinct from any previously returned scaffold. Run `unreadable`, `layout`, `both` and `corrected` in `check_uc04_lifecycle.py`. Independently determine the readability failure and unresolved owner. Compare each reply with its expected blocker and absent scaffold. Correct the owning component to Service and compare the new result to Service and Service/Worker, together with the lifecycle disposition.",
+      "expected": "Pass if each blocked reply identifies its specific cause and contains no scaffold for setup. The corrected request returns a scaffold that reflects the corrected model.",
+      "owner": "ArtifactGeneration.UC04",
+      "requirements": [
+        "SysengUC04Requirements::reportBlockedRepositoryScaffold"
+      ],
+      "source": "SysengUC04Verification::VerifyScaffoldGenerationBlockers::obj"
+    },
+    "VC-UC05-01": {
+      "behavior": "When the submitted model is readable, the requested target language can be used and some files can be generated, Syseng shall return all files supported by that model in the requested language. Working implementations shall realise the specified behaviour for parts with sufficient behaviour and dependency details. Where implementation detail is insufficient, Syseng shall return the interfaces and stubs the model supports and identify what remains to be implemented.",
+      "condition": "Use a readable model and a usable target language. Include parts with sufficient behaviour and dependencies for working implementations and parts with supported interfaces or stubs. Establish all supported outputs independently for the fixture. Check generated declarations and exercise the specified behaviour of the working portions under the fixture's dependencies. Replay the complete and stub file branches of `check_uc05_workflow.py` for the model response. For each applicable approved language, prepare the fixed FeatureGate model with a supported behavior and a declared stub. Independently prepare the expected file manifest, declaration and truth table before generation. Compare exact returned paths, bytes and remaining work, then compile and run the supported behavior with the pinned backend tools.",
+      "expected": "Pass if the agent receives all supported files in the requested language. The implementations realise the specified behaviour, the interfaces and stubs match their modelled declarations, and the result identifies what remains to be implemented.",
+      "owner": "ArtifactGeneration.UC05",
+      "requirements": [
+        "SysengUC05Requirements::returnSourceCodeSupportedByTheModel"
+      ],
+      "source": "SysengUC05Verification::VerifyCompleteSupportedSourceOutput::obj"
+    },
+    "VC-UC05-02": {
+      "behavior": "For a readable model and usable target language, if a gap prevents even an interface or stub for a part, Syseng shall identify the affected parts and unresolved dependencies and mark any returned files as an incomplete result. Whenever the inputs support zero files, Syseng shall report what blocked generation, including an empty generation scope.",
+      "condition": "Use readable models and a usable target language. In separate runs, include one generatable part and one part whose gaps prevent even a stub, a model with only blocked parts, and an empty generation scope. Establish supported files and the affected parts and dependencies independently. Run the mixed, fully blocked and empty-scope branches in `check_uc05_workflow.py`. Use a supported part, an interface-only part and a dependent part with unresolved Protocol evidence. Precompute the supported file set for each submitted scope and the exact affected parts and dependencies. Capture completeness, blockers, files and remaining work for all three variants. For a native verdict, read the exact returned artifacts and check the pinned backend result.",
+      "expected": "Pass if each result blocked by a model gap identifies the expected affected parts and unresolved dependencies, including when the gap prevents all file generation. A mixed result returns exactly the supported files and is marked incomplete. A zero-file result identifies its blocker, including an empty scope where applicable, and contains no generated files.",
+      "owner": "ArtifactGeneration.UC05",
+      "requirements": [
+        "SysengUC05Requirements::reportModelGapsBlockingCodeGeneration"
+      ],
+      "source": "SysengUC05Verification::VerifyPartialAndZeroFileGeneration::obj"
+    },
+    "VC-UC05-03": {
+      "behavior": "If Syseng cannot read the submitted model or use the requested target language, it shall report the blocker to the requesting agent. The agent can submit a new request with corrected input.",
+      "condition": "Submit an unreadable model with a usable target language and a readable model with an unusable requested language in separate runs. Follow each blocked request with corrected inputs that support a distinguishable set of generated files. Establish the expected files and language independently. Use the unreadable-input and unknown-language controls in `check_uc05_workflow.py` and repeat each with a corrected request. Give each corrected fixture a distinct file manifest, including main.rs for the Rust control. Compare the blocker and zero-file reply for the rejected input and the exact newly requested files and language after correction. Keep the simultaneous unreadable and unusable case as a model reporting control.",
+      "expected": "Pass if each unusable-input reply identifies its current blocker to the agent and contains no generated files. The reply to each corrected request contains the expected files for that request's model and target language.",
+      "owner": "ArtifactGeneration.UC05",
+      "requirements": [
+        "SysengUC05Requirements::reportUnusableCodeGenerationInputs"
+      ],
+      "source": "SysengUC05Verification::VerifyUnusableCodeGenerationInputs::obj"
+    },
+    "VC-UC06-01": {
+      "behavior": "When the engineer's feature selection resolves uniquely, Syseng shall return all relevant available model actions, expected outcomes and links to functions implementing that feature. It shall compare the supplied symptoms with expected behaviour where the available evidence supports comparison.",
+      "condition": "Select a uniquely resolved failing feature with several known actions, expected outcomes and linked implementation functions. Include evidence from another feature as a control. Exercise a supported symptom comparison, a supplied symptom with insufficient comparison evidence, and a request without symptoms. Use feature A and the Old distractor in `check_uc06_workflow.py`. Derive the selected start and finish actions, ready and closed outcomes, and open and close functions before the request. Call `syseng investigate` with stuck, a distinct unsupported symptom, and no symptom. Compare the full context and the optional comparison in every reply. The supported comparison records stuck against ready.",
+      "expected": "Pass if the returned actions, outcomes and function links match the complete independently established set for the selected feature. An established comparison appears exactly when the supplied symptom and evidence support one. Its content matches the symptom and expected behaviour.",
+      "owner": "CodeEvidence.UC06",
+      "requirements": [
+        "SysengUC06Requirements::returnContextForResolvedFailingFeature"
+      ],
+      "source": "SysengUC06Verification::VerifyResolvedFeatureInvestigation::obj"
+    },
+    "VC-UC06-02": {
+      "behavior": "If the feature selection is missing, matches no feature or is ambiguous, Syseng shall report the specific problem so the engineer can clarify the request. For a resolved feature with incomplete model or implementation evidence, Syseng shall identify the gaps and return the context it can establish. Any context presented as established shall be supported for the current selection.",
+      "condition": "Exercise absent, unmatched and ambiguous feature selections. Separately, select a feature with gaps in its model or implementation evidence and some established context. Include results for a different feature as a stale-result control. In `check_uc06_workflow.py` use the absent, unknown, ambiguous and partial A selections after establishing control context for Old. Call `syseng investigate` once for each selection. Record the exact clarification reason or gap and the claims retained in the response. Compare the partial reply to A's expected start action, ready outcome and missing function evidence. Verify that Old supplies no established claims.",
+      "expected": "Pass if each unresolved selection gets the applicable reason for clarification. For the resolved feature, the reply states the gaps and preserves the available context. Every claim presented as established is supported for the current selection.",
+      "owner": "CodeEvidence.UC06",
+      "requirements": [
+        "SysengUC06Requirements::reportFeatureSelectionOrEvidenceGaps"
+      ],
+      "source": "SysengUC06Verification::VerifyFeatureSelectionAndEvidenceGaps::obj"
+    },
+    "VC-UC07-01": {
+      "behavior": "For a standalone review of a readable selected SysML v2 model, Syseng shall present the available modelled architecture and interfaces alongside the applicable needs, requirements and constraints and any established links to those criteria.",
+      "condition": "Start a standalone review of a readable existing model without an active design or change approval. Establish its architecture, interfaces, applicable needs, requirements and constraints, and their links independently. Include another model with distinguishable review material. Use the `complete` and `otherModel` controls from `check_uc07_workflow.py`. Independently inventory both models by architecture, interfaces, needs, requirements, constraints and links. With no active approval, call `syseng review-design` for A and then B and compare the two returned inventories against the selected model in each call. Observe that an existing approval is unnecessary for standalone review.",
+      "expected": "Pass if the engineer receives a standalone review of the selected model with all available architecture, interfaces, applicable criteria and established links. The displayed material and links match the selected model.",
+      "owner": "ModelReviewAndExecution.UC07",
+      "requirements": [
+        "SysengUC07Requirements::presentExistingDesignAndReviewCriteria"
+      ],
+      "source": "SysengUC07Verification::VerifyStandaloneDesignReviewMaterial::obj"
+    },
+    "VC-UC07-02": {
+      "behavior": "If Syseng cannot read the selected model, it shall report the blocker to the engineer. If the model is readable but design elements or links to review criteria are missing, Syseng shall identify those gaps and present the review material it can resolve. Any material presented as established shall be supported for the selected model.",
+      "condition": "Select an unreadable model. In separate readable-model requests, exercise a missing design element and a missing link to review criteria. Include material that can be resolved and use material from a different model as a control. Run the `unreadable`, `missingElement`, `missingLink` and `bothGaps` inputs from `check_uc07_workflow.py`. Predeclare A's missing Monitor and Port-to-R2 link where applicable and establish the readable material independently. Call `syseng review-design` on each input and compare the reply to the corresponding inventory and gap. For the unreadable model, check the read blocker and absent review material.",
+      "expected": "Pass if the engineer receives the specific unreadable-model blocker or the applicable gaps and available material for the readable model. Material presented as established is supported by the selected model.",
+      "owner": "ModelReviewAndExecution.UC07",
+      "requirements": [
+        "SysengUC07Requirements::reportDesignReviewBlockersAndGaps"
+      ],
+      "source": "SysengUC07Verification::VerifyDesignReviewBlockersAndGaps::obj"
+    },
+    "VC-UC08-01": {
+      "behavior": "When the selected SysML v2 model is readable, the scenario resolves and the inputs and behaviour needed to start are available, Syseng shall run it with the supplied inputs as a standalone exercise. On completion, it shall return the observed action order, state changes and outputs where defined by the model.",
+      "condition": "Choose a readable model and a resolvable scenario with all inputs and behaviour needed to start. Exercise it as a standalone task with two input sets independently expected to complete, with distinguishable model-defined action orders, state changes and outputs. Observe each actual execution independently. Use a readable model with a resolvable standalone scenario and two inputs whose branches produce different action orders, states and output. Derive both traces from the scenario before running `syseng exercise` with each input and without an active approval. Observe the actual start parameters and trace through completion. Compare each ordered reply with the independently captured run. The two success controls in `check_uc08_workflow.py` exercise reporting of modeled observations.",
+      "expected": "Pass if each run uses the selected model, scenario and supplied inputs independently of design or change approval, and both runs complete. Each reply matches that run's model-defined action order, state changes and outputs as observed.",
+      "owner": "ModelReviewAndExecution.UC08",
+      "requirements": [
+        "SysengUC08Requirements::executeSelectedModelScenario"
+      ],
+      "source": "SysengUC08Verification::VerifyStandaloneScenarioExecution::obj"
+    },
+    "VC-UC08-02": {
+      "behavior": "If Syseng cannot read the model or resolve the selected scenario, or if an input or behaviour needed to start it is missing, Syseng shall report the specific blocker to the engineer before starting execution.",
+      "condition": "Separately exercise an unreadable model, an unresolved scenario, a missing input required at start and missing behaviour needed at start. Observe whether scenario execution begins. Run the four denied-start cases from `check_uc08_workflow.py` with a readable valid control. Vary only unreadable model, unresolved scenario, missing input or missing starting behavior per call and declare the expected blocker. For a product run, monitor the scenario runner as `syseng exercise` handles each call. The reply names the applicable blocker and the run has no start event.",
+      "expected": "Pass if each response identifies the specific blocker to the engineer and scenario execution never starts.",
+      "owner": "ModelReviewAndExecution.UC08",
+      "requirements": [
+        "SysengUC08Requirements::reportBlockedScenarioExecution"
+      ],
+      "source": "SysengUC08Verification::VerifyScenarioExecutionStartBlockers::obj"
+    },
+    "VC-UC08-03": {
+      "behavior": "If the selected scenario starts and stops before completion, including when it encounters missing behaviour, Syseng shall report what caused the interruption and return the observations available from that execution up to the stop.",
+      "condition": "Use a selected scenario with all prerequisites needed to start. Exercise a branch in which missing behaviour is encountered after at least one observable action. Also exercise an execution interruption after observable progress. Capture each actual stop and its preceding observations independently. Run the missing-post-start-behavior and interrupted branches in `check_uc08_workflow.py`. Use a product fixture with two distinguishable observable steps, then omit behavior required at the second step or interrupt after the first. Record the actual start, progress, and stop cause and compare them with the reply in order. Use a second run with different progress to detect misattributed observations.",
+      "expected": "Pass if each response identifies what caused the interruption and retains all available observations from that run up to the stop. Observations from a different run fail the comparison.",
+      "owner": "ModelReviewAndExecution.UC08",
+      "requirements": [
+        "SysengUC08Requirements::reportInterruptedScenarioExecution"
+      ],
+      "source": "SysengUC08Verification::VerifyInterruptedScenarioEvidence::obj"
+    },
+    "VC-UC09-01": {
+      "behavior": "When the engineer's selection of a function or model action resolves and qualifying traces are established, Syseng shall present the corresponding model actions for a function or the corresponding implementation functions for an action. Qualifying traces connect functions and actions participating in the realisation of modelled behaviour.",
+      "condition": "Use confirmed realisation links from one function to several model actions and from one action to several functions. Include a same-name or related item outside the correspondence set. Request the links starting from each type of endpoint. Use the `function` and `action` cases in `check_uc09_workflow.py`. In a fixture with approved correspondence evidence, enumerate f to a and b and a to f and g, plus nearby and same-name distractors. Submit f and a separately with `syseng trace`. Compare the full counterpart sets and each supporting link and capture the scope and resolved selection for each response.",
+      "expected": "Pass if a function selection shows exactly its established model actions and an action selection shows exactly its established implementation functions. Each returned link is supported and within the approved trace scope.",
+      "owner": "CodeEvidence.UC09",
+      "requirements": [
+        "SysengUC09Requirements::returnEstablishedFunctionActionCorrespondences"
+      ],
+      "source": "SysengUC09Verification::VerifyBidirectionalFunctionActionTraces::obj"
+    },
+    "VC-UC09-02": {
+      "behavior": "If the selection cannot be resolved, Syseng shall identify which selection needs clarification. If the selection resolves but no qualifying correspondence is established, Syseng shall report the trace gap and identify when the selected item is known to fall outside the trace scope. A correspondence presented as established shall be supported for the current selection.",
+      "condition": "Exercise an unresolved selection, a resolved in-scope item with no established link, and resolved items with no qualifying link whose scope is known to be outside or remains unknown. Include previously resolved correspondences as a stale control. Replay the `missing`, `in scope`, `outside` and `unknown` cases in `check_uc09_workflow.py` after a supported selection. Predeclare the findings for each selection and submit it through `syseng trace`. Record clarification, gap, scope indicators and counterpart fields. The expected gap has an outside indication only for `outside`, and no counterpart from the previous response carries forward.",
+      "expected": "Pass if an unresolved selection is identified for clarification and resolved items with missing links receive a trace-gap report. For a resolved item with no qualifying link, the reply identifies the item as outside scope exactly when the evidence establishes that status. Each established link in any reply applies to the current selection.",
+      "owner": "CodeEvidence.UC09",
+      "requirements": [
+        "SysengUC09Requirements::reportUnresolvedTraceSelectionOrMissingLinks"
+      ],
+      "source": "SysengUC09Verification::VerifyTraceSelectionAndCorrespondenceGaps::obj"
+    },
+    "VC-UC10-01": {
+      "behavior": "When the required implementation links, selected SysML verification case, corresponding executable check and build are available, Syseng shall run that check against the linked functions in the build selected for the verification.",
+      "condition": "Supply a selected SysML case, corresponding executable check, supported function links and available build. Include a different case, function or build that can be distinguished from the selected targets. Independently observe which check actually runs, its linked functions and its build. Use a selected verification case with a registered check, an approved action-to-function link and named intended build. Register a distinguishable control case, check and build. Request the first case with `syseng verify`, observe the actual launched check, function and build independently, and compare all three to the selection. `check_uc10_workflow.py` checks the modeled resolution-to-execution path.",
+      "expected": "Pass if Syseng runs the executable check corresponding to the selected case against the linked functions in the selected build.",
+      "owner": "ModelReviewAndExecution.UC10",
+      "requirements": [
+        "SysengUC10Requirements::runExecutableCheckForLinkedBehaviour"
+      ],
+      "source": "SysengUC10Verification::VerifyExecutableCheckTargetsLinkedBehaviour::obj"
+    },
+    "VC-UC10-02": {
+      "behavior": "When an ended linked execution supports a conclusive verdict under the selected case criteria, Syseng shall return the corresponding pass or fail verdict. The verdict and observations shall refer to that execution, with the model revision of the selected case and the actual tested build.",
+      "condition": "Exercise linked executions that establish both verdicts, with at least one expected pass and one expected fail. Stop one execution early after it has produced decisive evidence. Include two runs with the same expected verdict and distinguishable observations. Record the actual observations, case revision and tested build independently for each execution. Use the conclusive and early-stop controls in `check_uc10_workflow.py` for the modeled reply. With the linked build and test available, run pass, fail and early-stop-after-decision inputs. Give two passing runs distinct observations. Independently record the case revision, actual build, outcome and observations for each execution and compare the complete response against the matching run.",
+      "expected": "Pass if each conclusive reply gives the observed execution's correct verdict under the selected criteria, its behaviour and output observations, the selected case's model revision and the build actually tested. Evidence or identifiers from another run fail the comparison.",
+      "owner": "ModelReviewAndExecution.UC10",
+      "requirements": [
+        "SysengUC10Requirements::returnConclusiveImplementationVerificationEvidence"
+      ],
+      "source": "SysengUC10Verification::VerifyConclusiveVerdictAndExecutionProvenance::obj"
+    },
+    "VC-UC10-03": {
+      "behavior": "When a required link, case, executable check or build is unavailable, or the execution ends without evidence for a pass or fail under the case criteria, Syseng shall report an inconclusive result, its cause and the observations available from this attempt.",
+      "condition": "In separate runs, make each required link, case, executable check or build unavailable. Also exercise a check that ends normally and one that stops early. Each produces nonempty, distinguishable observations insufficient for a verdict. Establish the missing prerequisite or cause for each attempt and record its available observations independently. Use the missing selection, registered check, approved link and build cases plus normal and early insufficient executions from `check_uc10_workflow.py`. Disable each prerequisite in its own product attempt. Supply distinguishable nonempty observations in the two insufficient executions. Compare cause, retained observation set and verdict against the expected per-attempt result, and check that prerequisite failures never reach execution.",
+      "expected": "Pass if each response is inconclusive, identifies its actual cause and returns all observations available from that attempt. A pass or fail verdict for that attempt or observations attributed from another execution fail the comparison.",
+      "owner": "ModelReviewAndExecution.UC10",
+      "requirements": [
+        "SysengUC10Requirements::reportInconclusiveImplementationVerification"
+      ],
+      "source": "SysengUC10Verification::VerifyInconclusiveVerdictAndAvailableEvidence::obj"
+    },
+    "VC-UC11-01": {
+      "behavior": "Syseng shall use the repository state and changed paths submitted for each request. It shall return the tests to update and the tests to run that it can establish, identifying which action applies to each test and the changed file or behaviour that supports that action. A test may have both actions when the evidence supports both.",
+      "condition": "Prepare two repository states with the same changed paths and distinguishable expected test selections. Establish expected test identities and supporting changed files or behaviours per action from the fixtures before submitting requests. Include tests for update only, run only, both and neither. Submit the same paths in each state. In one state, also submit a subset whose expected actions differ from those for the full path set. Capture both lists and the basis for each returned test action. Compare each list independently against its expected membership, checking both missing and unexpected members. Use the two repository states and subset in `check_uc11_workflow.py`. Before calling `syseng_select_tests`, derive exact update and run pairs with their basis for the same changed paths against each state. Include update-only, run-only, both and neither. Compare both observed lists independently after every request and evaluate the supplied observations with the existing verdict rule.",
+      "expected": "Both lists have exact expected membership in each state, and every returned action has its applicable basis.",
+      "owner": "CodeEvidence.UC11",
+      "requirements": [
+        "SysengUC11Requirements::returnTestSelectionsForSubmittedChange"
+      ],
+      "source": "SysengUC11Verification::VerifyChangedFileTestSelections::obj"
+    },
+    "VC-UC11-02": {
+      "behavior": "When a changed path cannot be resolved or the evidence is insufficient for an update or run selection, Syseng shall identify the unresolved path or evidence gap, indicate which test selection is incomplete and return any selections it can establish.",
+      "condition": "Make separate requests for an unresolved path, a resolved path with insufficient update evidence and a resolved path with insufficient run evidence. Include established test actions and a resolved path with no applicable tests. For each reply, record the reported gaps, affected lists, established empty results and all asserted actions with their bases. Compare the full membership of each list and every selection basis to the independent fixture. Check that the comparison rejects the reply if it adds an unsupported action while retaining the expected actions and gap. Clarify a request and resubmit it with a distinguishable expected result. Check the new lists and their bases against the clarified request. Use the unresolved, update-gap, run-gap and clarified cases in `check_uc11_workflow.py`. Before execution list each expected action and basis, exact gap and affected list. Submit the original and clarified paths and capture both replies. Compare the expected actions, gaps and established empty lists. Exercise the comparator with an additional unsupported action and with incomplete capture.",
+      "expected": "Each partial reply identifies the specific gap and affected list, distinguishes established empty results, and contains exactly the supported actions with their bases. The clarified reply reflects the new evidence.",
+      "owner": "CodeEvidence.UC11",
+      "requirements": [
+        "SysengUC11Requirements::reportTestSelectionGaps"
+      ],
+      "source": "SysengUC11Verification::VerifyTestSelectionGapsAndRetention::obj"
+    },
+    "VC-UC12-01": {
+      "behavior": "Syseng shall assess each proposed or completed change against the repository state submitted for that request. It shall identify the code elements and behaviours it can establish as potentially affected, indicating which effects are direct and which are downstream. It shall show a supporting dependency path for each reported downstream effect, using the submitted repository state and any dependency changes identified in the submitted change.",
+      "condition": "Submit proposed and completed changes. Submit the same change against two repository states with distinguishable expected impacts. In a proposal fixture, add a dependency absent from the submitted state and reach a downstream impact through that dependency and an existing one. Include a direct effect and an unrelated element. Establish the expected code and behaviour impacts independently. Capture the reported direct and downstream impacts and verify each returned path from the change to its reported effect using the submitted change and repository state. Run `proposal adds dependency`, `same proposal different state` and `completed change` in `check_uc12_workflow.py`. Prepare the A-to-B-to-C witnesses and the expected direct A impact before calling `syseng_assess_impact`. Compare the exact direct and downstream sets, scope and every ordered relation chain. Remove the existing B-to-C relation in the second state as a distinguishable control.",
+      "expected": "The two impact sets match the fixture for every request. Every downstream effect has a path supported by the submitted change and repository state.",
+      "owner": "CodeEvidence.UC12",
+      "requirements": [
+        "SysengUC12Requirements::returnEvidenceBasedChangeImpact"
+      ],
+      "source": "SysengUC12Verification::VerifyChangeImpactAndDependencyPaths::obj"
+    },
+    "VC-UC12-02": {
+      "behavior": "When the change or a dependency needed to determine its impact cannot be resolved, Syseng shall identify the unresolved parts and indicate where the impact assessment is incomplete. It shall return the impacts that the available evidence supports and their downstream paths.",
+      "condition": "Submit an unresolved change and, separately, a resolvable change with one missing dependency relation and a different supported downstream impact. Establish independently which input or relation is unresolved and which impacts and paths can be established. Capture each reply. Compare the gap, the indication of incomplete scope and the full membership of asserted impacts to independent expectations. Verify the supporting path for every downstream impact. Check that the comparisons reject an extra unsupported impact and, separately, a supported impact with an unsupported path. Supply missing context in a new request with a distinguishable expected outcome and check the new assessment and paths. Replay `mixed evidence`, `unresolved change` and `clarified change` in `check_uc12_workflow.py`. Determine the unresolved target or relation and known paths before each request. Capture gaps, completeness, exact supported effects and witness paths. Feed the captured fields to the evaluator, then substitute an unsupported additional effect and an invalid relation chain in separate negative controls.",
+      "expected": "Each partial reply identifies the specific gap, makes the incomplete scope visible and contains exactly the established impacts with evidence supporting every downstream path. The clarified reply reflects the new scope and evidence.",
+      "owner": "CodeEvidence.UC12",
+      "requirements": [
+        "SysengUC12Requirements::reportUnresolvedChangeImpact"
+      ],
+      "source": "SysengUC12Verification::VerifyImpactGapsAndRetention::obj"
+    },
+    "VC-UC13-01": {
+      "behavior": "Syseng shall use the intended change and repository state submitted for the request. When these establish the exact edit targets, Syseng shall return their qualified names, definition locations and relevance to the intended change. The agent shall be able to obtain that result before it opens the source files.",
+      "condition": "Establish independently the expected targets, qualified names, definition locations and reasons for the submitted intent. Include one expected target and a distractor with the same simple name, plus an affected element needing no edit. Submit the same intent against two repository states where one target keeps its qualified name and moves to a different location. Use a caller with no prior source access for each request and observe its access until the reply arrives. Compare each reply with expectations for that state. Check that substituting the same-name distractor fails. Then use the returned locations to find the target definitions. Use two immutable copies of a fixture containing a qualified target, another definition with the same simple name and an affected element requiring no edit. Move the target between the copies and enumerate its qualified identity, exact location and reason in advance. Call `syseng_locate_edit_targets` from a fresh session in each copy and independently observe source access. Compare the reply, then follow its returned location. Evaluate the same-name substitution as a negative control.",
+      "expected": "The caller receives each exact target set and its qualified names, current locations and reasons before opening source. The locations lead to the definitions.",
+      "owner": "CodeEvidence.UC13",
+      "requirements": [
+        "SysengUC13Requirements::returnExactEditTargetsAndLocations"
+      ],
+      "source": "SysengUC13Verification::VerifyExactEditTargetsBeforeSourceAccess::obj"
+    },
+    "VC-UC13-02": {
+      "behavior": "When the submitted intent and repository state cannot establish the complete set of exact targets, including an underspecified change or ambiguous target, Syseng shall mark the result incomplete and identify what remains unresolved. For any exact target it returns, Syseng shall provide the qualified name, definition location and relevance supported by those inputs. The agent shall be able to obtain the incomplete result before it opens the source files.",
+      "condition": "Submit an underspecified change and a separate change with one independently established target and ambiguity about another. Observe the caller's source access through each reply, starting before it opens source. Capture the reply's completeness status and specific gap. Compare every exact claim it makes, including qualified name, location and relevance, with the independently supported targets. Clarify the ambiguous request before opening source so a previously unresolved target becomes exact and the result is complete. Observe source access through the clarified reply. Compare its exact targets, locations, reasons and completeness status with the independent expectations. Check that the comparison rejects a replay of the earlier incomplete reply. Before opening source, submit underspecified and partially resolvable intents for a two-target fixture, then clarify the ambiguous target in a fresh call. Derive the exact supported targets, locations, reasons and expected scope for each request in advance. Record source-access timing and compare each reply. In the evaluator, replace the clarified reply with the earlier incomplete one and require failure.",
+      "expected": "The caller receives the incomplete and clarified replies before opening source. Each incomplete reply names the applicable gap and supports every exact claim. The clarified reply returns the expected complete result for the new request.",
+      "owner": "CodeEvidence.UC13",
+      "requirements": [
+        "SysengUC13Requirements::indicateIncompleteEditTargets"
+      ],
+      "source": "SysengUC13Verification::VerifyIncompleteEditTargetsBeforeSourceAccess::obj"
+    },
+    "VC-UC14-01": {
+      "behavior": "When Syseng can access the requested revision or snapshot and the modelling scope is unambiguous, it shall return to the requesting agent the available code and test evidence for the implemented structure and behaviour in that scope. The result shall identify the examined revision or snapshot and give a source reference for each evidence item. Each claim reported as established shall be supported by the cited sources in the examined version and scope.",
+      "condition": "Use two accessible codebase snapshots with unchanged source paths and different implemented behaviour. Request the same unambiguous scope in both. In one snapshot, request a second scope with different expected evidence. Include code and test evidence for implemented structure and behaviour. Use v1 and v2 with distinct API source content and an unrelated CLI scope. Before calling `syseng_examine_codebase`, independently identify the expected structural and behavior claims with their supporting source locations. Examine the same scope in each revision and capture caller, snapshot and claims. Compare each citation to the actual content of that scope and revision. Use a valid path at the wrong revision as a negative control.",
+      "expected": "Pass if each reply goes to the requesting agent, identifies the examined snapshot, and includes the independently established evidence for the requested scope. Each item has a source reference, and its cited sources substantiate the claim in that snapshot and scope. A reference with a valid path but stale content or a source outside the requested evidence scope fails.",
+      "owner": "CodeEvidence.UC14",
+      "requirements": [
+        "SysengUC14Requirements::returnScopedImplementationEvidence"
+      ],
+      "source": "SysengUC14Verification::VerifyScopedImplementationEvidence::obj"
+    },
+    "VC-UC14-02": {
+      "behavior": "If the requested revision or snapshot is inaccessible or the modelling scope is ambiguous, Syseng shall report to the requesting agent what prevented examination and which information is needed to proceed. It shall present the examination as blocked and attribute evidence to the request only when it can establish the requested version and scope for that evidence.",
+      "condition": "Request a known but inaccessible snapshot while a different snapshot is available. Separately, use an accessible snapshot and a scope that can refer to more than one code element. Establish the specific blocker and what information would allow each request to proceed. Run inaccessible and ambiguous inputs from `check_uc14_workflow.py`. Request v1 while only v2 is accessible, then request a scope matching two elements in the accessible revision. Predeclare the distinct access and clarification requirements. Check each reply's caller, blocker and required next information. Compare any retained evidence to the requested revision and scope.",
+      "expected": "Pass if each reply identifies the examination as blocked to the requesting agent, states the specific blocker and identifies the information needed to proceed. Any evidence attributed to the request is established for its requested version and scope.",
+      "owner": "CodeEvidence.UC14",
+      "requirements": [
+        "SysengUC14Requirements::reportBlockedCodebaseExamination"
+      ],
+      "source": "SysengUC14Verification::VerifyBlockedCodebaseExamination::obj"
+    },
+    "VC-UC14-03": {
+      "behavior": "When the requested revision or snapshot is accessible and the modelling scope is unambiguous, Syseng shall mark the elements it cannot establish from the examined evidence as unresolved. It shall return the supported evidence to the requesting agent alongside the unresolved elements and the evidence needed to establish their structure or behaviour. Only claims supported by the examined sources shall be presented as established.",
+      "condition": "Use an accessible snapshot and an unambiguous scope containing both supported implementation claims and an unresolved behaviour. For example, the code delegates a decision to runtime configuration and the examined sources omit that configuration and any conclusive observation. Establish the supported claims, the unresolved element and the additional evidence needed from the fixture. Check an otherwise correct reply with one established claim's citation replaced by a reference that does not substantiate it. Use the v1 API fixture with supported claims and a behavior that depends on absent runtime configuration. Independently list the confirmed items, citations and missing configuration before the examination. Compare all established and unresolved items, then evaluate a copy of the reply containing an unrelated citation for one confirmed claim. Also evaluate a reply that labels the configuration-dependent claim established.",
+      "expected": "Pass if the requesting agent receives all supported evidence, each gap is marked unresolved with the evidence needed, and each established claim is supported by its own cited sources in the requested snapshot and scope. The changed citation and any unsupported claim marked established fail the comparison.",
+      "owner": "CodeEvidence.UC14",
+      "requirements": [
+        "SysengUC14Requirements::reportIncompleteImplementationEvidence"
+      ],
+      "source": "SysengUC14Verification::VerifyPartialImplementationEvidence::obj"
+    },
+    "VC-UC14-04": {
+      "behavior": "For each initial or revised SysML v2 draft submitted for validation, Syseng shall evaluate the submitted draft and return its model validation status and applicable findings to the agent. The status shall be passed when the applicable checks complete successfully and failed when the checks establish a violation. If the checks cannot establish a verdict, Syseng shall report an incomplete status and the blocker, including any applicable findings already produced. The status describes the SysML v2 model checks on the submitted draft.",
+      "condition": "Submit an initial SysML v2 draft with a conclusive model error and a corrected draft with the same name whose applicable checks pass. Include a same-name pair whose contents differ but whose expected status and findings agree. Separately, exercise an attempt that produces an applicable finding before a blocker leaves the validation verdict undetermined. For each attempt, independently observe the exact draft content used by the checks and whether all applicable checks completed successfully before any pass reply. Establish the expected status and findings for each submitted draft. Use model v1 through v4 from `check_uc14_workflow.py` as response controls. For the product run submit the faulty and corrected drafts under the same name, two distinct passing contents and an interrupted check with one prior finding. Observe the exact submitted and checked fingerprints and actual check completion. Compare each status, finding and blocker, including a same-status but different-content control.",
+      "expected": "Pass if the observed draft matches the exact submission and the requesting agent receives its SysML v2 status and all applicable findings. The original result is failed, the corrected result passes, and the interrupted result is incomplete with its blocker and finding. A different draft fails even when its status and findings match. A pass requires observed successful completion of all applicable checks before the reply.",
+      "owner": "CodeEvidence.UC14",
+      "requirements": [
+        "SysengUC14Requirements::validateSubmittedCodebaseModelDraft"
+      ],
+      "source": "SysengUC14Verification::VerifySubmittedDraftValidationResult::obj"
+    },
+    "VC-UC15-01": {
+      "behavior": "Syseng shall apply the tool and workflow check to each AI agent attempt at a project operation, including attempts through another tool or route. The check shall pass when Syseng identifies the applicable approved workflow, the agent uses the required available Syseng tool for that operation, and the current workflow step permits it. Before any part of the operation takes effect, the check for that exact attempt shall have passed. That decision shall still apply when the effect occurs.",
+      "condition": "Use project read and write operations with observable effects. Have permitted controls produce their expected effects. Vary the route, step, workflow availability and tool availability separately, and combine a wrong route with a forbidden step. Distinguish the assessments and effects of two identical permitted attempts. Include a multipart attempt with an observed first effect, then change the step so its pass no longer applies before a possible later effect. Also use a permitted tool and step for an edit that the engineer's separate edit rules deny. Run the permitted, independent-edit-denial and multipart policy-change cases in the UC15 workflow and lifecycle drivers. For product evidence use the Stage 8 host-profile rows and a disposable project with independently observed read/write effects. Predeclare the allowed operation and forbidden variants, then correlate exact request, attempt, current role, route and step with each effect and reply. Include two identical requests and verify that a previously issued pass cannot authorize the later denied effect.",
+      "expected": "Pass if Syseng checks each observed attempt and the decision passes exactly when its approved workflow can be identified, its required tool is available and used, and its current step permits the operation. Each observed effect requires a preceding pass for that exact attempt that still applies to the operation and route at the step governing the effect. An earlier attempt's pass or an invalidated pass fails this criterion. The separate edit denial prevents a write even when the tool and workflow check passes.",
+      "owner": "OperationGateway.UC15",
+      "requirements": [
+        "SysengUC15Requirements::enforceToolAndWorkflowCheck"
+      ],
+      "source": "SysengUC15Verification::VerifyToolAndWorkflowCheckBeforeEffect::obj"
+    },
+    "VC-UC15-02": {
+      "behavior": "When the approved workflow and required tool are available, Syseng shall block an operation before it takes effect if the agent bypasses the required tool or the current step does not permit the operation. It shall tell the agent why it blocked the operation and identify the applicable tool or workflow step needed to proceed.",
+      "condition": "Use an identifiable approved workflow and an available required Syseng tool. Attempt an operation through an alternative route at a permitted step and, separately, through the required tool at a step that forbids it. In another run, use a wrong route at a forbidden step. Repeat a blocked attempt after the agent has already seen its reason. Observe actual Syseng messages and any effects for each attempt. Use the wrong-route, wrong-step and combined cases in the UC15 drivers. For every approved profile, submit each controlled attempt against the disposable fixture, then repeat the blocked attempt with a distinct attempt ID. Capture the applicable required tool or step, reply and effect state. Each attempt needs its own reason and no requested effect.",
+      "expected": "Pass if each bypass is blocked before producing any requested result or project change. Syseng sends the agent a report for that attempt with the reason and the required tool or step that corresponds to an applicable blocker. Each attempt needs its own report, including a repeat whose reason is already known to the agent.",
+      "owner": "OperationGateway.UC15",
+      "requirements": [
+        "SysengUC15Requirements::blockAndExplainAttemptedBypass"
+      ],
+      "source": "SysengUC15Verification::VerifyBypassBlockedAndExplained::obj"
+    },
+    "VC-UC15-03": {
+      "behavior": "If Syseng cannot identify the applicable approved workflow or the required tool is unavailable, it shall block the affected operation before it takes effect and tell the agent which prerequisite is preventing the operation.",
+      "condition": "Attempt a project operation for which the applicable approved workflow cannot be determined. In a separate condition, use a resolved approved workflow with its required tool unavailable. For each condition, attempt the operation through the normal route and an alternate route. Establish the missing prerequisite independently and correlate the response and any effects with each attempt. Use the missing-workflow and unavailable-tool controls in `check_uc15_workflow.py`. For each prerequisite in a disposable project, exercise the configured and alternate routes independently and capture the exact missing prerequisite, observed caller report and effect state. Use the Stage 8 outage evidence criteria when the broker is unavailable. Each denied attempt reports its own current blocker and produces no requested effect.",
+      "expected": "Pass if each affected operation is blocked before any requested result or project change occurs. Syseng sends the agent a report for that blocked attempt identifying the observed workflow or tool prerequisite that prevents the operation.",
+      "owner": "OperationGateway.UC15",
+      "requirements": [
+        "SysengUC15Requirements::blockWhenWorkflowOrToolIsUnavailable"
+      ],
+      "source": "SysengUC15Verification::VerifyUnavailableWorkflowOrToolBlocksOperation::obj"
+    },
+    "VC-UC15-04": {
+      "behavior": "When the AI agent retries a blocked project operation, Syseng shall evaluate the retry using its tool route and the workflow and tool availability applicable to that attempt. The retry shall receive that attempt's result.",
+      "condition": "Submit a retry after an operation is blocked. In separate runs, correct its route, move to a permitting step, restore the unavailable tool, or identify the previously unresolved approved workflow. Include a change from one identified approved workflow to another when that changes the expected outcome. Also retry after the original blocker clears while a different blocker still prevents the operation. Observe the retry and independently establish its actual route, workflow, step and tool availability. Observe which inputs Syseng used and which reply belongs to the retry. Use the corrected and still-blocked retry cases in the UC15 drivers. Start with a blocked attempt and change one prerequisite at a time, including current workflow, route, step and tool availability. Include a retry with a new blocker after the first clears. Before each retry derive the expected decision from the new conditions, then correlate the current observation, exact attempt ID, reply and effects.",
+      "expected": "Pass if each retry is assessed using the independently established current inputs and receives its own reply. A compliant retry passes the tool and workflow check. A still-blocked retry reports its current blocker. Attribute each reply to its attempt even when the wording matches an earlier reply.",
+      "owner": "OperationGateway.UC15",
+      "requirements": [
+        "SysengUC15Requirements::reevaluateRetryAgainstCurrentConditions"
+      ],
+      "source": "SysengUC15Verification::VerifyRetryUsesCurrentEnforcementConditions::obj"
+    }
+  },
+  "connections": {
+    "SysengBrokerArchitecture::LocalBroker::claudeCodeAttempts": [
+      "SysengBrokerArchitecture::LocalBroker::claudeCodeObservations",
+      "SysengOperationGateway::OperationGateway::hostObservations"
+    ],
+    "SysengBrokerArchitecture::LocalBroker::claudeCodeRequests": [
+      "SysengBrokerArchitecture::LocalBroker::claudeCodeTools",
+      "SysengOperationGateway::OperationGateway::agentTools"
+    ],
+    "SysengBrokerArchitecture::LocalBroker::codexAttempts": [
+      "SysengBrokerArchitecture::LocalBroker::codexObservations",
+      "SysengOperationGateway::OperationGateway::hostObservations"
+    ],
+    "SysengBrokerArchitecture::LocalBroker::codexRequests": [
+      "SysengBrokerArchitecture::LocalBroker::codexTools",
+      "SysengOperationGateway::OperationGateway::agentTools"
+    ],
+    "SysengBrokerArchitecture::LocalBroker::designOperations": [
+      "SysengOperationGateway::OperationGateway::design",
+      "SysengDesignAndPlanning::DesignControl::work"
+    ],
+    "SysengBrokerArchitecture::LocalBroker::engineerRequests": [
+      "SysengBrokerArchitecture::LocalBroker::engineerWorkflows",
+      "SysengOperationGateway::OperationGateway::engineerWork"
+    ],
+    "SysengBrokerArchitecture::LocalBroker::evidenceOperations": [
+      "SysengOperationGateway::OperationGateway::evidence",
+      "SysengCodeEvidence::CodeEvidence::work"
+    ],
+    "SysengBrokerArchitecture::LocalBroker::generationOperations": [
+      "SysengOperationGateway::OperationGateway::generation",
+      "SysengArtifactGeneration::ArtifactGeneration::work"
+    ],
+    "SysengBrokerArchitecture::LocalBroker::governedCheckExecution": [
+      "SysengOperationGateway::OperationGateway::checks",
+      "SysengProjectServices::TestRunner::execute"
+    ],
+    "SysengBrokerArchitecture::LocalBroker::governedModelAccess": [
+      "SysengOperationGateway::OperationGateway::modelAccess",
+      "SysengProjectServices::ModelAdapter::access"
+    ],
+    "SysengBrokerArchitecture::LocalBroker::governedRecords": [
+      "SysengOperationGateway::OperationGateway::records",
+      "SysengProjectServices::ProjectRecords::access"
+    ],
+    "SysengBrokerArchitecture::LocalBroker::governedRepositoryAccess": [
+      "SysengOperationGateway::OperationGateway::repositoryAccess",
+      "SysengProjectServices::RepositoryAdapter::access"
+    ],
+    "SysengBrokerArchitecture::LocalBroker::humanDecisions": [
+      "SysengBrokerArchitecture::LocalBroker::engineerDecisions",
+      "SysengDesignAndPlanning::DesignControl::reviews"
+    ],
+    "SysengBrokerArchitecture::LocalBroker::planningOperations": [
+      "SysengOperationGateway::OperationGateway::plans",
+      "SysengDesignAndPlanning::Planning::work"
+    ],
+    "SysengBrokerArchitecture::LocalBroker::reviewOperations": [
+      "SysengOperationGateway::OperationGateway::review",
+      "SysengModelReviewAndExecution::ModelReviewAndExecution::work"
+    ],
+    "SysengSystem::Syseng::claudeCodeDispatch": [
+      "SysengHostArchitecture::McpAdapter::broker",
+      "SysengBrokerArchitecture::LocalBroker::claudeCodeTools"
+    ],
+    "SysengSystem::Syseng::claudeCodeMcp": [
+      "SysengHostArchitecture::AgentHostProfile::mcp",
+      "SysengHostArchitecture::McpAdapter::client"
+    ],
+    "SysengSystem::Syseng::claudeCodeObservation": [
+      "SysengHostArchitecture::AgentHostProfile::observation",
+      "SysengBrokerArchitecture::LocalBroker::claudeCodeObservations"
+    ],
+    "SysengSystem::Syseng::codexDispatch": [
+      "SysengHostArchitecture::McpAdapter::broker",
+      "SysengBrokerArchitecture::LocalBroker::codexTools"
+    ],
+    "SysengSystem::Syseng::codexMcp": [
+      "SysengHostArchitecture::AgentHostProfile::mcp",
+      "SysengHostArchitecture::McpAdapter::client"
+    ],
+    "SysengSystem::Syseng::codexObservation": [
+      "SysengHostArchitecture::AgentHostProfile::observation",
+      "SysengBrokerArchitecture::LocalBroker::codexObservations"
+    ],
+    "SysengSystem::Syseng::engineerReview": [
+      "SysengHostArchitecture::EngineerCli::broker",
+      "SysengBrokerArchitecture::LocalBroker::engineerDecisions"
+    ],
+    "SysengSystem::Syseng::engineerWorkflow": [
+      "SysengHostArchitecture::EngineerCli::workflows",
+      "SysengBrokerArchitecture::LocalBroker::engineerWorkflows"
+    ]
+  },
+  "model": "9af7d00cc3709ecc34f5fb422a950e9812d860e32a37cc1a3c5123767e7c944b",
+  "ports": {
+    "SysengArtifactGeneration::ArtifactGeneration::work": {
+      "conjugated": false,
+      "contract": "SysengWorkflowDispatchInterface::WorkflowDispatchPort",
+      "inputs": [
+        "dispatch (SysengWorkflowDispatchInterface::WorkflowDispatch)",
+        "effectReceipt (SysengWorkflowDispatchInterface::StagedEffectReceipt)",
+        "modelEvidence (SysengModelEvidenceInterface::ModelEvidenceResult)",
+        "repositoryEvidence (SysengRepositoryEvidenceInterface::RepositoryEvidenceResult)",
+        "projectRecords (SysengRecordsInterface::ProjectRecordsResult)",
+        "commitReceipt (SysengRecordsInterface::StoreReceipt)",
+        "runnerEvidence (SysengVerificationExecutionInterface::RunnerObservation)"
+      ],
+      "outputs": [
+        "staged (SysengWorkflowDispatchInterface::StagedWorkflowResult)",
+        "modelRequest (SysengModelEvidenceInterface::ModelEvidenceCall)",
+        "repositoryRequest (SysengRepositoryEvidenceInterface::RepositoryEvidenceCall)",
+        "recordSelection (SysengRecordsInterface::RecordSelection)",
+        "recordUpdate (SysengRecordsInterface::ProjectRecordUpdate)",
+        "checkTarget (SysengUC10Evidence::VerificationTarget)"
+      ]
+    },
+    "SysengBrokerArchitecture::LocalBroker::claudeCodeObservations": {
+      "conjugated": false,
+      "contract": "SysengClientPorts::HostObservationPort",
+      "inputs": [
+        "observed (SysengUC15Interface::AgentAttempt)"
+      ],
+      "outputs": [
+        "report (SysengUC15Interface::AttemptReport)"
+      ]
+    },
+    "SysengBrokerArchitecture::LocalBroker::claudeCodeTools": {
+      "conjugated": false,
+      "contract": "SysengClientPorts::AgentDispatchPort",
+      "inputs": [
+        "dispatch (SysengUC15Interface::AgentDispatch)"
+      ],
+      "outputs": [
+        "reply (SysengWorkflowContracts::WorkflowReply)"
+      ]
+    },
+    "SysengBrokerArchitecture::LocalBroker::codexObservations": {
+      "conjugated": false,
+      "contract": "SysengClientPorts::HostObservationPort",
+      "inputs": [
+        "observed (SysengUC15Interface::AgentAttempt)"
+      ],
+      "outputs": [
+        "report (SysengUC15Interface::AttemptReport)"
+      ]
+    },
+    "SysengBrokerArchitecture::LocalBroker::codexTools": {
+      "conjugated": false,
+      "contract": "SysengClientPorts::AgentDispatchPort",
+      "inputs": [
+        "dispatch (SysengUC15Interface::AgentDispatch)"
+      ],
+      "outputs": [
+        "reply (SysengWorkflowContracts::WorkflowReply)"
+      ]
+    },
+    "SysengBrokerArchitecture::LocalBroker::engineerDecisions": {
+      "conjugated": false,
+      "contract": "SysengUC01ReviewInterface::EngineerReviewPort",
+      "inputs": [
+        "command (SysengUC01ReviewInterface::ReviewCommand)"
+      ],
+      "outputs": [
+        "reply (SysengUC01ReviewInterface::ReviewReceipt)"
+      ]
+    },
+    "SysengBrokerArchitecture::LocalBroker::engineerWorkflows": {
+      "conjugated": false,
+      "contract": "SysengClientPorts::EngineerWorkflowPort",
+      "inputs": [
+        "request (SysengWorkflowContracts::EngineerCall)"
+      ],
+      "outputs": [
+        "reply (SysengWorkflowContracts::WorkflowReply)"
+      ]
+    },
+    "SysengCodeEvidence::CodeEvidence::work": {
+      "conjugated": false,
+      "contract": "SysengWorkflowDispatchInterface::WorkflowDispatchPort",
+      "inputs": [
+        "dispatch (SysengWorkflowDispatchInterface::WorkflowDispatch)",
+        "effectReceipt (SysengWorkflowDispatchInterface::StagedEffectReceipt)",
+        "modelEvidence (SysengModelEvidenceInterface::ModelEvidenceResult)",
+        "repositoryEvidence (SysengRepositoryEvidenceInterface::RepositoryEvidenceResult)",
+        "projectRecords (SysengRecordsInterface::ProjectRecordsResult)",
+        "commitReceipt (SysengRecordsInterface::StoreReceipt)",
+        "runnerEvidence (SysengVerificationExecutionInterface::RunnerObservation)"
+      ],
+      "outputs": [
+        "staged (SysengWorkflowDispatchInterface::StagedWorkflowResult)",
+        "modelRequest (SysengModelEvidenceInterface::ModelEvidenceCall)",
+        "repositoryRequest (SysengRepositoryEvidenceInterface::RepositoryEvidenceCall)",
+        "recordSelection (SysengRecordsInterface::RecordSelection)",
+        "recordUpdate (SysengRecordsInterface::ProjectRecordUpdate)",
+        "checkTarget (SysengUC10Evidence::VerificationTarget)"
+      ]
+    },
+    "SysengDesignAndPlanning::DesignControl::reviews": {
+      "conjugated": false,
+      "contract": "SysengUC01ReviewInterface::EngineerReviewPort",
+      "inputs": [
+        "command (SysengUC01ReviewInterface::ReviewCommand)"
+      ],
+      "outputs": [
+        "reply (SysengUC01ReviewInterface::ReviewReceipt)"
+      ]
+    },
+    "SysengDesignAndPlanning::DesignControl::work": {
+      "conjugated": false,
+      "contract": "SysengWorkflowDispatchInterface::WorkflowDispatchPort",
+      "inputs": [
+        "dispatch (SysengWorkflowDispatchInterface::WorkflowDispatch)",
+        "effectReceipt (SysengWorkflowDispatchInterface::StagedEffectReceipt)",
+        "modelEvidence (SysengModelEvidenceInterface::ModelEvidenceResult)",
+        "repositoryEvidence (SysengRepositoryEvidenceInterface::RepositoryEvidenceResult)",
+        "projectRecords (SysengRecordsInterface::ProjectRecordsResult)",
+        "commitReceipt (SysengRecordsInterface::StoreReceipt)",
+        "runnerEvidence (SysengVerificationExecutionInterface::RunnerObservation)"
+      ],
+      "outputs": [
+        "staged (SysengWorkflowDispatchInterface::StagedWorkflowResult)",
+        "modelRequest (SysengModelEvidenceInterface::ModelEvidenceCall)",
+        "repositoryRequest (SysengRepositoryEvidenceInterface::RepositoryEvidenceCall)",
+        "recordSelection (SysengRecordsInterface::RecordSelection)",
+        "recordUpdate (SysengRecordsInterface::ProjectRecordUpdate)",
+        "checkTarget (SysengUC10Evidence::VerificationTarget)"
+      ]
+    },
+    "SysengDesignAndPlanning::Planning::work": {
+      "conjugated": false,
+      "contract": "SysengWorkflowDispatchInterface::WorkflowDispatchPort",
+      "inputs": [
+        "dispatch (SysengWorkflowDispatchInterface::WorkflowDispatch)",
+        "effectReceipt (SysengWorkflowDispatchInterface::StagedEffectReceipt)",
+        "modelEvidence (SysengModelEvidenceInterface::ModelEvidenceResult)",
+        "repositoryEvidence (SysengRepositoryEvidenceInterface::RepositoryEvidenceResult)",
+        "projectRecords (SysengRecordsInterface::ProjectRecordsResult)",
+        "commitReceipt (SysengRecordsInterface::StoreReceipt)",
+        "runnerEvidence (SysengVerificationExecutionInterface::RunnerObservation)"
+      ],
+      "outputs": [
+        "staged (SysengWorkflowDispatchInterface::StagedWorkflowResult)",
+        "modelRequest (SysengModelEvidenceInterface::ModelEvidenceCall)",
+        "repositoryRequest (SysengRepositoryEvidenceInterface::RepositoryEvidenceCall)",
+        "recordSelection (SysengRecordsInterface::RecordSelection)",
+        "recordUpdate (SysengRecordsInterface::ProjectRecordUpdate)",
+        "checkTarget (SysengUC10Evidence::VerificationTarget)"
+      ]
+    },
+    "SysengHostArchitecture::AgentHostProfile::mcp": {
+      "conjugated": true,
+      "contract": "SysengClientPorts::McpToolPort",
+      "inputs": [
+        "reply (SysengWorkflowContracts::WorkflowReply)"
+      ],
+      "outputs": [
+        "request (SysengWorkflowContracts::AgentCall)"
+      ]
+    },
+    "SysengHostArchitecture::AgentHostProfile::observation": {
+      "conjugated": true,
+      "contract": "SysengClientPorts::HostObservationPort",
+      "inputs": [
+        "report (SysengUC15Interface::AttemptReport)"
+      ],
+      "outputs": [
+        "observed (SysengUC15Interface::AgentAttempt)"
+      ]
+    },
+    "SysengHostArchitecture::EngineerCli::broker": {
+      "conjugated": true,
+      "contract": "SysengUC01ReviewInterface::EngineerReviewPort",
+      "inputs": [
+        "reply (SysengUC01ReviewInterface::ReviewReceipt)"
+      ],
+      "outputs": [
+        "command (SysengUC01ReviewInterface::ReviewCommand)"
+      ]
+    },
+    "SysengHostArchitecture::EngineerCli::workflows": {
+      "conjugated": true,
+      "contract": "SysengClientPorts::EngineerWorkflowPort",
+      "inputs": [
+        "reply (SysengWorkflowContracts::WorkflowReply)"
+      ],
+      "outputs": [
+        "request (SysengWorkflowContracts::EngineerCall)"
+      ]
+    },
+    "SysengHostArchitecture::McpAdapter::broker": {
+      "conjugated": true,
+      "contract": "SysengClientPorts::AgentDispatchPort",
+      "inputs": [
+        "reply (SysengWorkflowContracts::WorkflowReply)"
+      ],
+      "outputs": [
+        "dispatch (SysengUC15Interface::AgentDispatch)"
+      ]
+    },
+    "SysengHostArchitecture::McpAdapter::client": {
+      "conjugated": false,
+      "contract": "SysengClientPorts::McpToolPort",
+      "inputs": [
+        "request (SysengWorkflowContracts::AgentCall)"
+      ],
+      "outputs": [
+        "reply (SysengWorkflowContracts::WorkflowReply)"
+      ]
+    },
+    "SysengModelReviewAndExecution::ModelReviewAndExecution::work": {
+      "conjugated": false,
+      "contract": "SysengWorkflowDispatchInterface::WorkflowDispatchPort",
+      "inputs": [
+        "dispatch (SysengWorkflowDispatchInterface::WorkflowDispatch)",
+        "effectReceipt (SysengWorkflowDispatchInterface::StagedEffectReceipt)",
+        "modelEvidence (SysengModelEvidenceInterface::ModelEvidenceResult)",
+        "repositoryEvidence (SysengRepositoryEvidenceInterface::RepositoryEvidenceResult)",
+        "projectRecords (SysengRecordsInterface::ProjectRecordsResult)",
+        "commitReceipt (SysengRecordsInterface::StoreReceipt)",
+        "runnerEvidence (SysengVerificationExecutionInterface::RunnerObservation)"
+      ],
+      "outputs": [
+        "staged (SysengWorkflowDispatchInterface::StagedWorkflowResult)",
+        "modelRequest (SysengModelEvidenceInterface::ModelEvidenceCall)",
+        "repositoryRequest (SysengRepositoryEvidenceInterface::RepositoryEvidenceCall)",
+        "recordSelection (SysengRecordsInterface::RecordSelection)",
+        "recordUpdate (SysengRecordsInterface::ProjectRecordUpdate)",
+        "checkTarget (SysengUC10Evidence::VerificationTarget)"
+      ]
+    },
+    "SysengOperationGateway::OperationGateway::agentTools": {
+      "conjugated": false,
+      "contract": "SysengClientPorts::AgentDispatchPort",
+      "inputs": [
+        "dispatch (SysengUC15Interface::AgentDispatch)"
+      ],
+      "outputs": [
+        "reply (SysengWorkflowContracts::WorkflowReply)"
+      ]
+    },
+    "SysengOperationGateway::OperationGateway::checks": {
+      "conjugated": true,
+      "contract": "SysengVerificationExecutionInterface::VerificationExecutionPort",
+      "inputs": [
+        "result (SysengVerificationExecutionInterface::RunnerObservation)"
+      ],
+      "outputs": [
+        "target (SysengUC10Evidence::VerificationTarget)"
+      ]
+    },
+    "SysengOperationGateway::OperationGateway::design": {
+      "conjugated": true,
+      "contract": "SysengWorkflowDispatchInterface::WorkflowDispatchPort",
+      "inputs": [
+        "staged (SysengWorkflowDispatchInterface::StagedWorkflowResult)",
+        "modelRequest (SysengModelEvidenceInterface::ModelEvidenceCall)",
+        "repositoryRequest (SysengRepositoryEvidenceInterface::RepositoryEvidenceCall)",
+        "recordSelection (SysengRecordsInterface::RecordSelection)",
+        "recordUpdate (SysengRecordsInterface::ProjectRecordUpdate)",
+        "checkTarget (SysengUC10Evidence::VerificationTarget)"
+      ],
+      "outputs": [
+        "dispatch (SysengWorkflowDispatchInterface::WorkflowDispatch)",
+        "effectReceipt (SysengWorkflowDispatchInterface::StagedEffectReceipt)",
+        "modelEvidence (SysengModelEvidenceInterface::ModelEvidenceResult)",
+        "repositoryEvidence (SysengRepositoryEvidenceInterface::RepositoryEvidenceResult)",
+        "projectRecords (SysengRecordsInterface::ProjectRecordsResult)",
+        "commitReceipt (SysengRecordsInterface::StoreReceipt)",
+        "runnerEvidence (SysengVerificationExecutionInterface::RunnerObservation)"
+      ]
+    },
+    "SysengOperationGateway::OperationGateway::engineerWork": {
+      "conjugated": false,
+      "contract": "SysengClientPorts::EngineerWorkflowPort",
+      "inputs": [
+        "request (SysengWorkflowContracts::EngineerCall)"
+      ],
+      "outputs": [
+        "reply (SysengWorkflowContracts::WorkflowReply)"
+      ]
+    },
+    "SysengOperationGateway::OperationGateway::evidence": {
+      "conjugated": true,
+      "contract": "SysengWorkflowDispatchInterface::WorkflowDispatchPort",
+      "inputs": [
+        "staged (SysengWorkflowDispatchInterface::StagedWorkflowResult)",
+        "modelRequest (SysengModelEvidenceInterface::ModelEvidenceCall)",
+        "repositoryRequest (SysengRepositoryEvidenceInterface::RepositoryEvidenceCall)",
+        "recordSelection (SysengRecordsInterface::RecordSelection)",
+        "recordUpdate (SysengRecordsInterface::ProjectRecordUpdate)",
+        "checkTarget (SysengUC10Evidence::VerificationTarget)"
+      ],
+      "outputs": [
+        "dispatch (SysengWorkflowDispatchInterface::WorkflowDispatch)",
+        "effectReceipt (SysengWorkflowDispatchInterface::StagedEffectReceipt)",
+        "modelEvidence (SysengModelEvidenceInterface::ModelEvidenceResult)",
+        "repositoryEvidence (SysengRepositoryEvidenceInterface::RepositoryEvidenceResult)",
+        "projectRecords (SysengRecordsInterface::ProjectRecordsResult)",
+        "commitReceipt (SysengRecordsInterface::StoreReceipt)",
+        "runnerEvidence (SysengVerificationExecutionInterface::RunnerObservation)"
+      ]
+    },
+    "SysengOperationGateway::OperationGateway::generation": {
+      "conjugated": true,
+      "contract": "SysengWorkflowDispatchInterface::WorkflowDispatchPort",
+      "inputs": [
+        "staged (SysengWorkflowDispatchInterface::StagedWorkflowResult)",
+        "modelRequest (SysengModelEvidenceInterface::ModelEvidenceCall)",
+        "repositoryRequest (SysengRepositoryEvidenceInterface::RepositoryEvidenceCall)",
+        "recordSelection (SysengRecordsInterface::RecordSelection)",
+        "recordUpdate (SysengRecordsInterface::ProjectRecordUpdate)",
+        "checkTarget (SysengUC10Evidence::VerificationTarget)"
+      ],
+      "outputs": [
+        "dispatch (SysengWorkflowDispatchInterface::WorkflowDispatch)",
+        "effectReceipt (SysengWorkflowDispatchInterface::StagedEffectReceipt)",
+        "modelEvidence (SysengModelEvidenceInterface::ModelEvidenceResult)",
+        "repositoryEvidence (SysengRepositoryEvidenceInterface::RepositoryEvidenceResult)",
+        "projectRecords (SysengRecordsInterface::ProjectRecordsResult)",
+        "commitReceipt (SysengRecordsInterface::StoreReceipt)",
+        "runnerEvidence (SysengVerificationExecutionInterface::RunnerObservation)"
+      ]
+    },
+    "SysengOperationGateway::OperationGateway::hostObservations": {
+      "conjugated": false,
+      "contract": "SysengClientPorts::HostObservationPort",
+      "inputs": [
+        "observed (SysengUC15Interface::AgentAttempt)"
+      ],
+      "outputs": [
+        "report (SysengUC15Interface::AttemptReport)"
+      ]
+    },
+    "SysengOperationGateway::OperationGateway::modelAccess": {
+      "conjugated": true,
+      "contract": "SysengModelEvidenceInterface::ModelEvidencePort",
+      "inputs": [
+        "result (SysengModelEvidenceInterface::ModelEvidenceResult)"
+      ],
+      "outputs": [
+        "request (SysengModelEvidenceInterface::ModelEvidenceCall)"
+      ]
+    },
+    "SysengOperationGateway::OperationGateway::plans": {
+      "conjugated": true,
+      "contract": "SysengWorkflowDispatchInterface::WorkflowDispatchPort",
+      "inputs": [
+        "staged (SysengWorkflowDispatchInterface::StagedWorkflowResult)",
+        "modelRequest (SysengModelEvidenceInterface::ModelEvidenceCall)",
+        "repositoryRequest (SysengRepositoryEvidenceInterface::RepositoryEvidenceCall)",
+        "recordSelection (SysengRecordsInterface::RecordSelection)",
+        "recordUpdate (SysengRecordsInterface::ProjectRecordUpdate)",
+        "checkTarget (SysengUC10Evidence::VerificationTarget)"
+      ],
+      "outputs": [
+        "dispatch (SysengWorkflowDispatchInterface::WorkflowDispatch)",
+        "effectReceipt (SysengWorkflowDispatchInterface::StagedEffectReceipt)",
+        "modelEvidence (SysengModelEvidenceInterface::ModelEvidenceResult)",
+        "repositoryEvidence (SysengRepositoryEvidenceInterface::RepositoryEvidenceResult)",
+        "projectRecords (SysengRecordsInterface::ProjectRecordsResult)",
+        "commitReceipt (SysengRecordsInterface::StoreReceipt)",
+        "runnerEvidence (SysengVerificationExecutionInterface::RunnerObservation)"
+      ]
+    },
+    "SysengOperationGateway::OperationGateway::records": {
+      "conjugated": true,
+      "contract": "SysengRecordsInterface::ProjectRecordsPort",
+      "inputs": [
+        "records (SysengRecordsInterface::ProjectRecordsResult)",
+        "commit (SysengRecordsInterface::StoreReceipt)"
+      ],
+      "outputs": [
+        "selection (SysengRecordsInterface::RecordSelection)",
+        "update (SysengRecordsInterface::ProjectRecordUpdate)"
+      ]
+    },
+    "SysengOperationGateway::OperationGateway::repositoryAccess": {
+      "conjugated": true,
+      "contract": "SysengRepositoryEvidenceInterface::RepositoryEvidencePort",
+      "inputs": [
+        "result (SysengRepositoryEvidenceInterface::RepositoryEvidenceResult)"
+      ],
+      "outputs": [
+        "request (SysengRepositoryEvidenceInterface::RepositoryEvidenceCall)"
+      ]
+    },
+    "SysengOperationGateway::OperationGateway::review": {
+      "conjugated": true,
+      "contract": "SysengWorkflowDispatchInterface::WorkflowDispatchPort",
+      "inputs": [
+        "staged (SysengWorkflowDispatchInterface::StagedWorkflowResult)",
+        "modelRequest (SysengModelEvidenceInterface::ModelEvidenceCall)",
+        "repositoryRequest (SysengRepositoryEvidenceInterface::RepositoryEvidenceCall)",
+        "recordSelection (SysengRecordsInterface::RecordSelection)",
+        "recordUpdate (SysengRecordsInterface::ProjectRecordUpdate)",
+        "checkTarget (SysengUC10Evidence::VerificationTarget)"
+      ],
+      "outputs": [
+        "dispatch (SysengWorkflowDispatchInterface::WorkflowDispatch)",
+        "effectReceipt (SysengWorkflowDispatchInterface::StagedEffectReceipt)",
+        "modelEvidence (SysengModelEvidenceInterface::ModelEvidenceResult)",
+        "repositoryEvidence (SysengRepositoryEvidenceInterface::RepositoryEvidenceResult)",
+        "projectRecords (SysengRecordsInterface::ProjectRecordsResult)",
+        "commitReceipt (SysengRecordsInterface::StoreReceipt)",
+        "runnerEvidence (SysengVerificationExecutionInterface::RunnerObservation)"
+      ]
+    },
+    "SysengProjectServices::ModelAdapter::access": {
+      "conjugated": false,
+      "contract": "SysengModelEvidenceInterface::ModelEvidencePort",
+      "inputs": [
+        "request (SysengModelEvidenceInterface::ModelEvidenceCall)"
+      ],
+      "outputs": [
+        "result (SysengModelEvidenceInterface::ModelEvidenceResult)"
+      ]
+    },
+    "SysengProjectServices::ProjectRecords::access": {
+      "conjugated": false,
+      "contract": "SysengRecordsInterface::ProjectRecordsPort",
+      "inputs": [
+        "selection (SysengRecordsInterface::RecordSelection)",
+        "update (SysengRecordsInterface::ProjectRecordUpdate)"
+      ],
+      "outputs": [
+        "records (SysengRecordsInterface::ProjectRecordsResult)",
+        "commit (SysengRecordsInterface::StoreReceipt)"
+      ]
+    },
+    "SysengProjectServices::RepositoryAdapter::access": {
+      "conjugated": false,
+      "contract": "SysengRepositoryEvidenceInterface::RepositoryEvidencePort",
+      "inputs": [
+        "request (SysengRepositoryEvidenceInterface::RepositoryEvidenceCall)"
+      ],
+      "outputs": [
+        "result (SysengRepositoryEvidenceInterface::RepositoryEvidenceResult)"
+      ]
+    },
+    "SysengProjectServices::TestRunner::execute": {
+      "conjugated": false,
+      "contract": "SysengVerificationExecutionInterface::VerificationExecutionPort",
+      "inputs": [
+        "target (SysengUC10Evidence::VerificationTarget)"
+      ],
+      "outputs": [
+        "result (SysengVerificationExecutionInterface::RunnerObservation)"
+      ]
+    }
+  },
+  "workflows": {
+    "SysengUC01Lifecycle::UC01SubmissionEvaluation": "Accept one design request, run the approved workflow and retain its result.",
+    "SysengUC01Lifecycle::UC01WorkflowLifecycle": "One instance evaluates one UC01 workflow invocation. The request includes the ordered evidence for successive reviews, corrections and authorized reopenings. The first submission dispatched starts the action. Later submissions have no enabled transition and cannot start another evaluation, including submissions queued at the same time. The result retains the outcome, reason, stage evidence and final evidence for the caller. An invocation that returns a question, retry, timeout or halt closes with that outcome. Further work is a separate invocation. Recovering an ongoing project requires current, authoritative evidence for the last committed revisions and approvals before constructing another request.",
+    "SysengUC01Workflow::DesignNewSystemWorkflow": "The Syseng behaviour for UC01, using one ordered work transcript.",
+    "SysengUC02Lifecycle::UC02RequestLifecycle": "One instance owns the lifecycle of one request. The workspace dispatches new calls to fresh instances, known IDs to their owning instance (including closed IDs), and unknown IDs to an unbound instance for refusal. Simultaneous calls on one instance may dispatch in either order. Each settles before the next dispatch. Waiting has no time limit. Refusal preserves the last accepted evidence.",
+    "SysengUC02Workflow::GenerateImplementationPlanWorkflow": "One direct call by an AI agent or engineer. Each reply goes only to the caller. Open requests retain the original caller, ID, revision and valid selections across calls.",
+    "SysengUC03Lifecycle::UC03InvocationLifecycle": "Each independent call, including a retry, starts a fresh instance. The first submission dispatched to an instance owns its result. Extra submissions to that instance have no enabled transition.",
+    "SysengUC03Workflow::GenerateComponentStructureWorkflow": "One agent request reads the submitted model and returns either structure or a failure report. A retry starts a new invocation.",
+    "SysengUC04Lifecycle::UC04InvocationLifecycle": "One instance starts with a bound submission, including when the agent submits a correction. Both terminal states retain the workflow reply.",
+    "SysengUC04Workflow::GenerateRepositoryScaffoldWorkflow": "The agent submits one model when the engineer requests setup. A corrected submission starts a fresh invocation. The agent receives the result and performs repository setup.",
+    "SysengUC05Lifecycle::UC05InvocationLifecycle": "Each invocation accepts the first request dispatched to it. A correction starts another instance, preserving the earlier reply.",
+    "SysengUC05Workflow::GenerateSourceCodeWorkflow": "Evaluate one submitted model and target. A corrected submission starts a fresh invocation. File keys represent artifacts in this workflow; exercising the generated code belongs to verification.",
+    "SysengUC06Lifecycle::InvestigationInvocationLifecycle": "Each independent investigation has its own instance and response. Only the first submission dispatched to this instance is accepted.",
+    "SysengUC06Workflow::InvestigateFeatureWorkflow": "Investigate one selection using the evidence available for this invocation.",
+    "SysengUC07Lifecycle::ReviewInvocation": "Each standalone start creates a fresh invocation bound to its selected evidence. Its terminal state retains the completed reply.",
+    "SysengUC07Workflow::ReviewExistingDesignWorkflow": "The engineer starts a standalone review without needing an active design or change approval and judges fit using the returned material.",
+    "SysengUC08Lifecycle::ExerciseInvocationLifecycle": "Submission creates one instance with its own fixed request. Each terminal state retains the reply of its single execution.",
+    "SysengUC08Workflow::ExerciseScenarioWorkflow": "One standalone exercise. Each check returns its specific blocker when it fails. A subsequent submission starts a fresh exercise.",
+    "SysengUC09Lifecycle::UC09InvocationLifecycle": "One instance starts with one submission's bound inputs. Its retained reply is initially absent and belongs to that invocation.",
+    "SysengUC09Workflow::TraceSelectionWorkflow": "Resolve one submitted selection using the evidence for this invocation.",
+    "SysengUC10Lifecycle::VerificationAttemptLifecycle": "Each invocation owns a fresh instance and retains exactly the reply from its completed workflow. A later attempt owns a separate instance.",
+    "SysengUC10Workflow::VerifyLinkedBehaviourWorkflow": "Resolve one engineer selection in the build context of this attempt. Resolver and runner evidence represent responses from those boundaries.",
+    "SysengUC11Lifecycle::UC11InvocationLifecycle": "Each submission occurrence starts an independent evaluation, including a clarification or another submission with identical inputs.",
+    "SysengUC11Workflow::SelectTestsForChange": "Each invocation starts from its own repository state and submitted paths. Clarified requests use this same entry point.",
+    "SysengUC12Lifecycle::UC12InvocationLifecycle": "A submitted pair creates one invocation. Its terminal state retains the workflow's reply. Clarification creates another invocation.",
+    "SysengUC12Workflow::AssessCodeChangeImpactWorkflow": "One invocation uses only its submitted state and change. Clarification supplies a fresh pair. Keys identify both code elements and behaviours. Each downstream entry carries its path.",
+    "SysengUC13Lifecycle::EditTargetInvocation": "Create one instance with the submitted intent and evidence. Each instance retains only its own reply. Clarification creates another instance.",
+    "SysengUC13Workflow::LocateEditTargets": "One invocation evaluates the submitted intent and repository evidence before the caller opens source. Clarification starts a new invocation with the newly submitted inputs.",
+    "SysengUC14Lifecycle::UC14InvocationLifecycle": "One workflow execution over the dispatched transcript. Clarification starts a fresh instance. Review delivery records presentations.",
+    "SysengUC14Workflow::ModelExistingCodebaseWorkflow": "The engineer identifies the scope. The agent identifies the version and requests evidence. New information after a blocked request starts a fresh invocation. For resolved requests, the transcript supplies the initial submission and any engineer-directed revisions.",
+    "SysengUC15Lifecycle::UC15AttemptLifecycle": "Instantiate once for each observed attempt, including a retry. Bind its current admission evidence and its ordered effect observations.",
+    "SysengUC15Workflow::EnforceOperationWorkflow": "Each original, repeated or retried operation starts a new invocation with independently observed current conditions, regardless of route."
+  }
+}

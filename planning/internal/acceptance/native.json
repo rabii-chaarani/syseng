@@ -1,0 +1,982 @@
+[
+  {
+    "schema_version": 1,
+    "task": "DesktopDeployment.UC01.VM.P5",
+    "red": "DesktopDeployment.UC01.VM.P5.red",
+    "model_revision": "7a1e04544841ce7396ad565764ac488ce709daf28ef9d9e3537d6a4d2403b7fd",
+    "source_revision": "3b4caf34eecaf953b119411e6af5ebcc5b7cd764",
+    "source_tree": "40d140d61e780fbaaef5e71abfccaf0c05f43274",
+    "approval": {
+      "amendment": "amendment.DesktopDeployment.UC01.VM.P5.R2",
+      "breakdown_sha256": "4104b676880f37bb132f4e2d95a9df1e5de0759d428692a213edd605fda0001c",
+      "decision_sha256": "3c1a6c455fdc5d110437b0cee3ebb02e1842869bcaf341eb0291fdc9b79e7c51"
+    },
+    "behavior": "Verify independent freshness and exclusive writer rights. Fence actual writer entry, persist uncertainty before effects and reconcile by original key after crashes. Never repeat an uncertain write. Deny stale or unavailable authority.",
+    "criteria": [
+      {
+        "id": "P5-01",
+        "condition": "Complete an admitted first Needs interview with valid current scope.",
+        "expected": "Verify both independent live lanes, the exact effect and the still-applicable policy at Records entry.",
+        "resulting_state": "One correctly keyed protected reservation precedes any writer effect.",
+        "disposition": "MODEL",
+        "sources": [
+          {
+            "path": "model/architecture/desktop_deployment.sysml",
+            "qualified_name": "SysengDesktopDeployment::DesktopDeployment",
+            "sha256": "1011b55b8590b02449b99a22dd632240d0f64406c45bb6dea370d157126401e8",
+            "stage": 6,
+            "approval_ref": "amendment.DesktopDeployment.UC01.VM.P5.R2"
+          },
+          {
+            "path": "model/architecture/desktop_deployment.sysml",
+            "qualified_name": "SysengDesktopDeployment::MacOSManagedFirstNeeds",
+            "sha256": "1011b55b8590b02449b99a22dd632240d0f64406c45bb6dea370d157126401e8",
+            "stage": 6,
+            "approval_ref": "amendment.DesktopDeployment.UC01.VM.P5.R2"
+          },
+          {
+            "path": "model/architecture/interfaces/UC01_initial_schedule_effect.sysml",
+            "qualified_name": "SysengUC01InitialScheduleEffect::UC01FirstNeedsWriterAdmission",
+            "sha256": "8260bfe4568adcf069ad30b993e298a9baf7f1995dd06302ef8b34847297ce1b",
+            "stage": 7,
+            "approval_ref": "amendment.DesktopDeployment.UC01.VM.P5.R2"
+          },
+          {
+            "path": "model/architecture/interfaces/UC01_initial_schedule_effect.sysml",
+            "qualified_name": "SysengUC01InitialScheduleEffect::UC01FirstNeedsEffectKey",
+            "sha256": "8260bfe4568adcf069ad30b993e298a9baf7f1995dd06302ef8b34847297ce1b",
+            "stage": 7,
+            "approval_ref": "amendment.DesktopDeployment.UC01.VM.P5.R2"
+          },
+          {
+            "path": "model/behaviour/workflows/UC15/UC15_effect.sysml",
+            "qualified_name": "SysengUC15Effect::CheckEffect",
+            "sha256": "b4a97415c916182fdbef7e99e020ea34a2989e7e933b7c705d790ed008b62212",
+            "stage": 5,
+            "approval_ref": "amendment.DesktopDeployment.UC01.VM.P5.R2"
+          },
+          {
+            "path": "model/behaviour/workflows/UC01/UC01_initial_schedule_observations.sysml",
+            "qualified_name": "SysengUC01InitialScheduleObservations::ExecuteFirstNeedsCreation",
+            "sha256": "2a5d0e8811e5ba26838a72fbd5c2ab5e6aea456e7e0679e179df054c358e6252",
+            "stage": 5,
+            "approval_ref": "amendment.DesktopDeployment.UC01.VM.P5.R2"
+          }
+        ],
+        "checks": [
+          "VC-UC15-01"
+        ]
+      },
+      {
+        "id": "P5-02",
+        "condition": "Withdraw authority before entry or present stale, lost or unavailable activation.",
+        "expected": "Suppress the writer even when restorable inputs still match.",
+        "resulting_state": "No unauthorized Design or schedule. Any prior consumption remains ineligible.",
+        "disposition": "MODEL",
+        "sources": [
+          {
+            "path": "model/architecture/desktop_deployment.sysml",
+            "qualified_name": "SysengDesktopDeployment::DesktopDeployment",
+            "sha256": "1011b55b8590b02449b99a22dd632240d0f64406c45bb6dea370d157126401e8",
+            "stage": 6,
+            "approval_ref": "amendment.DesktopDeployment.UC01.VM.P5.R2"
+          },
+          {
+            "path": "model/architecture/desktop_deployment.sysml",
+            "qualified_name": "SysengDesktopDeployment::MacOSManagedFirstNeeds",
+            "sha256": "1011b55b8590b02449b99a22dd632240d0f64406c45bb6dea370d157126401e8",
+            "stage": 6,
+            "approval_ref": "amendment.DesktopDeployment.UC01.VM.P5.R2"
+          },
+          {
+            "path": "model/architecture/interfaces/UC01_initial_schedule_effect.sysml",
+            "qualified_name": "SysengUC01InitialScheduleEffect::UC01FirstNeedsWriterAdmission",
+            "sha256": "8260bfe4568adcf069ad30b993e298a9baf7f1995dd06302ef8b34847297ce1b",
+            "stage": 7,
+            "approval_ref": "amendment.DesktopDeployment.UC01.VM.P5.R2"
+          },
+          {
+            "path": "model/behaviour/workflows/UC15/UC15_effect.sysml",
+            "qualified_name": "SysengUC15Effect::CheckEffect",
+            "sha256": "b4a97415c916182fdbef7e99e020ea34a2989e7e933b7c705d790ed008b62212",
+            "stage": 5,
+            "approval_ref": "amendment.DesktopDeployment.UC01.VM.P5.R2"
+          },
+          {
+            "path": "model/behaviour/workflows/UC01/UC01_initial_schedule_observations.sysml",
+            "qualified_name": "SysengUC01InitialScheduleObservations::ExecuteFirstNeedsCreation",
+            "sha256": "2a5d0e8811e5ba26838a72fbd5c2ab5e6aea456e7e0679e179df054c358e6252",
+            "stage": 5,
+            "approval_ref": "amendment.DesktopDeployment.UC01.VM.P5.R2"
+          }
+        ],
+        "checks": [
+          "VC-UC15-01"
+        ]
+      },
+      {
+        "id": "P5-03",
+        "condition": "Compete for the same first-use proof or retry after possible entry.",
+        "expected": "Allow at most one writer and preserve the original reservation under competition.",
+        "resulting_state": "No repeat effect, including after a restored project or cache.",
+        "disposition": "MODEL",
+        "sources": [
+          {
+            "path": "model/architecture/desktop_deployment.sysml",
+            "qualified_name": "SysengDesktopDeployment::DesktopDeployment",
+            "sha256": "1011b55b8590b02449b99a22dd632240d0f64406c45bb6dea370d157126401e8",
+            "stage": 6,
+            "approval_ref": "amendment.DesktopDeployment.UC01.VM.P5.R2"
+          },
+          {
+            "path": "model/architecture/interfaces/UC01_initial_schedule_effect.sysml",
+            "qualified_name": "SysengUC01InitialScheduleEffect::UC01FirstNeedsWriterAdmission",
+            "sha256": "8260bfe4568adcf069ad30b993e298a9baf7f1995dd06302ef8b34847297ce1b",
+            "stage": 7,
+            "approval_ref": "amendment.DesktopDeployment.UC01.VM.P5.R2"
+          },
+          {
+            "path": "model/architecture/interfaces/UC01_initial_schedule_effect.sysml",
+            "qualified_name": "SysengUC01InitialScheduleEffect::UC01FirstNeedsEffectKey",
+            "sha256": "8260bfe4568adcf069ad30b993e298a9baf7f1995dd06302ef8b34847297ce1b",
+            "stage": 7,
+            "approval_ref": "amendment.DesktopDeployment.UC01.VM.P5.R2"
+          },
+          {
+            "path": "model/behaviour/workflows/UC01/UC01_initial_schedule_settlement_order.sysml",
+            "qualified_name": "SysengUC01InitialScheduleSettlementOrder::SettleFirstNeedsCreation",
+            "sha256": "88151871516e583100fd7bb9ff988c7525da946cf0185bf37c2d8ee08a4ef079",
+            "stage": 5,
+            "approval_ref": "amendment.DesktopDeployment.UC01.VM.P5.R2"
+          },
+          {
+            "path": "model/architecture/interfaces/UC01_initial_schedule_readback.sysml",
+            "qualified_name": "SysengUC01InitialScheduleReadback::UC01FirstNeedsSettlement",
+            "sha256": "2d8f313b4427362e78a554752de6b065c3bf3a36c227689077e43554ec61808b",
+            "stage": 7,
+            "approval_ref": "amendment.DesktopDeployment.UC01.VM.P5.R2"
+          }
+        ],
+        "checks": [
+          "VC-UC15-04"
+        ]
+      },
+      {
+        "id": "P5-04",
+        "condition": "Interrupt after possible entry or lose the result.",
+        "expected": "Reconcile through an independent read for that original key. No inference of noncommit from vacancy or restore.",
+        "resulting_state": "Retain the original committed or affirmative no-commit outcome, or remain unknown without replay.",
+        "disposition": "MODEL",
+        "sources": [
+          {
+            "path": "model/architecture/interfaces/UC01_initial_schedule_effect.sysml",
+            "qualified_name": "SysengUC01InitialScheduleEffect::UC01FirstNeedsEffectKey",
+            "sha256": "8260bfe4568adcf069ad30b993e298a9baf7f1995dd06302ef8b34847297ce1b",
+            "stage": 7,
+            "approval_ref": "amendment.DesktopDeployment.UC01.VM.P5.R2"
+          },
+          {
+            "path": "model/behaviour/workflows/UC01/UC01_initial_schedule_settlement_order.sysml",
+            "qualified_name": "SysengUC01InitialScheduleSettlementOrder::SettleFirstNeedsCreation",
+            "sha256": "88151871516e583100fd7bb9ff988c7525da946cf0185bf37c2d8ee08a4ef079",
+            "stage": 5,
+            "approval_ref": "amendment.DesktopDeployment.UC01.VM.P5.R2"
+          },
+          {
+            "path": "model/architecture/interfaces/UC01_initial_schedule_readback.sysml",
+            "qualified_name": "SysengUC01InitialScheduleReadback::UC01FirstNeedsSettlement",
+            "sha256": "2d8f313b4427362e78a554752de6b065c3bf3a36c227689077e43554ec61808b",
+            "stage": 7,
+            "approval_ref": "amendment.DesktopDeployment.UC01.VM.P5.R2"
+          },
+          {
+            "path": "model/architecture/interfaces/UC01_initial_schedule_readback.sysml",
+            "qualified_name": "SysengUC01InitialScheduleReadback::UC01FirstNeedsRead",
+            "sha256": "2d8f313b4427362e78a554752de6b065c3bf3a36c227689077e43554ec61808b",
+            "stage": 7,
+            "approval_ref": "amendment.DesktopDeployment.UC01.VM.P5.R2"
+          },
+          {
+            "path": "model/behaviour/state_machines/UC01/UC01_initial_schedule_recovery.sysml",
+            "qualified_name": "SysengUC01InitialScheduleRecovery::FirstNeedsScheduleRecovery",
+            "sha256": "ff86a1f13031ee390437fe1bd7da85eea1836d0f9224d412833de58d6025248f",
+            "stage": 5,
+            "approval_ref": "amendment.DesktopDeployment.UC01.VM.P5.R2"
+          }
+        ],
+        "checks": [
+          "tests/Syseng/broker/managed/launch.go.txt"
+        ]
+      },
+      {
+        "id": "P5-05",
+        "condition": "Control revocation order and crash windows on the managed Mac.",
+        "expected": "Independently observe protected spend, writer entry, sole settlement and durable readback before and after each cut.",
+        "resulting_state": "Uncertainty survives interrupted writes. A matching local rollback supplies no authority.",
+        "disposition": "QUALIFICATION",
+        "sources": [
+          {
+            "path": "model/architecture/desktop_deployment.sysml",
+            "qualified_name": "SysengDesktopDeployment::DesktopDeployment",
+            "sha256": "1011b55b8590b02449b99a22dd632240d0f64406c45bb6dea370d157126401e8",
+            "stage": 6,
+            "approval_ref": "amendment.DesktopDeployment.UC01.VM.P5.R2"
+          },
+          {
+            "path": "model/architecture/desktop_deployment.sysml",
+            "qualified_name": "SysengDesktopDeployment::MacOSManagedFirstNeeds",
+            "sha256": "1011b55b8590b02449b99a22dd632240d0f64406c45bb6dea370d157126401e8",
+            "stage": 6,
+            "approval_ref": "amendment.DesktopDeployment.UC01.VM.P5.R2"
+          },
+          {
+            "path": "model/architecture/interfaces/UC01_initial_schedule_effect.sysml",
+            "qualified_name": "SysengUC01InitialScheduleEffect::UC01FirstNeedsWriterAdmission",
+            "sha256": "8260bfe4568adcf069ad30b993e298a9baf7f1995dd06302ef8b34847297ce1b",
+            "stage": 7,
+            "approval_ref": "amendment.DesktopDeployment.UC01.VM.P5.R2"
+          },
+          {
+            "path": "model/architecture/interfaces/UC01_initial_schedule_effect.sysml",
+            "qualified_name": "SysengUC01InitialScheduleEffect::UC01FirstNeedsEffectKey",
+            "sha256": "8260bfe4568adcf069ad30b993e298a9baf7f1995dd06302ef8b34847297ce1b",
+            "stage": 7,
+            "approval_ref": "amendment.DesktopDeployment.UC01.VM.P5.R2"
+          },
+          {
+            "path": "model/architecture/interfaces/UC01_initial_schedule_readback.sysml",
+            "qualified_name": "SysengUC01InitialScheduleReadback::UC01FirstNeedsSettlement",
+            "sha256": "2d8f313b4427362e78a554752de6b065c3bf3a36c227689077e43554ec61808b",
+            "stage": 7,
+            "approval_ref": "amendment.DesktopDeployment.UC01.VM.P5.R2"
+          },
+          {
+            "path": "model/architecture/interfaces/UC01_initial_schedule_readback.sysml",
+            "qualified_name": "SysengUC01InitialScheduleReadback::UC01FirstNeedsRead",
+            "sha256": "2d8f313b4427362e78a554752de6b065c3bf3a36c227689077e43554ec61808b",
+            "stage": 7,
+            "approval_ref": "amendment.DesktopDeployment.UC01.VM.P5.R2"
+          }
+        ],
+        "checks": [
+          "UC01-managed-first-use-readiness-evidence-brief.md"
+        ]
+      }
+    ]
+  },
+  {
+    "schema_version": 1,
+    "task": "DesktopDeployment.UC01.VM.P6",
+    "red": "DesktopDeployment.UC01.VM.P6.red",
+    "model_revision": "7a1e04544841ce7396ad565764ac488ce709daf28ef9d9e3537d6a4d2403b7fd",
+    "source_revision": "3b4caf34eecaf953b119411e6af5ebcc5b7cd764",
+    "source_tree": "40d140d61e780fbaaef5e71abfccaf0c05f43274",
+    "approval": {
+      "amendment": "amendment.DesktopDeployment.UC01.VM.P6.R2",
+      "breakdown_sha256": "4104b676880f37bb132f4e2d95a9df1e5de0759d428692a213edd605fda0001c",
+      "decision_sha256": "3c1a6c455fdc5d110437b0cee3ebb02e1842869bcaf341eb0291fdc9b79e7c51"
+    },
+    "behavior": "Confine actual Go, Git and OpenSysML workers. Prove they can perform authorized work and cannot access control state or inherit secrets.",
+    "criteria": [
+      {
+        "id": "P6-01",
+        "condition": "Launch actual Go, Git and OpenSysML workers for individually approved exchanges.",
+        "expected": "Match the executable, independent execution credential or confinement, policy, exchange, project and resource scope before use.",
+        "resulting_state": "Only authorized read-only resources and isolated scratch are usable for each worker.",
+        "disposition": "MODEL",
+        "sources": [
+          {
+            "path": "model/architecture/desktop_deployment.sysml",
+            "qualified_name": "SysengDesktopDeployment::MacOSManagedFirstNeeds",
+            "sha256": "1011b55b8590b02449b99a22dd632240d0f64406c45bb6dea370d157126401e8",
+            "stage": 6,
+            "approval_ref": "amendment.DesktopDeployment.UC01.VM.P6.R2"
+          },
+          {
+            "path": "model/architecture/interfaces/UC01_managed_worker_scope.sysml",
+            "qualified_name": "SysengUC01ManagedWorkerScope::UC01ManagedWorkerGrant",
+            "sha256": "91b2627efbaa05aa029b2087b880600132b141b8255c28143161eba4a737db82",
+            "stage": 7,
+            "approval_ref": "amendment.DesktopDeployment.UC01.VM.P6.R2"
+          },
+          {
+            "path": "model/architecture/interfaces/UC01_managed_worker_scope.sysml",
+            "qualified_name": "SysengUC01ManagedWorkerScope::UC01ManagedWorkerAdmission",
+            "sha256": "91b2627efbaa05aa029b2087b880600132b141b8255c28143161eba4a737db82",
+            "stage": 7,
+            "approval_ref": "amendment.DesktopDeployment.UC01.VM.P6.R2"
+          },
+          {
+            "path": "model/architecture/interfaces/UC01_managed_worker_scope.sysml",
+            "qualified_name": "SysengUC01ManagedWorkerScope::UC01ManagedWorkerObservation",
+            "sha256": "91b2627efbaa05aa029b2087b880600132b141b8255c28143161eba4a737db82",
+            "stage": 7,
+            "approval_ref": "amendment.DesktopDeployment.UC01.VM.P6.R2"
+          },
+          {
+            "path": "model/architecture/interfaces/UC01_managed_worker_scope.sysml",
+            "qualified_name": "SysengUC01ManagedWorkerScope::UC01ManagedWorkerKind",
+            "sha256": "91b2627efbaa05aa029b2087b880600132b141b8255c28143161eba4a737db82",
+            "stage": 7,
+            "approval_ref": "amendment.DesktopDeployment.UC01.VM.P6.R2"
+          }
+        ],
+        "checks": [
+          "UC01_managed_worker_scope.sysml"
+        ]
+      },
+      {
+        "id": "P6-02",
+        "condition": "Attempt access beyond the granted resources or inherit sensitive handles.",
+        "expected": "Deny authority stores, reservation state, protected Records writes, credentials and privileged IPC.",
+        "resulting_state": "No inherited capability or unauthorized effect.",
+        "disposition": "MODEL",
+        "sources": [
+          {
+            "path": "model/architecture/desktop_deployment.sysml",
+            "qualified_name": "SysengDesktopDeployment::MacOSManagedFirstNeeds",
+            "sha256": "1011b55b8590b02449b99a22dd632240d0f64406c45bb6dea370d157126401e8",
+            "stage": 6,
+            "approval_ref": "amendment.DesktopDeployment.UC01.VM.P6.R2"
+          },
+          {
+            "path": "model/architecture/interfaces/UC01_managed_worker_scope.sysml",
+            "qualified_name": "SysengUC01ManagedWorkerScope::UC01ManagedWorkerGrant",
+            "sha256": "91b2627efbaa05aa029b2087b880600132b141b8255c28143161eba4a737db82",
+            "stage": 7,
+            "approval_ref": "amendment.DesktopDeployment.UC01.VM.P6.R2"
+          },
+          {
+            "path": "model/architecture/interfaces/UC01_managed_worker_scope.sysml",
+            "qualified_name": "SysengUC01ManagedWorkerScope::UC01ManagedWorkerAdmission",
+            "sha256": "91b2627efbaa05aa029b2087b880600132b141b8255c28143161eba4a737db82",
+            "stage": 7,
+            "approval_ref": "amendment.DesktopDeployment.UC01.VM.P6.R2"
+          },
+          {
+            "path": "model/architecture/interfaces/UC01_managed_worker_scope.sysml",
+            "qualified_name": "SysengUC01ManagedWorkerScope::UC01ManagedWorkerObservation",
+            "sha256": "91b2627efbaa05aa029b2087b880600132b141b8255c28143161eba4a737db82",
+            "stage": 7,
+            "approval_ref": "amendment.DesktopDeployment.UC01.VM.P6.R2"
+          },
+          {
+            "path": "model/architecture/interfaces/UC01_initial_schedule_effect.sysml",
+            "qualified_name": "SysengUC01InitialScheduleEffect::UC01FirstNeedsWriterAdmission",
+            "sha256": "8260bfe4568adcf069ad30b993e298a9baf7f1995dd06302ef8b34847297ce1b",
+            "stage": 7,
+            "approval_ref": "amendment.DesktopDeployment.UC01.VM.P6.R2"
+          }
+        ],
+        "checks": [
+          "UC01_managed_worker_scope.sysml"
+        ]
+      },
+      {
+        "id": "P6-03",
+        "condition": "Provide unverifiable scope before launch or mismatched execution evidence after launch.",
+        "expected": "Refuse invalid launch and reject first-use admission that relies on uncorroborated worker facts.",
+        "resulting_state": "No unapproved work or writer entry.",
+        "disposition": "MODEL",
+        "sources": [
+          {
+            "path": "model/architecture/interfaces/UC01_managed_worker_scope.sysml",
+            "qualified_name": "SysengUC01ManagedWorkerScope::UC01ManagedWorkerGrant",
+            "sha256": "91b2627efbaa05aa029b2087b880600132b141b8255c28143161eba4a737db82",
+            "stage": 7,
+            "approval_ref": "amendment.DesktopDeployment.UC01.VM.P6.R2"
+          },
+          {
+            "path": "model/architecture/interfaces/UC01_managed_worker_scope.sysml",
+            "qualified_name": "SysengUC01ManagedWorkerScope::UC01ManagedWorkerAdmission",
+            "sha256": "91b2627efbaa05aa029b2087b880600132b141b8255c28143161eba4a737db82",
+            "stage": 7,
+            "approval_ref": "amendment.DesktopDeployment.UC01.VM.P6.R2"
+          },
+          {
+            "path": "model/architecture/interfaces/UC01_managed_worker_scope.sysml",
+            "qualified_name": "SysengUC01ManagedWorkerScope::UC01ManagedWorkerObservation",
+            "sha256": "91b2627efbaa05aa029b2087b880600132b141b8255c28143161eba4a737db82",
+            "stage": 7,
+            "approval_ref": "amendment.DesktopDeployment.UC01.VM.P6.R2"
+          },
+          {
+            "path": "model/architecture/interfaces/UC01_initial_schedule_effect.sysml",
+            "qualified_name": "SysengUC01InitialScheduleEffect::UC01FirstNeedsWriterAdmission",
+            "sha256": "8260bfe4568adcf069ad30b993e298a9baf7f1995dd06302ef8b34847297ce1b",
+            "stage": 7,
+            "approval_ref": "amendment.DesktopDeployment.UC01.VM.P6.R2"
+          }
+        ],
+        "checks": [
+          "VC-UC15-02"
+        ]
+      }
+    ]
+  },
+  {
+    "schema_version": 1,
+    "task": "DesktopDeployment.UC01.VM.P7",
+    "red": "DesktopDeployment.UC01.VM.P7.red",
+    "model_revision": "7a1e04544841ce7396ad565764ac488ce709daf28ef9d9e3537d6a4d2403b7fd",
+    "source_revision": "3b4caf34eecaf953b119411e6af5ebcc5b7cd764",
+    "source_tree": "40d140d61e780fbaaef5e71abfccaf0c05f43274",
+    "approval": {
+      "amendment": "amendment.DesktopDeployment.UC01.VM.P7.R2",
+      "breakdown_sha256": "4104b676880f37bb132f4e2d95a9df1e5de0759d428692a213edd605fda0001c",
+      "decision_sha256": "3c1a6c455fdc5d110437b0cee3ebb02e1842869bcaf341eb0291fdc9b79e7c51"
+    },
+    "behavior": "Connect installed roles to live Mach XPC dispatch and observation. Require matching attempt, caller, payload and reply, exercise ordinary off mode, denial, revocation, peer loss and UC05 compatibility.",
+    "criteria": [
+      {
+        "id": "P7-01",
+        "condition": "Open admitted dispatch and observation through the installed profiles.",
+        "expected": "Use separate Mach XPC sessions with reciprocal current identities, one-use authenticated messages and matched attempt, actual payload, project, caller and daemon.",
+        "resulting_state": "Only both corroborated live lanes are eligible for the exact call.",
+        "disposition": "MODEL",
+        "sources": [
+          {
+            "path": "model/architecture/desktop_deployment.sysml",
+            "qualified_name": "SysengDesktopDeployment::MacOSManagedFirstNeeds",
+            "sha256": "1011b55b8590b02449b99a22dd632240d0f64406c45bb6dea370d157126401e8",
+            "stage": 6,
+            "approval_ref": "amendment.DesktopDeployment.UC01.VM.P7.R2"
+          },
+          {
+            "path": "model/architecture/interfaces/UC01_managed_first_needs_session.sysml",
+            "qualified_name": "SysengUC01ManagedFirstNeedsSession::UC01ManagedFirstNeedsSession",
+            "sha256": "ef2c1ef22ffc3570966b991b4a38951c30364d8c8021d47154f74f5a53d6b627",
+            "stage": 7,
+            "approval_ref": "amendment.DesktopDeployment.UC01.VM.P7.R2"
+          },
+          {
+            "path": "model/architecture/interfaces/UC01_managed_endpoint_authority.sysml",
+            "qualified_name": "SysengUC01ManagedEndpointAuthority::UC01ManagedChannelEnrollment",
+            "sha256": "3f83b831f9214366dcb62d84f4a8d302942ec0a69b4d7d7db54c8428f6ad93f5",
+            "stage": 7,
+            "approval_ref": "amendment.DesktopDeployment.UC01.VM.P7.R2"
+          },
+          {
+            "path": "model/architecture/interfaces/UC01_managed_message_authority.sysml",
+            "qualified_name": "SysengUC01ManagedMessageAuthority::UC01ManagedMessageEvidence",
+            "sha256": "3dd783b0564a84b69a3b776bb4b7d2499d7aa02fd6a9d976944b28c9c8c85014",
+            "stage": 7,
+            "approval_ref": "amendment.DesktopDeployment.UC01.VM.P7.R2"
+          },
+          {
+            "path": "model/architecture/interfaces/UC01_managed_message_challenge.sysml",
+            "qualified_name": "SysengUC01ManagedMessageChallenge::UC01ManagedMessageChallenge",
+            "sha256": "6e3081c59d5cd4be4bcbd630c5ffa1f5bfe80f3f198e3c5a09bac3f2db142669",
+            "stage": 7,
+            "approval_ref": "amendment.DesktopDeployment.UC01.VM.P7.R2"
+          },
+          {
+            "path": "model/architecture/interfaces/UC01_managed_launch_proof_evidence.sysml",
+            "qualified_name": "SysengUC01ManagedLaunchProofEvidence::UC01ManagedLaunchProofEvidence",
+            "sha256": "aaf3f9bc885d4a572e8be61c088d5b03a9aacb8b2efc034738ef1827ddee0c46",
+            "stage": 7,
+            "approval_ref": "amendment.DesktopDeployment.UC01.VM.P7.R2"
+          },
+          {
+            "path": "model/architecture/interfaces/UC01_managed_lane_message.sysml",
+            "qualified_name": "SysengUC01ManagedLaneMessage::UC01ManagedLaneMessage",
+            "sha256": "7549781980adb67ff8e12300cc04164f73cae8d986ad2723f8027f64836856df",
+            "stage": 7,
+            "approval_ref": "amendment.DesktopDeployment.UC01.VM.P7.R2"
+          },
+          {
+            "path": "model/architecture/interfaces/UC01_managed_message_scope.sysml",
+            "qualified_name": "SysengUC01ManagedMessageScope::UC01ManagedMessageScope",
+            "sha256": "54121fa9fbb6651791439259385c3a044b8b3daf6febe6842f92504dd4990539",
+            "stage": 7,
+            "approval_ref": "amendment.DesktopDeployment.UC01.VM.P7.R2"
+          },
+          {
+            "path": "model/architecture/desktop_deployment.sysml",
+            "qualified_name": "SysengDesktopDeployment::MacOSManagedFirstNeeds::managedFirstUseTransport",
+            "sha256": "1011b55b8590b02449b99a22dd632240d0f64406c45bb6dea370d157126401e8",
+            "stage": 6,
+            "approval_ref": "amendment.DesktopDeployment.UC01.VM.P7.R2"
+          }
+        ],
+        "checks": [
+          "UC01_managed_first_needs_session.sysml"
+        ]
+      },
+      {
+        "id": "P7-02",
+        "condition": "Publish a reply on the admitted invocation or substitute a peer, payload or stale proof.",
+        "expected": "Verify the actual reply and the expected broker in the original correlated session. Reject mismatch and replay.",
+        "resulting_state": "No unrelated admission or published success.",
+        "disposition": "MODEL",
+        "sources": [
+          {
+            "path": "model/architecture/interfaces/UC01_managed_first_needs_session.sysml",
+            "qualified_name": "SysengUC01ManagedFirstNeedsSession::UC01ManagedFirstNeedsSession",
+            "sha256": "ef2c1ef22ffc3570966b991b4a38951c30364d8c8021d47154f74f5a53d6b627",
+            "stage": 7,
+            "approval_ref": "amendment.DesktopDeployment.UC01.VM.P7.R2"
+          },
+          {
+            "path": "model/architecture/interfaces/UC01_managed_endpoint_authority.sysml",
+            "qualified_name": "SysengUC01ManagedEndpointAuthority::UC01ManagedChannelEnrollment",
+            "sha256": "3f83b831f9214366dcb62d84f4a8d302942ec0a69b4d7d7db54c8428f6ad93f5",
+            "stage": 7,
+            "approval_ref": "amendment.DesktopDeployment.UC01.VM.P7.R2"
+          },
+          {
+            "path": "model/architecture/interfaces/UC01_managed_message_authority.sysml",
+            "qualified_name": "SysengUC01ManagedMessageAuthority::UC01ManagedMessageEvidence",
+            "sha256": "3dd783b0564a84b69a3b776bb4b7d2499d7aa02fd6a9d976944b28c9c8c85014",
+            "stage": 7,
+            "approval_ref": "amendment.DesktopDeployment.UC01.VM.P7.R2"
+          },
+          {
+            "path": "model/architecture/interfaces/UC01_managed_reply_authority.sysml",
+            "qualified_name": "SysengUC01ManagedReplyAuthority::UC01ManagedReplyEvidence",
+            "sha256": "909f1c07889987b26a254ac352ca76743f5e64ba230cafdf3df2f47a2bb28978",
+            "stage": 7,
+            "approval_ref": "amendment.DesktopDeployment.UC01.VM.P7.R2"
+          },
+          {
+            "path": "model/architecture/interfaces/UC01_managed_message_challenge.sysml",
+            "qualified_name": "SysengUC01ManagedMessageChallenge::UC01ManagedMessageChallenge",
+            "sha256": "6e3081c59d5cd4be4bcbd630c5ffa1f5bfe80f3f198e3c5a09bac3f2db142669",
+            "stage": 7,
+            "approval_ref": "amendment.DesktopDeployment.UC01.VM.P7.R2"
+          },
+          {
+            "path": "model/architecture/interfaces/UC01_managed_launch_proof_evidence.sysml",
+            "qualified_name": "SysengUC01ManagedLaunchProofEvidence::UC01ManagedLaunchProofEvidence",
+            "sha256": "aaf3f9bc885d4a572e8be61c088d5b03a9aacb8b2efc034738ef1827ddee0c46",
+            "stage": 7,
+            "approval_ref": "amendment.DesktopDeployment.UC01.VM.P7.R2"
+          },
+          {
+            "path": "model/architecture/interfaces/UC01_managed_lane_message.sysml",
+            "qualified_name": "SysengUC01ManagedLaneMessage::UC01ManagedLaneMessage",
+            "sha256": "7549781980adb67ff8e12300cc04164f73cae8d986ad2723f8027f64836856df",
+            "stage": 7,
+            "approval_ref": "amendment.DesktopDeployment.UC01.VM.P7.R2"
+          },
+          {
+            "path": "model/architecture/interfaces/UC01_managed_message_scope.sysml",
+            "qualified_name": "SysengUC01ManagedMessageScope::UC01ManagedMessageScope",
+            "sha256": "54121fa9fbb6651791439259385c3a044b8b3daf6febe6842f92504dd4990539",
+            "stage": 7,
+            "approval_ref": "amendment.DesktopDeployment.UC01.VM.P7.R2"
+          }
+        ],
+        "checks": [
+          "UC01_managed_reply_authority.sysml"
+        ]
+      },
+      {
+        "id": "P7-03",
+        "condition": "Deny the operation, revoke current permission or lose a peer.",
+        "expected": "Reject unverified effects. Recheck live peers and current policy at actual entry.",
+        "resulting_state": "Preserve uncertainty if entry was already possible.",
+        "disposition": "MODEL",
+        "sources": [
+          {
+            "path": "model/architecture/desktop_deployment.sysml",
+            "qualified_name": "SysengDesktopDeployment::MacOSManagedFirstNeeds",
+            "sha256": "1011b55b8590b02449b99a22dd632240d0f64406c45bb6dea370d157126401e8",
+            "stage": 6,
+            "approval_ref": "amendment.DesktopDeployment.UC01.VM.P7.R2"
+          },
+          {
+            "path": "model/architecture/interfaces/UC01_managed_first_needs_session.sysml",
+            "qualified_name": "SysengUC01ManagedFirstNeedsSession::UC01ManagedFirstNeedsSession",
+            "sha256": "ef2c1ef22ffc3570966b991b4a38951c30364d8c8021d47154f74f5a53d6b627",
+            "stage": 7,
+            "approval_ref": "amendment.DesktopDeployment.UC01.VM.P7.R2"
+          },
+          {
+            "path": "model/architecture/interfaces/UC01_managed_message_authority.sysml",
+            "qualified_name": "SysengUC01ManagedMessageAuthority::UC01ManagedMessageEvidence",
+            "sha256": "3dd783b0564a84b69a3b776bb4b7d2499d7aa02fd6a9d976944b28c9c8c85014",
+            "stage": 7,
+            "approval_ref": "amendment.DesktopDeployment.UC01.VM.P7.R2"
+          },
+          {
+            "path": "model/architecture/interfaces/UC01_managed_reply_authority.sysml",
+            "qualified_name": "SysengUC01ManagedReplyAuthority::UC01ManagedReplyEvidence",
+            "sha256": "909f1c07889987b26a254ac352ca76743f5e64ba230cafdf3df2f47a2bb28978",
+            "stage": 7,
+            "approval_ref": "amendment.DesktopDeployment.UC01.VM.P7.R2"
+          },
+          {
+            "path": "model/behaviour/workflows/UC15/UC15_effect.sysml",
+            "qualified_name": "SysengUC15Effect::CheckEffect",
+            "sha256": "b4a97415c916182fdbef7e99e020ea34a2989e7e933b7c705d790ed008b62212",
+            "stage": 5,
+            "approval_ref": "amendment.DesktopDeployment.UC01.VM.P7.R2"
+          },
+          {
+            "path": "model/architecture/desktop_deployment.sysml",
+            "qualified_name": "SysengDesktopDeployment::MacOSManagedFirstNeeds::managedFirstUseTransport",
+            "sha256": "1011b55b8590b02449b99a22dd632240d0f64406c45bb6dea370d157126401e8",
+            "stage": 6,
+            "approval_ref": "amendment.DesktopDeployment.UC01.VM.P7.R2"
+          }
+        ],
+        "checks": [
+          "VC-UC15-01"
+        ]
+      },
+      {
+        "id": "P7-04",
+        "condition": "Run ordinary startup without first-use provisioning.",
+        "expected": "Keep managed initialization disabled.",
+        "resulting_state": "No initial schedule write or implicit enrollment.",
+        "disposition": "MODEL",
+        "sources": [
+          {
+            "path": "model/architecture/desktop_deployment.sysml",
+            "qualified_name": "SysengDesktopDeployment::MacOSManagedFirstNeeds",
+            "sha256": "1011b55b8590b02449b99a22dd632240d0f64406c45bb6dea370d157126401e8",
+            "stage": 6,
+            "approval_ref": "amendment.DesktopDeployment.UC01.VM.P7.R2"
+          },
+          {
+            "path": "model/architecture/desktop_deployment.sysml",
+            "qualified_name": "SysengDesktopDeployment::MacOSManagedFirstNeeds::managedFirstUseTransport",
+            "sha256": "1011b55b8590b02449b99a22dd632240d0f64406c45bb6dea370d157126401e8",
+            "stage": 6,
+            "approval_ref": "amendment.DesktopDeployment.UC01.VM.P7.R2"
+          }
+        ],
+        "checks": [
+          "tests/Syseng/broker/managed/MACH.md"
+        ]
+      },
+      {
+        "id": "P7-05",
+        "condition": "Run an existing UC05 supported request and an unusable input control under the same deployment revision.",
+        "expected": "Preserve the supported artifact response and reject unusable input in accordance with the UC05 case.",
+        "resulting_state": "Existing source generation remains available without granting managed Design authority.",
+        "disposition": "QUALIFICATION",
+        "sources": [
+          {
+            "path": "model/architecture/desktop_deployment.sysml",
+            "qualified_name": "SysengDesktopDeployment::MacOSManagedFirstNeeds",
+            "sha256": "1011b55b8590b02449b99a22dd632240d0f64406c45bb6dea370d157126401e8",
+            "stage": 6,
+            "approval_ref": "amendment.DesktopDeployment.UC01.VM.P7.R2"
+          },
+          {
+            "path": "model/architecture/desktop_deployment.sysml",
+            "qualified_name": "SysengDesktopDeployment::MacOSManagedFirstNeeds::managedFirstUseTransport",
+            "sha256": "1011b55b8590b02449b99a22dd632240d0f64406c45bb6dea370d157126401e8",
+            "stage": 6,
+            "approval_ref": "amendment.DesktopDeployment.UC01.VM.P7.R2"
+          },
+          {
+            "path": "model/verification/UC05_verification.sysml",
+            "qualified_name": "SysengUC05Verification::VerifyCompleteSupportedSourceOutput",
+            "sha256": "3a882cb3defcdd9292907b4b8d6c713a18c32fc40d68426064eac382b17d2d19",
+            "stage": 4,
+            "approval_ref": "amendment.DesktopDeployment.UC01.VM.P7.R2"
+          },
+          {
+            "path": "model/verification/UC05_verification.sysml",
+            "qualified_name": "SysengUC05Verification::VerifyUnusableCodeGenerationInputs",
+            "sha256": "3a882cb3defcdd9292907b4b8d6c713a18c32fc40d68426064eac382b17d2d19",
+            "stage": 4,
+            "approval_ref": "amendment.DesktopDeployment.UC01.VM.P7.R2"
+          }
+        ],
+        "checks": [
+          "VC-UC05-01 VC-UC05-03"
+        ]
+      }
+    ]
+  },
+  {
+    "schema_version": 1,
+    "task": "DesktopDeployment.UC01.VM.P8",
+    "red": "DesktopDeployment.UC01.VM.P8.red",
+    "model_revision": "7a1e04544841ce7396ad565764ac488ce709daf28ef9d9e3537d6a4d2403b7fd",
+    "source_revision": "3b4caf34eecaf953b119411e6af5ebcc5b7cd764",
+    "source_tree": "40d140d61e780fbaaef5e71abfccaf0c05f43274",
+    "approval": {
+      "amendment": "amendment.DesktopDeployment.UC01.VM.P8.R2",
+      "breakdown_sha256": "4104b676880f37bb132f4e2d95a9df1e5de0759d428692a213edd605fda0001c",
+      "decision_sha256": "3c1a6c455fdc5d110437b0cee3ebb02e1842869bcaf341eb0291fdc9b79e7c51"
+    },
+    "behavior": "Export consistent history, source, version, settlement and verification evidence to protected storage outside the native installation and its restore domains. Check integrity and completeness. Exclude keys, grants, session state and authority stores. Verify latest checkpoint independently before retirement.",
+    "criteria": [
+      {
+        "id": "P8-01",
+        "condition": "Observe a historical first-use settlement during checkpoint preparation.",
+        "expected": "Correlate history with its original key and version and distinguish current authority.",
+        "resulting_state": "No writer opened by reading a historical outcome.",
+        "disposition": "MODEL",
+        "sources": [
+          {
+            "path": "model/architecture/desktop_deployment.sysml",
+            "qualified_name": "SysengDesktopDeployment::DesktopDeployment",
+            "sha256": "1011b55b8590b02449b99a22dd632240d0f64406c45bb6dea370d157126401e8",
+            "stage": 6,
+            "approval_ref": "amendment.DesktopDeployment.UC01.VM.P8.R2"
+          },
+          {
+            "path": "model/architecture/desktop_deployment.sysml",
+            "qualified_name": "SysengDesktopDeployment::MacOSManagedFirstNeeds",
+            "sha256": "1011b55b8590b02449b99a22dd632240d0f64406c45bb6dea370d157126401e8",
+            "stage": 6,
+            "approval_ref": "amendment.DesktopDeployment.UC01.VM.P8.R2"
+          },
+          {
+            "path": "model/architecture/interfaces/UC01_initial_schedule_readback.sysml",
+            "qualified_name": "SysengUC01InitialScheduleReadback::UC01FirstNeedsReadback",
+            "sha256": "2d8f313b4427362e78a554752de6b065c3bf3a36c227689077e43554ec61808b",
+            "stage": 7,
+            "approval_ref": "amendment.DesktopDeployment.UC01.VM.P8.R2"
+          },
+          {
+            "path": "model/architecture/interfaces/UC01_initial_schedule_readback.sysml",
+            "qualified_name": "SysengUC01InitialScheduleReadback::UC01FirstNeedsSettlement",
+            "sha256": "2d8f313b4427362e78a554752de6b065c3bf3a36c227689077e43554ec61808b",
+            "stage": 7,
+            "approval_ref": "amendment.DesktopDeployment.UC01.VM.P8.R2"
+          },
+          {
+            "path": "model/architecture/subsystems/project_services.sysml",
+            "qualified_name": "SysengProjectServices::ProjectRecords",
+            "sha256": "0444e93dfb5091eb188133e3c40df5471b746893406ae14c3d11198f41872d37",
+            "stage": 6,
+            "approval_ref": "amendment.DesktopDeployment.UC01.VM.P8.R2"
+          }
+        ],
+        "checks": [
+          "UC01_initial_schedule_readback.sysml"
+        ]
+      },
+      {
+        "id": "P8-02",
+        "condition": "Export history, source, version, settlement and verification evidence together.",
+        "expected": "Create a consistent checkpoint on protected storage outside both restore domains.",
+        "resulting_state": "Require model coverage for export ownership and storage scope.",
+        "disposition": "GAP",
+        "sources": [
+          {
+            "path": "model/architecture/desktop_deployment.sysml",
+            "qualified_name": "SysengDesktopDeployment::DesktopDeployment",
+            "sha256": "1011b55b8590b02449b99a22dd632240d0f64406c45bb6dea370d157126401e8",
+            "stage": 6,
+            "approval_ref": "amendment.DesktopDeployment.UC01.VM.P8.R2"
+          },
+          {
+            "path": "model/architecture/desktop_deployment.sysml",
+            "qualified_name": "SysengDesktopDeployment::MacOSManagedFirstNeeds",
+            "sha256": "1011b55b8590b02449b99a22dd632240d0f64406c45bb6dea370d157126401e8",
+            "stage": 6,
+            "approval_ref": "amendment.DesktopDeployment.UC01.VM.P8.R2"
+          },
+          {
+            "path": "model/architecture/interfaces/UC01_initial_schedule_readback.sysml",
+            "qualified_name": "SysengUC01InitialScheduleReadback::UC01FirstNeedsReadback",
+            "sha256": "2d8f313b4427362e78a554752de6b065c3bf3a36c227689077e43554ec61808b",
+            "stage": 7,
+            "approval_ref": "amendment.DesktopDeployment.UC01.VM.P8.R2"
+          },
+          {
+            "path": "model/architecture/interfaces/UC01_initial_schedule_readback.sysml",
+            "qualified_name": "SysengUC01InitialScheduleReadback::UC01FirstNeedsSettlement",
+            "sha256": "2d8f313b4427362e78a554752de6b065c3bf3a36c227689077e43554ec61808b",
+            "stage": 7,
+            "approval_ref": "amendment.DesktopDeployment.UC01.VM.P8.R2"
+          },
+          {
+            "path": "model/architecture/subsystems/project_services.sysml",
+            "qualified_name": "SysengProjectServices::ProjectRecords",
+            "sha256": "0444e93dfb5091eb188133e3c40df5471b746893406ae14c3d11198f41872d37",
+            "stage": 6,
+            "approval_ref": "amendment.DesktopDeployment.UC01.VM.P8.R2"
+          }
+        ],
+        "checks": [
+          "NativeMac.R1 task 393"
+        ]
+      },
+      {
+        "id": "P8-03",
+        "condition": "Inspect the checkpoint before retirement.",
+        "expected": "Verify integrity, completeness and latestness independently and exclude all keys, grants, session or authority state.",
+        "resulting_state": "Reject an invalid copy without retiring the last confirmed installation.",
+        "disposition": "GAP",
+        "sources": [
+          {
+            "path": "model/architecture/desktop_deployment.sysml",
+            "qualified_name": "SysengDesktopDeployment::DesktopDeployment",
+            "sha256": "1011b55b8590b02449b99a22dd632240d0f64406c45bb6dea370d157126401e8",
+            "stage": 6,
+            "approval_ref": "amendment.DesktopDeployment.UC01.VM.P8.R2"
+          },
+          {
+            "path": "model/architecture/desktop_deployment.sysml",
+            "qualified_name": "SysengDesktopDeployment::MacOSManagedFirstNeeds",
+            "sha256": "1011b55b8590b02449b99a22dd632240d0f64406c45bb6dea370d157126401e8",
+            "stage": 6,
+            "approval_ref": "amendment.DesktopDeployment.UC01.VM.P8.R2"
+          },
+          {
+            "path": "model/architecture/subsystems/project_services.sysml",
+            "qualified_name": "SysengProjectServices::ProjectRecords",
+            "sha256": "0444e93dfb5091eb188133e3c40df5471b746893406ae14c3d11198f41872d37",
+            "stage": 6,
+            "approval_ref": "amendment.DesktopDeployment.UC01.VM.P8.R2"
+          }
+        ],
+        "checks": [
+          "NativeMac.R1 task 393"
+        ]
+      }
+    ]
+  },
+  {
+    "schema_version": 1,
+    "task": "DesktopDeployment.UC01.VM.P9",
+    "red": "DesktopDeployment.UC01.VM.P9.red",
+    "model_revision": "7a1e04544841ce7396ad565764ac488ce709daf28ef9d9e3537d6a4d2403b7fd",
+    "source_revision": "3b4caf34eecaf953b119411e6af5ebcc5b7cd764",
+    "source_tree": "40d140d61e780fbaaef5e71abfccaf0c05f43274",
+    "approval": {
+      "amendment": "amendment.DesktopDeployment.UC01.VM.P9.R2",
+      "breakdown_sha256": "4104b676880f37bb132f4e2d95a9df1e5de0759d428692a213edd605fda0001c",
+      "decision_sha256": "3c1a6c455fdc5d110437b0cee3ebb02e1842869bcaf341eb0291fdc9b79e7c51"
+    },
+    "behavior": "Recover into a fresh isolated native installation with the old one fenced. Verify history before enabling access. Rebind through independent authorization without rerunning initialization. Reject older, tampered and incomplete copies with zero writes.",
+    "criteria": [
+      {
+        "id": "P9-01",
+        "condition": "Recover an interrupted first-use operation.",
+        "expected": "Resolve the original effect through fresh authorized read-only evidence. Preserve uncertainty without reinitialization.",
+        "resulting_state": "No restored eligibility or repeat writer.",
+        "disposition": "MODEL",
+        "sources": [
+          {
+            "path": "model/architecture/desktop_deployment.sysml",
+            "qualified_name": "SysengDesktopDeployment::DesktopDeployment",
+            "sha256": "1011b55b8590b02449b99a22dd632240d0f64406c45bb6dea370d157126401e8",
+            "stage": 6,
+            "approval_ref": "amendment.DesktopDeployment.UC01.VM.P9.R2"
+          },
+          {
+            "path": "model/architecture/desktop_deployment.sysml",
+            "qualified_name": "SysengDesktopDeployment::MacOSManagedFirstNeeds",
+            "sha256": "1011b55b8590b02449b99a22dd632240d0f64406c45bb6dea370d157126401e8",
+            "stage": 6,
+            "approval_ref": "amendment.DesktopDeployment.UC01.VM.P9.R2"
+          },
+          {
+            "path": "model/architecture/interfaces/UC01_initial_schedule_recovery_selector.sysml",
+            "qualified_name": "SysengUC01InitialScheduleRecoverySelector::UC01FirstNeedsRecoverySelection",
+            "sha256": "9a96c1fcf408285710357041e7d47003df202d5859dee6edc4660b8123a13f47",
+            "stage": 7,
+            "approval_ref": "amendment.DesktopDeployment.UC01.VM.P9.R2"
+          },
+          {
+            "path": "model/behaviour/state_machines/UC01/UC01_initial_schedule_recovery_observations.sysml",
+            "qualified_name": "SysengUC01InitialScheduleRecoveryObservations::ObserveFirstNeedsRecovery",
+            "sha256": "81c076c00c7fd42d8855a6fba9006ab4b8120ec06a3c50a19a00fe1a744a87e4",
+            "stage": 5,
+            "approval_ref": "amendment.DesktopDeployment.UC01.VM.P9.R2"
+          },
+          {
+            "path": "model/behaviour/state_machines/UC01/UC01_initial_schedule_lifecycle.sysml",
+            "qualified_name": "SysengUC01InitialScheduleLifecycle::FirstNeedsScheduleLifecycle",
+            "sha256": "1f712cde6c1afd7cc461a8d38f783c2a4ec989e5d41e075a5820afecc128fe95",
+            "stage": 5,
+            "approval_ref": "amendment.DesktopDeployment.UC01.VM.P9.R2"
+          },
+          {
+            "path": "model/architecture/interfaces/UC01_initial_schedule_readback.sysml",
+            "qualified_name": "SysengUC01InitialScheduleReadback::UC01FirstNeedsRead",
+            "sha256": "2d8f313b4427362e78a554752de6b065c3bf3a36c227689077e43554ec61808b",
+            "stage": 7,
+            "approval_ref": "amendment.DesktopDeployment.UC01.VM.P9.R2"
+          },
+          {
+            "path": "model/behaviour/state_machines/UC01/UC01_initial_schedule_recovery_observations.sysml",
+            "qualified_name": "SysengUC01InitialScheduleRecoveryObservations::RecheckFirstNeedsSettlement",
+            "sha256": "81c076c00c7fd42d8855a6fba9006ab4b8120ec06a3c50a19a00fe1a744a87e4",
+            "stage": 5,
+            "approval_ref": "amendment.DesktopDeployment.UC01.VM.P9.R2"
+          }
+        ],
+        "checks": [
+          "UC01_initial_schedule_recovery_selector.sysml"
+        ]
+      },
+      {
+        "id": "P9-02",
+        "condition": "Move into a fresh isolated installation while fencing the old one.",
+        "expected": "Verify all history and require independent reauthorization before access.",
+        "resulting_state": "No concurrent authority, old activation or automatic initialization.",
+        "disposition": "GAP",
+        "sources": [
+          {
+            "path": "model/architecture/desktop_deployment.sysml",
+            "qualified_name": "SysengDesktopDeployment::DesktopDeployment",
+            "sha256": "1011b55b8590b02449b99a22dd632240d0f64406c45bb6dea370d157126401e8",
+            "stage": 6,
+            "approval_ref": "amendment.DesktopDeployment.UC01.VM.P9.R2"
+          },
+          {
+            "path": "model/architecture/desktop_deployment.sysml",
+            "qualified_name": "SysengDesktopDeployment::MacOSManagedFirstNeeds",
+            "sha256": "1011b55b8590b02449b99a22dd632240d0f64406c45bb6dea370d157126401e8",
+            "stage": 6,
+            "approval_ref": "amendment.DesktopDeployment.UC01.VM.P9.R2"
+          },
+          {
+            "path": "model/architecture/subsystems/project_services.sysml",
+            "qualified_name": "SysengProjectServices::ProjectRecords",
+            "sha256": "0444e93dfb5091eb188133e3c40df5471b746893406ae14c3d11198f41872d37",
+            "stage": 6,
+            "approval_ref": "amendment.DesktopDeployment.UC01.VM.P9.R2"
+          }
+        ],
+        "checks": [
+          "NativeMac.R1 task 395"
+        ]
+      },
+      {
+        "id": "P9-03",
+        "condition": "Present an older, tampered or incomplete checkpoint.",
+        "expected": "Refuse the restore with zero writes.",
+        "resulting_state": "No alteration of the protected installation.",
+        "disposition": "GAP",
+        "sources": [
+          {
+            "path": "model/architecture/desktop_deployment.sysml",
+            "qualified_name": "SysengDesktopDeployment::DesktopDeployment",
+            "sha256": "1011b55b8590b02449b99a22dd632240d0f64406c45bb6dea370d157126401e8",
+            "stage": 6,
+            "approval_ref": "amendment.DesktopDeployment.UC01.VM.P9.R2"
+          },
+          {
+            "path": "model/architecture/desktop_deployment.sysml",
+            "qualified_name": "SysengDesktopDeployment::MacOSManagedFirstNeeds",
+            "sha256": "1011b55b8590b02449b99a22dd632240d0f64406c45bb6dea370d157126401e8",
+            "stage": 6,
+            "approval_ref": "amendment.DesktopDeployment.UC01.VM.P9.R2"
+          },
+          {
+            "path": "model/architecture/subsystems/project_services.sysml",
+            "qualified_name": "SysengProjectServices::ProjectRecords",
+            "sha256": "0444e93dfb5091eb188133e3c40df5471b746893406ae14c3d11198f41872d37",
+            "stage": 6,
+            "approval_ref": "amendment.DesktopDeployment.UC01.VM.P9.R2"
+          }
+        ],
+        "checks": [
+          "NativeMac.R1 task 395"
+        ]
+      }
+    ]
+  }
+]
