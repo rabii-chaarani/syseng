@@ -15,7 +15,7 @@ Use this workflow for consequential engineering proposals. The calling agent own
 
 1. **Review.** Spawn an independent, read-only reviewer and direct it to follow the [`$adversarial-proposal-review-engineer` skill](docs/skills/adversarial-proposal-review-engineer/SKILL.md). Ask for a recommendation, evidence-backed findings, and the conditions for proceeding. Resolve blocking findings and re-review the affected parts of the revised draft.
 2. **Decide.** Give the reviewed draft, findings, and responses to the `engineering-decisions` subagent. Direct it to follow the [`$engineering-decisions` skill](docs/skills/engineering-decisions/SKILL.md). Wait for its decision on technical readiness and any remaining choices within approved scope. Record the reviewed revision, rationale, and required verification before proceeding.
-3. **Respect approval boundaries.** Technical clearance applies only to work already authorised. Obtain explicit engineer approval for MBSE stage advancement, scope changes, reversals of prior approvals, new permissions, and other human-only gates.
+3. **Respect approval boundaries.** Technical clearance applies only to work already authorised. the approval of `engineering-decisions' for MBSE stage advancement, scope changes, reversals of prior approvals, new permissions, is valid. Human Engineer only approves Needs, Use Cases, requirements and Architecture
 
 ## MBSE stage approval
 
@@ -32,27 +32,27 @@ Use this workflow for consequential engineering proposals. The calling agent own
    2. Model workflow state machine
 6. Architecture
 7. Interfaces
-8. Focused analysis case
-9. Completed verification cases
-10. Final validation
+8. Tech Stack proposal for Architecture
+9. Focused analysis case
+10. Completed verification cases
+11. Final validation
 
 Check the [model approval status](README.md#model-approval-status) for capabilities awaiting review.
 
-## Implementation task ledger
+## Implementation tracking
 
-At the start of every working session run `python3 planning/task-ledger/session.py`. If the installed plan audit fails, resolve it before dispatch. Use the shared ledger's `resume` check before continuing any existing claim. Follow the [reconciliation and delivery checks](planning/task-ledger/README.md#reconcile-the-shared-plan) before opening or updating a draft PR, merging or releasing. Run the checks again when the candidate or base changes.
+The approved SysML model governs architecture, interfaces, behaviour and lifecycle. It defines scope, dependencies and acceptance criteria. Use the implementation plan to sequence work, Linear to track ownership and progress, and Git, test results and CI to document verification.
 
-Use `go run ./planning/task-ledger` from the root of the checkout that owns the shared ledger. In a linked worktree, pass `--db` with the main checkout’s `planning/task-ledger/syseng-tasks.sqlite3` path from `git worktree list --porcelain`. Follow the applicable MBSE approval gates and use a unique agent ID. When the approved ledger is unavailable, limit Cloud work to environment and baseline verification until it is provided.
-
-- Use `ready` and `show <task>` to select approved work. Claim it with `claim <task> --agent <id>` before starting.
-- Complete Red after the test fails for the expected reason. Complete Green after the same test passes on the implementation. Record completion with `complete <task> --agent <id> --evidence "<revision and observed result>"`.
-- Use `block <task> --agent <id> --reason "<blocker>"` to record a blocker and `release <task> --agent <id>` to return work for reassignment.
+- Before starting or resuming a slice, check its Linear issue against the approved model revision and plan. Link prerequisites using Linear’s blocking relationships. Confirm each prerequisite is complete and its changes are present in the checkout.
+- Assign one owner, record the working branch and agent ID, and move the issue to In Progress. Recheck ownership before editing. Stop on conflicting assignments, unresolved blockers or unexplained model drift. Record the blocker and what would resolve it in Linear.
+- Track Red and Green on the same issue. Record the failing test and baseline before implementation, then link the passing commit, test results, CI run and PR as they become available. Keep the issue open until its acceptance and review criteria are met.
+- Before opening or updating a PR, merging or releasing, reconcile the issue, prerequisites and verification evidence with the approved model and current Git revisions. Repeat when the candidate or base changes. Rerun affected checks and review before relying on earlier results.
 
 ## Multi-agent workflow
 
 - **Coordinate.** One coordinator owns dispatch, questions to the engineer and integration. Work directly on small or tightly coupled changes. Delegate a self-contained slice to one owner. Start with one worker and expand to at most three when approved slices are ready and have disjoint writable paths.
-- **Assign.** Check MBSE stage eligibility and implementation ledger readiness. Give each worker the stage or ledger task, exact baseline, deliverable and writable paths. Confirm prerequisites are present in the worker’s checkout. Assign one writer per file and sequence overlapping work. [MBSE stage approval](#mbse-stage-approval) · [Implementation task ledger](#implementation-task-ledger)
-- **Reassign and integrate.** Stop the outgoing worker’s edits and preserve their changes and evidence. Have the recorded owner release any ledger claim before reassignment. The coordinator serialises authorised integration and Git delivery.
+- **Assign.** Check MBSE stage eligibility and Linear issue readiness. Give each worker the stage or Linear issue, exact baseline, deliverable and writable paths. Confirm prerequisites are present in the worker’s checkout. Assign one writer per file and sequence overlapping work. [MBSE stage approval](#mbse-stage-approval) · [Implementation tracking](#implementation-tracking)
+- **Reassign and integrate.** Stop the outgoing worker’s edits and preserve their changes and evidence. Record the handoff and update the Linear assignee before the next worker starts. The coordinator serialises authorised integration and Git delivery.
 - **Staff reviews.** Use a fresh, read-only reviewer for PC-13. Apply the required profile of the selected review method in place of the final-review default when it specifies one.
 
 Follow the existing delivery rules for Red/Green, verification, review criteria, evidence, handoff and PRs. [Production delivery and coherence](#production-delivery-and-coherence) · [Git delivery](#git-delivery)
@@ -142,9 +142,9 @@ Fix every error or failed check before claiming completion. If a fix requires ap
 
 ## Production delivery and coherence
 
-Use **Red/Green test-driven development for every approved implementation slice**. Start from the approved SysML requirements, verification cases and architecture. Complete the Red task in the ledger before changing production code for the slice. If a test exposes a gap or conflict in the approved baseline, bring it to the earliest affected MBSE stage for engineer approval. [MBSE stage approval](#mbse-stage-approval) · [Implementation task ledger](#implementation-task-ledger)
+Use **Red/Green test-driven development for every approved implementation slice**. Derive tests from the approved SysML requirements and verification cases. Implement each slice according to the model’s architecture, interfaces, behaviour and lifecycle. Record the expected Red failure on the Linear issue before changing production code for the slice. If a test exposes a gap or conflict in the approved baseline, bring it to the earliest affected MBSE stage. [Implementation tracking](#implementation-tracking)
 
-- **PC-01 — Baseline.** Before Red, record the source snapshot, approved model revision, scope and ledger task. Identify affected use cases, requirements, verification cases, components, callers and contracts. Run the existing suite and record failures and known drift. Check graph and model gaps against source and execution evidence.
+- **PC-01 — Baseline.** Before Red, record the source snapshot, approved model revision, scope and Linear issue ID. Identify affected use cases, requirements, verification cases, components, callers and contracts. Run the existing suite and record failures and known drift. Check graph and model gaps against source and execution evidence.
 - **PC-02 — Placement.** Identify the approved component that owns each affected workflow action or state change. In the execution brief, name the implementation path, dependency changes, affected consumers and checks that cover them. Bring ownership changes to the Architecture stage before coding. [Approved architecture](README.md#stage-6-architecture)
 - **PC-03 — Shared semantics.** Keep product behaviour in the owning broker subsystem and route governed effects through the Operation Gateway. CLI, MCP and approved library adapters translate inputs and present results. Reuse the canonical owners for requests, defaults, validation, errors and operation metadata.
 - **PC-04 — Dependencies.** Preserve approved dependency direction, component APIs and call routes. Obtain Architecture approval for proposed cycles, internal bypasses and boundary changes. Obtain Interfaces approval where contracts are affected.
@@ -154,21 +154,21 @@ Use **Red/Green test-driven development for every approved implementation slice*
 - **PC-08 — Replacement.** Keep one authoritative implementation per behaviour. Migrate affected callers and retire superseded paths. Temporary compatibility paths require an approved reason, an owner, parity tests and a removal condition.
 - **PC-09 — Failure behaviour.** For stateful changes, use the approved workflow and lifecycle to derive tests for applicable rejection, timeout, failure, cancellation, retry, concurrency and recovery paths. Assert the observable response, resulting state and any action order that affects the outcome. Preserve identity, confinement, publication and cleanup invariants. Bring proposed resource limits to the Requirements stage.
 - **PC-10 — Red, Green and acceptance.**
-  - **Red.** Claim the ready Red task. Write a test from the approved verification case’s observable pass criteria. For a confirmed bug, reproduce it with a regression test. Run the test before changing production code, confirm it fails for the expected reason, and record the tested snapshot and observed failure in the ledger.
-  - **Green.** After Red is complete, claim the Green task. Make the smallest approved implementation change that satisfies the test. Rerun the same test with the same acceptance criteria and record the pass against the tested revision. Deliver the test with the passing implementation in the atomic commit.
-  - **Acceptance.** Exercise the real core logic at its owning boundary and through affected integrations. Cover invalid inputs, edge cases, failure paths, transport parity and both feature flag states where applicable. Use Stage 8 qualification and Stage 9 verification to identify required product and platform evidence. Run the applicable repository checks and report all failures and checks that could not run. Obtain engineer approval before modifying, weakening, removing or skipping an existing test. [Stage 8 qualification](docs/stage-8-qualification.md#native-evidence-matrix) · [Stage 9 verification](docs/stage-9-verification.md)
-- **PC-11 — Coherence.** Compare the Green implementation against the baseline and approved model for new or worsened responsibility mixing, duplicated semantics, coupling, public exposure and drift. Apply existing gates to pre-existing findings and take acceptance conflicts to the engineer.
+  - **Red.** Write a test from the approved case’s observable pass criteria. For a confirmed bug, reproduce it with a regression test. Run the test before changing production code, confirm it fails for the expected reason, and record the baseline commit, test diff or revision, command and observed failure on the Linear issue.
+  - **Green.** After recording Red, make the smallest approved implementation change that satisfies the test. Rerun the same test with the same acceptance criteria and record the pass against the tested revision. Deliver the test with the passing implementation in the atomic commit.
+  - **Acceptance.** Exercise the real core logic at its owning boundary and through affected integrations. Cover invalid inputs, edge cases, failure paths, transport parity and both feature flag states where applicable. Use Stage 8 qualification and Stage 9 verification to identify required product and platform evidence. Run the applicable repository checks and report all failures and checks that could not run. Test should always satisfy requirements and test behaviour. [Stage 8 qualification](docs/stage-8-qualification.md#native-evidence-matrix) · [Stage 9 verification](docs/stage-9-verification.md)
+- **PC-11 — Coherence.** Compare the Green implementation against the baseline and approved model for new or worsened responsibility mixing, duplicated semantics, coupling, public exposure and drift. Use ast-metrics mcp tools to refactor the implemented code to satisfy the ast-metrics ruleset of the repository.
 - **PC-12 — Evidence.** Bind Red to the baseline and its test revision. Bind Green, integration results and independent review to the final source snapshot, model revision and tested build. Record reproducible commands, relevant environment, exit statuses and observed outcomes. Rerun affected checks and focused review when their inputs change.
 - **PC-13 — Review.** Have an independent reviewer confirm that Red demonstrated the intended gap and Green met the same acceptance criteria. Review correctness, placement, dependency changes, shared contracts, callers, replacement cleanup and failure behaviour on the final snapshot. Resolve confirmed defects before handoff.
-- **PC-14 — Handoff.** Record changed boundaries and contracts, acceptance results by verification case, evidence links, open qualification and recovery limits. Reconcile the model approval record, interface catalog, ledger and linked issues. Preserve the engineer’s Stage 10 validation and the applicable closure, merge and release gates.
+- **PC-14 — Handoff.** Record changed boundaries and contracts, acceptance results by verification case, evidence links, open qualification and recovery limits. Reconcile the model approval record, interface catalog and linked Linear issues. Preserve the engineer’s Stage 10 validation and the applicable closure, merge and release gates.
 
 ## Git delivery
 
 - For requested code changes, review the scoped diff and use **atomic Conventional Commits**. Each commit contains one coherent, independently revertible change and leaves applicable checks passing.
 - Gate new feature behaviour behind a **feature flag** that defaults off until rollout is approved. Verify both flag states and record the flag owner and removal condition in the PR.
 - Push the branch and open a PR. Target `main` for bug fixes based on `main`. Target `dev` for new features and large refactors, and verify them there before promoting them to `main` through a PR.
-- Use a PR for changes to authoritative architecture, including model-only changes. Give each PR a clear title and summary, the approved model or spec path and revision, acceptance evidence, and the ledger task where applicable. Link corresponding Linear issues and record the PR on them.
-- Merge or release only after applicable repository and publication checks pass. Preserve the existing MBSE approval, verification and ledger closure gates.
+- Use a PR for changes to authoritative architecture, including model-only changes. Give each PR a clear title and summary, the approved model or spec path and revision and acceptance evidence. Link corresponding Linear issues and record the PR on them.
+- Merge or release only after applicable repository, CI, PR review and publication checks pass. Preserve the existing MBSE approval and verification gates.
 
 <!-- codebaseGraph:start -->
 ## codebaseGraph workflow
