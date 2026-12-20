@@ -1,0 +1,68 @@
+//go:build darwin && arm64
+
+package projectRecords
+
+import (
+	"os"
+	"path/filepath"
+	"testing"
+)
+
+func TestInstalledPaths(t *testing.T) {
+	const root = "/private/var/db/syseng-native-test-407/"
+	s := installation{Records: root + "records/state.sqlite", Control: root + "activation/state.sqlite", Journal: root + "journal/state.sqlite"}
+	if !allowedStorePaths(461, s) {
+		t.Fatal("valid service paths refused")
+	}
+	for _, bad := range []string{"/private/tmp/test.sqlite", root + "controller/state.sqlite", s.Journal, root + "records/../records/state.sqlite", root + "backup/state.sqlite"} {
+		x := s
+		x.Records = bad
+		if allowedStorePaths(461, x) {
+			t.Fatalf("Records redirected to %q", bad)
+		}
+	}
+	s.Control, s.Journal = s.Journal, s.Control
+	if allowedStorePaths(461, s) {
+		t.Fatal("controller and reservation swapped")
+	}
+}
+
+func TestInstalledPathsDirectoryAlias(t *testing.T) {
+	d := t.TempDir()
+	a := filepath.Join(d, "records")
+	b := filepath.Join(d, "RECORDS")
+	journal := filepath.Join(d, "journal")
+	for _, path := range []string{a, journal} {
+		if err := os.Mkdir(path, 0700); err != nil {
+			t.Fatal(err)
+		}
+	}
+	info, err := os.Stat(a)
+	if err != nil {
+		t.Fatal(err)
+	}
+	alias, err := os.Stat(b)
+	if os.IsNotExist(err) {
+		t.Skip("case sensitive filesystem")
+	}
+	if err != nil || !os.SameFile(info, alias) {
+		t.Fatal("alias setup failed")
+	}
+	s := installation{Records: filepath.Join(a, "data"), Control: filepath.Join(b, "control"), Journal: filepath.Join(journal, "journal")}
+	if managedFiles(s, true) == nil {
+		t.Fatal("one physical directory accepted for two stores")
+	}
+}
+
+func TestInstalledPathsRollbackJournal(t *testing.T) {
+	d := t.TempDir()
+	store := filepath.Join(d, "data")
+	for _, path := range []string{store, store + "-journal"} {
+		if err := os.WriteFile(path, nil, 0600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := managedFile(store, false); err != nil {
+		t.Fatal(err)
+	}
+}

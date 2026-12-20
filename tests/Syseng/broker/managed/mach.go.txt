@@ -1,0 +1,196 @@
+package broker
+
+import (
+	"context"
+	"crypto/ed25519"
+	"crypto/rand"
+	"encoding/json"
+	"fmt"
+	bc "github.com/rabii-chaarani/syseng/src/Syseng/broker/contracts"
+	first "github.com/rabii-chaarani/syseng/src/Syseng/broker/internal/firstneeds"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"testing"
+	"time"
+)
+
+type bootMach struct {
+	Root                   ed25519.PublicKey
+	Channel                bc.UC01ManagedChannel
+	Installation, Expected string
+	Pin                    first.MachPin
+}
+
+func TestMachChild(t *testing.T) {
+	var b bootMach
+	in := json.NewDecoder(os.Stdin)
+	mustFirst(t, in.Decode(&b))
+	s, err := first.NewLaunchSigner(b.Channel, b.Installation, managedCaller(), b.Expected)
+	mustFirst(t, err)
+	mustFirst(t, json.NewEncoder(os.Stdout).Encode(s.Public()))
+	var e first.Enrollment
+	mustFirst(t, in.Decode(&e))
+	mustFirst(t, os.Stdin.Close())
+	mustFirst(t, s.Enroll(b.Root, e.Spec, e.Signature))
+	if s.ServeMach(t.Context(), b.Pin) == nil {
+		t.Fatal("expected terminal close")
+	}
+}
+
+type observedMach struct {
+	*first.MachEndpoint
+	purposes []string
+	last     first.Request
+}
+
+func (o *observedMach) Observe(ctx context.Context, r first.Role, q first.Request) (bc.UC01ManagedMessageEvidence, error) {
+	m, err := o.MachEndpoint.Observe(ctx, r, q)
+	if err == nil {
+		e := m.Enrollment
+		if e.Daemon.ExecutableIdentity != os.Getenv("BROKER_HASH") || e.RoleArtifactIdentity == "" || e.PeerLifetimeIdentity == "" || e.ConnectionIdentity == "" || e.PeerProcessId != r.PID || e.PeerEffectiveUserId != int64(os.Geteuid()) || e.Daemon.EffectiveUserId != e.PeerEffectiveUserId || e.Daemon.ProcessId != int64(os.Getpid()) || e.Channel != r.Channel || m.CanonicalRequestFingerprint != q.Interview.InterviewFingerprint {
+			panic("incorrect observed identity")
+		}
+		o.purposes = append(o.purposes, q.Purpose)
+		o.last = q
+		fmt.Printf("verified %s pid=%d uid=%d %s\n", r.Channel, r.PID, os.Geteuid(), q.Purpose)
+	}
+	return m, err
+}
+func TestMachBroker(t *testing.T) {
+	dir := os.Getenv("MACH_ROOT")
+	if dir == "" {
+		t.Skip()
+	}
+	f := newInstallCase(t)
+	f.spec.Installation = rand.Text()
+	f.spec.Records = filepath.Join(dir, "records", "state.sqlite")
+	f.spec.Journal = filepath.Join(dir, "journal", "state.sqlite")
+	f.spec.Control = filepath.Join(dir, "control", "state.sqlite")
+	mode := os.Getenv("NEGATIVE")
+	var pins [2]first.MachPin
+	var cmds [2]*exec.Cmd
+	var handoff [2]func()
+	for i, r := range f.spec.Roles {
+		label := fmt.Sprint("role", i)
+		cmd := exec.Command(filepath.Join(dir, label), "-test.run=^TestMachChild$", "-test.timeout=35s")
+		cmd.Env = []string{"TMPDIR=/private/tmp"}
+		cmd.Stderr = os.Stderr
+		stdin, err := cmd.StdinPipe()
+		mustFirst(t, err)
+		stdout, err := cmd.StdoutPipe()
+		mustFirst(t, err)
+		mustFirst(t, cmd.Start())
+		cmds[i] = cmd
+		defer func() { cmd.Process.Kill(); cmd.Wait() }()
+		pin := first.MachPin{Service: os.Getenv("LABEL") + "." + label, Hash: os.Getenv("BROKER_HASH"), PID: os.Getpid(), UID: os.Geteuid()}
+		rand.Read(pin.Secret[:])
+		enc := json.NewEncoder(stdin)
+		mustFirst(t, enc.Encode(bootMach{f.root, r.Channel, f.spec.Installation, f.fp, pin}))
+		var key ed25519.PublicKey
+		mustFirst(t, json.NewDecoder(stdout).Decode(&key))
+		f.spec.Roles[i] = first.Role{Channel: r.Channel, PID: int64(cmd.Process.Pid), Public: key}
+		pin.PID = cmd.Process.Pid
+		pin.Hash = os.Getenv("HASH" + label)
+		pins[i] = pin
+		handoff[i] = func() {
+			mustFirst(t, enc.Encode(first.Enrollment{Spec: f.spec, Signature: f.signature}))
+			mustFirst(t, stdin.Close())
+		}
+	}
+	f.signature = ed25519.Sign(f.private, f.spec.Bytes())
+	fmt.Printf("launched %d %d %d\n", os.Getpid(), cmds[0].Process.Pid, cmds[1].Process.Pid)
+	for start := time.Now(); ; {
+		if _, err := os.Stat(filepath.Join(dir, "checked")); err == nil {
+			break
+		}
+		if time.Since(start) > 8*time.Second {
+			t.Fatal("missing launch observation")
+		}
+		time.Sleep(20 * time.Millisecond)
+	}
+	var peers [2]first.Peer
+	var lanes [2]*observedMach
+	for i, p := range pins {
+		if mode == "code" {
+			p.Hash = pins[1].Hash
+		}
+		if mode == "mac" {
+			p.Secret[0] ^= 1
+		}
+		if mode == "instance" {
+			twin := exec.Command(cmds[i].Path, "-test.run=^TestMachChild$")
+			pipe, err := twin.StdinPipe()
+			mustFirst(t, err)
+			defer pipe.Close()
+			mustFirst(t, twin.Start())
+			defer func() { twin.Process.Kill(); twin.Wait() }()
+			p.PID = twin.Process.Pid
+			f.spec.Roles[i].PID = int64(p.PID)
+			f.signature = ed25519.Sign(f.private, f.spec.Bytes())
+		}
+		// Keep the original valid launch in the child for the wrong-instance control.
+		ep, err := first.ListenMach(p, f.root, f.spec, f.signature, i)
+		mustFirst(t, err)
+		defer ep.Close()
+		if mode == "instance" {
+			f.spec.Roles[i].PID = int64(cmds[i].Process.Pid)
+			f.signature = ed25519.Sign(f.private, f.spec.Bytes())
+		}
+		handoff[i]()
+		err = ep.Accept(t.Context())
+		if mode != "" && mode != "duplicate" {
+			if err == nil || ep.Accept(t.Context()) == nil {
+				t.Fatal("invalid launch accepted")
+			}
+			fmt.Println("terminal refusal", mode)
+			return
+		}
+		mustFirst(t, err)
+		lanes[i] = &observedMach{MachEndpoint: ep}
+		peers[i] = lanes[i]
+	}
+	mustFirst(t, f.install(t.Context()))
+	inst, err := openManaged(t.Context(), f.root, f.spec, f.signature, f.reader, peers)
+	mustFirst(t, err)
+	defer inst.Close()
+	state, err := inst.Interview(t.Context(), f.dispatch("mach"))
+	if err != nil || state != "closed" {
+		t.Fatal(state, err)
+	}
+	for i, l := range lanes {
+		if fmt.Sprint(l.purposes) != "[admit preflight]" {
+			t.Fatal(l.purposes)
+		}
+		if mode != "duplicate" {
+			continue
+		}
+		if _, err = l.Observe(t.Context(), f.spec.Roles[i], l.last); err == nil {
+			t.Fatal("duplicate accepted")
+		}
+		next := first.Challenge{Channel: f.spec.Roles[i].Channel, Installation: f.spec.Installation, Manifest: first.Digest(f.spec.Bytes()), Nonce: rand.Text(), Request: l.last}
+		if _, err = l.Respond(t.Context(), next); err == nil {
+			t.Fatal("session survived duplicate observation")
+		}
+	}
+	fmt.Println("gateway denied", state)
+	if mode == "duplicate" {
+		fmt.Println("terminal duplicate refusal")
+		return
+	}
+	c := first.Challenge{Channel: f.spec.Roles[0].Channel, Installation: f.spec.Installation, Manifest: first.Digest(f.spec.Bytes()), Nonce: rand.Text(), Request: lanes[0].last}
+	_, err = lanes[0].Respond(t.Context(), c)
+	mustFirst(t, err)
+	_, err = lanes[0].Observe(t.Context(), f.spec.Roles[0], c.Request)
+	mustFirst(t, err)
+	if _, err = lanes[0].Respond(t.Context(), c); err == nil {
+		t.Fatal("replay succeeded")
+	}
+	mustFirst(t, cmds[1].Process.Kill())
+	c.Channel = f.spec.Roles[1].Channel
+	c.Nonce = rand.Text()
+	if _, err = lanes[1].Respond(t.Context(), c); err == nil {
+		t.Fatal("dead role succeeded")
+	}
+	fmt.Println("replay and loss refused")
+}

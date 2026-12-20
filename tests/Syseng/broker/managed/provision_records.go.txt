@@ -1,0 +1,115 @@
+package projectRecords
+
+import (
+	"context"
+	"database/sql"
+	"encoding/json"
+	"errors"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"testing"
+
+	bc "github.com/rabii-chaarani/syseng/src/Syseng/broker/contracts"
+	first "github.com/rabii-chaarani/syseng/src/Syseng/broker/internal/firstneeds"
+	api "github.com/rabii-chaarani/syseng/src/Syseng/contracts"
+)
+
+func provisionOK(t *testing.T, e error) {
+	t.Helper()
+	if e != nil {
+		t.Fatal(e)
+	}
+}
+
+func installationConn(t *testing.T, s first.InstallSpec) *sql.Conn {
+	db, err := sql.Open("sqlite", managedURI(s.Records))
+	provisionOK(t, err)
+	t.Cleanup(func() { db.Close() })
+	conn, err := db.Conn(t.Context())
+	provisionOK(t, err)
+	t.Cleanup(func() { conn.Close() })
+	provisionOK(t, attachFirstStores(t.Context(), conn, s))
+	for _, name := range []string{"main", "reservation", "controller"} {
+		var mode string
+		var sync int
+		provisionOK(t, conn.QueryRowContext(t.Context(), "PRAGMA "+name+".journal_mode").Scan(&mode))
+		provisionOK(t, conn.QueryRowContext(t.Context(), "PRAGMA "+name+".synchronous").Scan(&sync))
+		if mode != "delete" || sync != 3 {
+			t.Fatal(name, mode, sync)
+		}
+	}
+	return conn
+}
+
+func TestProvisionCutChild(t *testing.T) {
+	raw := os.Getenv("SYSENG_TEST_TRANSACTION_CUT")
+	if raw == "" {
+		return
+	}
+	var s first.InstallSpec
+	provisionOK(t, json.Unmarshal([]byte(raw), &s))
+	conn := installationConn(t, s)
+	tx, err := conn.BeginTx(context.Background(), nil)
+	provisionOK(t, err)
+	provisionOK(t, stageFirstRows(context.Background(), tx, s, first.Digest([]byte("fixture"))))
+	os.Exit(71)
+}
+
+func TestProvisionAtomic(t *testing.T) {
+	for _, mode := range []string{"journal-collision", "control-collision", "abrupt-exit"} {
+		t.Run(mode, func(t *testing.T) {
+			s := first.InstallSpec{Caller: api.AuthenticatedCaller{ProjectId: "project", PrincipalId: "caller", Role: api.CallerRoleAgent}, State: first.State{PolicyRevision: "p1", Base: bc.BoundModelSelection{Scope: bc.EvidenceScope{ProjectId: "project"}}},
+				Records: filepath.Join(t.TempDir(), "main"), Journal: filepath.Join(t.TempDir(), "journal"), Control: filepath.Join(t.TempDir(), "authority")}
+			s.Roles[0].Public = []byte("dispatch-fixture")
+			s.Roles[1].Public = []byte("observation-fixture")
+			for _, path := range []string{s.Control, s.Journal, s.Records} {
+				provisionOK(t, os.WriteFile(path, nil, 0600))
+			}
+			if mode == "abrupt-exit" {
+				raw, err := json.Marshal(s)
+				provisionOK(t, err)
+				child := exec.CommandContext(t.Context(), os.Args[0], "-test.run=^TestProvisionCutChild$")
+				child.Env = append(os.Environ(), "SYSENG_TEST_TRANSACTION_CUT="+string(raw))
+				var exit *exec.ExitError
+				if !errors.As(child.Run(), &exit) || exit.ExitCode() != 71 {
+					t.Fatalf("cut failed: %v", exit)
+				}
+			} else {
+				c := installationConn(t, s)
+				table := "reservation.first_needs"
+				if mode == "control-collision" {
+					table = "controller.activation"
+				}
+				_, err := c.ExecContext(t.Context(), "CREATE TABLE "+table+"(existing text)")
+				provisionOK(t, err)
+				if err = installFirstRows(t.Context(), c, s, first.Digest([]byte("fixture"))); err == nil {
+					t.Fatal("overwrote installation")
+				}
+				c.Close()
+			}
+			checkNoActivation(t, s)
+		})
+	}
+}
+
+func checkNoActivation(t *testing.T, s first.InstallSpec) {
+	t.Helper()
+	c := installationConn(t, s)
+	var n int
+	provisionOK(t, c.QueryRowContext(t.Context(), "SELECT count(*) FROM main.sqlite_master WHERE name='project_records'").Scan(&n))
+	if n != 0 {
+		t.Fatal("partial counterpart")
+	}
+	provisionOK(t, c.QueryRowContext(t.Context(), "SELECT count(*) FROM controller.sqlite_master WHERE name='observed'").Scan(&n))
+	if n != 0 {
+		t.Fatal("partial controller")
+	}
+	if err := ProvisionFirstUse(t.Context(), s, make([]byte, 32)); err == nil {
+		t.Fatal("reused interrupted installation")
+	}
+	if store, err := OpenManagedPolicyStore(t.Context(), s); err == nil {
+		store.Close()
+		t.Fatal("orphaned Records became active")
+	}
+}

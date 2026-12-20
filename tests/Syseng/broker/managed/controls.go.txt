@@ -1,0 +1,298 @@
+package broker
+
+import (
+	"bytes"
+	"context"
+	"database/sql"
+	"encoding/gob"
+	"encoding/json"
+	"errors"
+	"path/filepath"
+	"reflect"
+	"slices"
+	"testing"
+
+	bc "github.com/rabii-chaarani/syseng/src/Syseng/broker/contracts"
+	"github.com/rabii-chaarani/syseng/src/Syseng/broker/gateway"
+	pr "github.com/rabii-chaarani/syseng/src/Syseng/broker/projectRecords"
+	api "github.com/rabii-chaarani/syseng/src/Syseng/contracts"
+	"github.com/rabii-chaarani/syseng/src/Syseng/internal/observationwire"
+)
+
+type independentAuthority struct {
+	fixture   *managedFixture
+	mutate    func(*gateway.FirstUseGrant)
+	exchanges map[bc.EvidenceExchange]bool
+}
+
+func (a independentAuthority) WithVerified(ctx context.Context, q gateway.FirstUseRequest, use func(gateway.FirstUseGrant) error) error {
+	return a.fixture.WithVerified(ctx, q, func(g gateway.FirstUseGrant) error {
+		if q.Exchange.RequestId == "" || a.exchanges[q.Exchange] || q.Exchange.InvocationId != q.Interview.Exchange.InvocationId {
+			return errors.New("bad exchange")
+		}
+		a.exchanges[q.Exchange] = true
+		for _, lane := range []*bc.UC01ManagedMessageEvidence{&g.Session.Dispatch, &g.Session.Observation} {
+			lane.Received.MessageIdentity += q.Exchange.RequestId
+			lane.LaunchProof.ChallengeConsumptionId += q.Exchange.RequestId
+		}
+		a.mutate(&g)
+		return use(g)
+	})
+}
+
+func verifiedInterview(t *testing.T, f *managedFixture, id string, mutate func(*gateway.FirstUseGrant)) (string, *gateway.SourcePublication, *bc.StagedWorkflowResult) {
+	t.Helper()
+	text := "An independently admitted interview."
+	call := api.DesignCall{ProblemInput: &api.DesignInput{Text: &text, SupportingMaterialReferences: []string{}}, NeedsInput: &api.UC01NeedsInformation{ProblemContext: &text, AffectedStakeholders: []string{"owner"}, DesiredOutcomes: []string{"ready"}, Rationale: []string{"test"}, Examples: []string{}, SignsOfSuccess: []string{}, KnownConstraints: []string{}, OpenQuestions: []string{}}}
+	fp, err := observationwire.DesignFingerprint(call)
+	mustFirst(t, err)
+	a := api.AgentAttempt{Caller: managedCaller(), Operation: "syseng_design", ActualRoute: "syseng_design", ProfileId: "managed-test", AttemptId: id, RequestFingerprint: &fp}
+	admission, report, err := f.gate.AdmitDesignPublication(t.Context(), a, api.AgentDispatch{Attempt: a, Request: call}, id)
+	if err != nil || admission == nil {
+		t.Fatal(report, err)
+	}
+	d := bc.WorkflowDispatch{InvocationId: id, Caller: a.Caller, Attempt: &a, Request: call}
+	config := &gateway.ManagedFirstUse{Records: f.store, Journal: f.journal, Authority: independentAuthority{f, mutate, map[bc.EvidenceExchange]bool{}}}
+	stage, state, err := runManagedInterview(t.Context(), d, admission, config)
+	mustFirst(t, err)
+	if _, _, err = runManagedInterview(t.Context(), d, admission, config); err != nil {
+		t.Fatal(err)
+	}
+	return state, admission, stage
+}
+
+func storedFirst[T any](t *testing.T, db *sql.DB, kind string) T {
+	var raw []byte
+	mustFirst(t, db.QueryRow("SELECT payload FROM project_records WHERE project_id='codebaseGraph' AND record_type=?", kind).Scan(&raw))
+	var data T
+	mustFirst(t, gob.NewDecoder(bytes.NewReader(raw)).Decode(&data))
+	return data
+}
+
+func TestFirstNeedsExactSnapshot(t *testing.T) {
+	f := newManagedFixture(t)
+	state, admission, stage := verifiedInterview(t, f, "managed", func(*gateway.FirstUseGrant) {})
+	if state != "firstNeedsAvailable" || !slices.Equal(f.calls, []string{"preflight", "create", "current"}) {
+		t.Fatal(state, f.calls)
+	}
+	f.counts(1, 5)
+	verifyStoredFirst(t, f)
+	// A policy change after initialization still gates actual reply delivery.
+	mustFirst(t, f.store.RevokeCurrentPolicy(t.Context(), managedCaller(), "syseng_design"))
+	outcome, err := admission.Publish(t.Context(), stage, f.store, func(context.Context, []byte) error { t.Fatal("revoked reply delivered"); return nil })
+	if err != nil || outcome == "effect produced" {
+		t.Fatal(outcome, err)
+	}
+	f.counts(1, 5)
+}
+
+func verifyStoredFirst(t *testing.T, f *managedFixture) {
+	var raw []byte
+	mustFirst(t, f.journal.QueryRow("SELECT retained FROM first_needs WHERE project='codebaseGraph'").Scan(&raw))
+	var key bc.UC01FirstNeedsEffectKey
+	mustFirst(t, json.Unmarshal(raw, &key))
+	design := storedFirst[bc.UC01ReviewLedger](t, f.db, "design")
+	version := storedFirst[string](t, f.db, "design-version")
+	schedule := storedFirst[struct {
+		Version  string
+		Schedule bc.UC01DraftStageSchedule
+	}](t, f.db, "uc01-draft-stage-schedule")
+	receipt := storedFirst[bc.UC01FirstNeedsSettlement](t, f.db, "uc01-first-settlement")
+	spent := storedFirst[bc.UC01FirstNeedsEffectKey](t, f.db, "uc01-first-consumed")
+	if !reflect.DeepEqual(design, bc.UC01ReviewLedger{LastValidationSequence: -1}) || version == "" || version == f.state.Version || schedule.Version != version || receipt.CommittedDesignVersion == nil || *receipt.CommittedDesignVersion != version {
+		t.Fatal("inconsistent Design version")
+	}
+	if !reflect.DeepEqual(receipt.Key, key) || !reflect.DeepEqual(spent, key) || !reflect.DeepEqual(schedule.Schedule, key.Schedule) || key.Base != f.state.Base || key.ReservationId == "" {
+		t.Fatal("wrong settlement or lineage")
+	}
+	ordinary := []string{"Needs", "Use cases", "Requirements and verification planning", "Behaviour, architecture and interfaces", "Completed verification cases"}
+	if !slices.Equal([]string(key.Schedule.PendingStages), ordinary) || !slices.Equal([]string(key.Schedule.EffectiveOrder), append(ordinary, "Final validation")) || key.Schedule.FinalStage != "Final validation" {
+		t.Fatal(key.Schedule)
+	}
+	t.Logf("controlled snapshot version=%s entry=%s commit=%s head=Needs predecessors=0 approvals=0", version, key.Base.ModelEntry, key.Base.Scope.SnapshotId)
+}
+
+func TestFirstNeedsNegativeControls(t *testing.T) {
+	for name, mutate := range map[string]func(*gateway.FirstUseGrant){
+		"changed entry":      func(g *gateway.FirstUseGrant) { g.State.Base.ModelEntry = "wrong.sysml" },
+		"foreign operation":  func(g *gateway.FirstUseGrant) { g.Session.Dispatch.Operation = "other" },
+		"substitute process": func(g *gateway.FirstUseGrant) { g.Session.Dispatch.Enrollment.PeerProcessId++ },
+		"stale policy":       func(g *gateway.FirstUseGrant) { g.State.PolicyRevision = "prior" },
+		"substitute proof": func(g *gateway.FirstUseGrant) {
+			g.Session.Observation.LaunchProof.Enrollment.RegistrationIdentity = "reconnected"
+		},
+		"wrong attempt":  func(g *gateway.FirstUseGrant) { g.Session.Observation.AttemptId = "different" },
+		"wrong exchange": func(g *gateway.FirstUseGrant) { g.Session.Dispatch.AdmittedExchange.RequestId = "foreign" },
+	} {
+		t.Run(name, func(t *testing.T) {
+			f := newManagedFixture(t)
+			state, _, _ := verifiedInterview(t, f, name, func(g *gateway.FirstUseGrant) {
+				if g.Request.Purpose == "create" {
+					mutate(g)
+				}
+			})
+			if state != "closed" {
+				t.Fatal(state)
+			}
+			f.counts(0, 0)
+		})
+	}
+}
+
+func TestFirstNeedsPolicyBeforeWriter(t *testing.T) {
+	f := newManagedFixture(t)
+	state, _, _ := verifiedInterview(t, f, "revision", func(g *gateway.FirstUseGrant) {
+		if g.Request.Purpose == "create" {
+			mustFirst(t, f.store.UpdateCurrentPolicy(t.Context(), pr.CurrentAttemptPolicyConfig{Caller: managedCaller(), Operation: "syseng_design", PolicyRevision: "p2", Workflow: "NativeDesign", Step: "Design", RequiredTool: "syseng_design", RequiredStep: "Design", StepPermits: true}))
+		}
+	})
+	if state != "closed" {
+		t.Fatal(state)
+	}
+	f.counts(0, 0)
+}
+
+func TestFirstNeedsRestoredProjectCannotReplay(t *testing.T) {
+	f := newManagedFixture(t)
+	f.run("original", "firstNeedsAvailable")
+	_, err := f.db.Exec("DELETE FROM project_records WHERE record_type IN ('design','design-version','uc01-draft-stage-schedule','uc01-first-settlement','uc01-first-consumed')")
+	mustFirst(t, err)
+	f.run("after-restore", "awaitingSettlement")
+	f.counts(1, 0)
+	if !slices.Equal(f.calls[3:], []string{"preflight", "recover"}) {
+		t.Fatal(f.calls)
+	}
+}
+
+func TestFirstNeedsCurrentReadUnavailable(t *testing.T) {
+	f := newManagedFixture(t)
+	got, _, _ := verifiedInterview(t, f, "recheck", func(g *gateway.FirstUseGrant) {
+		if g.Request.Purpose == "current" {
+			g.Session.Observation.Enrollment.PeerProcessId++
+		}
+	})
+	if got != "awaitingReadback" {
+		t.Fatal(got)
+	}
+	verifyStoredFirst(t, f)
+	f.run("fresh-read", "firstNeedsAvailable")
+	f.counts(1, 5)
+}
+
+func TestFirstNeedsReplayAndStaleHead(t *testing.T) {
+	f := newManagedFixture(t)
+	f.run("same", "firstNeedsAvailable")
+	f.run("same", "closed")
+	schedule := storedFirst[struct {
+		Version  string
+		Schedule bc.UC01DraftStageSchedule
+	}](t, f.db, "uc01-draft-stage-schedule")
+	schedule.Schedule.PendingStages[1], schedule.Schedule.PendingStages[2] = schedule.Schedule.PendingStages[2], schedule.Schedule.PendingStages[1]
+	var raw bytes.Buffer
+	mustFirst(t, gob.NewEncoder(&raw).Encode(schedule))
+	_, err := f.db.Exec("UPDATE project_records SET payload=? WHERE record_type='uc01-draft-stage-schedule'", raw.Bytes())
+	mustFirst(t, err)
+	f.run("mismatch", "awaitingReadback")
+	f.counts(1, 5)
+}
+
+func TestFirstNeedsOrdinaryAndProhibitedWrites(t *testing.T) {
+	f := newManagedFixture(t)
+	got, _, _ := verifiedInterview(t, f, "ordinary", func(g *gateway.FirstUseGrant) { g.Ordinary = true })
+	if got != "ordinaryInterview" {
+		t.Fatal(got)
+	}
+	f.counts(0, 0)
+	f.run("commit", "firstNeedsAvailable")
+	caller := managedCaller()
+	caller.Role = api.CallerRoleEngineer
+	f.gate.Records.Update <- &bc.ProjectRecordUpdate{Caller: caller, FirstNeedsCreate: &bc.UC01FirstNeedsCreate{}, Design: &bc.UC01ReviewLedger{}}
+	if receipt := <-f.gate.Records.Commit; receipt == nil || receipt.Committed {
+		t.Fatal("mixed ordinary update committed")
+	}
+	f.gate.Records.Update <- &bc.ProjectRecordUpdate{Caller: caller, Design: &bc.UC01ReviewLedger{}}
+	if receipt := <-f.gate.Records.Commit; receipt == nil || receipt.Committed {
+		t.Fatal("ordinary managed overwrite")
+	}
+	f.gate.Records.Selection <- &bc.RecordSelection{Caller: caller, FirstNeedsRead: &bc.UC01FirstNeedsRead{}}
+	if receipt := <-f.gate.Records.Records; receipt == nil || receipt.Blocker == nil || receipt.FirstNeedsReadback != nil {
+		t.Fatal("unguarded settlement query")
+	}
+	verifyStoredFirst(t, f)
+}
+
+func TestFirstNeedsMalformedCounterpart(t *testing.T) {
+	f := newManagedFixture(t)
+	_, err := f.db.Exec("INSERT INTO project_records VALUES('codebaseGraph','','','scenario-authority','current',?)", []byte("existing"))
+	mustFirst(t, err)
+	f.run("prior-scenario", "closed")
+	f.counts(0, 0)
+}
+
+func TestFirstNeedsMissingWorker(t *testing.T) {
+	f := newManagedFixture(t)
+	state, _, _ := verifiedInterview(t, f, "missing-worker", func(g *gateway.FirstUseGrant) { g.WorkerRequired = true })
+	if state != "closed" {
+		t.Fatal(state)
+	}
+	f.counts(0, 0)
+}
+
+func TestFirstNeedsReopenedStorage(t *testing.T) {
+	f := newManagedFixture(t)
+	f.lose = true
+	f.run("original", "awaitingSettlement")
+	// Reopen both files under independent handles. Treat the test grant as
+	// a fresh controlled observation, never an installed identity.
+	var name, file string
+	var seq int
+	mustFirst(t, f.db.QueryRow("PRAGMA database_list").Scan(&seq, &name, &file))
+	journalPath := filepath.Join(filepath.Dir(file), "protected.db")
+	mustFirst(t, f.journal.Close())
+	f.journal = managedDB(t, journalPath)
+	store, err := pr.OpenPolicyStore(t.Context(), file)
+	mustFirst(t, err)
+	t.Cleanup(func() { store.Close() })
+	cfg := pr.CurrentAttemptPolicyConfig{Caller: managedCaller(), Operation: "syseng_design", PolicyRevision: "p1", Workflow: "NativeDesign", Step: "Design", RequiredTool: "syseng_design", RequiredStep: "Design", StepPermits: true}
+	mustFirst(t, store.InitializeCurrentPolicies(t.Context(), []pr.CurrentAttemptPolicyConfig{cfg}))
+	f.store = store
+	f.run("after-reopen", "firstNeedsAvailable")
+	if !slices.Equal(f.calls, []string{"preflight", "create", "preflight", "recover"}) {
+		t.Fatal(f.calls)
+	}
+	verifyStoredFirst(t, f)
+}
+
+func TestFirstNeedsIndependentRows(t *testing.T) {
+	for _, when := range []string{"before", "after"} {
+		t.Run(when, func(t *testing.T) {
+			f := newManagedFixture(t)
+			if when == "after" {
+				f.run("first", "firstNeedsAvailable")
+			}
+			caller := managedCaller()
+			caller.Role = api.CallerRoleEngineer
+			f.gate.Records.Update <- &bc.ProjectRecordUpdate{Caller: caller, PlanningRules: &bc.ConfigurePlanningRules{}}
+			if receipt := <-f.gate.Records.Commit; receipt == nil || !receipt.Committed {
+				t.Fatal("planning control did not commit")
+			}
+			f.run("new-interview", "firstNeedsAvailable")
+			verifyStoredFirst(t, f)
+			f.counts(1, 5)
+		})
+	}
+}
+
+func TestFirstNeedsConflictingAuthority(t *testing.T) {
+	for _, kind := range []string{"scenario-authority", "uc01-working-draft-source", "uc01-scenario-agreement", "design-version"} {
+		t.Run(kind, func(t *testing.T) {
+			f := newManagedFixture(t)
+			_, err := f.db.Exec("INSERT INTO project_records VALUES('codebaseGraph','','',?,'other',?)", kind, []byte("conflict"))
+			mustFirst(t, err)
+			f.run("preflight", "closed")
+			if len(f.calls) != 1 {
+				t.Fatal(f.calls)
+			}
+		})
+	}
+}

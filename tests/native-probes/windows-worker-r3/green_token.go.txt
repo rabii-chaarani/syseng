@@ -1,0 +1,79 @@
+//go:build windows && amd64
+
+package modeladapter
+
+import (
+	"bytes"
+	"os"
+	"path/filepath"
+	"testing"
+
+	"golang.org/x/sys/windows"
+)
+
+func TestWindowsWorkerRejectsUnexpectedRestrictedParent(t *testing.T) {
+	parentSID, err := newWorkerSID()
+	if err != nil {
+		t.Fatal(err)
+	}
+	requestedSID, err := newWorkerSID()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if parentSID.Equals(requestedSID) {
+		t.Fatal("worker SID generator repeated a restricting SID")
+	}
+
+	var broker windows.Token
+	if err := windows.OpenProcessToken(windows.CurrentProcess(),
+		windows.TOKEN_QUERY|windows.TOKEN_DUPLICATE|windows.TOKEN_ASSIGN_PRIMARY, &broker); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() {
+		if err := windows.CloseHandle(windows.Handle(broker)); err != nil {
+			t.Error("close broker token:", err)
+		}
+	})
+	if err := verifyWorkerParentToken(broker); err != nil {
+		t.Fatalf("host process token is unexpectedly restricted: %v", err)
+	}
+
+	restrictedParent, err := restrictWorkerToken(broker, parentSID)
+	if err != nil {
+		t.Fatal("derive test-owned restricted parent:", err)
+	}
+	t.Cleanup(func() {
+		if err := windows.CloseHandle(windows.Handle(restrictedParent)); err != nil {
+			t.Error("close test-owned restricted parent:", err)
+		}
+	})
+
+	protected := filepath.Join(t.TempDir(), "protected-state.txt")
+	const original = "test-owned state"
+	if err := os.WriteFile(protected, []byte(original), 0600); err != nil {
+		t.Fatal(err)
+	}
+
+	worker, err := restrictWorkerToken(restrictedParent, requestedSID)
+	if err == nil {
+		if worker != 0 {
+			_ = windows.CloseHandle(windows.Handle(worker))
+		}
+		t.Fatal("accepted an already-restricted parent token")
+	}
+	if worker != 0 {
+		_ = windows.CloseHandle(windows.Handle(worker))
+		t.Fatal("returned a token with an error")
+	}
+	if err := verifyWorkerToken(restrictedParent, parentSID); err != nil {
+		t.Fatalf("rejected request changed the test-owned parent token: %v", err)
+	}
+	after, err := os.ReadFile(protected)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !bytes.Equal(after, []byte(original)) {
+		t.Fatal("rejected request changed test-owned protected state")
+	}
+	// The probe touches only its temporary file and never opens a host or device path.
+}

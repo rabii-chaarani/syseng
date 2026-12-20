@@ -1,0 +1,35 @@
+package firstneeds
+
+import (
+	"crypto/hmac"
+	"strings"
+	"testing"
+)
+
+func TestMachFrameBinding(t *testing.T) {
+	p := MachPin{Hash: strings.Repeat("ad", 20), Service: "test", PID: 123, UID: 501, Secret: [32]byte{1}}
+	if !p.valid() {
+		t.Fatal("valid pin refused")
+	}
+	for _, change := range []func(*MachPin){
+		func(p *MachPin) { p.Hash += " or true" }, func(p *MachPin) { p.Service += "\x00suffix" },
+		func(p *MachPin) { p.PID += 1 << 32 }, func(p *MachPin) { p.UID = -1 }, func(p *MachPin) { p.Secret = [32]byte{} },
+	} {
+		q := p
+		change(&q)
+		if q.valid() {
+			t.Fatal("invalid launch pin")
+		}
+	}
+	w := machWire{pin: p, domain: "launch/dispatch", counter: 2}
+	tag := w.mac(brokerChallenge, []byte("canonical"))
+	for _, other := range [][]byte{
+		w.mac(roleSignature, []byte("canonical")), w.mac(brokerChallenge, []byte("changed")),
+		(&machWire{pin: p, domain: "launch/dispatch", counter: 3}).mac(brokerChallenge, []byte("canonical")),
+		(&machWire{pin: p, domain: "launch/observe", counter: 2}).mac(brokerChallenge, []byte("canonical")),
+	} {
+		if hmac.Equal(tag, other) {
+			t.Fatal("frame substitution")
+		}
+	}
+}

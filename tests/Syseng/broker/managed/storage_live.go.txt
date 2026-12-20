@@ -1,0 +1,162 @@
+//go:build darwin && arm64 && cgo
+
+package projectRecords
+
+import (
+	"bytes"
+	"database/sql"
+	"errors"
+	_ "modernc.org/sqlite"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"strconv"
+	"syscall"
+	"testing"
+)
+
+const nativeTestRoot = "/private/var/db/syseng-native-test-407/"
+
+func insistStorageIdentity(t *testing.T) {
+	t.Helper()
+	if os.Geteuid() != 461 || os.Getuid() != 461 || os.Getegid() != 461 || os.Getgid() != 461 {
+		t.Fatal("wrong storage probe credential")
+	}
+	if !controllerSearchOnly(nativeTestRoot[:len(nativeTestRoot)-1], 462, "6B0129B9-E041-4D3F-A8CA-AA0F76A4D485") {
+		t.Fatal("unexpected root ACL")
+	}
+	for _, name := range []string{"controller/lease", "issuer/state/secret-test", "backup/admin-test"} {
+		_, err := os.ReadFile(nativeTestRoot + name)
+		if !errors.Is(err, os.ErrPermission) {
+			t.Fatalf("missing independent denial: %s: %v", name, err)
+		}
+	}
+}
+
+func TestNoInheritedStoreHandle(t *testing.T) {
+	insistStorageIdentity(t)
+	names, err := os.ReadDir("/dev/fd")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, entry := range names {
+		n := entry.Name()
+		if n == "0" || n == "1" || n == "2" {
+			continue
+		}
+		fd, err := strconv.Atoi(n)
+		if err != nil {
+			t.Fatal(err)
+		}
+		var st syscall.Stat_t
+		err = syscall.Fstat(fd, &st)
+		if errors.Is(err, syscall.EBADF) {
+			continue
+		}
+		if err != nil {
+			t.Fatal(err)
+		}
+		if st.Mode&syscall.S_IFMT == syscall.S_IFREG || st.Mode&syscall.S_IFMT == syscall.S_IFDIR {
+			t.Fatal("inherited file or directory", n)
+		}
+	}
+}
+
+func TestInstalledStoreBoundary(t *testing.T) {
+	insistStorageIdentity(t)
+	syscall.Umask(0077)
+	ctx := t.Context()
+	must := func(e error) {
+		t.Helper()
+		if e != nil {
+			t.Fatal(e)
+		}
+	}
+	s := installation{Records: nativeTestRoot + "records/state.sqlite", Journal: nativeTestRoot + "journal/state.sqlite", Control: nativeTestRoot + "activation/state.sqlite"}
+	files := []string{s.Records, s.Journal, s.Control}
+	for _, path := range files {
+		names, err := os.ReadDir(filepath.Dir(path))
+		must(err)
+		if len(names) != 0 {
+			t.Fatal("nonempty store, refusing probe", path)
+		}
+	}
+	must(managedFiles(s, true))
+	alias := s
+	alias.Records = nativeTestRoot + "backup/state.sqlite"
+	if managedFiles(alias, true) == nil {
+		t.Fatal("redirected Records")
+	}
+	if a, b, err := OpenFirstStores(ctx, s); err == nil {
+		a.Close()
+		b.Close()
+		t.Fatal("opened missing state")
+	}
+	must(managedFiles(s, true))
+	must(createFirstStores(s))
+	original := make(map[string]os.FileInfo)
+	for _, path := range files {
+		info, err := os.Lstat(path)
+		must(err)
+		original[path] = info
+	}
+	if managedFiles(s, true) == nil {
+		t.Fatal("partial install admitted as fresh")
+	}
+	// The exclusively created files only carry a disposable marker. Never
+	// seed application tables, an issuer decision, or a project identity.
+	db, err := sql.Open("sqlite", managedURI(s.Records))
+	must(err)
+	db.SetMaxOpenConns(1)
+	conn, err := db.Conn(ctx)
+	must(err)
+	must(attachFirstStores(ctx, conn, s))
+	tx, err := conn.BeginTx(ctx, nil)
+	must(err)
+	for _, schema := range []string{"main", "controller", "reservation"} {
+		_, err = tx.Exec("CREATE TABLE " + schema + ".storage_test(x INTEGER PRIMARY KEY)")
+		must(err)
+		_, err = tx.Exec("INSERT INTO " + schema + ".storage_test VALUES(407)")
+		must(err)
+	}
+	must(tx.Commit())
+	child := exec.CommandContext(ctx, os.Args[0], "-test.run=^TestNoInheritedStoreHandle$", "-test.timeout=15s", "-test.v")
+	child.Env = []string{"PATH=/usr/bin:/bin", "HOME=/var/empty"}
+	out, err := child.CombinedOutput()
+	if err != nil || !bytes.Contains(out, []byte("--- PASS: TestNoInheritedStoreHandle ")) {
+		t.Fatalf("child check: %v %s", err, out)
+	}
+	must(conn.Close())
+	must(db.Close())
+	a, b, err := OpenFirstStores(ctx, s)
+	must(err)
+	for _, store := range []*sql.DB{a, b} {
+		var value int
+		must(store.QueryRow("select x from storage_test").Scan(&value))
+		if value != 407 {
+			t.Fatal("reopen changed marker")
+		}
+		must(store.Close())
+	}
+	records, err := openProtectedFile(ctx, s.Records)
+	must(err)
+	var read int
+	must(records.QueryRow("select x from storage_test").Scan(&read))
+	if read != 407 {
+		t.Fatal("Records marker")
+	}
+	must(records.Close())
+	for _, path := range files {
+		info, err := os.Lstat(path)
+		must(err)
+		if !os.SameFile(original[path], info) {
+			t.Fatal("replacement", path)
+		}
+		must(managedFile(path, false))
+	}
+	for _, path := range files {
+		must(os.Remove(path))
+	}
+	must(managedFiles(s, true))
+	t.Log("verified 3 attached databases, closed inherited handles, independent access denial, marker readback and clean removal")
+}

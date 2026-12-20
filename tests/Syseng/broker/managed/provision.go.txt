@@ -1,0 +1,338 @@
+package broker
+
+import (
+	"bytes"
+	"context"
+	"crypto/ed25519"
+	"crypto/rand"
+	"crypto/sha256"
+	"database/sql"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"net"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"slices"
+	"testing"
+	"time"
+
+	bc "github.com/rabii-chaarani/syseng/src/Syseng/broker/contracts"
+	first "github.com/rabii-chaarani/syseng/src/Syseng/broker/internal/firstneeds"
+	repo "github.com/rabii-chaarani/syseng/src/Syseng/broker/repositoryAdapter"
+	api "github.com/rabii-chaarani/syseng/src/Syseng/contracts"
+	"github.com/rabii-chaarani/syseng/src/Syseng/internal/observationwire"
+)
+
+const projectCommit = "9321292cea1465f13df0dedb8ce00f8c04e05b57"
+const entryPath = "model/system_model.sysml"
+
+type proofProcess struct {
+	conn     *net.UnixConn
+	role     string
+	cmd      *exec.Cmd
+	send     *json.Encoder
+	receive  *json.Decoder
+	key      ed25519.PublicKey
+	replayed bool
+	previous []byte
+	replay   bool
+}
+
+// A one-use private launch socket per role. Each process holds its own key.
+// This development harness supplies the controlled OS role observations.
+func TestProvisionPeer(t *testing.T) {
+	role := os.Getenv("SYSENG_TEST_PRIVATE_ROLE")
+	if role == "" {
+		return
+	}
+	public, secret, err := ed25519.GenerateKey(rand.Reader)
+	mustFirst(t, err)
+	sock, err := net.Dial("unix", os.Getenv("SYSENG_TEST_SOCKET"))
+	mustFirst(t, err)
+	defer sock.Close()
+	in, out := json.NewDecoder(sock), json.NewEncoder(sock)
+	mustFirst(t, out.Encode(public))
+	var c first.Challenge
+	for in.Decode(&c) == nil {
+		if string(c.Channel) != role || c.Installation != os.Getenv("SYSENG_TEST_INSTALL") || c.Request.Interview.InterviewFingerprint != os.Getenv("SYSENG_TEST_FINGERPRINT") {
+			t.Fatal("unexpected role message")
+		}
+		mustFirst(t, out.Encode(ed25519.Sign(secret, c.Bytes())))
+	}
+}
+
+func (p *proofProcess) Respond(ctx context.Context, c first.Challenge) ([]byte, error) {
+	if ctx.Err() != nil {
+		return nil, ctx.Err()
+	}
+	if p.replay && p.previous != nil {
+		p.replayed = true
+		return p.previous, nil
+	}
+	if err := p.send.Encode(c); err != nil {
+		return nil, err
+	}
+	var reply []byte
+	err := p.receive.Decode(&reply)
+	p.previous = reply
+	return reply, err
+}
+
+func startProofProcess(t *testing.T, role, installation, fp string) *proofProcess {
+	dir, err := os.MkdirTemp("/private/tmp", "s376-")
+	mustFirst(t, err)
+	t.Cleanup(func() { os.RemoveAll(dir) })
+	path := filepath.Join(dir, "s")
+	listener, err := net.ListenUnix("unix", &net.UnixAddr{Name: path, Net: "unix"})
+	mustFirst(t, err)
+	defer listener.Close()
+	lifetime, cancel := context.WithTimeout(context.Background(), 50*time.Second)
+	cmd := exec.CommandContext(lifetime, os.Args[0], "-test.run=^TestProvisionPeer$")
+	cmd.Env = append(os.Environ(), "SYSENG_TEST_PRIVATE_ROLE="+role, "SYSENG_TEST_INSTALL="+installation, "SYSENG_TEST_FINGERPRINT="+fp, "SYSENG_TEST_SOCKET="+path)
+	mustFirst(t, cmd.Start())
+	p := &proofProcess{cmd: cmd, role: role}
+	t.Cleanup(func() {
+		defer cancel()
+		if p.conn != nil {
+			p.conn.Close()
+		}
+		stop := time.AfterFunc(5*time.Second, cancel)
+		defer stop.Stop()
+		if err := cmd.Wait(); err != nil {
+			t.Error(err)
+		}
+	})
+	mustFirst(t, listener.SetDeadline(time.Now().Add(8*time.Second)))
+	p.conn, err = listener.AcceptUnix()
+	mustFirst(t, err)
+	mustFirst(t, p.conn.SetDeadline(time.Now().Add(40*time.Second)))
+	p.send = json.NewEncoder(p.conn)
+	p.receive = json.NewDecoder(p.conn)
+	mustFirst(t, p.receive.Decode(&p.key))
+	return p
+}
+
+// Kernel peer identity comes from this role's independent socket. The
+// controlled daemon/UID separation remains explicitly fixture-only.
+func (p *proofProcess) Observe(ctx context.Context, role first.Role, q first.Request) (bc.UC01ManagedMessageEvidence, error) {
+	pid, uid, err := nativeSourcePeer(p.conn)
+	if err != nil || ctx.Err() != nil || pid != p.cmd.Process.Pid || int64(pid) != role.PID || uid != uint32(os.Geteuid()) || p.role != string(role.Channel) || !bytes.Equal(p.key, role.Public) {
+		return bc.UC01ManagedMessageEvidence{}, errors.New("wrong responding launch")
+	}
+	return managedLane(q, bc.UC01ManagedChannel(p.role), int64(pid)), nil
+}
+
+type installCase struct {
+	spec      first.InstallSpec
+	root      ed25519.PublicKey
+	private   ed25519.PrivateKey
+	signature []byte
+	roles     [2]*proofProcess
+	reader    *repo.ImmutableGitReader
+	call      api.DesignCall
+	fp        string
+}
+
+func newInstallCase(t *testing.T) *installCase {
+	dir := t.TempDir()
+	scope := bc.EvidenceScope{ProjectId: "codebaseGraph", SnapshotId: projectCommit}
+	reader, err := repo.NewImmutableGitReader("/opt/homebrew/bin/git", []repo.GitSnapshotRegistration{{ProjectID: scope.ProjectId, SelectionKey: "model", CommitID: projectCommit, GitDir: os.Getenv("SYSENG_TEST_PROJECT_GIT")}})
+	mustFirst(t, err)
+	data, err := reader.ReadFile(t.Context(), scope, entryPath)
+	mustFirst(t, err)
+	entry := fmt.Sprintf("%x", sha256.Sum256(data))
+	if entry != "1a455f81f17afc54976ffd388bc3fb238005e5ee294d6f5b083af5d1b146e49f" {
+		t.Fatal("unexpected codebaseGraph model")
+	}
+	f := &installCase{reader: reader}
+	f.root, f.private, err = ed25519.GenerateKey(rand.Reader)
+	mustFirst(t, err)
+	text := "Review codebaseGraph's immutable model."
+	f.call = api.DesignCall{ProblemInput: &api.DesignInput{Text: &text, SupportingMaterialReferences: []string{}}, NeedsInput: &api.UC01NeedsInformation{ProblemContext: &text, AffectedStakeholders: []string{"maintainer"}, DesiredOutcomes: []string{"verified schedule"}, Rationale: []string{"development installation"}, Examples: []string{}, SignsOfSuccess: []string{}, KnownConstraints: []string{}, OpenQuestions: []string{}}}
+	f.fp, err = observationwire.DesignFingerprint(f.call)
+	mustFirst(t, err)
+	f.spec = first.InstallSpec{Installation: rand.Text(), Caller: managedCaller(), Profile: "managed-test", EntrySHA256: entry,
+		State:   first.State{Base: bc.BoundModelSelection{Scope: scope, ModelEntry: entryPath}, ProofID: rand.Text(), ProofRevision: "g1", Version: rand.Text(), PolicyRevision: "p1"},
+		Records: filepath.Join(dir, "records.sqlite"), Journal: filepath.Join(t.TempDir(), "journal.sqlite"), Control: filepath.Join(t.TempDir(), "controller.sqlite")}
+	for i, channel := range []bc.UC01ManagedChannel{bc.UC01ManagedChannelAgentDispatch, bc.UC01ManagedChannelHostObservation} {
+		p := startProofProcess(t, string(channel), f.spec.Installation, f.fp)
+		f.roles[i] = p
+		f.spec.Roles[i] = first.Role{Channel: channel, Public: p.key, PID: int64(p.cmd.Process.Pid)}
+	}
+	f.signature = ed25519.Sign(f.private, f.spec.Bytes())
+	return f
+}
+
+func (f *installCase) install(ctx context.Context) error {
+	return provisionManaged(ctx, f.root, f.spec, f.signature, f.reader)
+}
+
+func (f *installCase) open(t *testing.T) *managedInstallation {
+	t.Helper()
+	inst, err := openManaged(t.Context(), f.root, f.spec, f.signature, f.reader, [2]first.Peer{f.roles[0], f.roles[1]})
+	mustFirst(t, err)
+	t.Cleanup(func() { inst.Close() })
+	return inst
+}
+
+func (f *installCase) dispatch(id string) api.AgentDispatch {
+	return api.AgentDispatch{Request: f.call, Attempt: api.AgentAttempt{Caller: f.spec.Caller, Operation: "syseng_design", ActualRoute: "syseng_design", AttemptId: "managed-" + id, ProfileId: f.spec.Profile, RequestFingerprint: &f.fp}}
+}
+
+func (f *installCase) checkHead(t *testing.T, result *bc.ProjectRecordsResult) string {
+	t.Helper()
+	if result == nil || result.DesignVersion == nil || *result.DesignVersion == "" || result.Design == nil || result.DraftReadSet == nil {
+		t.Fatal("missing protected readback")
+	}
+	set := result.DraftReadSet
+	if set.Base != f.spec.State.Base || set.Predecessor != nil || set.FirstNeedsLineage == nil || set.FirstNeedsLineage.Base != set.Base || set.FirstNeedsLineage.DesignVersion != *result.DesignVersion || set.FirstNeedsLineage.ReservationId == "" || set.FirstNeedsLineage.OriginalEffectId == "" {
+		t.Fatal("wrong lineage")
+	}
+	ordinary := []string{"Needs", "Use cases", "Requirements and verification planning", "Behaviour, architecture and interfaces", "Completed verification cases"}
+	if set.Schedule == nil || !slices.Equal([]string(set.Schedule.PendingStages), ordinary) || !slices.Equal([]string(set.Schedule.EffectiveOrder), append(ordinary, "Final validation")) || set.CurrentStage != "Needs" || set.Schedule.FinalStage != "Final validation" {
+		t.Fatal("wrong pending head or order")
+	}
+	if len(set.ApprovedInputs)+len(result.Design.Approved)+len(result.Design.Working)+len(result.Design.Revalidate) != 0 {
+		t.Fatal("predecessor or prior approval")
+	}
+	t.Logf("development read project=%s version=%s entry=%s base=%s head=%s earlier=0", set.Base.Scope.ProjectId, *result.DesignVersion, set.Base.ModelEntry, set.Base.Scope.SnapshotId, set.CurrentStage)
+	return *result.DesignVersion
+}
+
+func TestProvisionReadback(t *testing.T) {
+	f := newInstallCase(t)
+	ctx := t.Context()
+	mustFirst(t, f.install(ctx))
+	if f.install(ctx) == nil {
+		t.Fatal("second installation accepted")
+	}
+	live := f.open(t)
+	if _, err := live.Read(ctx, f.dispatch("vacant")); err == nil {
+		t.Fatal("read created authority")
+	}
+	state, err := live.Interview(ctx, f.dispatch("one"))
+	if err != nil || state != "firstNeedsAvailable" {
+		t.Fatalf("initialization %s %v", state, err)
+	}
+	result, err := live.Read(ctx, f.dispatch("read1"))
+	mustFirst(t, err)
+	version := f.checkHead(t, result)
+	if _, err = live.Read(ctx, f.dispatch("read1")); err == nil {
+		t.Fatal("replay accepted")
+	}
+	live.Close()
+	again := f.open(t)
+	result, err = again.Read(ctx, f.dispatch("read2"))
+	mustFirst(t, err)
+	if version != f.checkHead(t, result) {
+		t.Fatal("version changed on reopen")
+	}
+	if _, err = again.Interview(ctx, f.dispatch("one")); err == nil {
+		t.Fatal("replayed writer admission")
+	}
+	mustFirst(t, again.Revoke(ctx))
+	if _, err = again.Read(ctx, f.dispatch("revoked")); err == nil {
+		t.Fatal("revoked read accepted")
+	}
+}
+
+func TestProvisionRefusals(t *testing.T) {
+	for _, name := range []string{"signature", "substitution", "wrong entry", "foreign caller", "preexisting", "wrong key"} {
+		t.Run(name, func(t *testing.T) {
+			f := newInstallCase(t)
+			switch name {
+			case "signature":
+				f.signature[0] ^= 1
+			case "substitution":
+				f.spec.Roles[1] = f.spec.Roles[0]
+				f.signature = ed25519.Sign(f.private, f.spec.Bytes())
+			case "wrong entry":
+				f.spec.State.Base.ModelEntry = "model/absent.sysml"
+				f.signature = ed25519.Sign(f.private, f.spec.Bytes())
+			case "foreign caller":
+				f.spec.Caller.ProjectId = "other"
+				f.signature = ed25519.Sign(f.private, f.spec.Bytes())
+			case "wrong key":
+				f.root = make([]byte, 32)
+			case "preexisting":
+				mustFirst(t, os.WriteFile(f.spec.Journal, []byte("keep"), 0600))
+			}
+			if f.install(t.Context()) == nil {
+				t.Fatal("invalid installation accepted")
+			}
+			if name == "preexisting" {
+				raw, err := os.ReadFile(f.spec.Journal)
+				mustFirst(t, err)
+				if string(raw) != "keep" {
+					t.Fatal("overwritten")
+				}
+			}
+			if _, err := os.Stat(f.spec.Records); !os.IsNotExist(err) {
+				t.Fatal("partial installation")
+			}
+		})
+	}
+}
+
+func TestProvisionReplay(t *testing.T) {
+	f := newInstallCase(t)
+	ctx := t.Context()
+	mustFirst(t, f.install(ctx))
+	live := f.open(t)
+	f.roles[0].replay = true
+	if state, err := live.Interview(ctx, f.dispatch("replay")); err == nil && state == "firstNeedsAvailable" {
+		t.Fatal("stale proof accepted")
+	}
+	if !f.roles[0].replayed {
+		t.Fatal("challenge replay not exercised")
+	}
+	db, err := sql.Open("sqlite", f.spec.Records)
+	mustFirst(t, err)
+	defer db.Close()
+	var count int
+	mustFirst(t, db.QueryRow("SELECT count(*) FROM project_records WHERE record_type='design'").Scan(&count))
+	if count != 0 {
+		t.Fatal("unauthorized write")
+	}
+}
+
+func TestProvisionRestore(t *testing.T) {
+	f := newInstallCase(t)
+	ctx := t.Context()
+	mustFirst(t, f.install(ctx))
+	old := map[string][]byte{}
+	for _, path := range []string{f.spec.Journal, f.spec.Records} {
+		data, err := os.ReadFile(path)
+		mustFirst(t, err)
+		old[path] = data
+	}
+	live := f.open(t)
+	state, err := live.Interview(ctx, f.dispatch("first"))
+	mustFirst(t, err)
+	if state != "firstNeedsAvailable" {
+		t.Fatal(state)
+	}
+	live.Close()
+	healthy := f.open(t)
+	current, err := healthy.Read(ctx, f.dispatch("before-restore"))
+	mustFirst(t, err)
+	f.checkHead(t, current)
+	healthy.Close()
+	for path, data := range old {
+		mustFirst(t, os.WriteFile(path, data, 0600))
+	}
+	reopened, err := openManaged(ctx, f.root, f.spec, f.signature, f.reader, [2]first.Peer{f.roles[0], f.roles[1]})
+	if errors.Is(err, first.ErrUnverified) {
+		return
+	}
+	mustFirst(t, err)
+	defer reopened.Close()
+	if _, err = reopened.Read(ctx, f.dispatch("restore")); err == nil {
+		t.Fatal("restored authority")
+	}
+	if state, err = reopened.Interview(ctx, f.dispatch("second")); err == nil && state == "firstNeedsAvailable" {
+		t.Fatal("repeat writer")
+	}
+}

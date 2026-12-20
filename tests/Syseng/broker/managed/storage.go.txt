@@ -1,0 +1,90 @@
+//go:build darwin && arm64
+
+package projectRecords
+
+import (
+	"os"
+	"os/exec"
+	"path/filepath"
+	"testing"
+)
+
+func storageFixture(t *testing.T) (installation, string) {
+	t.Helper()
+	root, err := os.MkdirTemp("/private/tmp", "native-stores-")
+	provisionOK(t, err)
+	t.Cleanup(func() { os.RemoveAll(root) })
+	parent := filepath.Join(root, "parent")
+	provisionOK(t, os.Mkdir(parent, 0700))
+	path := func(name string) string {
+		d := filepath.Join(parent, name)
+		provisionOK(t, os.Mkdir(d, 0700))
+		return filepath.Join(d, "state.sqlite")
+	}
+	return installation{Records: path("records"), Control: path("controller"), Journal: path("reservation")}, parent
+}
+
+func TestNativeStoragePaths(t *testing.T) {
+	for _, condition := range []string{"writable-ancestor", "parent-acl", "unsafe-journal", "linked-store", "unsafe-wal", "missing-controller", "alias-root", "group-readable", "file-acl", "shared-parent", "partial", "valid"} {
+		t.Run(condition, func(t *testing.T) {
+			s, parent := storageFixture(t)
+			provisionOK(t, managedFiles(s, true))
+			target := filepath.Join(parent, "preserve")
+			provisionOK(t, os.WriteFile(target, []byte("retained"), 0600))
+			if condition == "partial" {
+				provisionOK(t, os.WriteFile(s.Journal+"-journal", nil, 0600))
+				if managedFiles(s, true) == nil {
+					t.Fatal("partial fresh layout")
+				}
+				return
+			}
+			for _, f := range []string{s.Records, s.Journal, s.Control} {
+				provisionOK(t, os.WriteFile(f, nil, 0600))
+			}
+			grant := func(path string) {
+				t.Helper()
+				provisionOK(t, exec.Command("/bin/chmod", "+a", "everyone allow read", path).Run())
+			}
+			switch condition {
+			case "writable-ancestor":
+				provisionOK(t, os.Chmod(parent, 0770))
+			case "parent-acl":
+				grant(parent)
+			case "file-acl":
+				grant(s.Control)
+			case "unsafe-journal":
+				provisionOK(t, os.Symlink(target, s.Records+"-journal"))
+			case "unsafe-wal":
+				provisionOK(t, os.Link(target, s.Journal+"-wal"))
+			case "linked-store":
+				provisionOK(t, os.Link(s.Control, filepath.Join(parent, "linked")))
+			case "missing-controller":
+				provisionOK(t, os.Remove(s.Control))
+			case "alias-root":
+				alias := filepath.Join(parent, "alias")
+				provisionOK(t, os.Symlink(filepath.Dir(s.Journal), alias))
+				s.Journal = filepath.Join(alias, "state.sqlite")
+			case "group-readable":
+				provisionOK(t, os.Chmod(s.Records, 0640))
+			case "shared-parent":
+				s.Control = s.Journal
+			}
+			err := managedFiles(s, false)
+			if (err == nil) != (condition == "valid") {
+				t.Errorf("unexpected storage eligibility %s: %v", condition, err)
+			}
+			if condition != "valid" && err != nil {
+				if a, b, e := OpenFirstStores(t.Context(), s); e == nil {
+					a.Close()
+					b.Close()
+					t.Fatal("opened rejected installation")
+				}
+			}
+			data, err := os.ReadFile(target)
+			provisionOK(t, err)
+			if string(data) != "retained" {
+				t.Fatal("modified foreign file")
+			}
+		})
+	}
+}

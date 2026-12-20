@@ -1,0 +1,257 @@
+package broker
+
+import (
+	"bytes"
+	"context"
+	"database/sql"
+	"encoding/gob"
+	"errors"
+	"fmt"
+	"path/filepath"
+	"reflect"
+	"sync"
+	"testing"
+
+	bc "github.com/rabii-chaarani/syseng/src/Syseng/broker/contracts"
+	"github.com/rabii-chaarani/syseng/src/Syseng/broker/gateway"
+	pr "github.com/rabii-chaarani/syseng/src/Syseng/broker/projectRecords"
+	api "github.com/rabii-chaarani/syseng/src/Syseng/contracts"
+	"github.com/rabii-chaarani/syseng/src/Syseng/internal/observationwire"
+)
+
+type managedFixture struct {
+	t                         *testing.T
+	mu                        sync.Mutex
+	db, journal               *sql.DB
+	store                     *pr.PolicyStore
+	gate                      *gateway.OperationGateway
+	state                     gateway.FirstUseState
+	deny, lose, foreign, swap bool
+	calls                     []string
+}
+
+func mustFirst(t *testing.T, err error) {
+	t.Helper()
+	if err != nil {
+		t.Fatal(err)
+	}
+}
+
+func (f *managedFixture) WithVerified(ctx context.Context, q gateway.FirstUseRequest, use func(gateway.FirstUseGrant) error) error {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.calls = append(f.calls, q.Purpose)
+	if f.deny && q.Purpose == "create" {
+		return errors.New("withdrawn")
+	}
+	g := gateway.FirstUseGrant{Request: q, State: f.state}
+	if f.foreign {
+		g.State.Base.Scope.ProjectId = "foreign"
+	}
+	g.Session.Exchange = q.Exchange
+	g.Session.Dispatch = managedLane(q, "agentDispatch", 10)
+	g.Session.Observation = managedLane(q, "hostObservation", 11)
+	if f.swap {
+		g.Session.Observation = g.Session.Dispatch
+	}
+	err := use(g)
+	if f.lose && q.Purpose == "create" {
+		return errors.New("lost acknowledgement")
+	}
+	return err
+}
+
+func managedLane(q gateway.FirstUseRequest, lane bc.UC01ManagedChannel, pid int64) bc.UC01ManagedMessageEvidence {
+	name := string(lane)
+	caller := q.Interview.Caller
+	daemon := bc.UC01ManagedDaemonIdentity{ServiceId: "test", InstallationGeneration: "g1", ExecutableIdentity: "broker", InstanceId: "instance", EndpointIdentity: name, ProcessId: 20, EffectiveUserId: 502}
+	en := bc.UC01ManagedChannelEnrollment{Daemon: daemon, Caller: caller, ProfileId: "managed-test", SessionId: "session", EnrollmentRevision: "r1", Channel: lane, PeerProcessId: pid, PeerEffectiveUserId: 501, PeerLifetimeIdentity: name, RoleArtifactIdentity: name, PeerRequirementIdentity: name, ConnectionIdentity: name}
+	grant := bc.UC01ManagedLaunchGrant{InstallationGeneration: "g1", DeploymentControllerIdentity: "fixture", LaunchHandoffIdentity: name, ConsumedLaunchGrantId: name, Caller: caller, ProfileId: "managed-test", SessionId: "session", Channel: lane}
+	proof := bc.UC01ManagedInboundLaunchProof{Enrollment: bc.UC01ManagedLaunchEnrollment{ConsumedGrant: grant, RegistrationIdentity: name, RoleArtifactIdentity: name, ProcessLifetimeIdentity: name, PublicVerificationKeyId: name}, ChallengeConsumptionId: name + q.Interview.AdmittedAttemptId}
+	msg := bc.UC01ManagedLaneMessage{AcceptedSessionIdentity: name, MessageIdentity: name, SenderLifetimeIdentity: name, SenderRoleArtifactIdentity: name, CanonicalLaneMessageDigest: name}
+	return bc.UC01ManagedMessageEvidence{Enrollment: en, LaunchProof: proof, Received: msg, AdmittedExchange: q.Exchange, Operation: "syseng_design", AttemptId: q.Interview.AdmittedAttemptId, CanonicalRequestFingerprint: q.Interview.InterviewFingerprint}
+}
+
+func managedDB(t *testing.T, path string) *sql.DB {
+	db, err := sql.Open("sqlite", path)
+	mustFirst(t, err)
+	db.SetMaxOpenConns(1)
+	t.Cleanup(func() { db.Close() })
+	return db
+}
+
+func newManagedFixture(t *testing.T) *managedFixture {
+	dir := t.TempDir()
+	path := filepath.Join(dir, "records.db")
+	store, err := pr.OpenPolicyStore(t.Context(), path)
+	mustFirst(t, err)
+	t.Cleanup(func() { store.Close() })
+	f := &managedFixture{t: t, db: managedDB(t, path), store: store, journal: managedDB(t, filepath.Join(dir, "protected.db"))}
+	f.state = gateway.FirstUseState{Base: bc.BoundModelSelection{Scope: bc.EvidenceScope{ProjectId: "codebaseGraph", SnapshotId: "9321292cea1465f13df0dedb8ce00f8c04e05b57"}, ModelEntry: "model/system_model.sysml"}, ProofID: "proof", ProofRevision: "g1", Version: "registered-first-state", PolicyRevision: "p1"}
+	// Controlled deployment provisions only the first-state counterpart. No design, order, result or receipt is seeded.
+	var raw bytes.Buffer
+	mustFirst(t, gob.NewEncoder(&raw).Encode(f.state))
+	_, err = f.db.Exec("INSERT INTO project_records VALUES('codebaseGraph','','','uc01-first-state','current',?)", raw.Bytes())
+	mustFirst(t, err)
+	_, err = f.journal.Exec("CREATE TABLE first_needs(project TEXT PRIMARY KEY, proof TEXT NOT NULL, generation TEXT NOT NULL, retained BLOB)")
+	mustFirst(t, err)
+	_, err = f.journal.Exec("INSERT INTO first_needs VALUES('codebaseGraph','proof','g1',NULL)")
+	mustFirst(t, err)
+	p := pr.CurrentAttemptPolicyConfig{Caller: managedCaller(), Operation: "syseng_design", PolicyRevision: "p1", Workflow: "NativeDesign", Step: "Design", RequiredTool: "syseng_design", RequiredStep: "Design", StepPermits: true}
+	mustFirst(t, store.InitializeCurrentPolicies(t.Context(), []pr.CurrentAttemptPolicyConfig{p}))
+	lanes := NewConnections()
+	ready, done := make(chan struct{}), make(chan error, 1)
+	ctx, cancel := context.WithCancel(t.Context())
+	go func() { done <- store.RunWithReadiness(ctx, lanes.SysengBrokerProjectRecordsAccess, ready) }()
+	t.Cleanup(func() { cancel(); <-done })
+	select {
+	case <-ready:
+	case err := <-done:
+		done <- err
+		t.Fatal(err)
+	}
+	f.gate = &gateway.OperationGateway{Records: lanes.SysengBrokerGatewayRecords, ToolAvailable: func(ctx context.Context, s string) (bool, error) { return s == "syseng_design", nil }, BindAgentCall: func(call api.AgentCall) (string, string, error) {
+		fp, e := observationwire.DesignFingerprint(call.(api.DesignCall))
+		return "syseng_design", fp, e
+	}}
+	return f
+}
+
+func managedCaller() api.AuthenticatedCaller {
+	return api.AuthenticatedCaller{PrincipalId: "agent", ProjectId: "codebaseGraph", Role: api.CallerRoleAgent}
+}
+
+func (f *managedFixture) invoke(id string, enabled bool) (string, error) {
+	text := "Inspect the project model."
+	request := api.DesignCall{ProblemInput: &api.DesignInput{Text: &text, SupportingMaterialReferences: []string{}}, NeedsInput: &api.UC01NeedsInformation{ProblemContext: &text, AffectedStakeholders: []string{"maintainer"}, DesiredOutcomes: []string{"stable design"}, Rationale: []string{"controlled qualification"}, Examples: []string{}, SignsOfSuccess: []string{}, KnownConstraints: []string{}, OpenQuestions: []string{}}}
+	fp, err := observationwire.DesignFingerprint(request)
+	if err != nil {
+		return "", err
+	}
+	a := api.AgentAttempt{Caller: managedCaller(), ProfileId: "managed-test", AttemptId: "attempt-" + id, ActualRoute: "syseng_design", Operation: "syseng_design", RequestFingerprint: &fp}
+	ctx := f.t.Context()
+	admission, report, err := f.gate.AdmitDesignPublication(ctx, a, api.AgentDispatch{Attempt: a, Request: request}, id)
+	if err != nil || admission == nil {
+		return "", fmt.Errorf("admission: %v %v", report, err)
+	}
+	d := bc.WorkflowDispatch{InvocationId: id, Caller: a.Caller, Attempt: &a, Request: request}
+	var config *gateway.ManagedFirstUse
+	if enabled {
+		config = &gateway.ManagedFirstUse{Authority: f, Journal: f.journal, Records: f.store}
+	}
+	stage, state, err := runManagedInterview(ctx, d, admission, config)
+	if err != nil {
+		return "", err
+	}
+	reply, ok := stage.Reply.(api.DesignReply)
+	if !ok || reply.StageEvidence != nil || reply.FinalEvidence != nil || len(stage.Effects) != 1 {
+		return "", errors.New("unexpected public evidence")
+	}
+	question := state == "ordinaryInterview" || state == "firstNeedsAvailable"
+	if question && reply.Outcome != api.UC01OutcomeQuestion || !question && reply.Outcome != api.UC01OutcomeUnavailable {
+		return "", fmt.Errorf("state %s: %+v", state, reply)
+	}
+	return state, nil
+}
+
+func (f *managedFixture) run(id string, want string) {
+	f.t.Helper()
+	got, err := f.invoke(id, true)
+	if err != nil || got != want {
+		f.t.Fatalf("%s got %s, want %s: %v %v", id, got, want, err, f.calls)
+	}
+}
+
+func (f *managedFixture) counts(reservations, rows int) {
+	f.t.Helper()
+	var gotR, gotW int
+	mustFirst(f.t, f.journal.QueryRow("SELECT count(*) FROM first_needs WHERE retained IS NOT NULL").Scan(&gotR))
+	mustFirst(f.t, f.db.QueryRow("SELECT count(*) FROM project_records WHERE project_id='codebaseGraph' AND record_type in ('design','design-version','uc01-draft-stage-schedule','uc01-first-settlement','uc01-first-consumed')").Scan(&gotW))
+	if gotR != reservations || gotW != rows {
+		f.t.Fatalf("reservations %d rows %d", gotR, gotW)
+	}
+}
+
+func TestManagedFirstUse(t *testing.T) {
+	t.Run("off", func(t *testing.T) {
+		f := newManagedFixture(t)
+		state, err := f.invoke("off", false)
+		if err != nil || state != "ordinaryInterview" || len(f.calls) != 0 {
+			t.Fatal(state, err, f.calls)
+		}
+		f.counts(0, 0)
+	})
+	t.Run("commit and recheck", func(t *testing.T) {
+		f := newManagedFixture(t)
+		f.run("first", "firstNeedsAvailable")
+		if !reflect.DeepEqual(f.calls, []string{"preflight", "create", "current"}) {
+			t.Fatal(f.calls)
+		}
+		f.counts(1, 5)
+		f.run("second", "firstNeedsAvailable")
+		if !reflect.DeepEqual(f.calls[3:], []string{"preflight", "recover"}) {
+			t.Fatal(f.calls)
+		}
+		_, err := f.db.Exec("DELETE FROM project_records WHERE record_type='design-version'")
+		mustFirst(t, err)
+		f.run("changed", "awaitingReadback")
+		f.counts(1, 4)
+	})
+	t.Run("lost acknowledgement", func(t *testing.T) {
+		f := newManagedFixture(t)
+		f.lose = true
+		f.run("lost", "awaitingSettlement")
+		f.counts(1, 5)
+		f.run("fresh", "firstNeedsAvailable")
+		if !reflect.DeepEqual(f.calls, []string{"preflight", "create", "preflight", "recover"}) {
+			t.Fatal(f.calls)
+		}
+	})
+	t.Run("withdrawn", func(t *testing.T) {
+		f := newManagedFixture(t)
+		f.deny = true
+		f.run("withdraw", "closed")
+		f.counts(0, 0)
+	})
+	t.Run("foreign", func(t *testing.T) {
+		f := newManagedFixture(t)
+		f.foreign = true
+		f.run("foreign", "closed")
+		f.counts(0, 0)
+	})
+	t.Run("substituted lane", func(t *testing.T) { f := newManagedFixture(t); f.swap = true; f.run("swap", "closed"); f.counts(0, 0) })
+	t.Run("missing counterpart", func(t *testing.T) {
+		f := newManagedFixture(t)
+		_, err := f.db.Exec("DELETE FROM project_records WHERE record_type='uc01-first-state'")
+		mustFirst(t, err)
+		f.run("missing", "closed")
+		f.counts(0, 0)
+	})
+	t.Run("rollback and no replay", func(t *testing.T) {
+		f := newManagedFixture(t)
+		_, err := f.db.Exec("CREATE TRIGGER cut BEFORE INSERT ON project_records WHEN NEW.record_type='uc01-first-settlement' BEGIN SELECT RAISE(ABORT,'cut'); END")
+		mustFirst(t, err)
+		f.run("cut", "awaitingSettlement")
+		f.counts(1, 0)
+		f.run("again", "awaitingSettlement")
+		f.counts(1, 0)
+	})
+	t.Run("contending calls", func(t *testing.T) {
+		f := newManagedFixture(t)
+		done := make(chan string, 2)
+		for _, id := range []string{"left", "right"} {
+			go func() {
+				result, err := f.invoke(id, true)
+				if err != nil {
+					t.Error(err)
+				}
+				done <- result
+			}()
+		}
+		a, b := <-done, <-done
+		if a != "firstNeedsAvailable" && b != "firstNeedsAvailable" {
+			t.Fatal(a, b)
+		}
+		f.counts(1, 5)
+	})
+}

@@ -1,0 +1,47 @@
+package firstneeds
+
+import (
+	"context"
+	"database/sql"
+
+	bc "github.com/rabii-chaarani/syseng/src/Syseng/broker/contracts"
+)
+
+// Hold an immediate controller transaction against revocation. A create
+// spends its independent grant only at the Records writer boundary, after
+// the policy and first-state comparisons have both succeeded.
+func (c *Controller) withLease(ctx context.Context, q Request, g Grant, use func(Grant) error) error {
+	tx, err := c.control.BeginTx(ctx, nil)
+	if err != nil {
+		return err
+	}
+	defer endLease(&tx)
+	if err = c.inspect(ctx, tx); err != nil {
+		return err
+	}
+	if q.Purpose == "create" {
+		g.beforeEntry = func(k bc.UC01FirstNeedsEffectKey) error {
+			if err := c.confirmReservation(ctx, q, g, k); err != nil {
+				return err
+			}
+			if err := c.spend(ctx, tx, q, k); err != nil {
+				return err
+			}
+			// Reacquire and recheck after the independent durable commit. A
+			// revocation in this gap must suppress the Records writer.
+			tx, err = c.control.BeginTx(ctx, nil)
+			if err != nil {
+				return err
+			}
+			return c.checkSpend(ctx, tx, q, k)
+		}
+	}
+	return use(g)
+}
+
+// The transaction can be replaced after a durable spend.
+func endLease(tx **sql.Tx) {
+	if *tx != nil {
+		(*tx).Rollback()
+	}
+}

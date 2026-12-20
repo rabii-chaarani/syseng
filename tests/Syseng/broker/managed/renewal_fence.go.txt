@@ -1,0 +1,80 @@
+package firstneeds
+
+import (
+	"context"
+	"database/sql"
+	"encoding/json"
+	bc "github.com/rabii-chaarani/syseng/src/Syseng/broker/contracts"
+	_ "modernc.org/sqlite"
+	"path/filepath"
+	"testing"
+)
+
+// Exercise the gap between spending and reacquiring the actual writer
+// lease. The spend is unchanged throughout. Only the enrollment moves.
+func TestRenewalWriterFence(t *testing.T) {
+	ctx := t.Context()
+	require := func(err error) {
+		t.Helper()
+		if err != nil {
+			t.Fatal(err)
+		}
+	}
+	open := func(file string) *sql.DB {
+		db, err := sql.Open("sqlite", filepath.Join(t.TempDir(), file)+"?_txlock=immediate&_pragma=busy_timeout(20)")
+		require(err)
+		t.Cleanup(func() { db.Close() })
+		return db
+	}
+	control, journal := open("authority"), open("journal")
+	var old InstallSpec
+	old.Caller.ProjectId = "codebaseGraph"
+	old.State.ProofID = "proof"
+	old.State.ProofRevision = "generation"
+	next := old
+	next.Roles[0].PID = 1234
+	k := bc.UC01FirstNeedsEffectKey{EffectId: "original", Caller: old.Caller, ProofId: "proof", ProofRevision: "generation", ReservationId: "reservation", Schedule: bc.UC01DraftStageSchedule{EffectiveOrder: []string{"Needs", "Final validation"}, PendingStages: []string{"Needs"}, FinalStage: "Final validation"}}
+	b, err := json.Marshal(k)
+	require(err)
+	q := Request{Reference: k.EffectId}
+	c := Controller{spec: old, control: control, journal: journal}
+	r := Renewal{Prior: old, Next: next, Receipt: keyDigest(k)}
+	_, err = control.Exec("CREATE TABLE activation(project TEXT PRIMARY KEY,manifest TEXT,spent TEXT,receipt TEXT,revoked INTEGER)")
+	require(err)
+	_, err = control.Exec("INSERT INTO activation VALUES(?,?,?,?,0)", old.Caller.ProjectId, Digest(old.Bytes()), q.Reference, r.Receipt)
+	require(err)
+	_, err = journal.Exec("CREATE TABLE first_needs(project TEXT,proof TEXT,generation TEXT,retained BLOB)")
+	require(err)
+	_, err = journal.Exec("INSERT INTO first_needs VALUES(?,?,?,?)", old.Caller.ProjectId, old.State.ProofID, old.State.ProofRevision, b)
+	require(err)
+	lease, err := control.BeginTx(ctx, nil)
+	require(err)
+	require(c.checkSpend(ctx, lease, q, k))
+	if other, e := control.BeginTx(ctx, nil); e == nil {
+		other.Rollback()
+		t.Fatal("overlapping renewal during writer entry")
+	}
+	require(lease.Rollback())
+	rotation, err := control.BeginTx(ctx, nil)
+	require(err)
+	require(r.swap(ctx, rotation))
+	require(rotation.Commit())
+	writers := 0
+	err = c.withLease(ctx, Request{Purpose: "create"}, Grant{}, func(Grant) error { writers++; return nil })
+	if err == nil || writers != 0 {
+		t.Fatal("retired lease allowed")
+	}
+	late, err := control.BeginTx(ctx, nil)
+	require(err)
+	defer late.Rollback()
+	if c.checkSpend(ctx, late, q, k) == nil {
+		t.Fatal("retired post-spend writer allowed")
+	}
+	c.spec = next
+	require(c.checkSpend(ctx, late, q, k))
+	cancelled, cancel := context.WithCancel(ctx)
+	cancel()
+	if c.checkSpend(cancelled, late, q, k) == nil {
+		t.Fatal("cancelled lease allowed")
+	}
+}

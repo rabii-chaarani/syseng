@@ -1,0 +1,237 @@
+package broker
+
+import (
+	"bytes"
+	"context"
+	"crypto/ed25519"
+	"crypto/rand"
+	"database/sql"
+	"errors"
+	first "github.com/rabii-chaarani/syseng/src/Syseng/broker/internal/firstneeds"
+	"os"
+	"testing"
+)
+
+func nextLaunch(t *testing.T, old *installCase) *installCase {
+	t.Helper()
+	f := *old
+	f.spec = old.spec.Frozen()
+	for i, r := range f.spec.Roles {
+		p := launchRole(t, &f, string(r.Channel))
+		f.roles[i] = p
+		f.spec.Roles[i] = first.Role{Channel: r.Channel, Public: p.key, PID: int64(p.cmd.Process.Pid)}
+	}
+	f.signature = ed25519.Sign(f.private, f.spec.Bytes())
+	for _, p := range f.roles {
+		mustFirst(t, p.send.Encode(first.Enrollment{Spec: f.spec, Signature: f.signature}))
+		var got string
+		mustFirst(t, p.receive.Decode(&got))
+		if got != first.Digest(f.spec.Bytes()) {
+			t.Fatal("wrong handoff")
+		}
+	}
+	return &f
+}
+func launchPeers(f *installCase) [2]first.Peer { return [2]first.Peer{f.roles[0], f.roles[1]} }
+func handoff(old, f *installCase, receipt string) first.Renewal {
+	q := first.Renewal{Prior: old.spec.Frozen(), Next: f.spec.Frozen(), Signature: f.signature, Receipt: receipt}
+	q.Permit = ed25519.Sign(f.private, q.Bytes())
+	return q
+}
+func unchangedStores(t *testing.T, f *installCase) func() {
+	old := map[string][]byte{}
+	for _, path := range []string{f.spec.Journal, f.spec.Records} {
+		data, err := os.ReadFile(path)
+		mustFirst(t, err)
+		old[path] = data
+	}
+	return func() {
+		for path, b := range old {
+			after, err := os.ReadFile(path)
+			mustFirst(t, err)
+			if !bytes.Equal(after, b) {
+				t.Fatalf("changed %s", path)
+			}
+		}
+	}
+}
+func rejectOpen(t *testing.T, f *installCase) {
+	m, err := openManaged(t.Context(), f.root, f.spec, f.signature, f.reader, launchPeers(f))
+	if m != nil {
+		m.Close()
+		t.Fatal("unexpected open")
+	}
+	if !errors.Is(err, first.ErrUnverified) {
+		t.Fatal(err)
+	}
+}
+func TestRenewalSettled(t *testing.T) {
+	ctx := t.Context()
+	old := launchedInstallation(t)
+	live := old.open(t)
+	state, err := live.Interview(ctx, old.dispatch("original"))
+	mustFirst(t, err)
+	if state != "firstNeedsAvailable" {
+		t.Fatal(state)
+	}
+	before, err := live.Read(ctx, old.dispatch("before"))
+	mustFirst(t, err)
+	version := old.checkHead(t, before)
+	check := unchangedStores(t, old)
+	var receipt string
+	mustFirst(t, live.control.QueryRow("SELECT receipt FROM activation").Scan(&receipt))
+	f := nextLaunch(t, old)
+	rejectOpen(t, f)
+	if renewManaged(ctx, f.root, handoff(old, f, ""), f.reader, launchPeers(f)) == nil {
+		t.Fatal("ignored spent proof")
+	}
+	q := handoff(old, f, receipt)
+	mustFirst(t, renewManaged(ctx, f.root, q, f.reader, launchPeers(f)))
+	if renewManaged(ctx, f.root, q, f.reader, launchPeers(f)) == nil {
+		t.Fatal("replayed transition")
+	}
+	if _, err := live.Read(ctx, old.dispatch("old")); err == nil {
+		t.Fatal("old lease accepted")
+	}
+	mustFirst(t, live.Close())
+	rejectOpen(t, old)
+	current := f.open(t)
+	got, err := current.Read(ctx, f.dispatch("after"))
+	mustFirst(t, err)
+	if f.checkHead(t, got) != version || got.DraftReadSet.FirstNeedsLineage.OriginalEffectId != before.DraftReadSet.FirstNeedsLineage.OriginalEffectId {
+		t.Fatal("different settlement")
+	}
+	if renewManaged(ctx, f.root, handoff(f, old, receipt), f.reader, launchPeers(old)) == nil {
+		t.Fatal("reactivated retired keys")
+	}
+	check()
+}
+
+type failingProof struct {
+	*proofProcess
+	calls int
+}
+
+func (p *failingProof) Respond(ctx context.Context, c first.Challenge) ([]byte, error) {
+	p.calls++
+	if p.calls == 2 {
+		return nil, first.ErrUnverified
+	}
+	return p.proofProcess.Respond(ctx, c)
+}
+func TestRenewalUnused(t *testing.T) {
+	old := launchedInstallation(t)
+	live := old.open(t)
+	ctx := t.Context()
+	f := nextLaunch(t, old)
+	q := handoff(old, f, "")
+	check := unchangedStores(t, old)
+	fail := func(name string, err error) {
+		t.Helper()
+		if err == nil {
+			t.Fatal(name)
+		}
+		check()
+		rejectOpen(t, f)
+	}
+	root, key, err := ed25519.GenerateKey(rand.Reader)
+	mustFirst(t, err)
+	swapped := q
+	swapped.Signature = ed25519.Sign(key, q.Next.Bytes())
+	swapped.Permit = ed25519.Sign(key, q.Bytes())
+	fail("root", renewManaged(ctx, root, swapped, f.reader, launchPeers(f)))
+	changed := q
+	changed.Next.State.PolicyRevision = "changed"
+	changed.Signature = ed25519.Sign(f.private, changed.Next.Bytes())
+	changed.Permit = ed25519.Sign(f.private, changed.Bytes())
+	fail("scope", renewManaged(ctx, f.root, changed, f.reader, launchPeers(f)))
+	bad := q
+	bad.Permit = nil
+	fail("unsigned", renewManaged(ctx, f.root, bad, f.reader, launchPeers(f)))
+	stop, cancel := context.WithCancel(ctx)
+	cancel()
+	fail("cancel", renewManaged(stop, f.root, q, f.reader, launchPeers(f)))
+	peers := launchPeers(f)
+	fault := &failingProof{proofProcess: f.roles[1]}
+	peers[1] = fault
+	fail("disconnect", renewManaged(ctx, f.root, q, f.reader, peers))
+	if fault.calls != 2 {
+		t.Fatal("second proof not checked")
+	}
+	other := nextLaunch(t, old)
+	result := make(chan error, 2)
+	for _, candidate := range []*installCase{f, other} {
+		go func() {
+			result <- renewManaged(ctx, candidate.root, handoff(old, candidate, ""), candidate.reader, launchPeers(candidate))
+		}()
+	}
+	a, b := <-result, <-result
+	if (a == nil) == (b == nil) {
+		t.Fatal("expected one winner", a, b)
+	}
+	if state, err := live.Interview(ctx, old.dispatch("stale")); err == nil && state == "firstNeedsAvailable" {
+		t.Fatal("stale writer")
+	}
+	rejectOpen(t, old)
+	check()
+	verifyNoDesign(t, f)
+}
+func TestRenewalInterrupted(t *testing.T) {
+	old := launchedInstallation(t)
+	live := old.open(t)
+	ctx := t.Context()
+	db, err := sql.Open("sqlite", old.spec.Records)
+	mustFirst(t, err)
+	defer db.Close()
+	_, err = db.Exec("CREATE TRIGGER cut BEFORE INSERT ON project_records WHEN NEW.record_type='uc01-first-settlement' BEGIN SELECT RAISE(ABORT,'controlled interruption'); END")
+	mustFirst(t, err)
+	state, err := live.Interview(ctx, old.dispatch("lost"))
+	mustFirst(t, err)
+	if state != "awaitingSettlement" {
+		t.Fatal(state)
+	}
+	var receipt string
+	mustFirst(t, live.control.QueryRow("SELECT receipt FROM activation").Scan(&receipt))
+	mustFirst(t, live.Close())
+	_, err = db.Exec("DROP TRIGGER cut")
+	mustFirst(t, err)
+	check := unchangedStores(t, old)
+	f := nextLaunch(t, old)
+	mustFirst(t, renewManaged(ctx, f.root, handoff(old, f, receipt), f.reader, launchPeers(f)))
+	m := f.open(t)
+	if _, err = m.Read(ctx, f.dispatch("no-commit")); err == nil {
+		t.Fatal("spent inferred commit")
+	}
+	if state, err = m.Interview(ctx, f.dispatch("repeat")); err == nil && state == "firstNeedsAvailable" {
+		t.Fatal("repeated write")
+	}
+	verifyNoDesign(t, f)
+	check()
+}
+func TestRenewalRefusals(t *testing.T) {
+	for _, mode := range []string{"legacy", "revoked", "missing-proof"} {
+		t.Run(mode, func(t *testing.T) {
+			old := launchedInstallation(t)
+			live := old.open(t)
+			ctx := t.Context()
+			f := nextLaunch(t, old)
+			switch mode {
+			case "legacy":
+				_, err := live.control.Exec("DELETE FROM observed")
+				mustFirst(t, err)
+				mustFirst(t, old.open(t).Close())
+			case "revoked":
+				mustFirst(t, live.Revoke(ctx))
+			case "missing-proof":
+				_, err := live.journal.Exec("DELETE FROM first_needs")
+				mustFirst(t, err)
+			}
+			check := unchangedStores(t, old)
+			if renewManaged(ctx, f.root, handoff(old, f, ""), f.reader, launchPeers(f)) == nil {
+				t.Fatal("invalid renewal")
+			}
+			check()
+			verifyNoDesign(t, old)
+		})
+	}
+}
