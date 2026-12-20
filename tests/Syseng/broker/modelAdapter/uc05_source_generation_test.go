@@ -19,9 +19,9 @@ import (
 )
 
 func TestInspectSourceGenerationProjectsResolvedImport(t *testing.T) {
-	sysml := "/opt/homebrew/bin/sysml"
-	if _, err := exec.LookPath(sysml); err != nil {
-		t.Fatalf("find pinned OpenSysML CLI %s: %v", sysml, err)
+	sysml, err := exec.LookPath("sysml")
+	if err != nil {
+		t.Fatalf("find pinned OpenSysML CLI: %v", err)
 	}
 
 	for _, test := range []struct {
