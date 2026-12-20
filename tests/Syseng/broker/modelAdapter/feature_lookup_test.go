@@ -1,0 +1,59 @@
+package modeladapter_test
+
+import (
+	"slices"
+	"testing"
+
+	bc "github.com/rabii-chaarani/syseng/src/Syseng/broker/contracts"
+)
+
+func TestPinnedFeatureLookup(t *testing.T) {
+	scope := bc.EvidenceScope{ProjectId: "project", SnapshotId: "snapshot"}
+	root := writeEvidenceFixture(t, map[string]string{
+		"model/library.sysml": "package Lib { private import ScalarValues::*; action def Base { out attribute expected : String; action work; } }",
+		"model/entry.sysml":   "package Main { private import Lib::Base; action def Run :> Base { action nextStep; } } package Other { action def Run; }",
+	})
+	exchange := bc.EvidenceExchange{InvocationId: "i", RequestId: "r"}
+	for _, tc := range []struct {
+		key   string
+		count int
+	}{{"Run", 2}, {"Main::Run", 1}, {"Lib::Base::work", 1}, {"Absent", 0}} {
+		t.Run(tc.key, func(t *testing.T) {
+			call := bc.ModelEvidenceCall{Scope: scope, ModelEntry: "model/entry.sysml", Operation: bc.ModelEvidenceOperationInspectFeatures, FeatureSelection: &tc.key, Exchange: &exchange}
+			got := runEvidenceCall(t, root, scope, call)
+			if got.Blocker != nil {
+				t.Fatal(*got.Blocker)
+			}
+			if got.Scope != scope || got.Exchange == nil || *got.Exchange != exchange || got.FeatureLookupComplete == nil || !*got.FeatureLookupComplete || len(got.Features) != tc.count {
+				t.Fatalf("unexpected lookup %+v", got)
+			}
+			for _, feature := range got.Features {
+				if feature.SelectionKey != tc.key || len(feature.Actions) == 0 || len(feature.Outcomes)+len(feature.Relations)+len(feature.Functions) != 0 || len(feature.Gaps) == 0 {
+					t.Fatalf("unsupported facts %+v", feature)
+				}
+				if tc.key == "Main::Run" && !slices.Equal(feature.Actions, []string{"Main::Run", "Main::Run::nextStep", "Lib::Base::work"}) {
+					t.Fatalf("lost qualified identities %+v", feature)
+				}
+			}
+		})
+	}
+	for _, bad := range []*bc.EvidenceExchange{nil, {InvocationId: "i"}} {
+		got := runEvidenceCall(t, root, scope, bc.ModelEvidenceCall{Scope: scope, ModelEntry: "model/entry.sysml", Operation: bc.ModelEvidenceOperationInspectFeatures, FeatureSelection: new("Run"), Exchange: bad})
+		if got.Blocker == nil || len(got.Features) != 0 || got.FeatureLookupComplete != nil {
+			t.Fatalf("unbound lookup %+v", got)
+		}
+	}
+}
+
+func TestFeatureLookupRefusesUnprovenFacts(t *testing.T) {
+	scope := bc.EvidenceScope{ProjectId: "p", SnapshotId: "s"}
+	root := writeEvidenceFixture(t, map[string]string{"model/entry.sysml": "package P { action def A :> Unknown; }"})
+	call := bc.ModelEvidenceCall{Scope: scope, ModelEntry: "model/entry.sysml", Operation: bc.ModelEvidenceOperationInspectFeatures, Exchange: &bc.EvidenceExchange{InvocationId: "i", RequestId: "r"}}
+	for _, key := range []*string{nil, new(" "), new("Absent")} {
+		call.FeatureSelection = key
+		got := runEvidenceCall(t, root, scope, call)
+		if got.Blocker == nil || len(got.Features) != 0 || got.FeatureLookupComplete != nil {
+			t.Fatalf("unproven lookup %+v", got)
+		}
+	}
+}

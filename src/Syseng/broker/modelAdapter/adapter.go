@@ -171,6 +171,8 @@ func (a *Adapter) handle(ctx context.Context, call contracts.ModelEvidenceCall) 
 	}
 
 	switch call.Operation {
+	case contracts.ModelEvidenceOperationInspectFeatures:
+		return a.inspectFeatures(ctx, call)
 	case contracts.ModelEvidenceOperationLoad:
 		return a.load(ctx, call)
 	case contracts.ModelEvidenceOperationValidate:
