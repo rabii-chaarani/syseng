@@ -13,6 +13,7 @@ import (
 )
 
 func TestLoadAssemblesModelSourcesAndProjectsTypedEvidence(t *testing.T) {
+	t.Setenv("SYSENG_ENABLE_MACOS_WORKER", "1")
 	sysml, err := exec.LookPath("sysml")
 	if err != nil {
 		t.Fatalf("find pinned OpenSysML CLI: %v", err)

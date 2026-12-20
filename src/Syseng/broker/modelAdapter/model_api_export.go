@@ -34,10 +34,7 @@ func exportModelAPI(ctx context.Context, root, sysml string, sources []string) (
 func convertModelAPI(ctx context.Context, root, sysml string, sources []string, output, libraryReferences string) error {
 	args := []string{"-no-record-cache", "-convert", "api-json", "-library-references", libraryReferences, "-o", output}
 	args = append(args, sources...)
-	if windowsWorker {
-		root = filepath.Dir(output)
-	}
-	_, stderr, err := run(ctx, root, sysml, args...)
+	_, stderr, err := runWorker(ctx, root, filepath.Dir(output), sysml, args...)
 	if err != nil {
 		return errors.New(commandFailure("OpenSysML resolved export", stderr, err))
 	}

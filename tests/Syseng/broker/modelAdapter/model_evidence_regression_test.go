@@ -105,6 +105,7 @@ func writeEvidenceFixture(t *testing.T, files map[string]string) string {
 
 func runEvidenceCall(t *testing.T, root string, scope contracts.EvidenceScope, call contracts.ModelEvidenceCall) contracts.ModelEvidenceResult {
 	t.Helper()
+	t.Setenv("SYSENG_ENABLE_MACOS_WORKER", "1")
 	sysml, err := exec.LookPath("sysml")
 	if err != nil {
 		t.Fatalf("find pinned OpenSysML CLI: %v", err)

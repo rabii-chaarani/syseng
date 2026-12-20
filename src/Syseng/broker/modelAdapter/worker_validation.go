@@ -43,7 +43,7 @@ func workerAvailability() error {
 
 func runModelValidation(ctx context.Context, snapshot, workDir, executable string, args ...string) ([]byte, []byte, error) {
 	if !windowsWorker {
-		return run(ctx, workDir, executable, args...)
+		return runWorker(ctx, workDir, "", executable, args...)
 	}
 	parent, err := tempParentOutsideSnapshot(snapshot)
 	if err != nil {
@@ -53,7 +53,7 @@ func runModelValidation(ctx context.Context, snapshot, workDir, executable strin
 	if err != nil {
 		return nil, nil, fmt.Errorf("create model validation scratch: %w", err)
 	}
-	stdout, stderr, runErr := run(ctx, scratch, executable, args...)
+	stdout, stderr, runErr := runWorker(ctx, workDir, scratch, executable, args...)
 	return stdout, stderr, errors.Join(runErr, workerInfrastructure(os.RemoveAll(scratch)))
 }
 

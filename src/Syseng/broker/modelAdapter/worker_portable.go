@@ -1,4 +1,4 @@
-//go:build !windows || !amd64
+//go:build (!darwin || !arm64) && (!windows || !amd64)
 
 package modeladapter
 
@@ -10,9 +10,9 @@ import (
 
 const windowsWorker = false
 
-func run(ctx context.Context, dir, executable string, args ...string) ([]byte, []byte, error) {
+func runWorker(ctx context.Context, directory, _, executable string, args ...string) ([]byte, []byte, error) {
 	command := exec.CommandContext(ctx, executable, args...)
-	command.Dir = dir
+	command.Dir = directory
 	var stdout, stderr bytes.Buffer
 	command.Stdout = &stdout
 	command.Stderr = &stderr

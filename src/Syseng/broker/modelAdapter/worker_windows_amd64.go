@@ -10,6 +10,10 @@ import (
 
 const windowsWorker = true
 
+func runWorker(ctx context.Context, _, scratch, executable string, args ...string) ([]byte, []byte, error) {
+	return run(ctx, scratch, executable, args...)
+}
+
 func run(ctx context.Context, dir, executable string, args ...string) (stdout, stderr []byte, err error) {
 	if err := workerAvailability(); err != nil {
 		return nil, nil, err
