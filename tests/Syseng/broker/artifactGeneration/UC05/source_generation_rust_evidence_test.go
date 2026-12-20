@@ -1,6 +1,7 @@
 package verification_test
 
 import (
+	"slices"
 	"testing"
 
 	brokercontracts "github.com/rabii-chaarani/syseng/src/Syseng/broker/contracts"
@@ -26,13 +27,13 @@ func TestUC05SourceGenerationOwnerRejectsRustMainWithBehaviorGap(t *testing.T) {
 	}
 	ports.modelEvidence <- uc05ModelResult(bound, exchange, main)
 
-	err := uc05Receive(t, done)
-	if err == nil || err.Error() != "UC05 Go emitter received target \"Rust\"" {
-		t.Fatalf("unverified Rust entry = %v, want the existing routing refusal", err)
+	if err := uc05Receive(t, done); err != nil {
+		t.Fatal(err)
 	}
-	select {
-	case staged := <-ports.staged:
-		t.Fatalf("owner staged a reply for unverified Rust behavior: %#v", staged)
-	default:
+	reply := uc05Reply(t, uc05Receive(t, ports.staged))
+	if len(reply.Files) != 0 || len(reply.ReturnedFiles) != 0 || reply.ReplyLanguage != nil ||
+		!slices.Equal(reply.AffectedParts, []string{main.QualifiedName}) ||
+		!slices.Contains(reply.UnresolvedDependencies, main.Gaps[0]) {
+		t.Fatalf("unverified Rust entry returned an artifact or lost the gap: %#v", reply)
 	}
 }

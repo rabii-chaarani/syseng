@@ -19,6 +19,7 @@ func (handlers *UnixHandlers) EnableEarlySimulation(project string, design broke
 	if err != nil {
 		return err
 	}
+	handlers.earlySimulation = admission
 	legacy := handlers.EngineerWorkflow
 	handlers.EngineerWorkflow = func(ctx context.Context, caller contracts.AuthenticatedCaller, payload json.RawMessage) (json.RawMessage, error) {
 		var header struct {

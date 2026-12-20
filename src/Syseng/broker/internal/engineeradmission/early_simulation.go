@@ -10,8 +10,8 @@ import (
 	"github.com/rabii-chaarani/syseng/src/Syseng/contracts"
 )
 
-// ConsumeEarlySimulation admits one exact delivery from the protected workflow channel.
-func ConsumeEarlySimulation(ctx context.Context, payload []byte) (contracts.AuthenticatedCaller, contracts.RequestEarlySimulation, error) {
+// consumeEarlyEnvelope admits one exact delivery from the protected workflow channel.
+func consumeEarlyEnvelope(ctx context.Context, payload []byte) (contracts.AuthenticatedCaller, contracts.RequestEarlySimulation, error) {
 	if err := ctx.Err(); err != nil {
 		return contracts.AuthenticatedCaller{}, contracts.RequestEarlySimulation{}, err
 	}

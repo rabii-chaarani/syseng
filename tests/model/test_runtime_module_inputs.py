@@ -26,6 +26,14 @@ UC08_MODEL_SHA256 = "76373458a3dc008d611fbe2759c23c0aeb9221a3e33438c53d1f54bacfa
 PR1_MODEL_SHA256 = "9af7d00cc3709ecc34f5fb422a950e9812d860e32a37cc1a3c5123767e7c944b"
 CURRENT_RUNTIME_SHA256 = "e2a017e6f0c296488bea405e69c0724c839ab89078bceb378e9bd5a032f14f7a"
 UC05_RUNTIME_SHA256 = "0885b4bc3a21387d68f2c7a78fe069eafdf2393d6cd57d6e2ea50d82f5fc6794"
+UC05_ESBUILD_RUNTIME_SHA256 = "22eaccc021591e30fc1341e34166c105a596837546eb170e2f49737ce0556560"
+ESBUILD_MODULE_ADDITIONS = {
+    "go.mod": b"\tgithub.com/evanw/esbuild v0.28.2\n",
+    "go.sum": (
+        b"github.com/evanw/esbuild v0.28.2 h1:A2uETn4jrQTcXaT/shwTDTYBxDjl7fV7nXmUrJxfA2w=\n"
+        b"github.com/evanw/esbuild v0.28.2/go.mod h1:D2vIQZqV/vIf/VRHtViaUtViZmG7o+kKmlBfVQuRi48=\n"
+    ),
+}
 AF0_PRE_SDK_RUNTIME_SHA256 = "5f35f9ba71f8a9c76d97feaca60cef96ad4a78e7e73835bfa66ee6758b5f88f9"
 HISTORICAL_RUNTIME_SHA256 = "19dbf7d6aea879f76edb926166e9deb6e4793f85527c2ed716a990b64ca10432"
 PR1_RUNTIME_SHA256 = "9961d40bf14f40d739771e6445a11f3307c2cea0151abe06a8b391e8fc7f6a1b"
@@ -79,6 +87,15 @@ class ReviewedRuntimeInputsTest(unittest.TestCase):
             old = Path(directory)
             copy_runtime_inputs(ROOT, old)
             copy_previous_values(old)
+            self.assertEqual(runtime_fingerprint(old), UC05_ESBUILD_RUNTIME_SHA256)
+            self.assertIn("go.mod", verifier._reviewed_runtime(old, UC05_MODEL_SHA256))
+            with self.assertRaisesRegex(ValueError, "reviewed Go runtime fingerprint"):
+                verifier._reviewed_runtime(old, UC05_VERIFICATION_IMPORT_CLEANUP_MODEL_SHA256)
+            for name, addition in ESBUILD_MODULE_ADDITIONS.items():
+                path = old / name
+                data = path.read_bytes()
+                self.assertEqual(data.count(addition), 1)
+                path.write_bytes(data.replace(addition, b"", 1))
             self.assertEqual(runtime_fingerprint(old), UC05_RUNTIME_SHA256)
             for model in (UC05_MODEL_SHA256, UC05_VERIFICATION_IMPORT_CLEANUP_MODEL_SHA256):
                 self.assertIn("go.mod", verifier._reviewed_runtime(old, model))

@@ -2,7 +2,7 @@ package artifactgeneration
 
 import (
 	"context"
-	"fmt"
+
 	agcontracts "github.com/rabii-chaarani/syseng/src/Syseng/broker/artifactGeneration/contracts"
 )
 
@@ -11,23 +11,17 @@ func (session *sourceEvidenceSession) prepare(ctx context.Context, language stri
 	if err != nil {
 		return agcontracts.SourceInvocationInput{}, err
 	}
-	switch language {
-	case "Rust":
-		if readable && len(units) == 1 && isVerifiedRustMain(units[0]) {
-			return sourceRustMainInput(units[0].QualifiedName), nil
-		}
-		fallthrough
-	case "TypeScript", "JavaScript":
-		return agcontracts.SourceInvocationInput{}, fmt.Errorf("UC05 Go emitter received target %q", language)
-	}
+	emit := session.sourceBackend(ctx, language)
 	input := agcontracts.SourceInvocationInput{Request: agcontracts.SourceRequest{
-		ModelReadable: readable, TargetLanguage: language, LanguageUsable: language == "Go",
+		ModelReadable: readable, TargetLanguage: language, LanguageUsable: emit != nil,
 	}}
-	if input.Request.ModelReadable && input.Request.LanguageUsable {
-		input.Request.Parts, input.Emission, err = emitGoSources(units, func(directory string) (sourceGoModuleIdentity, error) {
-			return session.readModule(ctx, directory)
-		})
+	if !readable || emit == nil {
+		return input, nil
 	}
+	if language == "Rust" && len(units) == 1 && isVerifiedRustMain(units[0]) {
+		return sourceRustMainInput(units[0].QualifiedName), nil
+	}
+	input.Request.Parts, input.Emission, err = emit(units)
 	return input, err
 }
 

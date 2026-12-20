@@ -2,6 +2,7 @@ package verification_test
 
 import (
 	"context"
+	"slices"
 	"testing"
 	"time"
 
@@ -47,19 +48,26 @@ func TestUC05SourceGenerationOwnerRejectsWrongUseCaseReadFailureReceipt(t *testi
 	}
 }
 
-func TestUC05SourceGenerationOwnerPreservesOtherBackendRouting(t *testing.T) {
-	for _, language := range []string{"Rust", "TypeScript", "JavaScript"} {
+func TestUC05SourceGenerationOwnerReportsUnreadableModelAcrossBackends(t *testing.T) {
+	for _, language := range []string{"Rust", "TypeScript", "JavaScript", "unknown"} {
 		t.Run(language, func(t *testing.T) {
 			dispatch, _ := uc05SelectionReadFailureDispatch("gateway-invocation-55", language)
 			ports := newUC05OwnerPorts()
 			ports.dispatch <- dispatch
 			allocator := &uc05ExchangeAllocator{invocationID: dispatch.InvocationId}
-			err := uc05Receive(t, startUC05Owner(t.Context(), ports, allocator))
-			if err == nil || err.Error() != "UC05 Go emitter received target \""+language+"\"" {
-				t.Fatalf("other backend result = %v; want the existing Go-emitter routing refusal", err)
+			if err := uc05Receive(t, startUC05Owner(t.Context(), ports, allocator)); err != nil {
+				t.Fatal(err)
 			}
-			if len(ports.staged) != 0 || len(allocator.issued) != 0 || len(ports.modelRequests) != 0 || len(ports.repositoryRequest) != 0 {
-				t.Fatalf("other backend was staged or queried: staged=%d exchanges=%#v model=%d repository=%d", len(ports.staged), allocator.issued, len(ports.modelRequests), len(ports.repositoryRequest))
+			reply := assertUC05Publication(t, dispatch.InvocationId, uc05Receive(t, ports.staged))
+			want := []string{"unreadable model"}
+			if language == "unknown" {
+				want = append(want, "unusable target language")
+			}
+			if len(reply.Files) != 0 || len(reply.ReturnedFiles) != 0 || reply.ReplyLanguage != nil || !slices.Equal(reply.Blockers, want) {
+				t.Fatalf("unreadable %s reply = %#v, want blockers %v and no files", language, reply, want)
+			}
+			if len(allocator.issued) != 0 || len(ports.modelRequests) != 0 || len(ports.repositoryRequest) != 0 {
+				t.Fatalf("unreadable selection started provider work: exchanges=%v model=%d repository=%d", allocator.issued, len(ports.modelRequests), len(ports.repositoryRequest))
 			}
 		})
 	}
