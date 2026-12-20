@@ -1,15 +1,20 @@
 # syseng
 
-At the start of each session in this repository, read and follow the [`$sysml-v2-software-modeling` skill](/Users/rabii/.codex/skills/sysml-v2-software-modeling/SKILL.md). Apply the project’s stage sequence and approval gates below.
+At the start of each session in this repository, read and follow the [`$sysml-v2-software-modeling` skill](docs/skills/sysml-v2-software-modeling/SKILL.md). Apply the project’s stage sequence and approval gates below.
 
 The SysML v2 model entry point is `model/system_model.sysml`. Stakeholders and their needs are in `model/needs/`. Implementation belongs in `src/` and executable tests in `tests/`.
+
+## Codex Cloud
+
+- In a hosted Cloud task, run `bash scripts/setup-codex-cloud.sh --refresh` from the repository root before the first source lookup and after the checkout or indexed source changes when no graph watcher is active. Stop if the refresh fails. Use the codebaseGraph CLI if its MCP server is unavailable. Use OpenSysML for SysML model queries. In a shell that skips Bash startup files, load the tools with `. "$HOME/.local/share/syseng-cloud/env.sh"`.
+- In hosted tasks, read `~/.local/share/syseng-cloud/toolchain-v1/marketplace/ponytail/skills/ponytail/SKILL.md` and apply Ponytail in full mode. Run `ast-metrics lint` from the repository root before handoff and report its exit status. The CLI path and hook trust steps are in the [Cloud setup guide](docs/codex-cloud.md).
 
 ## Agentic proposal review and approval
 
 Use this workflow for consequential engineering proposals. The calling agent owns the draft, revisions, and implementation. Run both subagents with `model: "gpt-6.2-sol"`, `reasoning_effort: "max"`, and `fork_turns: "none"`. Give each agent the exact draft revision, the decision requested, the approved scope, and the relevant evidence.
 
-1. **Review.** Spawn an independent, read-only reviewer and direct it to follow the [`$adversarial-proposal-review-engineer` skill](/Users/rabii/.codex/skills/adversarial-proposal-review-engineer/SKILL.md). Ask for a recommendation, evidence-backed findings, and the conditions for proceeding. Resolve blocking findings and re-review the affected parts of the revised draft.
-2. **Decide.** Give the reviewed draft, findings, and responses to the `engineering-decisions` subagent. Direct it to follow the [`$engineering-decisions` skill](/Users/rabii/.codex/skills/engineering-decisions/SKILL.md). Wait for its decision on technical readiness and any remaining choices within approved scope. Record the reviewed revision, rationale, and required verification before proceeding.
+1. **Review.** Spawn an independent, read-only reviewer and direct it to follow the [`$adversarial-proposal-review-engineer` skill](docs/skills/adversarial-proposal-review-engineer/SKILL.md). Ask for a recommendation, evidence-backed findings, and the conditions for proceeding. Resolve blocking findings and re-review the affected parts of the revised draft.
+2. **Decide.** Give the reviewed draft, findings, and responses to the `engineering-decisions` subagent. Direct it to follow the [`$engineering-decisions` skill](docs/skills/engineering-decisions/SKILL.md). Wait for its decision on technical readiness and any remaining choices within approved scope. Record the reviewed revision, rationale, and required verification before proceeding.
 3. **Respect approval boundaries.** Technical clearance applies only to work already authorised. Obtain explicit engineer approval for MBSE stage advancement, scope changes, reversals of prior approvals, new permissions, and other human-only gates.
 
 ## MBSE stage approval
@@ -35,7 +40,7 @@ Check the [model approval status](README.md#model-approval-status) for capabilit
 
 ## Implementation task ledger
 
-Use `python3 /Users/rabii/Projects/Repositories/syseng/planning/task-ledger/ledger.py` from every worktree. Follow the applicable MBSE approval gates and use a unique agent ID.
+Use `python3 planning/task-ledger/ledger.py` from the checkout that owns the approved shared ledger. In a linked worktree, locate that checkout with `git worktree list --porcelain`. When the approved ledger is unavailable, limit Cloud work to environment and baseline verification until it is provided. Follow the applicable MBSE approval gates and use a unique agent ID.
 
 - Use `ready` and `show <task>` to select approved work. Claim it with `claim <task> --agent <id>` before starting.
 - Complete Red after the test fails for the expected reason. Complete Green after the same test passes on the implementation. Record completion with `complete <task> --agent <id> --evidence "<revision and observed result>"`.
@@ -178,5 +183,5 @@ Use **Red/Green test-driven development for every approved implementation slice*
 - For architecture orientation, use MCP `graph_architecture_queries`, then execute selected read-only statements with MCP `graph_query`.
 - Use MCP `graph_schema` or `graph_query_helpers` before writing raw graph queries, and keep `graph_query` read-only.
 - If MCP tools are unavailable, fall back to CLI: `codebase-graph codebase-search <query> --layer semantic --no-refresh --detail slim --context-limit 1`, `codebase-graph codebase-context <query> --layer semantic --profile <profile> --no-refresh --detail slim --context-limit 2`, `codebase-graph syntax <language>`, `codebase-graph codebase-search <query> --layer syntax --no-refresh --detail slim --context-limit 1`, `codebase-graph codebase-context --node-id <id> --node-type SyntaxCapture --layer syntax --no-refresh --detail slim --context-limit 2`, `codebase-graph codebase-context <query> --layer hybrid --profile <profile> --no-refresh --detail slim --context-limit 2`, `codebase-graph codebase-architecture-queries`, `codebase-graph graph-query "<statement>"`, `codebase-graph schema`, and `codebase-graph query-helpers`.
-- Do not rerun install to refresh the graph. The MCP server started from this setup config watches the repo and refreshes automatically; use `codebase-graph build --mode full` only for explicit manual rebuilds. Setup config: `/Users/rabii/Projects/Repositories/syseng/.codebaseGraph/config.json`.
+- Initialize the graph once per checkout using `.codebaseGraph/config.json` as its checkout-local configuration. The MCP server watches the repo and refreshes automatically. Use `codebase-graph build --mode full` only for explicit manual rebuilds.
 <!-- codebaseGraph:end -->

@@ -1,5 +1,7 @@
 # syseng
 
+See [Codex Cloud setup](docs/codex-cloud.md) for the Linux development toolchain, codebaseGraph, AST Metrics, and Ponytail.
+
 ## Model approval status
 
 On 30 November 2026, the engineer confirmed final approval of all twelve Stage 5.2 lifecycle models for UC04 through UC15, as identified in the individual entries below.
