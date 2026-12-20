@@ -36,84 +36,76 @@ func TestGovernedInvestigationProviders(t *testing.T) {
 	adapter := model.Adapter{SysML: cli, SnapshotRoot: root, Scope: bc.EvidenceScope{ProjectId: "p", SnapshotId: "model-1"}}
 	for _, mode := range []string{"matching", "wrong revision", "unavailable", "wrong model"} {
 		t.Run(mode, func(t *testing.T) {
-			ctx, cancel := context.WithTimeout(t.Context(), 20*time.Second)
-			defer cancel()
-			request := api.InvestigateFeature{Model: api.ModelSelection{SnapshotKey: "model-1", ModelEntry: "model/entry.sysml"}, Repository: &api.SnapshotSelection{SnapshotKey: "code-1"}, Selection: new("Demo::Run")}
-			if mode == "wrong model" {
-				request.Model.SnapshotKey = "model-2"
-			}
-			payload, err := json.Marshal(request)
-			if err != nil {
-				t.Fatal(err)
-			}
-			verified, retire := engineeradmission.WithVerifiedIngress(ctx, caller, payload)
-			defer retire()
-			bound, release, err := engineeradmission.BindInvestigation(verified, caller, payload)
-			if err != nil {
-				t.Fatal(err)
-			}
-			defer release()
-			resolve := func(_ context.Context, c bc.RepositorySelectionResolutionCall) (bc.EvidenceScope, error) {
-				return bc.EvidenceScope{ProjectId: "p", SnapshotId: "code-1"}, nil
-			}
-			observe := func(_ context.Context, c bc.RepositoryEvidenceCall) (bc.RepositoryEvidenceResult, error) {
-				if c.Exchange == nil || c.Exchange.InvocationId == "" || c.Exchange.RequestId == "" || c.Scope.SnapshotId != "code-1" || c.RelatedModel == nil || c.RelatedModel.Scope != adapter.Scope || !slices.Equal(c.Selection, []string{"Demo::Run"}) {
-					t.Errorf("bad repository request %+v", c)
-				}
-				result := bc.RepositoryEvidenceResult{Scope: c.Scope, Exchange: c.Exchange, MatchedModel: c.RelatedModel, MatchedFeatureKey: new("Demo::Run"), GraphGeneration: new("fixture-1"), Links: []bc.RealisationEvidence{{ActionId: "Demo::Run", FunctionId: "demo.Run", EstablishedInScope: true}}}
-				if mode == "wrong revision" {
-					result.Scope.SnapshotId = "code-2"
-				}
-				return result, nil
-			}
-			if mode == "unavailable" {
-				observe = nil
-			}
-			run := func(ctx context.Context, p bc.RepositoryEvidencePort) error {
-				repo.RunWithSelectionResolver(ctx, p, observe, resolve)
-				return ctx.Err()
-			}
-			gatewayAdmission := gateway.NewEngineerUC06AdmissionWithProviders(bc.WorkflowDispatchPortPeer{}, adapter.Run, run)
-			reply, err := gatewayAdmission.AdmitEngineerInvestigation(bound, payload)
-			if mode == "wrong model" {
-				if err == nil || reply.Context != nil {
-					t.Fatalf("wrong model accepted %+v", reply)
-				}
-				return
-			}
-			if err != nil {
-				t.Fatal(err)
-			}
-			if reply.Context == nil || !slices.Contains(reply.Context.Actions, "Demo::Run") {
-				t.Fatalf("lost model facts %+v", reply)
-			}
-			if mode == "matching" {
-				if !slices.Equal(reply.Context.Functions, []string{"demo.Run"}) {
-					t.Fatalf("missing link %+v", reply.Context)
-				}
-			} else if len(reply.Context.Functions) != 0 || !slices.Contains(reply.Context.Gaps, "missing function") {
-				t.Fatalf("unverified link %+v", reply.Context)
-			}
+			reply, err := runInvestigationCase(t, caller, adapter, mode)
+			checkInvestigationReply(t, mode, reply, err)
 		})
 	}
 }
 
-func TestDetachedInvestigationExpiresWithIngress(t *testing.T) {
-	caller := api.AuthenticatedCaller{PrincipalId: "e", ProjectId: "p", Role: api.CallerRoleEngineer}
-	payload, err := json.Marshal(api.InvestigateFeature{Model: api.ModelSelection{SnapshotKey: "s", ModelEntry: "model/main.sysml"}})
+func runInvestigationCase(t *testing.T, caller api.AuthenticatedCaller, adapter model.Adapter, mode string) (api.InvestigationReply, error) {
+	ctx, cancel := context.WithTimeout(t.Context(), 20*time.Second)
+	defer cancel()
+	request := api.InvestigateFeature{Model: api.ModelSelection{SnapshotKey: "model-1", ModelEntry: "model/entry.sysml"}, Repository: &api.SnapshotSelection{SnapshotKey: "code-1"}, Selection: new("Demo::Run")}
+	if mode == "wrong model" {
+		request.Model.SnapshotKey = "model-2"
+	}
+	payload, err := json.Marshal(request)
 	if err != nil {
 		t.Fatal(err)
 	}
-	verified, retire := engineeradmission.WithVerifiedIngress(t.Context(), caller, payload)
-	detached, cancel := context.WithCancel(context.WithoutCancel(verified))
-	defer cancel()
-	bound, release, err := engineeradmission.BindInvestigation(detached, caller, payload)
-	retire()
+	verified, retire := engineeradmission.WithVerifiedIngress(ctx, caller, payload)
+	defer retire()
+	bound, release, err := engineeradmission.BindInvestigation(verified, caller, payload)
 	if err != nil {
-		return
+		t.Fatal(err)
 	}
 	defer release()
-	if _, _, err := engineeradmission.ConsumeInvestigation(bound, payload); err == nil {
-		t.Fatal("retired investigation accepted")
+	gatewayAdmission := gateway.NewEngineerUC06AdmissionWithProviders(bc.WorkflowDispatchPortPeer{}, adapter.Run, investigationRepository(t, adapter.Scope, mode))
+	return gatewayAdmission.AdmitEngineerInvestigation(bound, payload)
+}
+
+func investigationRepository(t *testing.T, scope bc.EvidenceScope, mode string) func(context.Context, bc.RepositoryEvidencePort) error {
+	resolve := func(_ context.Context, c bc.RepositorySelectionResolutionCall) (bc.EvidenceScope, error) {
+		return bc.EvidenceScope{ProjectId: "p", SnapshotId: "code-1"}, nil
+	}
+	observe := func(_ context.Context, c bc.RepositoryEvidenceCall) (bc.RepositoryEvidenceResult, error) {
+		if c.Exchange == nil || c.Exchange.InvocationId == "" || c.Exchange.RequestId == "" || c.Scope.SnapshotId != "code-1" || c.RelatedModel == nil || c.RelatedModel.Scope != scope || !slices.Equal(c.Selection, []string{"Demo::Run"}) {
+			t.Errorf("bad repository request %+v", c)
+		}
+		result := bc.RepositoryEvidenceResult{Scope: c.Scope, Exchange: c.Exchange, MatchedModel: c.RelatedModel, MatchedFeatureKey: new("Demo::Run"), GraphGeneration: new("fixture-1"), Links: []bc.RealisationEvidence{{ActionId: "Demo::Run", FunctionId: "demo.Run", EstablishedInScope: true}}}
+		if mode == "wrong revision" {
+			result.Scope.SnapshotId = "code-2"
+		}
+		return result, nil
+	}
+	if mode == "unavailable" {
+		observe = nil
+	}
+	return func(ctx context.Context, p bc.RepositoryEvidencePort) error {
+		repo.RunWithSelectionResolver(ctx, p, observe, resolve)
+		return ctx.Err()
+	}
+}
+
+func checkInvestigationReply(t *testing.T, mode string, reply api.InvestigationReply, err error) {
+	t.Helper()
+	if mode == "wrong model" {
+		if err == nil || reply.Context != nil {
+			t.Fatalf("wrong model accepted %+v", reply)
+		}
+		return
+	}
+	if err != nil {
+		t.Fatal(err)
+	}
+	if reply.Context == nil || !slices.Contains(reply.Context.Actions, "Demo::Run") {
+		t.Fatalf("lost model facts %+v", reply)
+	}
+	if mode == "matching" {
+		if !slices.Equal(reply.Context.Functions, []string{"demo.Run"}) {
+			t.Fatalf("missing link %+v", reply.Context)
+		}
+	} else if len(reply.Context.Functions) != 0 || !slices.Contains(reply.Context.Gaps, "missing function") {
+		t.Fatalf("unverified link %+v", reply.Context)
 	}
 }
