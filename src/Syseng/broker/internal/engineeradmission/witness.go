@@ -25,7 +25,11 @@ type ingress struct {
 // WithVerifiedIngress records the caller and bytes after the broker resolves the protected channel.
 func WithVerifiedIngress(parent context.Context, caller contracts.AuthenticatedCaller, payload []byte) (context.Context, func()) {
 	entry := &ingress{caller: caller, payload: bytes.Clone(payload)}
-	return context.WithValue(parent, ingressKey{}, entry), func() { entry.consumed.Store(true) }
+	ctx, cancel := context.WithCancel(parent)
+	return context.WithValue(ctx, ingressKey{}, entry), func() {
+		entry.consumed.Store(true)
+		cancel()
+	}
 }
 
 type witness struct {

@@ -173,7 +173,7 @@ func TestLinkedCheckProcess(t *testing.T) {
 }
 
 func TestLinkedCheckAdmissionIsOneShot(t *testing.T) {
-	for _, retired := range []bool{false, true} {
+	for _, state := range []string{"active", "retired", "canceled"} {
 		c, request := registeredCheck()
 		var launched int
 		c.Execute = func(context.Context, bc.VerificationTarget) bc.RunnerObservation {
@@ -187,15 +187,17 @@ func TestLinkedCheckAdmissionIsOneShot(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		if retired {
+		if state == "retired" {
+			retire()
+		} else if state == "canceled" {
 			cancel()
 		}
 		a.Execute(t.Context(), c.Target)
 		a.Execute(t.Context(), c.Target)
 		cancel()
 		retire()
-		if (retired && launched != 0) || (!retired && launched != 1) {
-			t.Errorf("retired=%t launches=%d", retired, launched)
+		if (state != "active" && launched != 0) || (state == "active" && launched != 1) {
+			t.Errorf("state=%s launches=%d", state, launched)
 		}
 	}
 }
