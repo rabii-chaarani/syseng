@@ -19,7 +19,10 @@ type validationReport struct {
 
 func validateModelAPI(ctx context.Context, root, sysml string, sources []string) error {
 	args := append([]string{"-no-record-cache", "-validate", "-format", "json"}, sources...)
-	output, stderr, commandErr := run(ctx, root, sysml, args...)
+	output, stderr, commandErr := runModelValidation(ctx, root, root, sysml, args...)
+	if workerReportUnavailable(output, commandErr) {
+		return errors.New(commandFailure("OpenSysML model resolution", stderr, commandErr))
+	}
 	var report validationReport
 	if err := json.Unmarshal(output, &report); err != nil {
 		return errors.New(commandFailure("OpenSysML model resolution report", stderr, err))

@@ -1,0 +1,298 @@
+package modeladapter
+
+import (
+	"crypto/rand"
+	"encoding/hex"
+	"errors"
+	"fmt"
+	"os"
+	"path/filepath"
+	"strconv"
+	"strings"
+	"testing"
+	"time"
+	"unsafe"
+
+	"golang.org/x/sys/windows"
+)
+
+const r3ChallengeFile = "observe-job"
+
+type r3Harness struct {
+	job        windows.Handle
+	controller windows.Handle
+	anchor     r3Process
+}
+
+func r3OpenHarness(t *testing.T, args []string) *r3Harness {
+	t.Helper()
+	if len(args) != 5 || args[0] != "r3-harness" {
+		t.Fatal("R3_INCONCLUSIVE: independent harness arguments are missing")
+	}
+	nameNonce, named := strings.CutPrefix(args[1], `Local\Syseng-R3-`)
+	anchorPID, anchorErr := strconv.ParseUint(args[2], 10, 32)
+	supervisorPID, supervisorErr := strconv.ParseUint(args[3], 10, 32)
+	created, createdErr := strconv.ParseInt(args[4], 10, 64)
+	if !named || !r3ValidNonce(nameNonce) || anchorErr != nil || supervisorErr != nil || createdErr != nil ||
+		anchorPID == 0 || supervisorPID == 0 || created <= 0 || anchorPID == supervisorPID || anchorPID == uint64(os.Getpid()) {
+		t.Fatal("R3_INCONCLUSIVE: invalid independent harness identity")
+	}
+	parent, err := r3SnapshotParent(uint32(os.Getpid()))
+	if err != nil || parent != uint32(supervisorPID) {
+		t.Fatalf("R3_INCONCLUSIVE: controller parent=%d: %v", parent, err)
+	}
+	exe, err := os.Executable()
+	if err != nil {
+		t.Fatal("R3_INCONCLUSIVE:", err)
+	}
+	pin, err := r3HashFile(exe)
+	if err != nil {
+		t.Fatal("R3_INCONCLUSIVE:", err)
+	}
+	h := new(r3Harness)
+	h.anchor, err = r3BindProcess(uint32(anchorPID), parent, exe, pin, time.Unix(0, created))
+	if err != nil {
+		t.Fatal("R3_INCONCLUSIVE:", err)
+	}
+	r3CloseAfter(t, h.anchor.handle)
+	if h.anchor.created != created {
+		t.Fatal("R3_INCONCLUSIVE: anchor creation identity differs")
+	}
+	h.controller, err = windows.OpenProcess(windows.PROCESS_QUERY_LIMITED_INFORMATION, false, uint32(os.Getpid()))
+	if err != nil {
+		t.Fatal("R3_INCONCLUSIVE:", err)
+	}
+	r3CloseAfter(t, h.controller)
+	name, err := windows.UTF16PtrFromString(args[1])
+	if err != nil {
+		t.Fatal("R3_INCONCLUSIVE:", err)
+	}
+	const jobObjectQuery = 4
+	job, _, callErr := r3Kernel32.NewProc("OpenJobObjectW").Call(jobObjectQuery, 0, uintptr(unsafe.Pointer(name)))
+	if job == 0 {
+		t.Fatal("R3_INCONCLUSIVE:", r3CallError("OpenJobObjectW", callErr))
+	}
+	h.job = windows.Handle(job)
+	r3CloseAfter(t, h.job)
+	if err := r3RequireJobMembership(h.job, h.controller, h.anchor.handle); err != nil {
+		t.Fatal("R3_INCONCLUSIVE:", err)
+	}
+	return h
+}
+
+func r3CloseAfter(t *testing.T, handle windows.Handle) {
+	t.Cleanup(func() {
+		if err := windows.CloseHandle(handle); err != nil {
+			t.Error("R3_INCONCLUSIVE: close observation handle:", err)
+		}
+	})
+}
+
+func r3RequireJobMembership(job windows.Handle, processes ...windows.Handle) error {
+	for _, process := range processes {
+		member, err := r3InJob(process, job)
+		if err != nil || !member {
+			return fmt.Errorf("exact harness Job membership=%t: %v", member, err)
+		}
+	}
+	return nil
+}
+
+func (s *r3Session) attributeBoundary(t *testing.T, h *r3Harness) {
+	t.Helper()
+	if err := r3RequireJobMembership(h.job, s.worker.handle, s.child.handle, h.anchor.handle); err != nil {
+		t.Fatal("R3_INCONCLUSIVE:", err)
+	}
+	if err := r3VerifyLive(s.worker, s.child, h.anchor); err != nil {
+		t.Fatal("R3_INCONCLUSIVE:", err)
+	}
+	roles := [2]string{"worker", "descendant"}
+	processes := [2]r3Process{s.worker, s.child}
+	var pipes [2]windows.Handle
+	for i, role := range roles {
+		pipe, err := r3NewWitnessPipe(s.nonce, role)
+		if err != nil {
+			t.Fatal("R3_INCONCLUSIVE:", err)
+		}
+		pipes[i] = pipe
+		r3CloseAfter(t, pipe)
+	}
+	var challenge [16]byte
+	if _, err := rand.Read(challenge[:]); err != nil {
+		t.Fatal("R3_INCONCLUSIVE:", err)
+	}
+	ticket := hex.EncodeToString(challenge[:])
+	trigger := filepath.Join(s.scratch, r3ChallengeFile)
+	if err := os.WriteFile(trigger+".tmp", []byte(ticket), 0600); err != nil {
+		t.Fatal("R3_INCONCLUSIVE:", err)
+	}
+	if err := os.Rename(trigger+".tmp", trigger); err != nil {
+		t.Fatal("R3_INCONCLUSIVE:", err)
+	}
+	until := time.Now().Add(5 * time.Second)
+	for i, role := range roles {
+		if err := r3ReadWitness(pipes[i], processes[i], role, ticket, h.anchor.id, until); err != nil {
+			t.Fatalf("R3_INCONCLUSIVE: %s immediate Job witness: %v", role, err)
+		}
+	}
+	if err := r3VerifyLive(s.worker, s.child, h.anchor); err != nil {
+		t.Fatal("R3_INCONCLUSIVE:", err)
+	}
+	if err := r3RequireJobMembership(h.job, h.anchor.handle); err != nil {
+		t.Fatal("R3_INCONCLUSIVE:", err)
+	}
+	t.Logf("R3_HARNESS_ATTRIBUTION worker=%d descendant=%d anchor=%d exact_harness=true immediate_harness=true",
+		s.worker.id, s.child.id, h.anchor.id)
+}
+
+func r3NewWitnessPipe(nonce, role string) (windows.Handle, error) {
+	name, err := r3WitnessPipeName(nonce, role)
+	if err != nil {
+		return 0, err
+	}
+	return windows.CreateNamedPipe(name, windows.PIPE_ACCESS_INBOUND|windows.FILE_FLAG_FIRST_PIPE_INSTANCE,
+		windows.PIPE_TYPE_MESSAGE|windows.PIPE_READMODE_MESSAGE|windows.PIPE_NOWAIT|windows.PIPE_REJECT_REMOTE_CLIENTS,
+		1, 0, 256, 0, nil)
+}
+
+func r3WitnessPipeName(nonce, role string) (*uint16, error) {
+	if !r3ValidNonce(nonce) || (role != "worker" && role != "descendant") {
+		return nil, errors.New("invalid witness pipe identity")
+	}
+	return windows.UTF16PtrFromString(`\\.\pipe\Syseng-R3-` + nonce + "-" + role)
+}
+
+func r3ValidNonce(nonce string) bool {
+	if len(nonce) != 32 {
+		return false
+	}
+	_, err := hex.DecodeString(nonce)
+	return err == nil
+}
+
+func r3ReadWitness(pipe windows.Handle, process r3Process, role, ticket string, anchor uint32, until time.Time) error {
+	for time.Now().Before(until) {
+		err := windows.ConnectNamedPipe(pipe, nil)
+		if errors.Is(err, windows.ERROR_PIPE_CONNECTED) {
+			return r3WitnessMessage(pipe, process, role, ticket, anchor, until)
+		}
+		if err != nil && !errors.Is(err, windows.ERROR_PIPE_LISTENING) {
+			return err
+		}
+		time.Sleep(20 * time.Millisecond)
+	}
+	return errors.New("witness connection timed out")
+}
+
+func r3WitnessMessage(pipe windows.Handle, process r3Process, role, ticket string, anchor uint32, until time.Time) error {
+	var peer uint32
+	if err := windows.GetNamedPipeClientProcessId(pipe, &peer); err != nil || peer != process.id {
+		return fmt.Errorf("witness peer identity mismatch: %v", err)
+	}
+	pinPID, err := windows.GetProcessId(process.handle)
+	if err != nil || pinPID != peer {
+		return fmt.Errorf("witness peer differs from retained original: %v", err)
+	}
+	for time.Now().Before(until) {
+		if err := r3VerifyLive(process); err != nil {
+			return err
+		}
+		var data [256]byte
+		var n uint32
+		err := windows.ReadFile(pipe, data[:], &n, nil)
+		if errors.Is(err, windows.ERROR_NO_DATA) {
+			time.Sleep(20 * time.Millisecond)
+			continue
+		}
+		if err != nil {
+			return err
+		}
+		payload := string(data[:n])
+		if payload == r3WitnessPayload(role, ticket, anchor, false) {
+			return errors.New("live anchor is absent from the complete immediate Job list")
+		}
+		if payload != r3WitnessPayload(role, ticket, anchor, true) {
+			return errors.New("invalid authenticated witness message")
+		}
+		if err := windows.ReadFile(pipe, data[:], &n, nil); !errors.Is(err, windows.ERROR_NO_DATA) {
+			return fmt.Errorf("expected exactly one witness message: %v", err)
+		}
+		return r3VerifyLive(process)
+	}
+	return errors.New("witness reply timed out")
+}
+
+func r3WitnessPayload(role, ticket string, anchor uint32, present bool) string {
+	return fmt.Sprintf("%s %s %d %t\n", role, ticket, anchor, present)
+}
+
+func r3SendWitness(role, nonce string, anchor uint32, expires time.Time) (windows.Handle, error) {
+	for time.Now().Before(expires) {
+		if _, err := os.Stat("supervisor-stop"); err == nil {
+			return 0, nil
+		} else if !errors.Is(err, os.ErrNotExist) {
+			return 0, err
+		}
+		data, err := os.ReadFile(r3ChallengeFile)
+		if err == nil {
+			return r3ReplyWitness(role, nonce, string(data), anchor)
+		}
+		if !errors.Is(err, os.ErrNotExist) {
+			return 0, err
+		}
+		time.Sleep(20 * time.Millisecond)
+	}
+	return 0, errors.New("witness challenge timed out")
+}
+
+func r3ReplyWitness(role, nonce, ticket string, anchor uint32) (windows.Handle, error) {
+	if !r3ValidNonce(ticket) {
+		return 0, errors.New("invalid witness challenge")
+	}
+	present, err := r3OwnJobIncludes(anchor)
+	if err != nil {
+		return 0, err
+	}
+	name, err := r3WitnessPipeName(nonce, role)
+	if err != nil {
+		return 0, err
+	}
+	pipe, err := windows.CreateFile(name, windows.FILE_WRITE_DATA|windows.SYNCHRONIZE, 0, nil, windows.OPEN_EXISTING,
+		windows.SECURITY_SQOS_PRESENT|windows.SECURITY_IDENTIFICATION, 0)
+	if err != nil {
+		return 0, err
+	}
+	data := []byte(r3WitnessPayload(role, ticket, anchor, present))
+	var n uint32
+	if err := windows.WriteFile(pipe, data, &n, nil); err != nil || n != uint32(len(data)) {
+		_ = windows.CloseHandle(pipe)
+		return 0, fmt.Errorf("write one witness message: %v", err)
+	}
+	return pipe, nil
+}
+
+func r3OwnJobIncludes(anchor uint32) (bool, error) {
+	var list struct {
+		assigned, listed uint32
+		ids              [32]uintptr
+	}
+	var written uint32
+	result, _, err := r3QueryJobProc.Call(0, windows.JobObjectBasicProcessIdList, uintptr(unsafe.Pointer(&list)),
+		unsafe.Sizeof(list), uintptr(unsafe.Pointer(&written)))
+	if result == 0 {
+		return false, r3CallError("QueryInformationJobObject", err)
+	}
+	if list.listed == 0 || list.listed != list.assigned || list.listed > uint32(len(list.ids)) ||
+		uintptr(written) != unsafe.Offsetof(list.ids)+uintptr(list.listed)*unsafe.Sizeof(list.ids[0]) {
+		return false, errors.New("incomplete immediate Job process list")
+	}
+	var self, present bool
+	for _, pid := range list.ids[:list.listed] {
+		self = self || pid == uintptr(os.Getpid())
+		present = present || pid == uintptr(anchor)
+	}
+	if !self {
+		return false, errors.New("immediate Job process list omits the original helper")
+	}
+	return present, nil
+}

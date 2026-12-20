@@ -1,7 +1,6 @@
 package modeladapter
 
 import (
-	"bytes"
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
@@ -209,8 +208,8 @@ func (a Adapter) load(ctx context.Context, call contracts.ModelEvidenceCall) con
 	}
 }
 
-func (a Adapter) validate(ctx context.Context, call contracts.ModelEvidenceCall) contracts.ModelEvidenceResult {
-	result := contracts.ModelEvidenceResult{Scope: call.Scope}
+func (a Adapter) validate(ctx context.Context, call contracts.ModelEvidenceCall) (result contracts.ModelEvidenceResult) {
+	result = contracts.ModelEvidenceResult{Scope: call.Scope}
 	if len(call.Draft) > 0 {
 		fingerprint := draftFingerprint(call.Draft)
 		result.DraftFingerprint = &fingerprint
@@ -252,7 +251,7 @@ func (a Adapter) validate(ctx context.Context, call contracts.ModelEvidenceCall)
 			result.Blocker = stringPointer(fmt.Sprintf("create draft directory: %v", err))
 			return result
 		}
-		defer os.RemoveAll(tempDir)
+		defer removeModelWorkspace(tempDir, &result)
 		draftRoot = tempDir
 		for index, source := range sources {
 			rel, err := filepath.Rel(root, source)
@@ -323,7 +322,11 @@ func (a Adapter) validate(ctx context.Context, call contracts.ModelEvidenceCall)
 	if draftRoot != "" {
 		validationRoot = draftRoot
 	}
-	stdout, stderr, runErr := run(ctx, validationRoot, sysml, args...)
+	stdout, stderr, runErr := runModelValidation(ctx, root, validationRoot, sysml, args...)
+	if workerReportUnavailable(stdout, runErr) {
+		result.Blocker = stringPointer(commandFailure("OpenSysML validation", stderr, runErr))
+		return result
+	}
 	var report validationReport
 	if err := json.Unmarshal(stdout, &report); err != nil {
 		result.Blocker = stringPointer(commandFailure("OpenSysML validation report", stderr, err))
@@ -662,6 +665,9 @@ func cleanModelPath(value string) (string, error) {
 }
 
 func (a Adapter) pinnedSysML() (string, error) {
+	if err := workerAvailability(); err != nil {
+		return "", err
+	}
 	if a.SysML == "" {
 		return "", errors.New("pinned OpenSysML executable is not configured")
 	}
@@ -698,19 +704,9 @@ func draftFingerprint(draft modelvalue.List[contracts.SourceFile]) string {
 	return hex.EncodeToString(hash[:])
 }
 
-func run(ctx context.Context, dir, executable string, args ...string) ([]byte, []byte, error) {
-	command := exec.CommandContext(ctx, executable, args...)
-	command.Dir = dir
-	var stdout, stderr bytes.Buffer
-	command.Stdout = &stdout
-	command.Stderr = &stderr
-	err := command.Run()
-	return stdout.Bytes(), stderr.Bytes(), err
-}
-
 func commandFailure(operation string, stderr []byte, err error) string {
 	detail := strings.TrimSpace(string(stderr))
-	if detail == "" && err != nil {
+	if err != nil && (detail == "" || isWorkerInfrastructureError(err)) {
 		detail = err.Error()
 	}
 	if detail == "" {

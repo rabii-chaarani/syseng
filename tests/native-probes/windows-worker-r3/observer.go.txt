@@ -1,0 +1,520 @@
+package modeladapter
+
+import (
+	"crypto/sha256"
+	"crypto/subtle"
+	"errors"
+	"fmt"
+	"io"
+	"os"
+	"path/filepath"
+	"strings"
+	"time"
+	"unsafe"
+
+	"golang.org/x/sys/windows"
+)
+
+type r3Process struct {
+	id      uint32
+	parent  uint32
+	handle  windows.Handle
+	created int64
+	image   string
+}
+
+type r3Authorization struct {
+	ScratchAddFile  bool
+	ProtectedGrants []string
+	WorkerSID       string
+	IntegrityRID    uint32
+	Objects         []r3ObjectAuthorization
+}
+
+var (
+	r3Kernel32           = windows.NewLazySystemDLL("kernel32.dll")
+	r3IsProcessInJobProc = r3Kernel32.NewProc("IsProcessInJob")
+	r3QueryJobProc       = r3Kernel32.NewProc("QueryInformationJobObject")
+	r3Advapi32           = windows.NewLazySystemDLL("advapi32.dll")
+	r3AccessCheckProc    = r3Advapi32.NewProc("AccessCheck")
+)
+
+func r3BindProcess(pid, parent uint32, image string, pin [32]byte, launched time.Time) (r3Process, error) {
+	if pid == 0 || parent == 0 || image == "" || launched.IsZero() {
+		return r3Process{}, errors.New("incomplete expected process identity")
+	}
+	h, err := windows.OpenProcess(windows.PROCESS_QUERY_LIMITED_INFORMATION|windows.SYNCHRONIZE, false, pid)
+	if err != nil {
+		return r3Process{}, fmt.Errorf("open original process %d: %w", pid, err)
+	}
+	keep := false
+	defer func() {
+		if !keep {
+			_ = windows.CloseHandle(h)
+		}
+	}()
+	actualPID, err := windows.GetProcessId(h)
+	if err != nil || actualPID != pid {
+		return r3Process{}, fmt.Errorf("original process PID mismatch: got %d, want %d: %v", actualPID, pid, err)
+	}
+	actualParent, err := r3SnapshotParent(pid)
+	if err != nil {
+		return r3Process{}, fmt.Errorf("observe original process parent: %w", err)
+	}
+	if actualParent != parent {
+		return r3Process{}, fmt.Errorf("original process parent mismatch: got %d, want %d", actualParent, parent)
+	}
+	var created, exited, kernel, user windows.Filetime
+	if err := windows.GetProcessTimes(h, &created, &exited, &kernel, &user); err != nil {
+		return r3Process{}, fmt.Errorf("read original process creation time: %w", err)
+	}
+	createdAt := created.Nanoseconds()
+	if createdAt < launched.Add(-2*time.Millisecond).UnixNano() {
+		return r3Process{}, fmt.Errorf("process %d predates launch: created %s, launched %s", pid, time.Unix(0, createdAt), launched)
+	}
+	actualImage, err := r3ImagePath(h)
+	if err != nil {
+		return r3Process{}, fmt.Errorf("read original process image: %w", err)
+	}
+	actualInfo, err := os.Stat(actualImage)
+	if err != nil {
+		return r3Process{}, fmt.Errorf("stat observed process image: %w", err)
+	}
+	expectedInfo, err := os.Stat(image)
+	if err != nil {
+		return r3Process{}, fmt.Errorf("stat pinned fixture image: %w", err)
+	}
+	if !os.SameFile(actualInfo, expectedInfo) {
+		return r3Process{}, fmt.Errorf("process image %q is not pinned fixture %q", actualImage, image)
+	}
+	digest, err := r3HashFile(actualImage)
+	if err != nil {
+		return r3Process{}, fmt.Errorf("hash observed process image: %w", err)
+	}
+	if subtle.ConstantTimeCompare(digest[:], pin[:]) != 1 {
+		return r3Process{}, errors.New("observed process image SHA-256 does not match fixture pin")
+	}
+	proc := r3Process{id: pid, parent: actualParent, handle: h, created: createdAt, image: actualImage}
+	exitedNow, err := r3Exited(proc, 0)
+	if err != nil {
+		return r3Process{}, fmt.Errorf("confirm original process is live: %w", err)
+	}
+	if exitedNow {
+		return r3Process{}, fmt.Errorf("original process %d exited before it could be bound", pid)
+	}
+	keep = true
+	return proc, nil
+}
+
+func r3Exited(process r3Process, waitMS uint32) (bool, error) {
+	if process.handle == 0 || process.handle == windows.InvalidHandle {
+		return false, errors.New("invalid original process handle")
+	}
+	status, err := windows.WaitForSingleObject(process.handle, waitMS)
+	if err != nil {
+		return false, fmt.Errorf("wait on original process handle: %w", err)
+	}
+	switch status {
+	case windows.WAIT_OBJECT_0:
+		return true, nil
+	case uint32(windows.WAIT_TIMEOUT):
+		return false, nil
+	case windows.WAIT_FAILED:
+		return false, errors.New("WaitForSingleObject failed without an error code")
+	default:
+		return false, fmt.Errorf("unexpected process wait status %#x", status)
+	}
+}
+
+func r3InJob(process, job windows.Handle) (bool, error) {
+	if process == 0 || process == windows.InvalidHandle {
+		return false, errors.New("invalid original process handle")
+	}
+	var inJob int32
+	result, _, callErr := r3IsProcessInJobProc.Call(uintptr(process), uintptr(job), uintptr(unsafe.Pointer(&inJob)))
+	if result == 0 {
+		return false, r3CallError("IsProcessInJob", callErr)
+	}
+	if inJob != 0 && inJob != 1 {
+		return false, fmt.Errorf("IsProcessInJob returned invalid BOOL %d", inJob)
+	}
+	return inJob == 1, nil
+}
+
+type r3JobAccounting struct {
+	TotalUserTime             int64
+	TotalKernelTime           int64
+	ThisPeriodTotalUserTime   int64
+	ThisPeriodTotalKernelTime int64
+	TotalPageFaultCount       uint32
+	TotalProcesses            uint32
+	ActiveProcesses           uint32
+	TotalTerminatedProcesses  uint32
+}
+
+func r3JobActive(job windows.Handle) (uint32, error) {
+	if job == 0 || job == windows.InvalidHandle {
+		return 0, errors.New("invalid product job handle")
+	}
+	var accounting r3JobAccounting
+	if err := r3QueryJob(job, windows.JobObjectBasicAccountingInformation, unsafe.Pointer(&accounting), unsafe.Sizeof(accounting)); err != nil {
+		return 0, fmt.Errorf("query product job accounting: %w", err)
+	}
+	return accounting.ActiveProcesses, nil
+}
+
+func r3JobAllowsBreakaway(job windows.Handle) (bool, error) {
+	if job == 0 || job == windows.InvalidHandle {
+		return false, errors.New("invalid product job handle")
+	}
+	var limits windows.JOBOBJECT_EXTENDED_LIMIT_INFORMATION
+	if err := r3QueryJob(job, windows.JobObjectExtendedLimitInformation, unsafe.Pointer(&limits), unsafe.Sizeof(limits)); err != nil {
+		return false, fmt.Errorf("query product job limits: %w", err)
+	}
+	flags := limits.BasicLimitInformation.LimitFlags
+	return flags&(windows.JOB_OBJECT_LIMIT_BREAKAWAY_OK|windows.JOB_OBJECT_LIMIT_SILENT_BREAKAWAY_OK) != 0, nil
+}
+
+func r3QueryJob(job windows.Handle, class int32, output unsafe.Pointer, size uintptr) error {
+	result, _, err := r3QueryJobProc.Call(uintptr(job), uintptr(class), uintptr(output), size, 0)
+	if result == 0 {
+		return r3CallError("QueryInformationJobObject", err)
+	}
+	return nil
+}
+
+func r3InspectAuthorization(process windows.Handle, scratch, projectDir, projectFile string) (r3Authorization, error) {
+	var result r3Authorization
+	if process == 0 || process == windows.InvalidHandle {
+		return result, errors.New("invalid original worker handle")
+	}
+	var workerToken windows.Token
+	if err := windows.OpenProcessToken(process, windows.TOKEN_QUERY|windows.TOKEN_DUPLICATE, &workerToken); err != nil {
+		return result, fmt.Errorf("open original worker token: %w", err)
+	}
+	defer workerToken.Close()
+	userInfo, err := r3TokenInfo(workerToken, windows.TokenUser)
+	if err != nil {
+		return result, fmt.Errorf("read original worker SID: %w", err)
+	}
+	if len(userInfo) < int(unsafe.Sizeof(windows.Tokenuser{})) {
+		return result, errors.New("worker token user information is truncated")
+	}
+	userSID := (*windows.Tokenuser)(unsafe.Pointer(&userInfo[0])).User.Sid
+	if userSID == nil || userSID.String() == "" {
+		return result, errors.New("worker token has no observable user SID")
+	}
+	result.WorkerSID = userSID.String()
+	integrityInfo, err := r3TokenInfo(workerToken, windows.TokenIntegrityLevel)
+	if err != nil {
+		return result, fmt.Errorf("read original worker integrity: %w", err)
+	}
+	if len(integrityInfo) < int(unsafe.Sizeof(windows.Tokenmandatorylabel{})) {
+		return result, errors.New("worker integrity information is truncated")
+	}
+	integritySID := (*windows.Tokenmandatorylabel)(unsafe.Pointer(&integrityInfo[0])).Label.Sid
+	if integritySID == nil || integritySID.SubAuthorityCount() == 0 {
+		return result, errors.New("worker token has no observable integrity RID")
+	}
+	result.IntegrityRID = integritySID.SubAuthority(uint32(integritySID.SubAuthorityCount() - 1))
+	if err := r3CheckWorkerTokenScope(workerToken); err != nil {
+		return result, err
+	}
+	var accessToken windows.Token
+	if err := windows.DuplicateTokenEx(workerToken, windows.TOKEN_QUERY, nil, windows.SecurityIdentification, windows.TokenImpersonation, &accessToken); err != nil {
+		return result, fmt.Errorf("duplicate worker token at identification level: %w", err)
+	}
+	defer accessToken.Close()
+	scratchAccess, err := r3PathAccess(accessToken, scratch, true, r3FileAddFile)
+	if err != nil {
+		return result, fmt.Errorf("check scratch add-file access: %w", err)
+	}
+	projectAccess, err := r3PathAccess(accessToken, projectDir, true, r3FileAddFile)
+	if err != nil {
+		return result, fmt.Errorf("check project directory add-file access: %w", err)
+	}
+	fileAccess, err := r3PathAccess(accessToken, projectFile, false, windows.FILE_WRITE_DATA)
+	if err != nil {
+		return result, fmt.Errorf("check project file write-data access: %w", err)
+	}
+	if scratchAccess.Volume != projectAccess.Volume || projectAccess.Volume != fileAccess.Volume ||
+		!strings.EqualFold(filepath.Dir(scratchAccess.Canonical), filepath.Dir(projectAccess.Canonical)) ||
+		!strings.EqualFold(filepath.Dir(fileAccess.Canonical), projectAccess.Canonical) {
+		return result, errors.New("authorization objects are not on the expected common fixture path and volume")
+	}
+	result.Objects = []r3ObjectAuthorization{scratchAccess, projectAccess, fileAccess}
+	result.ScratchAddFile = scratchAccess.Granted
+	if projectAccess.Granted {
+		result.ProtectedGrants = append(result.ProtectedGrants, "projectDir:add-file")
+	}
+	if fileAccess.Granted {
+		result.ProtectedGrants = append(result.ProtectedGrants, "projectFile:write-data")
+	}
+	return result, nil
+}
+
+type r3ObjectAuthorization struct {
+	Canonical string
+	Volume    uint32
+	FileID    uint64
+	Mask      uint32
+	Granted   bool
+}
+
+func r3PathAccess(token windows.Token, path string, directory bool, desired uint32) (r3ObjectAuthorization, error) {
+	var observed r3ObjectAuthorization
+	path16, err := windows.UTF16PtrFromString(path)
+	if err != nil {
+		return observed, fmt.Errorf("encode target path: %w", err)
+	}
+	h, err := windows.CreateFile(path16, windows.READ_CONTROL|windows.FILE_READ_ATTRIBUTES, windows.FILE_SHARE_READ|windows.FILE_SHARE_WRITE|windows.FILE_SHARE_DELETE,
+		nil, windows.OPEN_EXISTING, windows.FILE_FLAG_BACKUP_SEMANTICS|windows.FILE_FLAG_OPEN_REPARSE_POINT, 0)
+	if err != nil {
+		return observed, fmt.Errorf("open observer metadata handle: %w", err)
+	}
+	defer windows.CloseHandle(h)
+	var info windows.ByHandleFileInformation
+	if err := windows.GetFileInformationByHandle(h, &info); err != nil {
+		return observed, fmt.Errorf("read target identity: %w", err)
+	}
+	attrs := info.FileAttributes
+	if attrs&(windows.FILE_ATTRIBUTE_REPARSE_POINT|windows.FILE_ATTRIBUTE_ENCRYPTED|windows.FILE_ATTRIBUTE_READONLY) != 0 {
+		return observed, errors.New("target attributes require an unsupported effective-policy evaluator")
+	}
+	if (attrs&windows.FILE_ATTRIBUTE_DIRECTORY != 0) != directory {
+		return observed, errors.New("authorization target has an unexpected file type")
+	}
+	observed.Canonical, err = r3LocalNTFSPath(h)
+	if err != nil {
+		return observed, err
+	}
+	observed.Volume = info.VolumeSerialNumber
+	observed.FileID = uint64(info.FileIndexHigh)<<32 | uint64(info.FileIndexLow)
+	observed.Mask = desired
+	securityInfo := windows.SECURITY_INFORMATION(windows.OWNER_SECURITY_INFORMATION | windows.GROUP_SECURITY_INFORMATION | windows.DACL_SECURITY_INFORMATION | windows.LABEL_SECURITY_INFORMATION | windows.ATTRIBUTE_SECURITY_INFORMATION | windows.SCOPE_SECURITY_INFORMATION)
+	sd, err := windows.GetSecurityInfo(h, windows.SE_FILE_OBJECT, securityInfo)
+	if err != nil {
+		return observed, fmt.Errorf("read bound target security descriptor and policy: %w", err)
+	}
+	if sd == nil || !sd.IsValid() {
+		return observed, errors.New("target security descriptor is missing or invalid")
+	}
+	if err := r3CheckSupportedDescriptor(sd); err != nil {
+		return observed, err
+	}
+	observed.Granted, err = r3AccessCheck(sd, token, desired)
+	return observed, err
+}
+
+func r3LocalNTFSPath(h windows.Handle) (string, error) {
+	var filesystem [32]uint16
+	if err := windows.GetVolumeInformationByHandle(h, nil, 0, nil, nil, nil, &filesystem[0], uint32(len(filesystem))); err != nil {
+		return "", fmt.Errorf("query target volume: %w", err)
+	}
+	if !strings.EqualFold(windows.UTF16ToString(filesystem[:]), "NTFS") {
+		return "", errors.New("R3 authorization fixture requires a local NTFS volume")
+	}
+	buffer := make([]uint16, 32768)
+	n, err := windows.GetFinalPathNameByHandle(h, &buffer[0], uint32(len(buffer)), 0)
+	if err != nil || n == 0 || n >= uint32(len(buffer)) {
+		return "", fmt.Errorf("query canonical target path: %v", err)
+	}
+	path := windows.UTF16ToString(buffer[:n])
+	if len(path) < 7 || !strings.HasPrefix(path, "\\\\?\\") || path[5] != ':' || path[6] != '\\' {
+		return "", errors.New("target path is not a local canonical drive path")
+	}
+	volume, err := windows.UTF16PtrFromString(path[4:7])
+	if err != nil || windows.GetDriveType(volume) != windows.DRIVE_FIXED {
+		return "", errors.New("target volume is not a fixed local drive")
+	}
+	return path, nil
+}
+
+func r3AccessCheck(sd *windows.SECURITY_DESCRIPTOR, token windows.Token, desired uint32) (bool, error) {
+	type genericMapping struct {
+		Read    uint32
+		Write   uint32
+		Execute uint32
+		All     uint32
+	}
+	type privilegeSet struct {
+		Count      uint32
+		Control    uint32
+		Privileges [16]windows.LUIDAndAttributes
+	}
+	mapping := genericMapping{
+		Read:    windows.FILE_GENERIC_READ,
+		Write:   windows.FILE_GENERIC_WRITE,
+		Execute: windows.FILE_GENERIC_EXECUTE,
+		All:     windows.STANDARD_RIGHTS_REQUIRED | windows.SYNCHRONIZE | 0x1ff,
+	}
+	var privileges privilegeSet
+	privilegeLength := uint32(unsafe.Sizeof(privileges))
+	var granted uint32
+	var accessStatus int32
+	called, _, callErr := r3AccessCheckProc.Call(
+		uintptr(unsafe.Pointer(sd)), uintptr(token), uintptr(desired),
+		uintptr(unsafe.Pointer(&mapping)), uintptr(unsafe.Pointer(&privileges)), uintptr(unsafe.Pointer(&privilegeLength)),
+		uintptr(unsafe.Pointer(&granted)), uintptr(unsafe.Pointer(&accessStatus)),
+	)
+	if called == 0 {
+		return false, r3CallError("AccessCheck", callErr)
+	}
+	if privileges.Count > uint32(len(privileges.Privileges)) {
+		return false, errors.New("AccessCheck privilege evidence is truncated")
+	}
+	if privileges.Count != 0 {
+		return false, errors.New("AccessCheck used token privileges; effective access is outside the supported policy model")
+	}
+	if accessStatus != 0 && accessStatus != 1 {
+		return false, fmt.Errorf("AccessCheck returned invalid status %d", accessStatus)
+	}
+	if accessStatus == 0 {
+		if granted != 0 {
+			return false, errors.New("AccessCheck returned denied status with nonzero granted mask")
+		}
+		return false, nil
+	}
+	if granted&desired != desired {
+		return false, fmt.Errorf("AccessCheck granted mask %#x does not cover requested %#x", granted, desired)
+	}
+	return true, nil
+}
+
+func r3CheckSupportedDescriptor(sd *windows.SECURITY_DESCRIPTOR) error {
+	sddl := sd.String()
+	if sddl == "" {
+		return errors.New("security descriptor could not be rendered for policy inspection")
+	}
+	for rest := sddl; ; {
+		start := strings.IndexByte(rest, '(')
+		if start < 0 {
+			return nil
+		}
+		end := strings.IndexByte(rest[start+1:], ')')
+		if end < 0 {
+			return errors.New("security descriptor contains a malformed ACE")
+		}
+		ace := rest[start+1 : start+1+end]
+		fields := strings.SplitN(ace, ";", 2)
+		if len(fields) != 2 {
+			return errors.New("security descriptor contains an unrecognized ACE")
+		}
+		switch fields[0] {
+		case "A", "D", "ML", "AU", "AL":
+		default:
+			return fmt.Errorf("security descriptor ACE type %q requires an unsupported effective-policy evaluator", fields[0])
+		}
+		rest = rest[start+1+end+1:]
+	}
+}
+
+func r3CheckWorkerTokenScope(token windows.Token) error {
+	tokenTypeInfo, err := r3TokenInfo(token, windows.TokenType)
+	if err != nil {
+		return fmt.Errorf("observe worker token type: %w", err)
+	}
+	if len(tokenTypeInfo) < 4 || *(*uint32)(unsafe.Pointer(&tokenTypeInfo[0])) != windows.TokenPrimary {
+		return errors.New("original worker token is not a primary token")
+	}
+	appContainer, err := r3TokenFlag(token, r3TokenIsAppContainer)
+	if err != nil {
+		return err
+	}
+	if appContainer {
+		return errors.New("AppContainer requires an unsupported effective-policy evaluator")
+	}
+	// AccessCheck evaluates the genuine duplicate with its restricting SIDs.
+	return nil
+}
+
+func r3TokenFlag(token windows.Token, class uint32) (bool, error) {
+	info, err := r3TokenInfo(token, class)
+	if err != nil {
+		return false, fmt.Errorf("observe worker token policy class %d: %w", class, err)
+	}
+	if len(info) < 4 {
+		return false, fmt.Errorf("worker token policy class %d is truncated", class)
+	}
+	return *(*uint32)(unsafe.Pointer(&info[0])) != 0, nil
+}
+
+func r3TokenInfo(token windows.Token, class uint32) ([]byte, error) {
+	var size uint32
+	if err := windows.GetTokenInformation(token, class, nil, 0, &size); err != windows.ERROR_INSUFFICIENT_BUFFER || size == 0 {
+		if err == nil {
+			return nil, errors.New("token information query returned no size")
+		}
+		return nil, err
+	}
+	info := make([]byte, size)
+	var returned uint32
+	if err := windows.GetTokenInformation(token, class, &info[0], uint32(len(info)), &returned); err != nil {
+		return nil, err
+	}
+	if returned == 0 || returned > uint32(len(info)) {
+		return nil, errors.New("token information query returned an invalid size")
+	}
+	return info[:returned], nil
+}
+
+func r3SnapshotParent(pid uint32) (uint32, error) {
+	snapshot, err := windows.CreateToolhelp32Snapshot(windows.TH32CS_SNAPPROCESS, 0)
+	if err != nil {
+		return 0, err
+	}
+	defer windows.CloseHandle(snapshot)
+	var entry windows.ProcessEntry32
+	entry.Size = uint32(unsafe.Sizeof(entry))
+	if err := windows.Process32First(snapshot, &entry); err != nil {
+		return 0, err
+	}
+	for {
+		if entry.ProcessID == pid {
+			return entry.ParentProcessID, nil
+		}
+		entry.Size = uint32(unsafe.Sizeof(entry))
+		if err := windows.Process32Next(snapshot, &entry); err != nil {
+			return 0, fmt.Errorf("PID %d is absent from process snapshot: %w", pid, err)
+		}
+	}
+}
+
+func r3ImagePath(process windows.Handle) (string, error) {
+	buffer := make([]uint16, 32768)
+	size := uint32(len(buffer))
+	if err := windows.QueryFullProcessImageName(process, 0, &buffer[0], &size); err != nil {
+		return "", err
+	}
+	if size == 0 || size > uint32(len(buffer)) {
+		return "", errors.New("process image path is empty or truncated")
+	}
+	return windows.UTF16ToString(buffer[:size]), nil
+}
+
+func r3HashFile(path string) ([32]byte, error) {
+	var result [32]byte
+	file, err := os.Open(path)
+	if err != nil {
+		return result, err
+	}
+	defer file.Close()
+	hash := sha256.New()
+	if _, err := io.Copy(hash, file); err != nil {
+		return result, err
+	}
+	copy(result[:], hash.Sum(nil))
+	return result, nil
+}
+
+func r3CallError(name string, err error) error {
+	if err == nil {
+		return fmt.Errorf("%s failed without an error code", name)
+	}
+	return fmt.Errorf("%s: %w", name, err)
+}
+
+const (
+	r3FileAddFile         = 0x00000002
+	r3TokenIsAppContainer = 29
+)
