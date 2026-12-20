@@ -52,7 +52,7 @@ func (export modelAPIExport) projectFeatures(key string) ([]bc.FeatureEvidence, 
 	}
 	var features []bc.FeatureEvidence
 	for _, e := range export.elements {
-		if e.IsLibraryElement || (e.Type != "ActionDefinition" && e.Type != "ActionUsage") {
+		if e.IsLibraryElement || (e.Type != "ActionDefinition" && !strings.HasSuffix(e.Type, "ActionUsage")) {
 			continue
 		}
 		if e.Name != "" && e.QualifiedName == "" {
@@ -79,7 +79,11 @@ func effectiveActions(action apiElement, byID map[string]*apiElement) ([]string,
 		if usage == nil {
 			return nil, errors.New("unresolved effective usage")
 		}
-		if usage.IsLibraryElement || usage.Type != "ActionUsage" || seen[usage.ID] {
+		if usage.IsLibraryElement || !strings.HasSuffix(usage.Type, "ActionUsage") || seen[usage.ID] {
+			continue
+		}
+		// Anonymous usages have no declared identity to report.
+		if usage.Name == "" && usage.QualifiedName == "" {
 			continue
 		}
 		if usage.QualifiedName == "" {

@@ -69,3 +69,24 @@ func TestFeatureLookupDefaultsOff(t *testing.T) {
 		t.Fatalf("lookup enabled by default %+v", got.Features)
 	}
 }
+
+func TestFeatureLookupRetainsNamedActionsBesideAnonymousUsage(t *testing.T) {
+	t.Setenv("SYSENG_ENABLE_FEATURE_LOOKUP", "1")
+	scope := bc.EvidenceScope{ProjectId: "p", SnapshotId: "s"}
+	root := writeEvidenceFixture(t, map[string]string{"model/entry.sysml": "package Example { action def Leaf; action def Root { action : Leaf; action nextStep; perform action called : Leaf; } }"})
+	for _, key := range []string{"Example::Root", "Example::Root::called"} {
+		t.Run(key, func(t *testing.T) {
+			got := runEvidenceCall(t, root, scope, bc.ModelEvidenceCall{Scope: scope, ModelEntry: "model/entry.sysml", Operation: bc.ModelEvidenceOperationInspectFeatures, Exchange: &bc.EvidenceExchange{InvocationId: "i", RequestId: "r"}, FeatureSelection: &key})
+			if got.Blocker != nil {
+				t.Fatal(*got.Blocker)
+			}
+			want := []string{key}
+			if key == "Example::Root" {
+				want = append(want, key+"::nextStep", key+"::called")
+			}
+			if len(got.Features) != 1 || !slices.Equal(got.Features[0].Actions, want) {
+				t.Fatalf("lost named actions %+v", got.Features)
+			}
+		})
+	}
+}
