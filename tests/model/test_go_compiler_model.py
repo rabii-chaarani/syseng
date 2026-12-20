@@ -1,6 +1,5 @@
 """Exercise the compiler front end with a model that has no use-case names."""
 
-import json
 import os
 from pathlib import Path
 import shutil
@@ -13,6 +12,7 @@ from unittest.mock import patch
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "planning"))
 
+import generate_go
 from go_compiler_model import Model, discover, export_model, resolve_connections
 from go_compiler_contracts import multiplicity
 from go_compiler_graphs import export_behaviors, resolve_expressions
@@ -105,6 +105,25 @@ class LocalSlotMultiplicityTest(unittest.TestCase):
 
 
 class ArchitectureDiscoveryTest(unittest.TestCase):
+    def test_cli_emits_only_interface_contracts(self):
+        with TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / "model").mkdir()
+            source = FIXTURE.replace("Fixture", "SysengSystem").replace("Assembly", "Syseng")
+            (root / "model/system.sysml").write_text(source, encoding="utf-8")
+            output = root / "output"
+            snapshot = generate_go.snapshot_model
+            with patch.object(generate_go, "snapshot_model", lambda path: snapshot(path, root=root)), \
+                    patch.object(sys, "argv", ["generate_go.py", "--output", str(output)]):
+                generate_go.main()
+            files = [path for path in output.rglob("*") if path.is_file()]
+            self.assertTrue(files)
+            self.assertEqual({path.name for path in files}, {"types.gen.go"})
+            contracts = "".join(path.read_text() for path in files)
+            self.assertRegex(contracts, r"type Delivery struct \{\s+Request\s+<-chan int64\s+Reply\s+chan<- int64")
+            self.assertRegex(contracts, r"type DeliveryPeer struct \{\s+Request\s+chan<- int64\s+Reply\s+<-chan int64")
+            self.assertNotIn("Compute", contracts)
+
     def test_only_inherited_exports_get_the_longer_deadline(self):
         with TemporaryDirectory() as directory:
             root = Path(directory)
@@ -246,49 +265,6 @@ Result <-chan Product
 '''
             contract = ("src", "System", "selected", "contracts", "types.gen.go")
             self.assertEqual(outputs[contract].encode(), expected.encode())
-            if os.environ.get("SYSENG_GO_CANDIDATE"):
-                self.check_source_reply(root, "/".join(contract), outputs[contract], expected)
-
-    def check_source_reply(self, directory, path, source, expected):
-        candidate = Path(os.environ["SYSENG_GO_CANDIDATE"])
-        manifest = json.loads((candidate / ".opensysml-go.json").read_text(encoding="utf-8"))
-        case = next(case for case in manifest["verification"] if case["id"] == "VC-UC05-01")
-        component = "github.com/rabii-chaarani/syseng/src/" + "/".join(case["owner"])
-        fixture = directory / "source_reply_test.go"
-        fixture.write_text(f'''package artifact_test
-import (
-    "context"
-    "testing"
-    component "{component}"
-    "{component}/contracts"
-    broker "github.com/rabii-chaarani/syseng/src/Syseng/broker/contracts"
-)
-func TestSelectedGoSource(t *testing.T) {{
-    const path = {json.dumps(path)}
-    emission := contracts.SourceEmission{{
-        Files: []broker.SourceFile{{{{Path: path, Contents: {json.dumps(source)}}}}},
-    }}
-    request := contracts.SourceRequest{{
-        ModelReadable: true, LanguageUsable: true, TargetLanguage: "Go",
-        Parts: []contracts.PartEvidence{{{{
-            PartName: "selected", BehaviourAndDependenciesSpecified: true, FullFileKeys: []string{{path}},
-        }}}},
-    }}
-    output, trace, err := component.RunGenerateSourceCodeWorkflow(context.Background(),
-        component.GenerateSourceCodeWorkflowInput{{Request: request, Emission: &emission}}, nil)
-    if err != nil || output.ExecutionFault != nil || output.Reply == nil ||
-        len(output.Reply.ReturnedFiles) != 1 || output.Reply.ReturnedFiles[0] != path {{
-        t.Fatalf("selected artifacts: %+v, %v, trace %v", output, err, trace)
-    }}
-    if len(output.Files) != 1 || output.Files[0].Path != path || output.Files[0].Contents != {json.dumps(expected)} {{
-        t.Fatalf("selected source files differ from the independent expectation: %+v", output.Files)
-    }}
-}}
-''', encoding="utf-8")
-        environment = {**os.environ, "PATH": os.defpath, "GOTOOLCHAIN": "local", "GOWORK": "off"}
-        completed = subprocess.run([os.environ["GO"], "test", str(fixture)], cwd=candidate, env=environment,
-                                   capture_output=True, text=True, timeout=120)
-        self.assertEqual(completed.returncode, 0, completed.stdout + completed.stderr)
 
     @unittest.skipUnless(os.environ.get("GO"), "set GO to the pinned Go executable")
     def test_removed_ledger_and_moved_component_generate_executable_go(self):

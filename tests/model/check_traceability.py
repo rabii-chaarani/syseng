@@ -274,7 +274,7 @@ def main():
         return 2
     if str(root / "planning") not in sys.path:
         sys.path.insert(0, str(root / "planning"))
-    from generate_scaffold import snapshot_model
+    from go_compiler_model import snapshot_model
 
     with TemporaryDirectory(prefix="syseng-traceability-") as directory:
         scratch = Path(directory)

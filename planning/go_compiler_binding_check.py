@@ -6,6 +6,7 @@ import os
 from pathlib import Path, PurePosixPath
 import re
 import shutil
+import stat
 import subprocess
 import sys
 from tempfile import TemporaryDirectory
@@ -13,15 +14,14 @@ from tempfile import TemporaryDirectory
 ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT / "planning"), str(ROOT / "tests" / "model")]
 
-from generate_scaffold import snapshot_model
 from go_compiler_action_bindings import RUNTIME_IMPORT
 from go_compiler_emit import generate
 from go_compiler_graphs import export_behaviors
 from go_compiler_inventory import inventory
-from go_compiler_model import SUBJECT, discover, export_model
-from go_compiler_publish import MANIFEST, digest, read
+from go_compiler_model import SUBJECT, discover, export_model, snapshot_model
 
 
+MANIFEST = ".opensysml-go.json"
 RUNTIME = RUNTIME_IMPORT
 RUNTIME_DIRECTORIES = ("src/Syseng/modelruntime", "src/Syseng/modelvalue")
 PR1_BASELINE_MODEL_SHA256 = "9af7d00cc3709ecc34f5fb422a950e9812d860e32a37cc1a3c5123767e7c944b"
@@ -156,6 +156,37 @@ def _executable(value, root):
     if location is None:
         raise ValueError(f"Executable not found: {value}")
     return Path(location).resolve(strict=True)
+
+
+def digest(content):
+    return hashlib.sha256(content).hexdigest()
+
+
+def checked_path(root, name):
+    path = PurePosixPath(name)
+    if (path.is_absolute() or ".." in path.parts or "\\" in name or ":" in name
+            or not path.parts or path.as_posix() != name):
+        raise ValueError(f"Invalid generated path {name!r}")
+    if name != MANIFEST:
+        if path.parts[0] not in {"src", "tests"} or path.suffix != ".go":
+            raise ValueError(f"Generated path is outside the Go tree: {name}")
+    target = root
+    for part in path.parts:
+        target /= part
+        try:
+            attributes = target.lstat()
+        except FileNotFoundError:
+            continue
+        if stat.S_ISLNK(attributes.st_mode) or getattr(attributes, "st_file_attributes", 0) & 1024:
+            raise ValueError(f"Generated path crosses a link or reparse point: {target}")
+    return target
+
+
+def read(root, name):
+    try:
+        return checked_path(root, name).read_bytes()
+    except FileNotFoundError:
+        return None
 
 
 def _source_name(path):

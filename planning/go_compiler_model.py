@@ -1,14 +1,33 @@
 """Load OpenSysML's resolved model and discover concrete behavior owners."""
 
 from dataclasses import dataclass
+import hashlib
 import json
 from pathlib import Path
 import re
 import subprocess
 
 
+ROOT = Path(__file__).resolve().parents[1]
 SUBJECT = "SysengSystem::Syseng"
 BEHAVIOR = {"PerformActionUsage": "action", "ExhibitStateUsage": "state"}
+
+
+def snapshot_model(destination, *, root=ROOT):
+    sources = sorted((root / "model").rglob("*.sysml"))
+    if not sources:
+        raise ValueError("No SysML source files found.")
+    digest = hashlib.sha256()
+    snapshot = []
+    for path in sources:
+        relative = path.relative_to(root)
+        data = path.read_bytes()
+        target = destination / relative
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_bytes(data)
+        digest.update(relative.as_posix().encode() + b"\0" + hashlib.sha256(data).digest())
+        snapshot.append(target)
+    return digest.hexdigest(), snapshot
 
 
 def refs(element, field):
