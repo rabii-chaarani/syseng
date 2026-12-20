@@ -201,3 +201,18 @@ func TestLinkedCheckAdmissionIsOneShot(t *testing.T) {
 		}
 	}
 }
+
+func TestLinkedCheckDetachedIngressExpires(t *testing.T) {
+	c, request := registeredCheck()
+	c.Execute = func(context.Context, bc.VerificationTarget) bc.RunnerObservation {
+		t.Error("launched after ingress retirement")
+		return bc.RunnerObservation{}
+	}
+	payload, _ := json.Marshal(request)
+	verified, retire := engineeradmission.WithVerifiedIngress(t.Context(), c.Caller, payload)
+	admission, err := c.Admit(context.WithoutCancel(verified), c.Caller, payload)
+	retire()
+	if err == nil {
+		admission.Execute(t.Context(), c.Target)
+	}
+}

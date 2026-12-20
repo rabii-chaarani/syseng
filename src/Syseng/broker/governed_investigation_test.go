@@ -97,3 +97,23 @@ func TestGovernedInvestigationProviders(t *testing.T) {
 		})
 	}
 }
+
+func TestDetachedInvestigationExpiresWithIngress(t *testing.T) {
+	caller := api.AuthenticatedCaller{PrincipalId: "e", ProjectId: "p", Role: api.CallerRoleEngineer}
+	payload, err := json.Marshal(api.InvestigateFeature{Model: api.ModelSelection{SnapshotKey: "s", ModelEntry: "model/main.sysml"}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	verified, retire := engineeradmission.WithVerifiedIngress(t.Context(), caller, payload)
+	detached, cancel := context.WithCancel(context.WithoutCancel(verified))
+	defer cancel()
+	bound, release, err := engineeradmission.BindInvestigation(detached, caller, payload)
+	retire()
+	if err != nil {
+		return
+	}
+	defer release()
+	if _, _, err := engineeradmission.ConsumeInvestigation(bound, payload); err == nil {
+		t.Fatal("retired investigation accepted")
+	}
+}

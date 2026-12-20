@@ -20,7 +20,7 @@ func (c LinkedCheck) Admit(ctx context.Context, caller api.AuthenticatedCaller, 
 	if err := ctx.Err(); err != nil {
 		return nil, err
 	}
-	call, err := engineeradmission.ConsumeVerification(ctx, caller, payload)
+	call, ingress, err := engineeradmission.ConsumeVerification(ctx, caller, payload)
 	if err != nil {
 		return nil, err
 	}
@@ -40,5 +40,5 @@ func (c LinkedCheck) Admit(ctx context.Context, caller api.AuthenticatedCaller, 
 		target.Functions = slices.Clone(target.Functions)
 		r.Target = &target
 	}
-	return &CheckAdmission{lifetime: ctx, claimed: new(atomic.Bool), registration: c, dispatch: bc.WorkflowDispatch{Caller: caller, InvocationId: id, Request: call}, resolution: r}, nil
+	return &CheckAdmission{ingress: ingress, lifetime: ctx, claimed: new(atomic.Bool), registration: c, dispatch: bc.WorkflowDispatch{Caller: caller, InvocationId: id, Request: call}, resolution: r}, nil
 }

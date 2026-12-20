@@ -25,6 +25,7 @@ type LinkedCheck struct {
 
 // CheckAdmission carries one invocation and its single-use launch authority.
 type CheckAdmission struct {
+	ingress      context.Context
 	lifetime     context.Context
 	claimed      *atomic.Bool
 	registration LinkedCheck
