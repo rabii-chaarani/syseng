@@ -50,3 +50,27 @@ func TestTraceProofRequiresOneEstablishedEndpoint(t *testing.T) {
 		})
 	}
 }
+
+func TestTraceLinkRequiresExclusiveSelection(t *testing.T) {
+	scope := bc.EvidenceScope{ProjectId: "p", SnapshotId: "r"}
+	model := bc.BoundModelSelection{Scope: scope, ModelEntry: "model/main.sysml"}
+	for _, mode := range []string{"blank selection", "mixed feature", "mixed model"} {
+		binding := bc.TraceEvidenceBinding{Repository: scope, Model: model, Graph: bc.TraceRepositoryGraphSelection{Generation: new("g")}, EndpointKind: bc.EndpointKindFunctionEndpoint, SelectionKey: "Run"}
+		call := bc.RepositoryEvidenceCall{Scope: scope, UseCaseId: "UC09", Exchange: &bc.EvidenceExchange{InvocationId: "i", RequestId: "r"}, TraceLinks: &bc.TraceRepositoryLinkCall{PinnedSelection: binding, EndpointId: "pkg.Run"}}
+		switch mode {
+		case "blank selection":
+			call.TraceLinks.PinnedSelection.SelectionKey = " "
+		case "mixed feature":
+			call.Selection = []string{"Other"}
+		case "mixed model":
+			call.RelatedModel = &model
+		}
+		got := roundTripRepositoryEvidence(t, call, func(context.Context, bc.RepositoryEvidenceCall) (bc.RepositoryEvidenceResult, error) {
+			t.Errorf("%s reached provider", mode)
+			return bc.RepositoryEvidenceResult{}, nil
+		})
+		if got.Exchange == nil || *got.Exchange != *call.Exchange || len(got.Gaps) == 0 {
+			t.Errorf("lost refusal for %s", mode)
+		}
+	}
+}

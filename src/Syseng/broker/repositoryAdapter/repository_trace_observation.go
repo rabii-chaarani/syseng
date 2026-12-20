@@ -12,6 +12,9 @@ import (
 const traceUseCase = "UC09"
 
 func validateTraceRequest(call contracts.RepositoryEvidenceCall) error {
+	if call.RelatedModel != nil || len(call.Selection) != 0 {
+		return errors.New("UC09 requires only the pinned trace selection")
+	}
 	if call.Exchange == nil || strings.TrimSpace(call.Exchange.InvocationId) == "" || strings.TrimSpace(call.Exchange.RequestId) == "" {
 		return errors.New("UC09 repository evidence exchange is incomplete")
 	}
@@ -21,9 +24,6 @@ func validateTraceRequest(call contracts.RepositoryEvidenceCall) error {
 	if call.TraceSelection != nil {
 		if call.TraceSelection.EndpointKind != contracts.EndpointKindFunctionEndpoint {
 			return errors.New("UC09 repository selection must identify a function endpoint")
-		}
-		if strings.TrimSpace(call.TraceSelection.SelectionKey) == "" {
-			return errors.New("UC09 repository selection is incomplete")
 		}
 		return validateTraceBinding(call.Scope, *call.TraceSelection)
 	}
@@ -49,6 +49,9 @@ func validateTraceRequest(call contracts.RepositoryEvidenceCall) error {
 }
 
 func validateTraceBinding(scope contracts.EvidenceScope, binding contracts.TraceEvidenceBinding) error {
+	if strings.TrimSpace(binding.SelectionKey) == "" {
+		return errors.New("UC09 repository selection is incomplete")
+	}
 	if binding.Repository != scope {
 		return errors.New("UC09 trace binding repository scope does not match the request")
 	}
