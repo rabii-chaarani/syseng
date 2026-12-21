@@ -118,6 +118,15 @@ immutable presentation to one project and authenticated engineer across
 restart. The owner retains the corresponding stage approvals. Agent replies
 omit `finalEvidence` and convey only status and a safe reason for this route.
 
+An ordinary `withhold` can include `feedbackKind`. On the protected CLI
+use `--feedback-kind` with `clearCorrection`, `unresolvedDecision` or
+`affectsEarlierApproval`. Only the last kind requires `--earlier-offer-id`
+(`earlierOfferId` on the wire). The reply identifies the current
+`earlierRevision` for a separate authenticated reopening. Unresolved
+feedback blocks replacement until clarification on the same offer.
+Clear feedback returns `retry` for a revised submission. Omit scenario
+decisions and final confirmations when sending feedback.
+
 Final approval requires `finalConfirmation` with `architectureReviewed`,
 `expectedBehaviourConfirmed` and `simplicityConfirmed` explicitly true.
 On the engineer CLI, supply all three values using

@@ -33,18 +33,19 @@ def check(generated):
     if (f"// Base model SHA-256: {base}\n" not in product or
             f"// UC01 final review projection SHA-256: {revision}\n" not in product):
         raise ValueError("Missing separate base and final review model provenance")
-    for name in ("UC01Decision", "UC01FinalOffer"):
+    for name in ("UC01Decision", "UC01FinalOffer", "UC01FeedbackKind"):
         if declaration(standalone, name) != declaration(owner, name):
             raise ValueError(f"The Design Control declaration differs for {name}")
     for name in ("DecideReviewOffer", "ReviewReceipt", "UC01FinalConfirmation"):
         expected = declaration(standalone, name)
         for symbol, package in (("UC01Decision", "contractsSysengBrokerDesignControl"),
                                 ("UC01FinalOffer", "contractsSysengBrokerDesignControl"),
+                                ("UC01FeedbackKind", "contractsSysengBrokerDesignControl"),
                                 ("UC01Outcome", "contractbase")):
             expected = re.sub(rf"(?<![.\w]){symbol}\b", f"{package}.{symbol}", expected)
         if expected != declaration(product, name):
             raise ValueError(f"Standalone and integrated contracts differ for {name}")
-    print("Verified three final review declarations and two Design Control types")
+    print("Verified three final review declarations and three Design Control types")
 
 
 if __name__ == "__main__":
