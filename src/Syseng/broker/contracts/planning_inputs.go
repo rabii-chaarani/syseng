@@ -4,8 +4,9 @@ import (
 	"crypto/sha256"
 	"encoding/json"
 	"fmt"
-	"github.com/rabii-chaarani/syseng/src/Syseng/internal/contractbase"
 	"os"
+
+	"github.com/rabii-chaarani/syseng/src/Syseng/internal/contractbase"
 )
 
 func PlanningAdmissionEnabled() bool {

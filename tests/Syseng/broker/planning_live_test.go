@@ -3,14 +3,15 @@ package broker_test
 import (
 	"context"
 	"fmt"
+	"path/filepath"
+	"slices"
+	"testing"
+
 	"github.com/rabii-chaarani/syseng/src/Syseng/broker"
 	bc "github.com/rabii-chaarani/syseng/src/Syseng/broker/contracts"
 	"github.com/rabii-chaarani/syseng/src/Syseng/broker/gateway"
 	pc "github.com/rabii-chaarani/syseng/src/Syseng/broker/planning/contracts"
 	api "github.com/rabii-chaarani/syseng/src/Syseng/contracts"
-	"path/filepath"
-	"slices"
-	"testing"
 )
 
 func livePlanning(t *testing.T, run func(context.Context, *gateway.OperationGateway, api.AuthenticatedCaller) error) {

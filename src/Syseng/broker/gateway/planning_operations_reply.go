@@ -4,8 +4,8 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	bc "github.com/rabii-chaarani/syseng/src/Syseng/broker/contracts"
 
+	bc "github.com/rabii-chaarani/syseng/src/Syseng/broker/contracts"
 	"github.com/rabii-chaarani/syseng/src/Syseng/contracts"
 )
 
@@ -17,6 +17,7 @@ func (gateway *OperationGateway) receivePlanningReply(ctx context.Context, reque
 		return gateway.checkPlanningReply(ctx, requestID, staged, ok)
 	}
 }
+
 func (gateway *OperationGateway) checkPlanningReply(ctx context.Context, requestID string, staged *bc.StagedWorkflowResult, ok bool) (contracts.PlanningReply, error) {
 	gateway.planningPending = false
 	gateway.planningReceiptFlow = false

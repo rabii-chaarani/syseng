@@ -4,10 +4,11 @@ import (
 	"context"
 	"crypto/rand"
 	"errors"
+	"strings"
+
 	bc "github.com/rabii-chaarani/syseng/src/Syseng/broker/contracts"
 	"github.com/rabii-chaarani/syseng/src/Syseng/broker/planning"
 	api "github.com/rabii-chaarani/syseng/src/Syseng/contracts"
-	"strings"
 )
 
 func (g *OperationGateway) StartPlanningForDelivery(ctx context.Context, caller api.AuthenticatedCaller, start api.StartPlanning) (api.PlanningReply, func(context.Context, api.PlanningReply) error, error) {

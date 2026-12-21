@@ -3,9 +3,9 @@ package gateway
 import (
 	"context"
 	"errors"
-	brokercontracts "github.com/rabii-chaarani/syseng/src/Syseng/broker/contracts"
 	"strings"
 
+	brokercontracts "github.com/rabii-chaarani/syseng/src/Syseng/broker/contracts"
 	"github.com/rabii-chaarani/syseng/src/Syseng/contracts"
 )
 
