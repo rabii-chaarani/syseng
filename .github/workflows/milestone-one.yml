@@ -111,10 +111,14 @@ jobs:
           TMPDIR: /private/tmp
         run: |
           go test -count=1 ./src/Syseng/engineerCli ./src/Syseng/broker -run '^(TestParseReviewCommand|TestDecodeEngineerReviewDecision)'
-          go test -json -count=1 ./tests/Syseng/broker -run '^(TestDarwinEngineerReview.*|TestGovernedReview.*Startup.*|TestDarwinUnix.*|TestDarwinEngineerUC06.*)$' | tee "$RUNNER_TEMP/review.jsonl"
+          go test -json -count=1 ./src/Syseng/broker ./tests/Syseng/broker -run '^(TestNativePlanning.*|TestDarwinEngineerReview.*|TestGovernedReview.*Startup.*|TestDarwinUnix.*|TestDarwinEngineerUC06.*)$' | tee "$RUNNER_TEMP/review.jsonl"
           python3 - "$RUNNER_TEMP/review.jsonl" <<'PY'
           import json, sys
-          required = {"TestDarwinEngineerReviewFeedbackCLIWireRoundTrip",
+          required = {"TestNativePlanningBindingIsDisabledAndCannotComeFromJSON",
+                      "TestNativePlanningHostBindsProtectedReadersToSharedOwner",
+                      "TestNativePlanningSourceReusesExclusiveStoreOwner",
+                      "TestNativePlanningBindingFailsClosedWithoutEvidence",
+                      "TestDarwinEngineerReviewFeedbackCLIWireRoundTrip",
                       "TestDarwinEngineerReviewFinalConfirmationCLIWireRoundTrip",
                       "TestDarwinEngineerReviewEndpointUsesOptInTypedPeer", "TestDarwinEngineerReviewCLIWiring",
                       "TestDarwinEngineerReviewRejectsAmbiguousEnvelopeBeforeDispatch",
