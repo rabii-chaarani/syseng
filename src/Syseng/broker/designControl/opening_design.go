@@ -3,6 +3,7 @@ package designcontrol
 import (
 	"context"
 	"errors"
+	"os"
 
 	brokercontracts "github.com/rabii-chaarani/syseng/src/Syseng/broker/contracts"
 	owner "github.com/rabii-chaarani/syseng/src/Syseng/broker/designControl/contracts"
@@ -13,7 +14,7 @@ import (
 
 // OpeningDesign evaluates the initial interview in its provider-free occurrence.
 func OpeningDesign(ctx context.Context, dispatch brokercontracts.WorkflowDispatch) (*brokercontracts.StagedWorkflowResult, OpeningDesignTrace, error) {
-	return openingDesign(ctx, dispatch, false)
+	return openingDesign(ctx, dispatch, os.Getenv("SYSENG_ENABLE_GUIDED_DESIGN") == "1")
 }
 
 // GuidedOpeningDesign enables focused prompts and keeps the needs draft private to the owner.
