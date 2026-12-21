@@ -15,6 +15,7 @@ import (
 )
 
 type OperationGateway struct {
+	PlanningInputs    planningInputStore
 	Records           brokercontracts.ProjectRecordsPortPeer
 	Plans             brokercontracts.WorkflowDispatchPortPeer
 	ToolAvailable     func(context.Context, string) (bool, error)

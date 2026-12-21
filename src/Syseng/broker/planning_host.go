@@ -33,6 +33,17 @@ func WithPlanningHost(ctx context.Context, path string, config PlanningHostConfi
 	if ctx == nil || serve == nil || !bc.PlanningAdmissionEnabled() || strings.TrimSpace(path) == "" || strings.TrimSpace(config.Profile) == "" || config.ToolAvailable == nil || config.Revision == nil || config.Rules == nil {
 		return errors.New("planning host requires enabled protected profile and providers")
 	}
+	return runPlanningStore(ctx, path, config.Policies, func(ctx context.Context, g *gateway.OperationGateway, store *records.PolicyStore) error {
+		g.PlanningRevision = config.Revision
+		g.PlanningRules = config.Rules
+		g.ToolAvailable = config.ToolAvailable
+		g.BindAgentCall = gateway.BindCatalogCall
+		endpoint := CatalogEndpoint{Enabled: true, Profile: config.Profile, Records: g.Records, Policy: store, ToolAvailable: g.ToolAvailable}
+		return serve(ctx, &PlanningHost{owner: g, endpoint: endpoint})
+	})
+}
+
+func runPlanningStore(ctx context.Context, path string, policies []records.CurrentAttemptPolicyConfig, operation func(context.Context, *gateway.OperationGateway, *records.PolicyStore) error) error {
 	var store *records.PolicyStore
 	start := func(ctx context.Context, path string, port bc.ProjectRecordsPort) (<-chan struct{}, <-chan error) {
 		ready := make(chan struct{})
@@ -42,7 +53,7 @@ func WithPlanningHost(ctx context.Context, path string, config PlanningHostConfi
 			store, err = records.OpenPolicyStore(ctx, path)
 			if err == nil {
 				defer store.Close()
-				err = store.InitializeCurrentPolicies(ctx, config.Policies)
+				err = store.InitializeCurrentPolicies(ctx, policies)
 			}
 			if err == nil {
 				err = store.RunWithReadiness(ctx, port, ready)
@@ -52,12 +63,8 @@ func WithPlanningHost(ctx context.Context, path string, config PlanningHostConfi
 		return ready, done
 	}
 	return runGovernedWithRecords(ctx, path, start, func(ctx context.Context, g *gateway.OperationGateway) error {
-		g.PlanningRevision = config.Revision
-		g.PlanningRules = config.Rules
-		g.ToolAvailable = config.ToolAvailable
-		g.BindAgentCall = gateway.BindCatalogCall
-		endpoint := CatalogEndpoint{Enabled: true, Profile: config.Profile, Records: g.Records, Policy: store, ToolAvailable: g.ToolAvailable}
-		return serve(ctx, &PlanningHost{owner: g, endpoint: endpoint})
+		g.PlanningInputs = store
+		return operation(ctx, g, store)
 	})
 }
 

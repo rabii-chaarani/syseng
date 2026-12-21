@@ -13,11 +13,14 @@ import (
 // inside the transaction that persists it. Publication retains its own fence.
 type planningPolicyStore interface {
 	CurrentSourcePolicy
-	CommitPlanningEffect(context.Context, api.AgentAttempt, *bc.ProjectRecordUpdate, func(context.Context, bc.StoredAttemptPolicy) error) (*bc.StoreReceipt, error)
+	CommitPlanningEffect(context.Context, api.AgentAttempt, *bc.ProjectRecordUpdate, *string, func(context.Context, bc.StoredAttemptPolicy) error) (*bc.StoreReceipt, error)
 }
 
+type planningInputStore interface {
+	CommitPlanningInput(context.Context, *bc.ProjectRecordUpdate, string) (*bc.StoreReceipt, error)
+}
 type planningWriterKey struct{}
-type planningWriter func(context.Context, *bc.ProjectRecordUpdate) (*bc.StoreReceipt, error)
+type planningWriter func(context.Context, *bc.ProjectRecordUpdate, *string) (*bc.StoreReceipt, error)
 
 func PlanningEffect(attempt api.AgentAttempt, apply func(context.Context) error) ProtectedEffect {
 	return ProtectedEffect{Attempt: attempt, planning: true, Permit: func(context.Context) bool { return bc.PlanningAdmissionEnabled() }, Apply: apply}
@@ -38,8 +41,8 @@ func (a *sourcePublicationAuthority) performPlanning(ctx context.Context, store 
 		}
 		return nil
 	}
-	write := planningWriter(func(ctx context.Context, u *bc.ProjectRecordUpdate) (*bc.StoreReceipt, error) {
-		return store.CommitPlanningEffect(ctx, a.attempt, u, check)
+	write := planningWriter(func(ctx context.Context, u *bc.ProjectRecordUpdate, pin *string) (*bc.StoreReceipt, error) {
+		return store.CommitPlanningEffect(ctx, a.attempt, u, pin, check)
 	})
 	return a.apply(context.WithValue(ctx, planningWriterKey{}, write), e)
 }

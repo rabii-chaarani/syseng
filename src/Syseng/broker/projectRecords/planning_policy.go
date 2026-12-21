@@ -17,7 +17,7 @@ type planningPolicy struct {
 
 // CommitPlanningEffect reuses the Records transaction and receipt path.
 // The policy is read and evaluated under the same SQLite writer lock.
-func (s *PolicyStore) CommitPlanningEffect(ctx context.Context, a api.AgentAttempt, u *bc.ProjectRecordUpdate, check func(context.Context, bc.StoredAttemptPolicy) error) (*bc.StoreReceipt, error) {
+func (s *PolicyStore) CommitPlanningEffect(ctx context.Context, a api.AgentAttempt, u *bc.ProjectRecordUpdate, pin *string, check func(context.Context, bc.StoredAttemptPolicy) error) (*bc.StoreReceipt, error) {
 	if s == nil || u == nil || check == nil || a.Caller != u.Caller || !bc.PlanningAdmissionEnabled() ||
 		(a.Operation != "syseng_plan_start" && a.Operation != "syseng_plan_continue") ||
 		(u.Planning == nil && u.PlanningSave == nil && u.PlanningCheckpoint == nil && u.PlanningApplication == nil && u.PlanningPublication == nil) {
@@ -27,6 +27,9 @@ func (s *PolicyStore) CommitPlanningEffect(ctx context.Context, a api.AgentAttem
 	defer s.mu.RUnlock()
 	if s.db == nil || !s.live || !s.authorizedAttempt(a) {
 		return nil, errors.New("planning authority unavailable")
+	}
+	if pin != nil {
+		ctx = context.WithValue(ctx, acceptedPinKey{}, *pin)
 	}
 	return commitUpdate(context.WithValue(ctx, planningPolicyKey{}, planningPolicy{a, check}), s.db, u)
 }

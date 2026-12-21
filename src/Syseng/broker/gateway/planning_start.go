@@ -59,11 +59,19 @@ func (g *OperationGateway) planWithInputs(ctx context.Context, proof bc.Planning
 		return zero, errors.New("unbound planning record")
 	}
 	accepted.Pending = result.Pending
-	accepted.Identity, err = bc.PlanningRecordIdentity(caller, nil, *result.Record)
+	accepted.Identity, err = bc.PlanningRecordIdentity(caller, &accepted.Pin, *result.Record)
 	if err != nil {
 		return zero, err
 	}
-	receipt, err := g.writePlanningRecords(ctx, &bc.ProjectRecordUpdate{Caller: caller, Planning: result.Record})
+	update := &bc.ProjectRecordUpdate{Caller: caller, Planning: result.Record}
+	var receipt *bc.StoreReceipt
+	if write, ok := ctx.Value(planningWriterKey{}).(planningWriter); ok {
+		receipt, err = write(ctx, update, &accepted.Pin)
+	} else if g.PlanningInputs != nil {
+		receipt, err = g.PlanningInputs.CommitPlanningInput(ctx, update, accepted.Pin)
+	} else {
+		return zero, errors.New("planning input store unavailable")
+	}
 	if err != nil {
 		return zero, err
 	}

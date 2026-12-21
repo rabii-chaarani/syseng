@@ -338,6 +338,9 @@ func commitPlanning(ctx context.Context, db *sql.DB, caller sysengcontracts.Auth
 	} else if !errors.Is(err, sql.ErrNoRows) {
 		return err
 	}
+	if err := retainPlanningPin(ctx, tx, caller, request); err != nil {
+		return err
+	}
 	payload, err = encode(request)
 	if err != nil {
 		return err

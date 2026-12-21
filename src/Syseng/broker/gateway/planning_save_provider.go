@@ -172,7 +172,7 @@ func (gateway *OperationGateway) writePlanningRecords(ctx context.Context, updat
 		}
 	}
 	if write, ok := ctx.Value(planningWriterKey{}).(planningWriter); ok {
-		return write(ctx, update)
+		return write(ctx, update, nil)
 	}
 	if err := sendPlanningValue(ctx, gateway.Records.Update, update); err != nil {
 		return nil, err

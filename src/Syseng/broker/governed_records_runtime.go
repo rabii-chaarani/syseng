@@ -10,6 +10,11 @@ import (
 )
 
 func runGovernedRecords(ctx context.Context, sqlitePath string, operation func(context.Context, *operationgateway.OperationGateway) error) error {
+	if brokercontracts.PlanningAdmissionEnabled() {
+		return runPlanningStore(ctx, sqlitePath, nil, func(ctx context.Context, g *operationgateway.OperationGateway, _ *projectrecords.PolicyStore) error {
+			return operation(ctx, g)
+		})
+	}
 	return runGovernedWithRecords(ctx, sqlitePath, startProjectRecords, operation)
 }
 

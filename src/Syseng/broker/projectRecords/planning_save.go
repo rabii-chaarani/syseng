@@ -798,7 +798,14 @@ func readDurablePlanningRequest(ctx context.Context, db *sql.DB, caller sysengco
 		}
 	}
 
-	var pin *string
+	pin, err := readAcceptedPin(ctx, tx, caller, record)
+	if err != nil {
+		return nil, err
+	}
+	receipt.EstablishedPin = copyPlanningPin(pin)
+	if pin != nil && fence != nil && (fence.Original.PinnedRevisionKey == nil || *pin != *fence.Original.PinnedRevisionKey) {
+		return nil, errors.New("checkpoint changed planning pin")
+	}
 	verifiedNonCommit := false
 	if checkpoint != nil && fence != nil && storeReceipt != nil && application != nil {
 		disposition, outcomeErr := brokercontracts.VerifiedPlanningStoreOutcome(fence.Original, storeReceipt)
