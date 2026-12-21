@@ -58,14 +58,8 @@ func (gateway *OperationGateway) HandleAttempt(
 	if !ok {
 		return errors.New("host observation is unavailable")
 	}
-	if err := gateway.acquireAdmission(ctx); err != nil {
-		return err
-	}
-	defer gateway.releaseAdmission()
-	if err := ctx.Err(); err != nil {
-		return err
-	}
-	conditions, _, err := gateway.attemptPolicyConditions(ctx, observed, dispatch)
+	// Release the shared records lane before delivering to a possibly stalled host.
+	conditions, _, err := gateway.admitReplyConditions(ctx, observed, dispatch)
 	if err != nil {
 		return err
 	}
