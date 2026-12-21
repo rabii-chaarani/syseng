@@ -1,8 +1,14 @@
+//go:build unix
+
 package verification_test
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
+	"github.com/rabii-chaarani/syseng/src/Syseng/codexAdapter"
+	"os"
+	"os/exec"
 	"testing"
 	"time"
 
@@ -43,27 +49,16 @@ func TestCatalogEndpoint(t *testing.T) {
 				})
 				endpoint := broker.CatalogEndpoint{Enabled: true, Profile: profile, Records: owner.Records, Policy: fence,
 					ToolAvailable: func(context.Context, string) (bool, error) { return true, nil },
-					Resolve: func(context.Context, any, string) (api.AgentAttempt, api.HostObservationPort, error) {
-						return a, host, nil
-					},
 					Plan: func(d api.AgentDispatch) ([]gateway.ProtectedEffect, func() api.WorkflowReply) {
 						return []gateway.ProtectedEffect{{Attempt: d.Attempt, Permit: func(context.Context) bool { return true }, Apply: func(context.Context) error { ran <- true; return nil }}}, func() api.WorkflowReply { return api.DraftValidationReply{} }
 					}}
-				server, err := endpoint.Server()
+				dispatch, err := endpoint.Dispatcher()
 				if err != nil {
 					t.Fatal(err)
 				}
-				ct, st := mcp.NewInMemoryTransports()
-				ss, err := server.Connect(ctx, st, nil)
-				if err != nil {
-					t.Fatal(err)
-				}
-				defer ss.Close()
-				cs, err := mcp.NewClient(&mcp.Implementation{Name: profile, Version: "1"}, nil).Connect(ctx, ct, nil)
-				if err != nil {
-					t.Fatal(err)
-				}
-				defer cs.Close()
+				cs := catalogProcess(t, ctx, profile, func(req api.ValidateDrafts, out *json.Encoder) {
+					_ = dispatch(ctx, host, api.AgentDispatch{Attempt: a, Request: req}, func(_ context.Context, r api.WorkflowReply) error { return out.Encode(r) })
+				})
 				res, err := cs.CallTool(ctx, &mcp.CallToolParams{Name: op, Arguments: draftRequest()})
 				if err != nil || res.IsError != (denyAt != 0) || (len(ran) == 1) != allowed {
 					t.Fatalf("allowed=%v reply=%+v err=%v ran=%d", allowed, res, err, len(ran))
@@ -79,4 +74,84 @@ func TestCatalogEndpoint(t *testing.T) {
 			})
 		}
 	}
+}
+
+// The launcher gives the adapter a private dispatch pair separate from MCP stdio.
+func catalogProcess(t *testing.T, ctx context.Context, profile string, serve func(api.ValidateDrafts, *json.Encoder)) *mcp.ClientSession {
+	t.Helper()
+	in, w, err := os.Pipe()
+	if err != nil {
+		t.Fatal(err)
+	}
+	r, out, err := os.Pipe()
+	if err != nil {
+		t.Fatal(err)
+	}
+	cmd := exec.CommandContext(ctx, os.Args[0], "-test.run=^TestCatalogAdapterChild$")
+	cmd.Env = append(os.Environ(), "SYSENG_TEST_PROFILE="+profile)
+	cmd.ExtraFiles = []*os.File{w, r}
+	cmd.Stderr = os.Stderr
+	reader, err := cmd.StdoutPipe()
+	if err != nil {
+		t.Fatal(err)
+	}
+	writer, err := cmd.StdinPipe()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := cmd.Start(); err != nil {
+		t.Fatal(err)
+	}
+	w.Close()
+	r.Close()
+	t.Cleanup(func() { writer.Close(); cmd.Wait() })
+	go func() {
+		defer in.Close()
+		defer out.Close()
+		var req api.ValidateDrafts
+		if json.NewDecoder(in).Decode(&req) == nil {
+			serve(req, json.NewEncoder(out))
+		}
+	}()
+	cs, err := mcp.NewClient(&mcp.Implementation{Name: profile, Version: "1"}, nil).Connect(ctx, &mcp.IOTransport{Reader: reader, Writer: writer}, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { cs.Close() })
+	return cs
+}
+
+func TestCatalogAdapterChild(t *testing.T) {
+	profile := os.Getenv("SYSENG_TEST_PROFILE")
+	if profile == "" {
+		return
+	}
+	out, in := os.NewFile(3, "dispatch"), os.NewFile(4, "reply")
+	err := codexAdapter.ServeCatalogMCP(t.Context(), true, profile, func(ctx context.Context, id any, op string) (api.AgentAttempt, api.AgentDispatchPortPeer, error) {
+		a := agentAttempt("one", op)
+		a.Operation = op
+		a.ProfileId = profile
+		calls := make(chan api.AgentDispatch, 1)
+		replies := make(chan api.WorkflowReply, 1)
+		go func() {
+			defer close(replies)
+			select {
+			case <-ctx.Done():
+				return
+			case d := <-calls:
+				if json.NewEncoder(out).Encode(d.Request) != nil {
+					return
+				}
+				var reply api.DraftValidationReply
+				if json.NewDecoder(in).Decode(&reply) == nil {
+					replies <- reply
+				}
+			}
+		}()
+		return a, api.AgentDispatchPortPeer{Dispatch: calls, Reply: replies}, nil
+	})
+	if err != nil {
+		os.Exit(1)
+	}
+	os.Exit(0)
 }

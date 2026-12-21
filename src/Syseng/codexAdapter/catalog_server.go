@@ -39,3 +39,16 @@ func callCatalog(ctx context.Context, req *mcp.CallToolRequest, profile string, 
 	}
 	return catalogReply(name, tool, reply)
 }
+
+// ServeCatalogMCP runs in the trusted launcher's adapter child. The supplied
+// binding carries requests over its separately authenticated dispatch channel.
+func ServeCatalogMCP(ctx context.Context, enabled bool, profile string, bind CatalogBinding) error {
+	if ctx == nil {
+		return errors.New("catalog server requires a lifetime")
+	}
+	server, err := NewCatalogServer(enabled, profile, bind)
+	if err != nil {
+		return err
+	}
+	return server.Run(ctx, &mcp.StdioTransport{})
+}
