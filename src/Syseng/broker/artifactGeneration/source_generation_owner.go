@@ -8,7 +8,7 @@ import (
 )
 
 type sourceEvidenceSession struct {
-	verifyModel          func(*brokercontracts.ModelEvidenceResult) error
+	contractsOnly        bool
 	port                 brokercontracts.WorkflowDispatchPort
 	invocationID         string
 	selection            brokercontracts.BoundModelSelection

@@ -49,3 +49,18 @@ func observeArtifact(t *testing.T, model string, q api.AgentCall, deny int) api.
 	}
 	return got
 }
+
+func TestArtifactQuietContracts(t *testing.T) {
+	t.Setenv("SYSENG_ENABLE_ARTIFACT_SETUP", "1")
+	q := api.GenerateSource{Model: setupSelection, TargetLanguage: "Go"}
+	for _, deny := range []int{1, 2, 0} {
+		got := observeArtifact(t, contractModel, q, deny)
+		if deny == 0 && len(got.(api.SourceGenerationReply).Files) != 1 {
+			t.Fatal("missing contract", got)
+		}
+	}
+	got := observeArtifact(t, "package Api { action def main; }", q, 0).(api.SourceGenerationReply)
+	if len(got.Files) != 0 || len(got.Blockers) == 0 {
+		t.Fatal("unexpected behavior delivery", got)
+	}
+}

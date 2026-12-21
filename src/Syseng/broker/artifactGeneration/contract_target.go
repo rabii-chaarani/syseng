@@ -33,5 +33,6 @@ func checkContractUnits(plan *sourcePortablePlan, target contractTarget) error {
 		target.validate(u)
 	}
 	sourcePortableMarkCollisions(plan, target.extension)
+	recordContractDependencies(plan)
 	return nil
 }

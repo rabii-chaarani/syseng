@@ -123,3 +123,49 @@ func TestArtifactContractPartition(t *testing.T) {
 		}
 	}
 }
+
+func TestArtifactContractBoundDependency(t *testing.T) {
+	t.Setenv("SYSENG_ENABLE_ARTIFACT_SETUP", "1")
+	model := contractModel + `
+ package Peers {
+ abstract calc def Batch {
+ in attribute values : ScalarValues::Real[*];
+ return attribute valid : ScalarValues::Boolean;
+ }
+ abstract calc def Client { return attribute ok : ScalarValues::Boolean; }
+ dependency from Api::Bounds to Batch;
+ dependency from Client to Api::Bounds;
+ }`
+	peer := strings.Replace(contractModel, "Api", "Safe", 1)
+	q := api.GenerateSource{Model: setupSelection, TargetLanguage: "Go"}
+	for _, tc := range []struct {
+		name, src string
+		paths     []string
+		gap       bool
+	}{
+		{"blocked", model, nil, true},
+		{"partial", model + peer, []string{"Safe/Bounds.go"}, true},
+		{"corrected", strings.Replace(model, "[*]", "", 1), []string{"Api/Bounds.go", "Peers/Batch.go", "Peers/Client.go"}, false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			got, err := runSetup(t, setupAdapter(t, tc.src), q, 0)
+			if err != nil {
+				t.Fatal(err)
+			}
+			r := got.(api.SourceGenerationReply)
+			if r.Incomplete != (tc.gap && len(tc.paths) > 0) || !slices.Equal(r.ReturnedFiles, tc.paths) || !slices.Equal(r.RemainingImplementation, tc.paths) || len(r.Files) != len(tc.paths) {
+				t.Fatalf("dependency delivery: %+v", r)
+			}
+			if !tc.gap {
+				if len(r.AffectedParts)+len(r.UnresolvedDependencies) != 0 {
+					t.Fatal("stale dependencies", r)
+				}
+				return
+			}
+			gaps := strings.Join(r.UnresolvedDependencies, " ")
+			if !slices.Equal(r.AffectedParts, []string{"Api::Bounds", "Peers::Batch", "Peers::Client"}) || !strings.Contains(gaps, "Peers::Batch") || !strings.Contains(gaps, "Api::Bounds") {
+				t.Fatal("dependency provenance", r)
+			}
+		})
+	}
+}
