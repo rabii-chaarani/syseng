@@ -2,7 +2,12 @@ package verification_test
 
 import (
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
+	"encoding/json"
+	"fmt"
 	"slices"
+	"strings"
 	"testing"
 	"time"
 
@@ -114,6 +119,92 @@ func TestMilestone5UC14BlockedExaminationWithholdsUnsupportedEvidence(t *testing
 	}
 }
 
+func TestMilestone5UC14ValidatesExactDraftsInOrderAndRetainsDuplicates(t *testing.T) {
+	drafts := modelvalue.Nonempty[string]{
+		"package Billing { action def Route { then decide policy; } }",
+		"package Billing { action def Route { then decide policy; if allowed then accept; else reject; } }",
+		"package Billing { action def Route { then decide policy; } }",
+	}
+	dispatch, scope := milestone5UC14ValidationDispatch("exam-validation-1", drafts)
+	retained := milestone5UC14RetainedExamination(dispatch, scope, "services/billing")
+	location := "model/SubmittedDraft.sysml:1:32"
+	observations := []brokercontracts.ModelEvidenceResult{
+		{Scope: scope, Diagnostics: &brokercontracts.ModelDiagnostics{Entries: modelvalue.List[brokercontracts.ModelDiagnostic]{{Severity: "error", Text: "unresolved policy branch", SourceLocation: &location}}}},
+		{Scope: scope},
+		{Scope: scope, Diagnostics: &brokercontracts.ModelDiagnostics{Entries: modelvalue.List[brokercontracts.ModelDiagnostic]{{Severity: "error", Text: "unresolved policy branch", SourceLocation: &location}}}},
+	}
+
+	reply, calls := runMilestone5UC14Validation(t, dispatch, retained, observations)
+	if reply.Clarification != nil || len(reply.Receipts) != len(drafts) {
+		t.Fatalf("draft validation reply = %#v", reply)
+	}
+	wantStatuses := modelvalue.List[string]{"failed", "passed", "failed"}
+	for index, receipt := range reply.Receipts {
+		if receipt.Contents != drafts[index] || receipt.Status != wantStatuses[index] {
+			t.Errorf("receipt %d = %#v, want exact draft and status %q", index, receipt, wantStatuses[index])
+		}
+	}
+	if len(calls) != len(drafts) {
+		t.Fatalf("model validation calls = %d, want %d", len(calls), len(drafts))
+	}
+	for index, call := range calls {
+		if call.Scope != scope || call.ModelEntry != "model/system_model.sysml" || call.Operation != brokercontracts.ModelEvidenceOperationValidate ||
+			len(call.Draft) != 1 || call.Draft[0].Contents != drafts[index] || call.Exchange == nil || call.Exchange.RequestId == "" {
+			t.Errorf("model validation call %d = %#v", index, call)
+		}
+	}
+}
+
+func TestMilestone5UC14ValidationRetainsFindingsOnInterruptedCheck(t *testing.T) {
+	drafts := modelvalue.Nonempty[string]{"package Billing { action def Route { then decide policy; } }"}
+	dispatch, scope := milestone5UC14ValidationDispatch("exam-interrupted-1", drafts)
+	retained := milestone5UC14RetainedExamination(dispatch, scope, "services/billing")
+	location := "model/SubmittedDraft.sysml:1:32"
+	blocker := "OpenSysML validation was interrupted after reporting the policy finding"
+	reply, calls := runMilestone5UC14Validation(t, dispatch, retained, []brokercontracts.ModelEvidenceResult{{
+		Scope: scope,
+		Diagnostics: &brokercontracts.ModelDiagnostics{Entries: modelvalue.List[brokercontracts.ModelDiagnostic]{
+			{Severity: "warning", Text: "policy branch is unresolved", SourceLocation: &location},
+		}},
+		Blocker: &blocker,
+	}})
+	if len(calls) != 1 || len(reply.Receipts) != 1 {
+		t.Fatalf("interrupted validation calls=%d reply=%#v", len(calls), reply)
+	}
+	receipt := reply.Receipts[0]
+	if receipt.Contents != drafts[0] || receipt.Status != "incomplete" || receipt.Blocker == nil || *receipt.Blocker != blocker || !strings.Contains(strings.Join(receipt.Findings, " "), "policy branch is unresolved") {
+		t.Fatalf("interrupted draft receipt = %#v", receipt)
+	}
+}
+
+func TestMilestone5UC14ValidationDoesNotPassAStaleDraftObservation(t *testing.T) {
+	drafts := modelvalue.Nonempty[string]{"package Billing { action def Route { then decide policy; } }"}
+	dispatch, scope := milestone5UC14ValidationDispatch("exam-stale-observation-1", drafts)
+	retained := milestone5UC14RetainedExamination(dispatch, scope, "services/billing")
+	staleFingerprint := "different-draft-fingerprint"
+	reply, calls := runMilestone5UC14Validation(t, dispatch, retained, []brokercontracts.ModelEvidenceResult{{
+		Scope: scope, DraftFingerprint: &staleFingerprint,
+	}})
+	if len(calls) != 1 || len(reply.Receipts) != 1 {
+		t.Fatalf("stale observation calls=%d reply=%#v", len(calls), reply)
+	}
+	receipt := reply.Receipts[0]
+	if receipt.Contents != drafts[0] || receipt.Status != "incomplete" || receipt.Blocker == nil || !strings.Contains(*receipt.Blocker, "exact submitted draft") {
+		t.Fatalf("stale draft observation receipt = %#v", receipt)
+	}
+}
+
+func TestMilestone5UC14ValidationRejectsMismatchedProtectedExamination(t *testing.T) {
+	drafts := modelvalue.Nonempty[string]{"package Billing { action def Route { then decide policy; } }"}
+	dispatch, scope := milestone5UC14ValidationDispatch("exam-requested-1", drafts)
+	retained := milestone5UC14RetainedExamination(dispatch, scope, "services/billing")
+	retained.ExaminationId = "exam-other-1"
+	reply, calls := runMilestone5UC14Validation(t, dispatch, retained, nil)
+	if len(calls) != 0 || len(reply.Receipts) != 0 || len(reply.Clarification) == 0 {
+		t.Fatalf("mismatched examination reply = %#v, model calls=%d", reply, len(calls))
+	}
+}
+
 func milestone5UC14ExaminationDispatch(invocationID, scopeText string) (brokercontracts.WorkflowDispatch, brokercontracts.EvidenceScope) {
 	scope := brokercontracts.EvidenceScope{ProjectId: "project-uc14", SnapshotId: "snapshot-42"}
 	return brokercontracts.WorkflowDispatch{
@@ -125,6 +216,30 @@ func milestone5UC14ExaminationDispatch(invocationID, scopeText string) (brokerco
 		},
 		RepositoryEvidenceScope: &scope,
 	}, scope
+}
+
+func milestone5UC14ValidationDispatch(examinationID string, drafts modelvalue.Nonempty[string]) (brokercontracts.WorkflowDispatch, brokercontracts.EvidenceScope) {
+	scope := brokercontracts.EvidenceScope{ProjectId: "project-uc14", SnapshotId: "snapshot-42"}
+	return brokercontracts.WorkflowDispatch{
+		InvocationId: "validation-" + examinationID,
+		Caller:       contracts.AuthenticatedCaller{PrincipalId: "agent-uc14", ProjectId: scope.ProjectId, Role: contracts.CallerRoleAgent},
+		Request:      contracts.ValidateDrafts{ExaminationId: examinationID, Drafts: drafts},
+		ModelEvidenceSelection: &brokercontracts.BoundModelSelection{
+			Scope: scope, ModelEntry: "model/system_model.sysml",
+		},
+		RepositoryEvidenceScope: &scope,
+	}, scope
+}
+
+func milestone5UC14RetainedExamination(dispatch brokercontracts.WorkflowDispatch, scope brokercontracts.EvidenceScope, scopeText string) *brokercontracts.RetainedExamination {
+	return &brokercontracts.RetainedExamination{
+		ExaminationId: dispatch.Request.(contracts.ValidateDrafts).ExaminationId,
+		Caller:        dispatch.Caller,
+		Examined: brokercontracts.Examination{
+			SnapshotId: scope.SnapshotId, Scope: scopeText, Accessible: true, ClearScope: true,
+			CitedEvidence: modelvalue.List[string]{"snapshot-42:services/billing/src/handler.go:1 routes a request"},
+		},
+	}
 }
 
 func runMilestone5UC14Examination(t *testing.T, dispatch brokercontracts.WorkflowDispatch, observation brokercontracts.RepositoryEvidenceResult, wantRetained bool) (contracts.ExaminationReply, *brokercontracts.RepositoryEvidenceCall, *brokercontracts.RetainedExamination) {
@@ -215,4 +330,100 @@ func runMilestone5UC14Examination(t *testing.T, dispatch brokercontracts.Workflo
 		t.Fatal("examination owner did not return after staging reply")
 	}
 	return reply, call, retained
+}
+
+func runMilestone5UC14Validation(t *testing.T, dispatch brokercontracts.WorkflowDispatch, retained *brokercontracts.RetainedExamination, observations []brokercontracts.ModelEvidenceResult) (contracts.DraftValidationReply, []*brokercontracts.ModelEvidenceCall) {
+	t.Helper()
+	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
+	defer cancel()
+	dispatches := make(chan brokercontracts.WorkflowDispatch, 1)
+	dispatches <- dispatch
+	close(dispatches)
+	selections := make(chan *brokercontracts.RecordSelection, 1)
+	records := make(chan *brokercontracts.ProjectRecordsResult, 1)
+	modelRequests := make(chan *brokercontracts.ModelEvidenceCall, len(observations)+1)
+	modelResults := make(chan *brokercontracts.ModelEvidenceResult, len(observations)+1)
+	staged := make(chan *brokercontracts.StagedWorkflowResult, 1)
+	done := make(chan error, 1)
+	go func() {
+		done <- codeevidence.RunExaminationOwner(ctx, brokercontracts.WorkflowDispatchPort{
+			Dispatch: dispatches, Staged: staged,
+			RecordSelection: selections, ProjectRecords: records,
+			ModelRequest: modelRequests, ModelEvidence: modelResults,
+		})
+	}()
+
+	var selection *brokercontracts.RecordSelection
+	select {
+	case selection = <-selections:
+	case err := <-done:
+		t.Fatalf("validation owner ended before reading protected examination: %v", err)
+	case <-ctx.Done():
+		t.Fatal("validation owner did not read the protected examination")
+	}
+	request := dispatch.Request.(contracts.ValidateDrafts)
+	if selection == nil || selection.Caller != dispatch.Caller || selection.ExaminationId == nil || *selection.ExaminationId != request.ExaminationId {
+		t.Fatalf("protected record selection = %#v", selection)
+	}
+	records <- &brokercontracts.ProjectRecordsResult{Examination: retained}
+
+	calls := make([]*brokercontracts.ModelEvidenceCall, 0, len(observations))
+	for index, observation := range observations {
+		var call *brokercontracts.ModelEvidenceCall
+		select {
+		case call = <-modelRequests:
+		case early := <-staged:
+			t.Fatalf("validation reply preceded model check %d: %#v", index, early)
+		case err := <-done:
+			t.Fatalf("validation owner ended before model check %d: %v", index, err)
+		case <-ctx.Done():
+			t.Fatalf("validation owner did not issue model check %d", index)
+		}
+		call.Exchange = &brokercontracts.EvidenceExchange{InvocationId: dispatch.InvocationId, RequestId: fmt.Sprintf("validation-call-%d", index+1)}
+		observation.Exchange = call.Exchange
+		if observation.DraftFingerprint == nil && len(call.Draft) > 0 {
+			fingerprint := milestone5UC14DraftFingerprint(call.Draft)
+			observation.DraftFingerprint = &fingerprint
+		}
+		modelResults <- &observation
+		calls = append(calls, call)
+	}
+	var stagedResult *brokercontracts.StagedWorkflowResult
+	select {
+	case stagedResult = <-staged:
+	case err := <-done:
+		t.Fatalf("validation owner ended before staging reply: %v", err)
+	case <-ctx.Done():
+		t.Fatal("validation owner did not stage reply")
+	}
+	if stagedResult == nil || len(stagedResult.Effects) != 0 {
+		t.Fatalf("staged validation result = %#v", stagedResult)
+	}
+	reply, ok := stagedResult.Reply.(contracts.DraftValidationReply)
+	if !ok {
+		t.Fatalf("staged validation reply type = %T, want DraftValidationReply", stagedResult.Reply)
+	}
+	select {
+	case unexpected := <-modelRequests:
+		t.Fatalf("validation owner issued an extra model request: %#v", unexpected)
+	default:
+	}
+	select {
+	case err := <-done:
+		if err != nil {
+			t.Fatalf("validation owner failed after staging reply: %v", err)
+		}
+	case <-ctx.Done():
+		t.Fatal("validation owner did not return after staging reply")
+	}
+	return reply, calls
+}
+
+func milestone5UC14DraftFingerprint(draft modelvalue.List[brokercontracts.SourceFile]) string {
+	data, err := json.Marshal(draft)
+	if err != nil {
+		panic(err)
+	}
+	fingerprint := sha256.Sum256(data)
+	return hex.EncodeToString(fingerprint[:])
 }

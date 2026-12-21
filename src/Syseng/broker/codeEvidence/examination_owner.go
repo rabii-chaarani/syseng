@@ -2,6 +2,9 @@ package codeevidence
 
 import (
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"slices"
@@ -46,14 +49,27 @@ func handleUC14Examination(ctx context.Context, port brokercontracts.WorkflowDis
 		strings.TrimSpace(dispatch.Caller.PrincipalId) == "" || strings.TrimSpace(dispatch.Caller.ProjectId) == "" {
 		return errors.New("UC14 examination requires an authenticated agent caller")
 	}
-	request, ok := dispatch.Request.(contracts.ExamineCodebase)
-	if !ok {
-		if pointer, pointerOK := dispatch.Request.(*contracts.ExamineCodebase); pointerOK && pointer != nil {
-			request = *pointer
-		} else {
-			return fmt.Errorf("UC14 workflow dispatch request is %T", dispatch.Request)
+	switch request := dispatch.Request.(type) {
+	case contracts.ValidateDrafts:
+		return handleUC14DraftValidation(ctx, port, dispatch, request)
+	case *contracts.ValidateDrafts:
+		if request == nil {
+			return errors.New("UC14 draft validation request is nil")
 		}
+		return handleUC14DraftValidation(ctx, port, dispatch, *request)
+	case contracts.ExamineCodebase:
+		return handleUC14CodebaseExamination(ctx, port, dispatch, request)
+	case *contracts.ExamineCodebase:
+		if request == nil {
+			return errors.New("UC14 examination request is nil")
+		}
+		return handleUC14CodebaseExamination(ctx, port, dispatch, *request)
+	default:
+		return fmt.Errorf("UC14 workflow dispatch request is %T", dispatch.Request)
 	}
+}
+
+func handleUC14CodebaseExamination(ctx context.Context, port brokercontracts.WorkflowDispatchPort, dispatch brokercontracts.WorkflowDispatch, request contracts.ExamineCodebase) error {
 	if strings.TrimSpace(request.Repository.SnapshotKey) == "" {
 		return errors.New("UC14 requires a requested repository snapshot")
 	}
@@ -170,7 +186,147 @@ func handleUC14Examination(ctx context.Context, port brokercontracts.WorkflowDis
 	return nil
 }
 
-func runUC14ModellingLifecycle(ctx context.Context, examined brokercontracts.Examination) (codecontracts.CompletedRun, error) {
+func handleUC14DraftValidation(ctx context.Context, port brokercontracts.WorkflowDispatchPort, dispatch brokercontracts.WorkflowDispatch, request contracts.ValidateDrafts) error {
+	if strings.TrimSpace(request.ExaminationId) == "" || len(request.Drafts) == 0 {
+		return stageUC14DraftValidationBlocker(ctx, port, "Provide an examination ID and at least one exact SysML draft to validate.")
+	}
+	if port.Staged == nil {
+		return errors.New("UC14 workflow reply channel is unavailable")
+	}
+	if port.RecordSelection == nil || port.ProjectRecords == nil {
+		return stageUC14DraftValidationBlocker(ctx, port, "Protected examination records are unavailable. Restore the records service before validating drafts.")
+	}
+	if dispatch.RepositoryEvidenceScope == nil || dispatch.ModelEvidenceSelection == nil {
+		return stageUC14DraftValidationBlocker(ctx, port, "The examination snapshot or validation model entry is not bound to this request. Resolve the same snapshot and model entry before validating drafts.")
+	}
+	scope := *dispatch.RepositoryEvidenceScope
+	boundModel := *dispatch.ModelEvidenceSelection
+	if strings.TrimSpace(scope.ProjectId) == "" || strings.TrimSpace(scope.SnapshotId) == "" || scope.ProjectId != dispatch.Caller.ProjectId ||
+		boundModel.Scope != scope || strings.TrimSpace(boundModel.ModelEntry) == "" {
+		return stageUC14DraftValidationBlocker(ctx, port, "The validation model entry is not bound to the examined project and snapshot. Bind the same project, snapshot, and model entry before validating drafts.")
+	}
+
+	selection := &brokercontracts.RecordSelection{Caller: dispatch.Caller, ExaminationId: stringPointer(request.ExaminationId)}
+	if err := sendUC14Value(ctx, port.RecordSelection, selection, "protected record selection"); err != nil {
+		return err
+	}
+	var stored *brokercontracts.ProjectRecordsResult
+	select {
+	case <-ctx.Done():
+		return ctx.Err()
+	case received, open := <-port.ProjectRecords:
+		if !open {
+			return stageUC14DraftValidationBlocker(ctx, port, "Protected examination records could not be read. Retry after restoring the records service.")
+		}
+		stored = received
+	}
+	if err := ctx.Err(); err != nil {
+		return err
+	}
+	if stored == nil || stored.Examination == nil {
+		blocker := "No protected examination matched the requested ID and caller. Submit a valid examination ID from this project and agent."
+		if stored != nil && stored.Blocker != nil && strings.TrimSpace(*stored.Blocker) != "" {
+			blocker = strings.TrimSpace(*stored.Blocker)
+		}
+		return stageUC14DraftValidationBlocker(ctx, port, blocker)
+	}
+	retained := stored.Examination
+	if retained.ExaminationId != request.ExaminationId || retained.Caller != dispatch.Caller {
+		return stageUC14DraftValidationBlocker(ctx, port, "The protected examination ID belongs to a different caller or record. Request clarification with the examination owner before validating drafts.")
+	}
+	if !retained.Examined.Accessible || !retained.Examined.ClearScope || retained.Examined.SnapshotId != scope.SnapshotId ||
+		strings.TrimSpace(retained.Examined.Scope) == "" || scope.ProjectId != retained.Caller.ProjectId {
+		return stageUC14DraftValidationBlocker(ctx, port, "The protected examination does not establish this accessible snapshot and scope. Request a complete examination for the same project and snapshot before validating drafts.")
+	}
+
+	submissions := make(modelvalue.List[codecontracts.Submission], 0, len(request.Drafts))
+submissionLoop:
+	for index, contents := range request.Drafts {
+		if err := ctx.Err(); err != nil {
+			return err
+		}
+		source := modelvalue.List[brokercontracts.SourceFile]{{Path: "model/SubmittedDraft.sysml", Contents: contents}}
+		if port.ModelRequest == nil || port.ModelEvidence == nil {
+			appendUC14IncompleteDrafts(&submissions, request.Drafts[index:], "Model validation is unavailable. Restore the validation provider and retry these exact drafts.")
+			break
+		}
+		call := &brokercontracts.ModelEvidenceCall{
+			Scope: scope, ModelEntry: boundModel.ModelEntry,
+			Operation: brokercontracts.ModelEvidenceOperationValidate, Draft: source,
+		}
+		if err := sendUC14Value(ctx, port.ModelRequest, call, "model validation request"); err != nil {
+			if ctxErr := ctx.Err(); ctxErr != nil {
+				return ctxErr
+			}
+			appendUC14IncompleteDrafts(&submissions, request.Drafts[index:], "Model validation request could not be sent: "+err.Error())
+			break
+		}
+		var observed *brokercontracts.ModelEvidenceResult
+		select {
+		case <-ctx.Done():
+			return ctx.Err()
+		case received, open := <-port.ModelEvidence:
+			if !open {
+				appendUC14IncompleteDrafts(&submissions, request.Drafts[index:], "Model validation provider closed before returning a result. Restore the provider and retry these exact drafts.")
+				break submissionLoop
+			}
+			observed = received
+		}
+		if observed == nil {
+			submissions = append(submissions, incompleteUC14Submission(contents, "Model validation provider returned no result.", nil))
+			continue
+		}
+		if observed.Scope != call.Scope {
+			return errors.New("UC14 model validation result does not match the bound examination scope")
+		}
+		if !uc14ExchangeMatches(dispatch.InvocationId, call.Exchange, observed.Exchange) {
+			return errors.New("UC14 model validation exchange does not match the gateway assignment")
+		}
+		fingerprint, err := uc14DraftFingerprint(source)
+		if err != nil {
+			return fmt.Errorf("fingerprint UC14 submitted draft: %w", err)
+		}
+		if observed.DraftFingerprint == nil || strings.TrimSpace(*observed.DraftFingerprint) == "" || *observed.DraftFingerprint != fingerprint {
+			submissions = append(submissions, incompleteUC14Submission(contents, "Model validation result did not match the exact submitted draft. Retry validation for this draft.", nil))
+			continue
+		}
+		findings := uc14ModelFindings(observed.Diagnostics)
+		violationEstablished := uc14HasEstablishedViolation(observed.Diagnostics)
+		allChecksSucceeded := !violationEstablished && observed.Blocker == nil
+		var blocker *string
+		if observed.Blocker != nil {
+			value := strings.TrimSpace(*observed.Blocker)
+			if value == "" {
+				value = "Model validation did not establish completion of all applicable checks."
+			}
+			blocker = stringPointer(value)
+		}
+		submissions = append(submissions, codecontracts.Submission{
+			Contents: contents, AllChecksSucceeded: allChecksSucceeded,
+			ViolationEstablished: violationEstablished, Findings: findings, Blocker: blocker,
+		})
+	}
+
+	completed, err := runUC14ModellingLifecycle(ctx, retained.Examined, submissions...)
+	if err != nil {
+		return err
+	}
+	if len(completed.Presentations) != len(request.Drafts) {
+		return fmt.Errorf("UC14 validation produced %d receipts for %d drafts", len(completed.Presentations), len(request.Drafts))
+	}
+	for index, receipt := range completed.Presentations {
+		if receipt.Contents != request.Drafts[index] {
+			return fmt.Errorf("UC14 validation receipt %d does not match the exact submitted draft", index)
+		}
+	}
+	reply := contracts.DraftValidationReply{Receipts: completed.Presentations, Clarification: completed.Clarification}
+	if err := sendUC14Value(ctx, port.Staged, &brokercontracts.StagedWorkflowResult{Reply: reply}, "staged result"); err != nil {
+		return fmt.Errorf("stage UC14 draft validation reply: %w", err)
+	}
+	return nil
+}
+
+func runUC14ModellingLifecycle(ctx context.Context, examined brokercontracts.Examination, submissions ...codecontracts.Submission) (codecontracts.CompletedRun, error) {
 	invocation, err := NewCodebaseModellingInvocation(modelvalue.Slots{}, nil)
 	if err != nil {
 		return codecontracts.CompletedRun{}, fmt.Errorf("create UC14 lifecycle: %w", err)
@@ -178,7 +334,9 @@ func runUC14ModellingLifecycle(ctx context.Context, examined brokercontracts.Exa
 	if _, err := invocation.Start(ctx); err != nil {
 		return codecontracts.CompletedRun{}, fmt.Errorf("start UC14 lifecycle: %w", err)
 	}
-	snapshot, err := invocation.SendModellingInvocation(ctx, codecontracts.ModellingInvocation{Examination: examined})
+	snapshot, err := invocation.SendModellingInvocation(ctx, codecontracts.ModellingInvocation{
+		Examination: examined, Submissions: modelvalue.List[codecontracts.Submission](submissions),
+	})
 	if err != nil {
 		return codecontracts.CompletedRun{}, fmt.Errorf("run UC14 modelling workflow: %w", err)
 	}
@@ -194,6 +352,84 @@ func runUC14ModellingLifecycle(ctx context.Context, examined brokercontracts.Exa
 		return codecontracts.CompletedRun{}, fmt.Errorf("read UC14 lifecycle result: %w", err)
 	}
 	return completed, nil
+}
+
+func stageUC14DraftValidationBlocker(ctx context.Context, port brokercontracts.WorkflowDispatchPort, blocker string) error {
+	if port.Staged == nil {
+		return errors.New("UC14 workflow reply channel is unavailable")
+	}
+	if strings.TrimSpace(blocker) == "" {
+		blocker = "Validation could not be bound to a protected examination. Request clarification before proceeding."
+	}
+	reply := contracts.DraftValidationReply{Clarification: modelvalue.List[string]{blocker}}
+	if err := sendUC14Value(ctx, port.Staged, &brokercontracts.StagedWorkflowResult{Reply: reply}, "staged result"); err != nil {
+		return fmt.Errorf("stage UC14 validation clarification: %w", err)
+	}
+	return nil
+}
+
+func appendUC14IncompleteDrafts(submissions *modelvalue.List[codecontracts.Submission], drafts modelvalue.Nonempty[string], blocker string) {
+	for _, contents := range drafts {
+		*submissions = append(*submissions, incompleteUC14Submission(contents, blocker, nil))
+	}
+}
+
+func incompleteUC14Submission(contents, blocker string, findings modelvalue.List[string]) codecontracts.Submission {
+	return codecontracts.Submission{
+		Contents: contents, Findings: slices.Clone(findings), Blocker: stringPointer(blocker),
+	}
+}
+
+func uc14DraftFingerprint(draft modelvalue.List[brokercontracts.SourceFile]) (string, error) {
+	data, err := json.Marshal(draft)
+	if err != nil {
+		return "", err
+	}
+	fingerprint := sha256.Sum256(data)
+	return hex.EncodeToString(fingerprint[:]), nil
+}
+
+func uc14ModelFindings(diagnostics *brokercontracts.ModelDiagnostics) modelvalue.List[string] {
+	if diagnostics == nil {
+		return nil
+	}
+	findings := make(modelvalue.List[string], 0, len(diagnostics.Entries))
+	for _, diagnostic := range diagnostics.Entries {
+		parts := modelvalue.List[string]{}
+		if severity := strings.TrimSpace(diagnostic.Severity); severity != "" {
+			parts = append(parts, severity)
+		}
+		if detail := strings.TrimSpace(diagnostic.Text); detail != "" {
+			parts = append(parts, detail)
+		}
+		finding := strings.Join(parts, ": ")
+		if diagnostic.SourceLocation != nil && strings.TrimSpace(*diagnostic.SourceLocation) != "" {
+			location := strings.TrimSpace(*diagnostic.SourceLocation)
+			if finding == "" {
+				finding = location
+			} else {
+				finding += " at " + location
+			}
+		}
+		if finding == "" {
+			finding = "Model validation reported a finding without details."
+		}
+		findings = append(findings, finding)
+	}
+	return findings
+}
+
+func uc14HasEstablishedViolation(diagnostics *brokercontracts.ModelDiagnostics) bool {
+	if diagnostics == nil {
+		return false
+	}
+	for _, diagnostic := range diagnostics.Entries {
+		severity := strings.ToLower(strings.TrimSpace(diagnostic.Severity))
+		if strings.Contains(severity, "error") || strings.Contains(severity, "fatal") || strings.Contains(severity, "violation") {
+			return true
+		}
+	}
+	return false
 }
 
 func retainUC14Examination(ctx context.Context, port brokercontracts.WorkflowDispatchPort, dispatch brokercontracts.WorkflowDispatch, examined brokercontracts.Examination) error {
