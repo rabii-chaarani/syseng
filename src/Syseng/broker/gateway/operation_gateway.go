@@ -129,36 +129,6 @@ func (gateway *OperationGateway) readPolicy(
 	return policy, true, nil
 }
 
-func matchesAttemptPolicy(policy brokercontracts.StoredAttemptPolicy, attempt contracts.AgentAttempt) bool {
-	return policy.ProjectId == attempt.Caller.ProjectId && policy.AttemptId == attempt.AttemptId &&
-		policy.Operation == attempt.Operation && policy.PolicyRevision != "" && policy.Workflow != "" &&
-		policy.Step != "" && policy.RequiredTool != "" && policy.RequiredStep != ""
-}
-
-func (gateway *OperationGateway) matchesObservedAttempt(dispatch contracts.AgentDispatch, observed contracts.AgentAttempt) bool {
-	attempt := dispatch.Attempt
-	if gateway.BindAgentCall == nil || !validAgentCall(dispatch.Request) || attempt.Caller.Role != contracts.CallerRoleAgent ||
-		observed.Caller.Role != contracts.CallerRoleAgent || attempt.AttemptId == "" ||
-		attempt.Operation == "" || attempt.ActualRoute == "" || attempt.ProfileId == "" ||
-		attempt.RequestFingerprint == nil || *attempt.RequestFingerprint == "" ||
-		observed.AttemptId == "" || observed.Operation == "" || observed.ActualRoute == "" ||
-		observed.ProfileId == "" || observed.RequestFingerprint == nil || *observed.RequestFingerprint == "" {
-		return false
-	}
-	matched := attempt.AttemptId == observed.AttemptId &&
-		attempt.Caller.ProjectId == observed.Caller.ProjectId &&
-		attempt.Caller.PrincipalId == observed.Caller.PrincipalId &&
-		attempt.ProfileId == observed.ProfileId &&
-		attempt.Operation == observed.Operation &&
-		attempt.ActualRoute == observed.ActualRoute &&
-		*attempt.RequestFingerprint == *observed.RequestFingerprint
-	if !matched {
-		return false
-	}
-	operation, fingerprint, err := gateway.BindAgentCall(dispatch.Request)
-	return err == nil && operation == observed.Operation && fingerprint == *observed.RequestFingerprint
-}
-
 func validAgentCall(call contracts.AgentCall) bool {
 	if call == nil {
 		return false
