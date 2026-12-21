@@ -135,6 +135,9 @@ func (a *AcceptedInput) Evaluate(ctx context.Context, proof bc.PlanningAdmission
 	if len(input.ObservationSet.ConfiguredRules) == 0 {
 		return output.Result, nil
 	}
+	if input.ObservationSet.RuleBlocker == nil {
+		return a.inspect(ctx, proof, input)
+	}
 	output, _, err = RunGenerateImplementationPlanWorkflow(ctx, input, noSaveProviders())
 	return output.Result, err
 }

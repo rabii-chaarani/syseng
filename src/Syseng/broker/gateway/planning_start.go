@@ -49,6 +49,9 @@ func (g *OperationGateway) planWithInputs(ctx context.Context, proof bc.Planning
 	if result.RequestId != id || result.Recipient != caller.PrincipalId || result.ReturnedPlan != nil {
 		return zero, nil, errors.New("unbound planning response")
 	}
+	if result.Record != nil && result.Record.Plan != nil {
+		return zero, nil, errors.New("private planning candidate requires governed save")
+	}
 	reply := api.PlanningReply{RequestId: id, Outcome: result.Outcome, Details: result.Details}
 	if result.Outcome == "refused" {
 		return reply, nil, nil
