@@ -14,6 +14,7 @@ import (
 
 	bc "github.com/rabii-chaarani/syseng/src/Syseng/broker/contracts"
 	dc "github.com/rabii-chaarani/syseng/src/Syseng/broker/designControl"
+	owner "github.com/rabii-chaarani/syseng/src/Syseng/broker/designControl/contracts"
 	adapter "github.com/rabii-chaarani/syseng/src/Syseng/broker/modelAdapter"
 	api "github.com/rabii-chaarani/syseng/src/Syseng/contracts"
 )
@@ -64,9 +65,9 @@ func TestRegisteredDraft(t *testing.T) {
 			reg := bc.UC01DraftValidationRegistration{Exchange: exchange("register"), EffectId: "effect", ExpectedDesignVersion: "old", Source: source, Validation: bc.UC01DraftValidationIdentity{AttemptId: id, Sequence: seq}}
 			version := "current"
 			obs := bc.UC01DraftRegistrationObservation{Request: bc.UC01DraftRegistrationRead{Exchange: exchange("read"), Registration: reg}, Receipt: &bc.UC01DraftValidationRegistrationReceipt{Registration: reg, Disposition: bc.UC01DraftRegistrationDispositionRegistered, RegisteredDesignVersion: &version, RegisteredLedger: &ledger}, CurrentDesignVersion: &version}
-			result := dc.CheckRegisteredDraft(ctx, obs, exchange("validate"), peer)
+			result, checked := dc.CheckRegisteredReview(ctx, obs, exchange("validate"), peer)
 			if tc.rule != "" {
-				if result.Offered != nil || result.Outcome != api.UC01OutcomeFailed || result.CheckEvidence == nil || len(result.CheckEvidence.Findings) != 1 {
+				if checked != nil || result.Offered != nil || result.Outcome != api.UC01OutcomeFailed || result.CheckEvidence == nil || len(result.CheckEvidence.Findings) != 1 {
 					t.Fatalf("%+v", result)
 				}
 				got := result.CheckEvidence.Findings[0]
@@ -77,6 +78,26 @@ func TestRegisteredDraft(t *testing.T) {
 			}
 			if result.Offered == nil || result.Offered.OfferId != id || result.Offered.Draft.Revision != rev {
 				t.Fatalf("corrected: %+v", result)
+			}
+			if checked == nil || checked.Validation.AttemptId != id || checked.Validation.Checked != rev || checked.Presented != nil || checked.Reviewer.PrincipalId != "" {
+				t.Fatalf("invalid handoff %+v", checked)
+			}
+			result.Current.Working[0].DraftId = "mutated"
+			if ledger.Working[0].DraftId != draft.DraftId || checked.Ledger.Working[0].DraftId != draft.DraftId {
+				t.Fatal("aliased checkpoint")
+			}
+			engineer := api.AuthenticatedCaller{PrincipalId: "reviewer", ProjectId: scope.ProjectId, Role: api.CallerRoleEngineer}
+			checked.Reviewer = engineer
+			handle := dc.NewCheckedReviewHandler(func(ctx context.Context, caller api.AuthenticatedCaller, apply func(*dc.CheckedReview) api.ReviewReceipt) (api.ReviewReceipt, error) {
+				return apply(checked), nil
+			})
+			shown, err := handle(ctx, engineer, api.ReadReviewOffer{StageName: rev.StageName})
+			if err != nil || shown.Offer == nil || shown.Offer.OfferId != id {
+				t.Fatalf("%+v %v", shown, err)
+			}
+			decision, err := handle(ctx, engineer, api.DecideReviewOffer{OfferId: id, DraftId: draft.DraftId, Choice: owner.UC01DecisionApprove})
+			if err != nil || decision.Outcome != api.UC01OutcomeAccepted || len(checked.Ledger.Approved) != 1 || checked.Ledger.Approved[0].ReviewedOffer.Draft.Revision != rev {
+				t.Fatalf("%+v %v", decision, err)
 			}
 			expired, stop := context.WithDeadline(ctx, time.Now().Add(-time.Second))
 			defer stop()
