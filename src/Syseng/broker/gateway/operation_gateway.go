@@ -23,6 +23,7 @@ type OperationGateway struct {
 	// BindAgentCall derives the catalog operation and fingerprint from the typed request.
 	BindAgentCall func(contracts.AgentCall) (operation, fingerprint string, err error)
 
+	pendingEdits             sync.Map // editKey -> contracts.AgentAttempt, in flight or uncertain
 	admissionOnce            sync.Once
 	admission                chan struct{}
 	recordsPending           bool
