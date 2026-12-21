@@ -143,6 +143,90 @@ func TestInspectContractsRequiresArtifactSetupFlag(t *testing.T) {
 	}
 }
 
+func TestInspectContractsTurnsVerifiedSyntaxFailureIntoGapReceipt(t *testing.T) {
+	_, scope, _, result := runInspectContracts(t, map[string]string{
+		"model/contracts.sysml": "package Bad {\n",
+	}, "1")
+	if result.Scope != scope || result.Blocker != nil || result.SourceGenerationReadFailure != nil || result.SourceGeneration == nil {
+		t.Fatalf("readable syntax failure did not return a scoped receipt: blocker=%v readFailure=%+v receipt=%+v", result.Blocker, result.SourceGenerationReadFailure, result.SourceGeneration)
+	}
+	if len(result.SourceGeneration.Units) != 1 {
+		t.Fatalf("syntax failure unit count = %d, want one named gap unit: %+v", len(result.SourceGeneration.Units), result.SourceGeneration.Units)
+	}
+	unit := result.SourceGeneration.Units[0]
+	if unit.QualifiedName != "model/contracts.sysml" || len(unit.Declarations) != 0 ||
+		!containsString(unit.Gaps, "syntax is invalid") || !containsString(unit.Gaps, "expected '}'") {
+		t.Fatalf("syntax failure receipt = %+v, want the entry named with a specific syntax gap", unit)
+	}
+}
+
+func TestInspectContractsSuppressesDeclarationsForUnopenedBehaviorAndInputs(t *testing.T) {
+	tests := []struct {
+		name  string
+		files map[string]string
+		unit  string
+		gap   string
+	}{
+		{
+			name: "unrelated action in selected model source tree",
+			files: map[string]string{
+				"model/contracts.sysml": `package Api {
+    abstract calc def Bounds {
+        in attribute low : ScalarValues::Real;
+        return attribute valid : ScalarValues::Boolean;
+    }
+}
+`,
+				"model/other.sysml": `package Other {
+    action def main {
+    }
+}
+`,
+			},
+			unit: "Other::main", gap: "imperative",
+		},
+		{
+			name: "abstract signature with an executable output expression",
+			files: map[string]string{"model/contracts.sysml": `package Api {
+    abstract calc def Bounds {
+        in attribute low : ScalarValues::Real;
+        return attribute valid : ScalarValues::Boolean = low > 0;
+    }
+}
+`},
+			unit: "Api::Bounds", gap: "unprojected executable or behavior-bearing evidence",
+		},
+		{
+			name: "abstract signature with an input default value",
+			files: map[string]string{"model/contracts.sysml": `package Api {
+    abstract calc def Bounds {
+        in attribute low : ScalarValues::Real = 1.0;
+        return attribute valid : ScalarValues::Boolean;
+    }
+}
+`},
+			unit: "Api::Bounds", gap: "unprojected executable or behavior-bearing evidence",
+		},
+	}
+
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			_, scope, _, result := runInspectContracts(t, test.files, "1")
+			if result.Scope != scope || result.Blocker != nil || result.SourceGenerationReadFailure != nil || result.SourceGeneration == nil {
+				t.Fatalf("incompatible model input did not return a scoped receipt: blocker=%v readFailure=%+v receipt=%+v", result.Blocker, result.SourceGenerationReadFailure, result.SourceGeneration)
+			}
+			for _, unit := range result.SourceGeneration.Units {
+				if len(unit.Declarations) != 0 {
+					t.Fatalf("incompatible scope leaked declarations from %s: %+v", unit.QualifiedName, unit.Declarations)
+				}
+				if unit.QualifiedName == test.unit && !containsString(unit.Gaps, test.gap) {
+					t.Fatalf("%s gaps = %v, want cause containing %q", unit.QualifiedName, unit.Gaps, test.gap)
+				}
+			}
+		})
+	}
+}
+
 func runInspectContracts(t *testing.T, files map[string]string, enabled string) (string, contracts.EvidenceScope, contracts.EvidenceExchange, contracts.ModelEvidenceResult) {
 	t.Helper()
 	t.Setenv("SYSENG_ENABLE_ARTIFACT_SETUP", enabled)

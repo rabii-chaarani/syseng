@@ -3,6 +3,7 @@ package modeladapter
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -96,7 +97,7 @@ func validateContractSetupModel(ctx context.Context, root, sysml string, sources
 	args := append([]string{"-no-record-cache", "-validate", "-format", "json"}, sources...)
 	output, stderr, commandErr := runModelValidation(ctx, root, root, sysml, args...)
 	if workerReportUnavailable(output, commandErr) {
-		return validationReport{}, fmt.Errorf(commandFailure("OpenSysML model resolution", stderr, commandErr))
+		return validationReport{}, errors.New(commandFailure("OpenSysML model resolution", stderr, commandErr))
 	}
 	var report validationReport
 	if err := json.Unmarshal(output, &report); err != nil {
@@ -161,7 +162,7 @@ func restrictToDeclarationOnlyScope(projector *sourceGenerationProjector, model 
 		unit := &receipt.Units[index]
 		unitIndexes[unit.QualifiedName] = index
 		definition, exists := definitions[unit.QualifiedName]
-		cause := declarationOnlyIncompatibility(projector, model, definition, exists)
+		cause := declarationOnlyIncompatibility(projector, model, definition, exists, unit)
 		if cause != "" {
 			unit.Gaps = appendUnique(unit.Gaps, cause)
 			incompatible = true
@@ -171,11 +172,11 @@ func restrictToDeclarationOnlyScope(projector *sourceGenerationProjector, model 
 		if _, exists := unitIndexes[definition.QualifiedName]; exists {
 			continue
 		}
-		cause := declarationOnlyIncompatibility(projector, model, definition, true)
+		unit, _ := projector.projectDefinition(definition)
+		cause := declarationOnlyIncompatibility(projector, model, definition, true, &unit)
 		if cause == "" {
 			continue
 		}
-		unit, _ := projector.projectDefinition(definition)
 		unit.Gaps = appendUnique(unit.Gaps, cause)
 		receipt.Units = append(receipt.Units, unit)
 		incompatible = true
@@ -190,7 +191,7 @@ func restrictToDeclarationOnlyScope(projector *sourceGenerationProjector, model 
 	})
 }
 
-func declarationOnlyIncompatibility(projector *sourceGenerationProjector, model *scenarioAPIModel, definition apiElement, exists bool) string {
+func declarationOnlyIncompatibility(projector *sourceGenerationProjector, model *scenarioAPIModel, definition apiElement, exists bool, unit *contracts.SourceGenerationUnit) string {
 	name := definition.QualifiedName
 	if !exists {
 		return fmt.Sprintf("OpenSysML declaration evidence is unavailable for %s", name)
@@ -198,7 +199,7 @@ func declarationOnlyIncompatibility(projector *sourceGenerationProjector, model 
 	if definition.Type == "ActionDefinition" {
 		return fmt.Sprintf("ActionDefinition is imperative and cannot be emitted as a declaration-only contract: %s", name)
 	}
-	if definition.Type != "CalculationDefinition" && definition.Type != "PartDefinition" {
+	if definition.Type != "CalculationDefinition" {
 		return fmt.Sprintf("unit kind is not a supported declaration definition: %s (%s)", name, definition.Type)
 	}
 	if definition.IsAbstract == nil {
@@ -207,32 +208,22 @@ func declarationOnlyIncompatibility(projector *sourceGenerationProjector, model 
 	if !*definition.IsAbstract {
 		return fmt.Sprintf("unit is not explicitly abstract: %s", name)
 	}
-	if hasExecutableModelEvidence(projector, model, definition) {
+	if definition.Body != nil || hasProjectedBody(unit) || hasExecutableModelEvidence(projector, model, definition) {
 		return fmt.Sprintf("unit contains unprojected executable or behavior-bearing evidence: %s", name)
 	}
 	return ""
 }
 
-func hasProjectedBody(unit contracts.SourceGenerationUnit) bool {
+func hasProjectedBody(unit *contracts.SourceGenerationUnit) bool {
+	if unit == nil {
+		return false
+	}
 	for _, declaration := range unit.Declarations {
 		if declaration.Body != nil {
 			return true
 		}
 	}
 	return false
-}
-
-func behaviorInsideUnit(projector *sourceGenerationProjector, model *scenarioAPIModel, definition apiElement) *apiElement {
-	for _, element := range model.elements {
-		if element.IsLibraryElement || element.ID == definition.ID || !isImperativeAPIType(element.Type) {
-			continue
-		}
-		if owner := projector.containingDefinition(element.ID); owner.ID == definition.ID {
-			behavior := element
-			return &behavior
-		}
-	}
-	return nil
 }
 
 func hasExecutableModelEvidence(projector *sourceGenerationProjector, model *scenarioAPIModel, definition apiElement) bool {
