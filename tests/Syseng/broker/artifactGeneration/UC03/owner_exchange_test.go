@@ -457,6 +457,12 @@ func TestUC03ShortSelection(t *testing.T) {
 		p.dispatch <- d
 		p.modelEvidence <- uc03Evidence(bound.Scope, ex, model)
 		got := uc03Reply(t, finishUC03Owner(t, startUC03Owner(t.Context(), p, ex), p.staged))
+		if tc.duplicate && (got.Failure == nil || got.Failure.Reason != "multiple matching components" || got.Failure.UnresolvedSelection == nil || *got.Failure.UnresolvedSelection != "Pump") {
+			t.Errorf("ambiguity reason: %+v", got.Failure)
+		}
+		if *q.Selection != "Pump" || model.Components[0].SelectionKey != "A::Pump" {
+			t.Fatal("mutated request or evidence")
+		}
 		if (got.Structure != nil) != tc.want || (got.Failure != nil) == tc.want {
 			t.Fatalf("short name %+v got %+v", tc, got)
 		}

@@ -1,31 +1,24 @@
 package artifactgeneration
 
 import (
-	brokercontracts "github.com/rabii-chaarani/syseng/src/Syseng/broker/contracts"
 	"os"
+	"slices"
 	"strings"
+
+	bc "github.com/rabii-chaarani/syseng/src/Syseng/broker/contracts"
 )
 
-// Resolve a short name only when one component owns it. Leave unmatched
-// requests to the modeled workflow so its failure precedence is preserved.
-func structureSelection(key string, model brokercontracts.SubmittedModel) string {
+// Project matching aliases onto a private copy. The modeled workflow decides
+// whether zero, one, or multiple candidates match the original request.
+func structureCandidates(key string, model bc.SubmittedModel) bc.SubmittedModel {
 	if os.Getenv("SYSENG_ENABLE_ARTIFACT_SETUP") != "1" || key == "" || strings.Contains(key, "::") {
-		return key
+		return model
 	}
-	match := ""
-	for _, c := range model.Components {
-		if c.SelectionKey == key {
-			return key
-		}
+	model.Components = slices.Clone(model.Components)
+	for i, c := range model.Components {
 		if strings.HasSuffix(c.SelectionKey, "::"+key) {
-			if match != "" {
-				return key
-			}
-			match = c.SelectionKey
+			model.Components[i].SelectionKey = key
 		}
 	}
-	if match == "" {
-		return key
-	}
-	return match
+	return model
 }

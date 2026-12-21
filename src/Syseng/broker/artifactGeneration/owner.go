@@ -106,8 +106,8 @@ func RunComponentStructureOwner(ctx context.Context, port brokercontracts.Workfl
 		return fmt.Errorf("start UC03 lifecycle: %w", err)
 	}
 	snapshot, err := invocation.SendGenerationRequest(ctx, agcontracts.GenerationRequest{
-		SubmittedModel: submittedModel,
-		Selection:      structureSelection(selectionKey, submittedModel),
+		SubmittedModel: structureCandidates(selectionKey, submittedModel),
+		Selection:      selectionKey,
 		IntendedUse:    request.IntendedUse,
 	})
 	if err != nil {
