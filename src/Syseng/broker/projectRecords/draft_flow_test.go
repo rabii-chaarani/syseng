@@ -93,6 +93,10 @@ func designFlow(t *testing.T, variant string) {
 	if err != nil || got.Offer == nil || got.Offer.Draft.NeedsBasis == nil || *got.Offer.Draft.NeedsBasis.Statement.Text != problem {
 		t.Fatalf("missing interview: %+v %v", got, err)
 	}
+	mixed, err := handler(t.Context(), caller, api.DecideReviewOffer{OfferId: got.Offer.OfferId, DraftId: got.Offer.Draft.DraftId, Choice: "approve", FinalConfirmation: &api.UC01FinalConfirmation{}})
+	if err != nil || mixed.Outcome != api.UC01OutcomeRejected {
+		t.Fatal("ordinary review accepted a final confirmation")
+	}
 	result, err := handler(t.Context(), caller, api.DecideReviewOffer{OfferId: got.Offer.OfferId, DraftId: got.Offer.Draft.DraftId, Choice: "approve"})
 	if err != nil || result.Outcome != api.UC01OutcomeAccepted {
 		t.Fatalf("approval: %+v %v", result, err)
@@ -148,7 +152,9 @@ func designFlow(t *testing.T, variant string) {
 		}
 		approve(tx, stageName)
 	}
-	final, err := design.Finish(t.Context(), a, designCheck, dc.FinalProviders{
+	runs := 0
+	stale := false
+	providers := dc.FinalProviders{
 		Inspect: func(ctx context.Context, sources []bc.UC01WorkingDraftSource) (owner.UC01FinalValidationPlan, error) {
 			if len(sources) != 5 {
 				t.Fatalf("expected five sources, got %d", len(sources))
@@ -168,20 +174,94 @@ func designFlow(t *testing.T, variant string) {
 			return plan, nil
 		},
 		Run: func(ctx context.Context, r api.UC01RevisionBinding, id string) (owner.UC01AgreedScenario, error) {
+			runs++
 			return owner.UC01AgreedScenario{ScenarioId: id, Request: api.SimulationRequest{ScenarioName: id}, ObservedRevision: r, Disposition: bc.UC01ExecutionStateCompleted, ExpectedBehaviourObserved: true}, nil
 		},
-		Confirm: func(ctx context.Context, offer owner.UC01FinalOffer) (owner.UC01FinalReply, error) {
-			return owner.UC01FinalReply{Response: owner.UC01ApprovalReply{Responder: bc.UC01ActorEngineer, Choice: owner.UC01DecisionApprove, OfferId: offer.ApprovalOffer.OfferId, DraftId: offer.ApprovalOffer.Draft.DraftId}, ArchitectureReviewed: true, ExpectedBehaviourConfirmed: true, SimplicityConfirmed: true}, nil
-		},
-	})
-	if err != nil || final.Outcome != api.UC01OutcomeComplete {
-		t.Fatalf("final: %+v %v", final, err)
+	}
+	providers.Observe = func(ctx context.Context, r api.UC01RevisionBinding, id string) (owner.UC01AgreedScenario, error) {
+		return owner.UC01AgreedScenario{ScenarioId: id, Request: api.SimulationRequest{ScenarioName: id}, ObservedRevision: r, Disposition: bc.UC01ExecutionStateCompleted, ExpectedBehaviourObserved: !stale}, nil
+	}
+	finalReview := func(command api.ReviewCommand) api.ReviewReceipt {
+		t.Helper()
+		// Reconstruct the owner on every call, including after a lost reply.
+		receipt, err := dc.NewFinalReviewHandler(w, providers)(t.Context(), caller, command)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return receipt
+	}
+	read := api.ReadReviewOffer{StageName: "Final validation"}
+	presented := finalReview(read)
+	if presented.FinalOffer == nil || presented.Offer != nil || len(presented.FinalOffer.Simulations.Results) != 1 {
+		t.Fatalf("missing protected evidence: %+v", presented)
+	}
+	offer := presented.FinalOffer.ApprovalOffer
+	decision := api.DecideReviewOffer{Choice: owner.UC01DecisionApprove, OfferId: offer.OfferId, DraftId: offer.Draft.DraftId}
+	for _, confirmation := range []*api.UC01FinalConfirmation{nil, {ExpectedBehaviourConfirmed: true, SimplicityConfirmed: true}, {ArchitectureReviewed: true, SimplicityConfirmed: true}, {ArchitectureReviewed: true, ExpectedBehaviourConfirmed: true}} {
+		decision.FinalConfirmation = confirmation
+		if got := finalReview(decision); got.Outcome != api.UC01OutcomeRejected {
+			t.Fatalf("incomplete confirmation accepted: %+v", got)
+		}
+	}
+	decision.FinalConfirmation = &api.UC01FinalConfirmation{ArchitectureReviewed: true, ExpectedBehaviourConfirmed: true, SimplicityConfirmed: true}
+	decision.ScenarioDecision = &api.UC01ProtectedScenarioDecision{}
+	if got := finalReview(decision); got.Outcome != api.UC01OutcomeRejected {
+		t.Fatal("mixed vote accepted")
+	}
+	decision.ScenarioDecision = nil
+	interrupted, cancel := context.WithCancel(t.Context())
+	defer cancel()
+	cancelledProviders := providers
+	cancelledProviders.Observe = func(ctx context.Context, r api.UC01RevisionBinding, id string) (owner.UC01AgreedScenario, error) {
+		cancel()
+		return providers.Observe(ctx, r, id)
+	}
+	gotCancelled, _ := dc.NewFinalReviewHandler(w, cancelledProviders)(interrupted, caller, decision)
+	if interrupted.Err() == nil || gotCancelled.Outcome == api.UC01OutcomeComplete {
+		t.Fatal("cancelled evidence check reported completion")
+	}
+	if pending, err := design.FinalStatus(t.Context(), a, designCheck); err != nil || pending.Outcome != api.UC01OutcomeQuestion {
+		t.Fatalf("cancelled settlement advanced the checkpoint: %+v %v", pending, err)
+	}
+	stale = true
+	if got := finalReview(decision); got.Outcome != api.UC01OutcomeRejected {
+		t.Fatal("changed simulation accepted")
+	}
+	stale = false
+	if again := finalReview(read); again.FinalOffer == nil || again.FinalOffer.ApprovalOffer.OfferId != offer.OfferId || runs != 1 {
+		t.Fatal("presentation was replaced or simulation repeated")
+	}
+	if variant == "unchanged" {
+		decision.Choice = owner.UC01DecisionWithhold
+		decision.FinalConfirmation = nil
+	}
+	receipt := finalReview(decision)
+	want := api.UC01OutcomeComplete
+	if variant == "unchanged" {
+		want = api.UC01OutcomeQuestion
+	}
+	if receipt.Outcome != want || receipt.FinalOffer != nil {
+		t.Fatalf("settlement %+v", receipt)
+	}
+	if retry := finalReview(decision); retry != receipt || runs != 1 {
+		t.Fatal("lost decision reply did not recover exactly")
+	}
+	status, err := design.FinalStatus(t.Context(), a, designCheck)
+	if err != nil || status.Outcome != want || status.FinalEvidence != nil || status.StageEvidence != nil || status.Reason == "" {
+		t.Fatalf("unsafe or stale agent projection: %+v %v", status, err)
+	}
+	decision.DraftId = "substitution"
+	if finalReview(decision).Outcome != api.UC01OutcomeRejected {
+		t.Fatal("conflicting retry accepted")
 	}
 	// Reopening after final review requires a fresh protected decision.
 	change := dc.NewCheckedReviewHandler(last)
 	reopened, err := change(t.Context(), caller, api.ReopenApprovedStage{ApprovedRevision: earlier[0]})
 	if err != nil || reopened.Outcome != api.UC01OutcomeAccepted {
 		t.Fatalf("reopen: %+v %v", reopened, err)
+	}
+	if old, _ := design.FinalStatus(t.Context(), a, designCheck); old.Outcome == api.UC01OutcomeComplete {
+		t.Fatal("reopened assembly retained final approval")
 	}
 	earlier = nil
 	call.Draft.Files[0].Contents = "package Pump { part def Motor; part def Spare; }"

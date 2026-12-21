@@ -2,7 +2,6 @@ package designcontrol
 
 import (
 	"context"
-	"reflect"
 
 	bc "github.com/rabii-chaarani/syseng/src/Syseng/broker/contracts"
 	owner "github.com/rabii-chaarani/syseng/src/Syseng/broker/designControl/contracts"
@@ -17,44 +16,24 @@ type FinalProviders struct {
 	Run     func(context.Context, api.UC01RevisionBinding, string) (owner.UC01AgreedScenario, error)
 	// Observe retrieves current evidence for an existing run without launching it.
 	Observe func(context.Context, api.UC01RevisionBinding, string) (owner.UC01AgreedScenario, error)
-	Confirm func(context.Context, owner.UC01FinalOffer) (owner.UC01FinalReply, error)
 }
 
-func (d GovernedDesign) Finish(ctx context.Context, a api.AgentAttempt, check func() first.Check, p FinalProviders) (owner.UC01FinalResult, error) {
-	var empty owner.UC01FinalResult
-	if !d.Enabled || d.Records == nil || check == nil || p.Inspect == nil || p.Run == nil || p.Confirm == nil {
-		return empty, errDesignUnavailable
+// FinalStatus only projects a checkpoint already established on the
+// protected review channel. An agent cannot initiate or settle review.
+func (d GovernedDesign) FinalStatus(ctx context.Context, a api.AgentAttempt, check func() first.Check) (api.DesignReply, error) {
+	if !d.Enabled || d.Records == nil || check == nil || a.Caller.Role != api.CallerRoleAgent || a.Operation != "syseng_design" {
+		return api.DesignReply{}, errDesignUnavailable
 	}
-	head, err := d.Records.Assembly(ctx, a, check())
+	outcome, err := d.Records.FinalStatus(ctx, a, check())
 	if err != nil {
-		return empty, err
+		return api.DesignReply{}, errDesignUnavailable
 	}
-	current := func() bool {
-		now, err := d.Records.Assembly(ctx, a, check())
-		return err == nil && reflect.DeepEqual(head, now)
+	switch outcome {
+	case api.UC01OutcomeComplete:
+		return api.DesignReply{Outcome: outcome, Reason: "final review completed"}, nil
+	case api.UC01OutcomeQuestion:
+		return api.DesignReply{Outcome: outcome, Reason: "awaiting final engineer review"}, nil
+	default:
+		return api.DesignReply{}, errDesignUnavailable
 	}
-	plan, err := p.Inspect(ctx, head.Sources)
-	if err != nil {
-		return empty, err
-	}
-	run := func(ctx context.Context, r api.UC01RevisionBinding, id string) (owner.UC01AgreedScenario, error) {
-		if !current() {
-			return owner.UC01AgreedScenario{}, errDesignUnavailable
-		}
-		return p.Run(ctx, r, id)
-	}
-	confirm := func(ctx context.Context, o owner.UC01FinalOffer) (owner.UC01FinalReply, error) {
-		if !current() {
-			return owner.UC01FinalReply{}, errDesignUnavailable
-		}
-		return p.Confirm(ctx, o)
-	}
-	result, err := CompleteDesign(ctx, head.Read.Schedule.EffectiveOrder, head.Ledger, plan, run, confirm)
-	if err != nil {
-		return empty, err
-	}
-	if !current() {
-		return empty, errDesignUnavailable
-	}
-	return result, nil
 }
