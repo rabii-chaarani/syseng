@@ -8,6 +8,7 @@ import (
 	"slices"
 
 	bc "github.com/rabii-chaarani/syseng/src/Syseng/broker/contracts"
+	"github.com/rabii-chaarani/syseng/src/Syseng/broker/internal/designwork"
 	api "github.com/rabii-chaarani/syseng/src/Syseng/contracts"
 )
 
@@ -73,6 +74,18 @@ func settleRegistered(ctx context.Context, tx *sql.Tx, p string, authority bc.UC
 	var previous []byte
 	if prior != nil {
 		previous = *prior
+		// A clarification cannot transfer a withheld decision to a new
+		// policy or replace another hold on the same project.
+		expected, err := protectedChange(schedule.Version, authority, previous)
+		if err != nil {
+			return err
+		}
+		if expected != nil {
+			saved, err := readRecord[designwork.Correction](ctx, tx, p, "", "", correctionRecord, "current")
+			if err != nil || !reflect.DeepEqual(saved, expected) {
+				return errDraftDenied
+			}
+		}
 	}
 	count := len(ledger.Approved)
 	next, err := apply(ledger, previous, slices.Clone(schedule.Schedule.EffectiveOrder))

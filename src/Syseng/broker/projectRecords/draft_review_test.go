@@ -6,6 +6,7 @@ import (
 
 	bc "github.com/rabii-chaarani/syseng/src/Syseng/broker/contracts"
 	dc "github.com/rabii-chaarani/syseng/src/Syseng/broker/designControl"
+	"github.com/rabii-chaarani/syseng/src/Syseng/broker/internal/designwork"
 	api "github.com/rabii-chaarani/syseng/src/Syseng/contracts"
 )
 
@@ -117,7 +118,32 @@ func TestManagedFeedback(t *testing.T) {
 	if err := w.Register(ctx, a, replacement, designCheck()); err == nil {
 		t.Fatal("fresh registration invalidated pending clarification")
 	}
+	hold, err := readRecord[designwork.Correction](ctx, s.db, "proj", "", "", correctionRecord, "current")
+	if err != nil || hold == nil {
+		t.Fatal("missing hold", err)
+	}
 	cmd.FeedbackKind = "clearCorrection"
+	for _, which := range []string{"policy", "version", "decision"} {
+		stale := *hold
+		switch which {
+		case "policy":
+			stale.Authority.PolicyRevision = "superseded"
+		case "version":
+			stale.Version = "superseded"
+		case "decision":
+			stale.Decision = []byte("{}")
+		}
+		if err := saveRecord(ctx, s.db, "proj", "", "", correctionRecord, "current", stale); err != nil {
+			t.Fatal(err)
+		}
+		h := dc.NewCheckedReviewHandler(dc.RegisteredReviewTransaction(reg, validation, w.Review))
+		if got, err := h(ctx, caller, cmd); err == nil && got.Outcome == api.UC01OutcomeRetry {
+			t.Fatalf("clarified despite mismatched %s", which)
+		}
+	}
+	if err := saveRecord(ctx, s.db, "proj", "", "", correctionRecord, "current", *hold); err != nil {
+		t.Fatal(err)
+	}
 	cmd.DraftId = "wrong"
 	if r := review(cmd); r.Outcome != api.UC01OutcomeRejected {
 		t.Error("clarified a different draft")
