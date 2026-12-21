@@ -23,24 +23,33 @@ type ProtectedEffect struct {
 // HandleProtectedAttempt checks each actual effect under the same authoritative
 // policy fence as source publication. Callbacks must finish within the fence.
 func (g *OperationGateway) HandleProtectedAttempt(ctx context.Context, host contracts.HostObservationPort, dispatch contracts.AgentDispatch, policy CurrentSourcePolicy, effects []ProtectedEffect) error {
+	_, err := g.RunProtectedAttempt(ctx, host, dispatch, policy, effects)
+	return err
+}
+
+// RunProtectedAttempt permits reply projection only after every proposed
+// effect succeeded and the independent host received its report.
+func (g *OperationGateway) RunProtectedAttempt(ctx context.Context, host contracts.HostObservationPort, dispatch contracts.AgentDispatch, policy CurrentSourcePolicy, effects []ProtectedEffect) (bool, error) {
 	if ctx == nil || g == nil || host.Report == nil {
-		return errors.New("protected attempt requires context, gateway and report port")
+		return false, errors.New("protected attempt requires context, gateway and report port")
 	}
 	observed, ok, err := receiveAttempt(ctx, host.Observed)
 	if err != nil {
-		return err
+		return false, err
 	}
 	if !ok {
-		return errors.New("host observation is unavailable")
+		return false, errors.New("host observation is unavailable")
 	}
 	authority, report, err := g.admitAttempt(ctx, observed, dispatch)
 	if err != nil {
-		return err
+		return false, err
 	}
+	complete := authority != nil && len(effects) > 0
 	if authority != nil {
 		for _, effect := range effects {
 			var outcome string
 			outcome, err = authority.perform(ctx, policy, effect)
+			complete = complete && outcome == sourceEffectProduced
 			if outcome != "" {
 				report.EffectOutcomes = append(report.EffectOutcomes, outcome)
 			}
@@ -49,7 +58,8 @@ func (g *OperationGateway) HandleProtectedAttempt(ctx context.Context, host cont
 			}
 		}
 	}
-	return errors.Join(err, sendAttemptReport(ctx, host.Report, report))
+	err = errors.Join(err, sendAttemptReport(ctx, host.Report, report))
+	return complete && err == nil, err
 }
 
 func (a *sourcePublicationAuthority) perform(ctx context.Context, policy CurrentSourcePolicy, e ProtectedEffect) (string, error) {
