@@ -79,6 +79,9 @@ func settleRegistered(ctx context.Context, tx *sql.Tx, p string, authority bc.UC
 	if err != nil || next == nil {
 		return err
 	}
+	if err := settleScenarioReview(ctx, tx, p, reg, ledger, previous, next); err != nil {
+		return err
+	}
 	rows := []designRow{{kind, reg.EffectId, next}}
 	if len(ledger.Approved) != count {
 		pending := schedule.Schedule.PendingStages
