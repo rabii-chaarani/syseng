@@ -9,7 +9,7 @@ permissions:
 
 jobs:
   verify:
-    if: github.event.pull_request.head.repo.full_name == github.repository && (github.head_ref == 'codex/m1-broker-services' || github.head_ref == 'codex/lc-173-macos-broker-ipc' || github.head_ref == 'codex/m2-gateway-deployment')
+    if: github.event.pull_request.head.repo.full_name == github.repository && (github.head_ref == 'codex/m1-broker-services' || github.head_ref == 'codex/lc-173-macos-broker-ipc' || (github.head_ref == 'codex/m2-gateway-deployment' || github.head_ref == 'codex/m3-design-planning'))
     strategy:
       fail-fast: false
       matrix:
@@ -105,7 +105,7 @@ jobs:
           PY
 
       - name: Verify protected engineer channels
-        if: runner.os == 'macOS' && github.head_ref == 'codex/m2-gateway-deployment'
+        if: runner.os == 'macOS' && (github.head_ref == 'codex/m2-gateway-deployment' || github.head_ref == 'codex/m3-design-planning')
         shell: bash
         env:
           TMPDIR: /private/tmp
@@ -126,7 +126,7 @@ jobs:
           PY
 
       - name: Verify ordinary macOS IPC and worker confinement
-        if: runner.os == 'macOS' && (github.head_ref == 'codex/lc-173-macos-broker-ipc' || github.head_ref == 'codex/m2-gateway-deployment')
+        if: runner.os == 'macOS' && (github.head_ref == 'codex/lc-173-macos-broker-ipc' || (github.head_ref == 'codex/m2-gateway-deployment' || github.head_ref == 'codex/m3-design-planning'))
         shell: bash
         env:
           TMPDIR: /private/tmp
@@ -161,7 +161,7 @@ jobs:
           PY
           go vet ./tests/Syseng/broker ./src/Syseng/broker/internal/workerlaunch
       - name: Check managed enrollment without installing services
-        if: runner.os == 'macOS' && github.head_ref == 'codex/m2-gateway-deployment'
+        if: runner.os == 'macOS' && (github.head_ref == 'codex/m2-gateway-deployment' || github.head_ref == 'codex/m3-design-planning')
         shell: bash
         env:
           TMPDIR: /private/tmp
