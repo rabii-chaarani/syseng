@@ -15,6 +15,8 @@ import (
 type FinalProviders struct {
 	Inspect func(context.Context, []bc.UC01WorkingDraftSource) (owner.UC01FinalValidationPlan, error)
 	Run     func(context.Context, api.UC01RevisionBinding, string) (owner.UC01AgreedScenario, error)
+	// Observe retrieves current evidence for an existing run without launching it.
+	Observe func(context.Context, api.UC01RevisionBinding, string) (owner.UC01AgreedScenario, error)
 	Confirm func(context.Context, owner.UC01FinalOffer) (owner.UC01FinalReply, error)
 }
 
