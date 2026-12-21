@@ -100,7 +100,7 @@ func (admission *EngineerEarlySimulation) awaitReply(ctx context.Context) (contr
 				continue
 			}
 			admission.pending = nil
-			if reply.Target != expected || len(result.Effects) != 0 {
+			if !correlatedEarlySimulationReply(reply, expected) || len(result.Effects) != 0 {
 				return contracts.EarlySimulationReply{}, errors.New("Design Control returned uncorrelated or unapproved early simulation data")
 			}
 			if err := ctx.Err(); err != nil {
@@ -109,4 +109,21 @@ func (admission *EngineerEarlySimulation) awaitReply(ctx context.Context) (contr
 			return reply, nil
 		}
 	}
+}
+
+func correlatedEarlySimulationReply(reply contracts.EarlySimulationReply, expected brokercontracts.UC01EarlyTarget) bool {
+	if reply.Target != expected {
+		return false
+	}
+	if reply.Started == nil {
+		return reply.EarlyEvidence == nil
+	}
+	if reply.Started.Target != expected || strings.TrimSpace(reply.Started.RunId) == "" {
+		return false
+	}
+	if reply.EarlyEvidence == nil {
+		return true
+	}
+	return reply.EarlyEvidence.Scenario.ScenarioId == expected.ScenarioId &&
+		reply.EarlyEvidence.Scenario.ObservedRevision == expected.Revision
 }
