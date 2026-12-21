@@ -228,6 +228,7 @@ func TestInspectContractsSuppressesDeclarationsForUnopenedBehaviorAndInputs(t *t
 }
 
 func runInspectContracts(t *testing.T, files map[string]string, enabled string) (string, contracts.EvidenceScope, contracts.EvidenceExchange, contracts.ModelEvidenceResult) {
+	t.Setenv("SYSENG_ENABLE_MACOS_WORKER", "1")
 	t.Helper()
 	t.Setenv("SYSENG_ENABLE_ARTIFACT_SETUP", enabled)
 	sysml, err := exec.LookPath("sysml")

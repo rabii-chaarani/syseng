@@ -30,6 +30,7 @@ const setupModel = `package Plant {
 }`
 
 func setupAdapter(t *testing.T, source string) modeladapter.Adapter {
+	t.Setenv("SYSENG_ENABLE_MACOS_WORKER", "1")
 	t.Helper()
 	root := t.TempDir()
 	if err := os.Mkdir(filepath.Join(root, "model"), 0700); err != nil {
