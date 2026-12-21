@@ -180,6 +180,8 @@ func (a *Adapter) handle(ctx context.Context, call contracts.ModelEvidenceCall) 
 	}
 
 	switch call.Operation {
+	case contracts.ModelEvidenceOperationInspectStructure:
+		return a.inspectStructure(ctx, call)
 	case contracts.ModelEvidenceOperationInspectFeatures:
 		return a.inspectFeatures(ctx, call)
 	case contracts.ModelEvidenceOperationLoad:
