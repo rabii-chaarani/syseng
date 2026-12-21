@@ -53,7 +53,7 @@ func (a *AcceptedInput) readRevision(ctx context.Context, proof bc.PlanningAdmis
 	if !cleanInput(receipt, key) || receipt.EstablishedConfiguration != nil {
 		return nil, errors.New("mismatched revision read")
 	}
-	if revision == nil && receipt.Status == bc.PlanningInputReadStatusVerifiedAbsent && receipt.EstablishedPin == nil && receipt.PayloadIdentity == nil && a.Pin == "" {
+	if revision == nil && receipt.Status == bc.PlanningInputReadStatusVerifiedAbsent && samePlanningPin(receipt.EstablishedPin, key.PinnedRevisionKey) && receipt.PayloadIdentity == nil {
 		return nil, nil
 	}
 	hash, err := bc.PlanningInputIdentity(revision)
@@ -134,6 +134,13 @@ func (a *AcceptedInput) Evaluate(ctx context.Context, proof bc.PlanningAdmission
 	rev, err := a.readRevision(ctx, proof, revision, read.Revision)
 	if err != nil {
 		return zero, err
+	}
+	if rev == nil && record != nil {
+		// Unavailability at the original pin closes the accepted request
+		// before any submitted corrections or rules can take effect.
+		closed := *record
+		closed.Closed = true
+		return pc.PlanningCallResult{Recipient: caller, RequestId: record.RequestId, Record: &closed, Outcome: "unavailableRevision", Details: []string{revision}, Pending: a.Pending}, nil
 	}
 	if rev != nil {
 		attempt.Revisions = []pc.PlanningRevision{*rev}

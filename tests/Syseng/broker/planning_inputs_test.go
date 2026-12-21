@@ -90,3 +90,46 @@ func TestLivePlanningInterruptedInputs(t *testing.T) {
 		return nil
 	})
 }
+
+func TestLivePlanningPinnedAbsence(t *testing.T) {
+	for _, selection := range []string{"unknown", "Task01"} {
+		t.Run(selection, func(t *testing.T) {
+			livePlanning(t, func(ctx context.Context, g *gateway.OperationGateway, c api.AuthenticatedCaller) error {
+				setRevision(g, denseRevision())
+				start := api.StartPlanning{ModelRevision: "v1", ScenarioSelections: []string{selection}}
+				open, _, err := g.StartPlanningForDelivery(ctx, c, start)
+				if err != nil {
+					return err
+				}
+				retry := api.ContinuePlanning{RequestId: open.RequestId}
+				if selection == "unknown" {
+					retry.Corrections = []pc.ScenarioSelectionCorrection{{UnresolvedSelection: selection, ReplacementSelection: "Task03"}}
+				}
+				for _, pin := range []string{"stale", "immutable"} {
+					g.PlanningRevision = func(_ context.Context, k bc.PlanningInputReadKey) (*pc.PlanningRevision, bc.PlanningInputReadReceipt, error) {
+						return nil, bc.PlanningInputReadReceipt{Read: k, Status: bc.PlanningInputReadStatusVerifiedAbsent, EstablishedPin: &pin}, nil
+					}
+					reply, err := g.ContinuePlanning(ctx, c, retry)
+					if pin == "stale" {
+						if err == nil || reply.RequestId != "" {
+							return fmt.Errorf("stale pin accepted %+v", reply)
+						}
+						continue
+					}
+					if err != nil || reply.RequestId != open.RequestId || reply.Outcome != "unavailableRevision" || !slices.Equal(reply.Details, []string{"v1"}) || reply.ReturnedPlan != nil {
+						return fmt.Errorf("pin absence %+v, %v", reply, err)
+					}
+				}
+				refused, err := g.ContinuePlanning(ctx, c, retry)
+				if err != nil || refused.Outcome != "refused" {
+					return fmt.Errorf("absent pin did not close %+v, %v", refused, err)
+				}
+				g.Records.Selection <- &bc.RecordSelection{Caller: c, RequestId: &open.RequestId}
+				if record := (<-g.Records.Records).Planning; record == nil || !record.Closed || !slices.Equal(record.ScenarioSelections, start.ScenarioSelections) {
+					return fmt.Errorf("changed accepted state %+v", record)
+				}
+				return nil
+			})
+		})
+	}
+}
