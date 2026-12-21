@@ -38,7 +38,8 @@ func TestMilestone5UC12OwnerAppliesQualifiedProposedDeltaWithSupportingPaths(t *
 	}
 
 	provider := milestone5ImpactDeltaProvider(func(_ context.Context, input codeevidence.ImpactDeltaRequest) (codeevidence.ImpactDeltaReceipt, error) {
-		if input.InvocationId != dispatch.InvocationId || input.Scope != scope || input.GraphGeneration != generation || !reflect.DeepEqual(input.Call, request) {
+		if input.InvocationId != dispatch.InvocationId || input.Scope != scope || input.GraphGeneration != generation ||
+			!reflect.DeepEqual(input.Call, request) || !reflect.DeepEqual(input.Repository, dependencies) {
 			t.Fatalf("delta provider request is not bound to the admitted pinned call: %+v", input)
 		}
 		if input.Exchange.InvocationId != dispatch.InvocationId || input.Exchange.RequestId == "" {
@@ -246,6 +247,46 @@ func TestMilestone5UC12OwnerRejectsRepositoryEvidenceOutsideAdmittedSnapshot(t *
 	}
 	if len(staged) != 0 {
 		t.Fatalf("owner staged impact from another snapshot: %+v", <-staged)
+	}
+}
+
+func TestMilestone5UC12OwnerRejectsRepositoryEvidenceWithMismatchedExchange(t *testing.T) {
+	dispatch := milestone5ImpactDispatch("inv-repository-exchange-mismatch", "head-r1", modelvalue.List[string]{"A"})
+	dispatches := make(chan brokercontracts.WorkflowDispatch, 1)
+	dispatches <- dispatch
+	close(dispatches)
+	requests := make(chan *brokercontracts.RepositoryEvidenceCall, 1)
+	responses := make(chan *brokercontracts.RepositoryEvidenceResult, 1)
+	staged := make(chan *brokercontracts.StagedWorkflowResult, 1)
+	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
+	defer cancel()
+	done := make(chan error, 1)
+	go func() {
+		done <- codeevidence.RunImpactOwner(ctx, brokercontracts.WorkflowDispatchPort{
+			Dispatch: dispatches, Staged: staged, RepositoryRequest: requests, RepositoryEvidence: responses,
+		})
+	}()
+	call := <-requests
+	if call == nil {
+		t.Fatal("UC12 owner sent no repository evidence request")
+	}
+	call.Exchange = &brokercontracts.EvidenceExchange{InvocationId: dispatch.InvocationId, RequestId: "repository-assigned"}
+	responseExchange := brokercontracts.EvidenceExchange{InvocationId: dispatch.InvocationId, RequestId: "repository-replayed"}
+	generation := "graph-head-r1"
+	responses <- &brokercontracts.RepositoryEvidenceResult{
+		Scope: call.Scope, Exchange: &responseExchange, GraphGeneration: &generation,
+		Dependencies: &brokercontracts.RepositoryEvidence{Elements: modelvalue.List[string]{"A"}},
+	}
+	select {
+	case err := <-done:
+		if err == nil {
+			t.Fatal("owner accepted repository evidence with another exchange")
+		}
+	case <-ctx.Done():
+		t.Fatal(ctx.Err())
+	}
+	if len(staged) != 0 {
+		t.Fatalf("owner staged impact from another repository exchange: %+v", <-staged)
 	}
 }
 
