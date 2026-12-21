@@ -186,3 +186,36 @@ func TestArtifactContractShadowing(t *testing.T) {
 		}
 	}
 }
+
+func TestArtifactSetupPathLimits(t *testing.T) {
+	t.Setenv("SYSENG_ENABLE_ARTIFACT_SETUP", "1")
+	for _, n := range []int{255, 256} {
+		name := strings.Repeat("P", n)
+		namespace, err := runSetup(t, setupAdapter(t, strings.Replace(contractModel, "Api", name, 1)), api.GenerateSource{Model: setupSelection, TargetLanguage: "Go"}, 0)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if (len(namespace.(api.SourceGenerationReply).Files) == 1) != (n == 255) {
+			t.Errorf("unexpected namespace acceptance at %d", n)
+		}
+		got, err := runSetup(t, setupAdapter(t, "package Api { part "+name+"; }"), api.GenerateScaffold{Model: setupSelection}, 0)
+		if err != nil {
+			t.Fatal(err)
+		}
+		layout := got.(api.ScaffoldReply)
+		if (layout.Scaffold != nil) != (n == 255) || (layout.Blocker != nil) != (n > 255) {
+			t.Errorf("scaffold segment length %d: %+v", n, layout)
+		}
+		for _, tc := range []struct{ lang, suffix string }{{"Go", ".go"}, {"Rust", ".rs"}, {"TypeScript", ".d.ts"}, {"JavaScript", ".d.mts"}} {
+			source := strings.Replace(contractModel, "Bounds", name[:n-len(tc.suffix)], 1)
+			reply, err := runSetup(t, setupAdapter(t, source), api.GenerateSource{Model: setupSelection, TargetLanguage: tc.lang}, 0)
+			if err != nil {
+				t.Fatal(err)
+			}
+			r := reply.(api.SourceGenerationReply)
+			if (len(r.Files) == 1) != (n == 255) || (len(r.Blockers) > 0) != (n > 255) {
+				t.Errorf("%s filename length %d produced %d files and blockers %v", tc.lang, n, len(r.Files), r.Blockers)
+			}
+		}
+	}
+}

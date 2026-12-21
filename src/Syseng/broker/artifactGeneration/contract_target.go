@@ -31,6 +31,7 @@ func checkContractUnits(plan *sourcePortablePlan, target contractTarget) error {
 			return errors.New("unexpected contract evidence")
 		}
 		target.validate(u)
+		checkContractPath(u, target.extension)
 	}
 	sourcePortableMarkCollisions(plan, target.extension)
 	recordContractDependencies(plan)
