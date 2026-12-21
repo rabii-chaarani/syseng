@@ -75,6 +75,9 @@ func TestAffectedWork(t *testing.T) {
 			t.Fatal("unverified inventory accepted")
 		}
 	}
+	read.ApprovedInputs[1].RevisionKey = "replacement"
+	deny() // retained input is stale in the current approved snapshot
+	read.ApprovedInputs[1] = input
 	incomplete = true
 	deny()
 	incomplete = false

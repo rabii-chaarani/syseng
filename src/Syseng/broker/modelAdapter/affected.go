@@ -87,7 +87,12 @@ func (a Adapter) observeAffected(ctx context.Context, call bc.ModelEvidenceCall,
 	if err != nil {
 		return nil, err
 	}
-	if prior := call.DraftPredecessor; prior != nil && !slices.Equal(prior.ObservedInputs, old.ReadInputs) {
+	// Both exports resolve against today's approved sources. The retained
+	// overlay must still read the same stages, now at their current pins.
+	currentInput := func(retained, observed api.UC01RevisionBinding) bool {
+		return retained.StageName == observed.StageName && slices.Contains(call.DraftReadSet.ApprovedInputs, observed)
+	}
+	if prior := call.DraftPredecessor; prior != nil && !slices.EqualFunc(prior.ObservedInputs, old.ReadInputs, currentInput) {
 		return nil, errIncompleteDraft
 	}
 	current, err := verifiedInventory(ctx, provider, next, after)

@@ -184,6 +184,16 @@ func TestDesignFlow(t *testing.T) {
 		t.Fatal("stale approval")
 	}
 
+	approve(newReview, "Needs")
+	next.Draft.StageName = "Use cases"
+	next.Draft.Files = []bc.SourceFile{{Path: "model/use.sysml", Contents: "package PumpUseCases { part motor : Pump::Motor; part spare : Pump::Spare; }"}}
+	a.AttemptId = "dependent-revalidation"
+	dependent, tx, err := design.Submit(t.Context(), a, next, designCheck)
+	if err != nil || tx == nil || dependent.Offered == nil || len(dependent.Offered.Draft.Inputs) != 1 || dependent.Offered.Draft.Inputs[0] != earlier[0] {
+		t.Fatalf("changed predecessor blocked dependent revalidation: %+v %v", dependent, err)
+	}
+	approve(tx, "Use cases")
+
 }
 
 func slicesForStage(name string) []api.UC01ArtifactSlice {
