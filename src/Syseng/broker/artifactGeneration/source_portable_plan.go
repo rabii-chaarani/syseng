@@ -8,6 +8,12 @@ import (
 )
 
 func sourcePortableBuildPlan(evidence []brokercontracts.SourceGenerationUnit) (*sourcePortablePlan, error) {
+	plan := sourceDeclarationPlan(evidence)
+	sourcePortableBodies(plan)
+	return plan, nil
+}
+
+func sourceDeclarationPlan(evidence []brokercontracts.SourceGenerationUnit) *sourcePortablePlan {
 	plan := &sourcePortablePlan{symbols: make(map[string]*sourcePortableDeclaration)}
 	names := make(map[string][]*sourcePortableUnit)
 	for _, input := range evidence {
@@ -27,6 +33,5 @@ func sourcePortableBuildPlan(evidence []brokercontracts.SourceGenerationUnit) (*
 		return cmp.Compare(a.evidence.QualifiedName, b.evidence.QualifiedName)
 	})
 	sourcePortableIndex(plan)
-	sourcePortableBodies(plan)
-	return plan, nil
+	return plan
 }

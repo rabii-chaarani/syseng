@@ -1,0 +1,125 @@
+package verification_test
+
+import (
+	api "github.com/rabii-chaarani/syseng/src/Syseng/contracts"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"slices"
+	"strings"
+	"testing"
+)
+
+const contractModel = `package Api {
+ abstract calc def Bounds {
+ in attribute low : ScalarValues::Real;
+ in attribute high : ScalarValues::Real;
+ return attribute valid : ScalarValues::Boolean;
+ }
+}`
+
+func TestArtifactContractBlockers(t *testing.T) {
+	t.Setenv("SYSENG_ENABLE_ARTIFACT_SETUP", "1")
+	for _, tc := range []struct{ model, lang string }{
+		{"package Api { action def main; }", "Rust"},
+		{"package Api { calc def Concrete { return attribute n : ScalarValues::Integer; 42 } }", "Go"},
+		{contractModel + " package Other { action def Act; }", "JavaScript"},
+		{"package Nothing {}", "TypeScript"},
+		{"package Bad {", "Go"},
+		{contractModel, "Unknown"},
+	} {
+		got, err := runSetup(t, setupAdapter(t, tc.model), api.GenerateSource{Model: setupSelection, TargetLanguage: tc.lang}, 0)
+		if err != nil {
+			t.Fatalf("%s %q: %v", tc.lang, tc.model, err)
+		}
+		r := got.(api.SourceGenerationReply)
+		if len(r.Files)+len(r.ReturnedFiles) != 0 || len(r.Blockers)+len(r.UnresolvedDependencies) == 0 {
+			t.Fatalf("%s: %+v", tc.model, r)
+		}
+	}
+}
+
+const scriptSignature = "export declare function Bounds(low: number, high: number): boolean;\n"
+
+func TestArtifactContractDelivery(t *testing.T) {
+	t.Setenv("SYSENG_ENABLE_ARTIFACT_SETUP", "1")
+	a := setupAdapter(t, contractModel)
+	for _, tc := range []struct{ lang, path, contents string }{
+		{"Go", "Api/Bounds.go", "package Api\n\ntype Bounds interface {\n\tBounds(low float64, high float64) bool\n}\n"},
+		{"Rust", "Api/Bounds.rs", "pub trait Bounds {\n    fn Bounds(low: f64, high: f64) -> bool;\n}\n"},
+		{"TypeScript", "Api/Bounds.d.ts", scriptSignature},
+		{"JavaScript", "Api/Bounds.d.mts", scriptSignature},
+	} {
+		t.Run(tc.lang, func(t *testing.T) {
+			q := api.GenerateSource{Model: setupSelection, TargetLanguage: tc.lang}
+			got, err := runSetup(t, a, q, 0)
+			if err != nil {
+				t.Fatal(err)
+			}
+			r := got.(api.SourceGenerationReply)
+			if r.Incomplete || r.ReplyLanguage == nil || *r.ReplyLanguage != tc.lang || len(r.Blockers)+len(r.UnresolvedDependencies) != 0 || !slices.Equal(r.RemainingImplementation, []string{tc.path}) || !slices.Equal(r.ReturnedFiles, []string{tc.path}) || len(r.Files) != 1 || r.Files[0].Path != tc.path || r.Files[0].Contents != tc.contents {
+				t.Fatalf("unexpected contract: %+v", r)
+			}
+			compileContract(t, tc.lang, r.Files[0].Path, r.Files[0].Contents)
+		})
+	}
+}
+
+func compileContract(t *testing.T, lang, path, content string) {
+	t.Helper()
+	dir := t.TempDir()
+	write := func(name, body string) {
+		if err := os.WriteFile(filepath.Join(dir, name), []byte(body), 0600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	name := filepath.Base(path)
+	write(name, content)
+	var args []string
+	switch lang {
+	case "Go":
+		write("consumer.go", "package Api\nvar _ func(Bounds,float64,float64) bool = Bounds.Bounds\n")
+		args = []string{"go", "test", name, "consumer.go"}
+	case "Rust":
+		args = []string{"rustc", "--edition=2021", "--crate-type=lib", "--emit=metadata", name}
+	default:
+		ext := ".js"
+		if lang == "JavaScript" {
+			ext = ".mjs"
+		}
+		write("consumer.mts", "import { Bounds } from './Bounds"+ext+"';\nconst ok: boolean = Bounds(0, 1);\n// @ts-expect-error\nBounds('bad', 2);\n")
+		args = []string{"tsc", "--noEmit", "--strict", "--target", "ES2022", "--module", "NodeNext", "consumer.mts"}
+	}
+	t.Run("consumer", func(t *testing.T) {
+		if _, err := exec.LookPath(args[0]); err != nil && lang != "Go" {
+			t.Skipf("%s unavailable", args[0])
+		}
+		cmd := exec.CommandContext(t.Context(), args[0], args[1:]...)
+		cmd.Dir = dir
+		if out, err := cmd.CombinedOutput(); err != nil {
+			t.Fatalf("%s: %v %s", strings.Join(args, " "), err, out)
+		}
+	})
+}
+
+func TestArtifactContractPartition(t *testing.T) {
+	t.Setenv("SYSENG_ENABLE_ARTIFACT_SETUP", "1")
+	for _, tc := range []struct {
+		extra string
+		want  []string
+		gap   bool
+	}{
+		{strings.Replace(contractModel, "Api", "Peers", 1), []string{"Api/Bounds.go", "Peers/Bounds.go"}, false},
+		{strings.Replace(contractModel, "Api", "api", 1), nil, true},
+		{`package Peers { abstract calc def Batch { in attribute values : ScalarValues::Real[*]; return attribute valid : ScalarValues::Boolean; } }`, []string{"Api/Bounds.go"}, true},
+	} {
+		r, err := runSetup(t, setupAdapter(t, contractModel+tc.extra), api.GenerateSource{Model: setupSelection, TargetLanguage: "Go"}, 0)
+		if err != nil {
+			t.Fatal(err)
+		}
+		reply := r.(api.SourceGenerationReply)
+		if reply.Incomplete != (tc.gap && len(tc.want) > 0) || !slices.Equal(reply.ReturnedFiles, tc.want) || len(reply.Files) != len(tc.want) || (len(reply.UnresolvedDependencies) > 0) != tc.gap {
+			t.Errorf("extra %q: %+v", tc.extra, reply)
+		}
+	}
+}

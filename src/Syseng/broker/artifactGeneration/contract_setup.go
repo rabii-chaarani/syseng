@@ -2,7 +2,6 @@ package artifactgeneration
 
 import (
 	"context"
-	"errors"
 
 	facts "github.com/rabii-chaarani/syseng/src/Syseng/broker/artifactGeneration/contracts"
 )
@@ -13,11 +12,6 @@ func (s *sourceEvidenceSession) prepareContracts(ctx context.Context, language s
 	if err != nil || !readable || !input.Request.LanguageUsable {
 		return input, err
 	}
-	for _, u := range units {
-		if len(u.Declarations) != 0 {
-			return input, errors.New("unexpected contract declaration")
-		}
-		input.Request.Parts = append(input.Request.Parts, facts.PartEvidence{PartName: u.QualifiedName, MissingDependencies: append([]string{}, u.Gaps...)})
-	}
-	return input, nil
+	input.Request.Parts, input.Emission, err = emitContracts(units, language)
+	return input, err
 }
