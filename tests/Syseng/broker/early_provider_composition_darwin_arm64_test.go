@@ -10,6 +10,8 @@ import (
 	brokercontracts "github.com/rabii-chaarani/syseng/src/Syseng/broker/contracts"
 	design "github.com/rabii-chaarani/syseng/src/Syseng/broker/designControl"
 	designcontracts "github.com/rabii-chaarani/syseng/src/Syseng/broker/designControl/contracts"
+	"github.com/rabii-chaarani/syseng/src/Syseng/broker/gateway"
+	modeladapter "github.com/rabii-chaarani/syseng/src/Syseng/broker/modelAdapter"
 	api "github.com/rabii-chaarani/syseng/src/Syseng/contracts"
 	"github.com/rabii-chaarani/syseng/src/Syseng/modelvalue"
 )
@@ -18,8 +20,21 @@ func TestDarwinEngineerReviewEarlyProviderCompositionRetainsStartAfterProtectedT
 	ctx, cancel := context.WithTimeout(t.Context(), 10*time.Second)
 	defer cancel()
 	lanes := broker.NewConnections()
+	scope := brokercontracts.EvidenceScope{ProjectId: earlyEngineer.ProjectId, SnapshotId: "snapshot-317"}
+	modelEntry := "models/uc01.sysml"
 	var handlers broker.UnixHandlers
-	if err := handlers.EnableEarlySimulation(earlyEngineer.ProjectId, lanes.SysengBrokerGatewayDesign); err != nil {
+	if err := handlers.EnableEarlySimulationWithProviders(earlyEngineer.ProjectId, lanes.SysengBrokerGatewayDesign, gateway.EarlySimulationProviders{
+		CurrentAgreement: func(_ context.Context, caller api.AuthenticatedCaller, requested brokercontracts.UC01EarlyTarget) (*brokercontracts.UC01ScenarioAgreementRecord, error) {
+			if caller != earlyEngineer || requested != targetForEarlyTest(requested, uc01IngressRequest) {
+				return nil, nil
+			}
+			return &brokercontracts.UC01ScenarioAgreementRecord{Accepted: agreementForEarlyTest(scope, modelEntry, requested)}, nil
+		},
+		ModelRunner: func(modelCtx context.Context, port brokercontracts.ModelEvidencePort) error {
+			adapter := modeladapter.Adapter{Scope: scope, EarlySimulationRunner: darwinEarlySimulationRunner{}}
+			return adapter.Run(modelCtx, port)
+		},
+	}); err != nil {
 		t.Fatal(err)
 	}
 	target := brokercontracts.UC01EarlyTarget{
@@ -28,45 +43,6 @@ func TestDarwinEngineerReviewEarlyProviderCompositionRetainsStartAfterProtectedT
 		ScenarioId: uc01IngressRequest.ScenarioId,
 	}
 	selected := brokercontracts.UC01EarlySelection{Target: target, Scenario: &api.SimulationRequest{ScenarioName: target.ScenarioId}}
-	agreement := &brokercontracts.UC01AcceptedEarlyScenario{
-		Verified: brokercontracts.UC01VerifiedEarlyScenario{Terms: brokercontracts.UC01EarlyScenarioTerms{Request: api.SimulationRequest{ScenarioName: target.ScenarioId}}},
-	}
-	serviceDone := make(chan error, 1)
-	go func() {
-		for {
-			select {
-			case <-ctx.Done():
-				serviceDone <- ctx.Err()
-				return
-			case call := <-lanes.SysengBrokerGatewayDesign.EarlySimulationCall:
-				if call == nil {
-					serviceDone <- errors.New("Design Control sent an empty early operation")
-					return
-				}
-				response := &brokercontracts.EarlySimulationReceipt{Exchange: call.Exchange}
-				switch {
-				case call.Admission != nil:
-					admitted := call.Admission.Selected.Target
-					response.Admission = &brokercontracts.EarlySimulationAdmissionReceipt{Admitted: &admitted}
-				case call.Launch != nil:
-					response.Launch = &brokercontracts.EarlySimulationLaunchReceipt{ObservedStart: &brokercontracts.UC01EarlyStart{Target: call.Launch.Selected.Target, RunId: "run-1"}}
-				case call.TerminalLookup != nil:
-					// The protected product path retains this observed start when
-					// the terminal observation is absent.
-					response.TerminalLookup = &brokercontracts.EarlySimulationTerminalReceipt{}
-				default:
-					serviceDone <- errors.New("Design Control sent an unknown early operation")
-					return
-				}
-				select {
-				case <-ctx.Done():
-					serviceDone <- ctx.Err()
-					return
-				case lanes.SysengBrokerGatewayDesign.EarlySimulationReceipt <- response:
-				}
-			}
-		}
-	}()
 	ownerDone := make(chan error, 1)
 	go func() {
 		select {
@@ -81,7 +57,7 @@ func TestDarwinEngineerReviewEarlyProviderCompositionRetainsStartAfterProtectedT
 					if caller != earlyEngineer || requested != target {
 						return nil, nil, nil
 					}
-					return &selected, agreement, nil
+					return &selected, agreementForEarlyTest(scope, modelEntry, requested), nil
 				},
 				Port: lanes.SysengBrokerDesignControlWork,
 			})
@@ -141,8 +117,33 @@ func TestDarwinEngineerReviewEarlyProviderCompositionRetainsStartAfterProtectedT
 	if reply.Target != want || reply.Outcome != api.UC01OutcomeUnavailable || reply.Started == nil || *reply.Started != (brokercontracts.UC01EarlyStart{Target: want, RunId: "run-1"}) || reply.EarlyEvidence != nil {
 		t.Fatalf("protected early simulation did not preserve the verified start across terminal loss: %+v", reply)
 	}
-	cancel()
-	if err := <-serviceDone; err != context.Canceled {
-		t.Fatal(err)
+}
+
+func agreementForEarlyTest(scope brokercontracts.EvidenceScope, modelEntry string, target brokercontracts.UC01EarlyTarget) *brokercontracts.UC01AcceptedEarlyScenario {
+	terms := brokercontracts.UC01EarlyScenarioTerms{
+		Base:    brokercontracts.BoundModelSelection{Scope: scope, ModelEntry: modelEntry},
+		Request: api.SimulationRequest{ScenarioName: target.ScenarioId},
 	}
+	return &brokercontracts.UC01AcceptedEarlyScenario{
+		ReviewedScenario: brokercontracts.UC01EarlyScenarioProposal{Terms: terms},
+		Verified:         brokercontracts.UC01VerifiedEarlyScenario{Revision: target.Revision, Terms: terms},
+	}
+}
+
+func targetForEarlyTest(requested brokercontracts.UC01EarlyTarget, request api.RequestEarlySimulation) brokercontracts.UC01EarlyTarget {
+	return brokercontracts.UC01EarlyTarget{AttemptId: requested.AttemptId, Revision: request.Revision, ScenarioId: request.ScenarioId}
+}
+
+type darwinEarlySimulationRunner struct{}
+
+func (darwinEarlySimulationRunner) LaunchEarlySimulation(_ context.Context, launch brokercontracts.EarlySimulationRunnerLaunch) (*brokercontracts.EarlySimulationRunnerStart, error) {
+	return &brokercontracts.EarlySimulationRunnerStart{
+		Model:           launch.ExecutableScenario.Terms.Base,
+		Run:             brokercontracts.UC01EarlyStart{Target: launch.Target, RunId: "run-1"},
+		ObservedClosure: launch.ExecutableScenario,
+	}, nil
+}
+
+func (darwinEarlySimulationRunner) ObserveEarlySimulation(context.Context, brokercontracts.UC01EarlyStart) (*brokercontracts.UC01EarlyTerminal, error) {
+	return nil, errors.New("terminal evidence was not observed")
 }
