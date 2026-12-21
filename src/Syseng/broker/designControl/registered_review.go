@@ -13,7 +13,7 @@ import (
 // RegisteredReviewTransaction keeps presentation and decision in the owner.
 // Only a trusted validation handoff supplies the registered attempt.
 func RegisteredReviewTransaction(reg bc.UC01DraftValidationRegistration, validation bc.UC01ValidationAttempt,
-	settle func(context.Context, api.AuthenticatedCaller, bc.UC01DraftValidationRegistration, func(*bc.UC01ReviewLedger, []byte) ([]byte, error)) error) ReviewTransaction {
+	settle func(context.Context, api.AuthenticatedCaller, bc.UC01DraftValidationRegistration, func(*bc.UC01ReviewLedger, []byte, []string) ([]byte, error)) error) ReviewTransaction {
 	if settle == nil || reg.Validation.AttemptId != validation.AttemptId || reg.Validation.Sequence != validation.Sequence || reg.Source.Revision != validation.Checked {
 		return nil
 	}
@@ -23,7 +23,7 @@ func RegisteredReviewTransaction(reg bc.UC01DraftValidationRegistration, validat
 	}
 	return func(ctx context.Context, caller api.AuthenticatedCaller, apply func(*CheckedReview) api.ReviewReceipt) (api.ReviewReceipt, error) {
 		var receipt api.ReviewReceipt
-		err := settle(ctx, caller, reg, func(l *bc.UC01ReviewLedger, prior []byte) ([]byte, error) {
+		err := settle(ctx, caller, reg, func(l *bc.UC01ReviewLedger, prior []byte, order []string) ([]byte, error) {
 			state := CheckedReview{Reviewer: caller}
 			if err := json.Unmarshal(raw, &state.Validation); err != nil {
 				return nil, err
@@ -35,9 +35,10 @@ func RegisteredReviewTransaction(reg bc.UC01DraftValidationRegistration, validat
 				}
 				state = old
 			}
+			state.order = order
 			state.Ledger = *l
 			receipt = apply(&state)
-			if receipt.Outcome != api.UC01OutcomeAccepted && receipt.Outcome != api.UC01OutcomeQuestion {
+			if receipt.Outcome != api.UC01OutcomeAccepted && receipt.Outcome != api.UC01OutcomeQuestion && receipt.Outcome != api.UC01OutcomeRetry {
 				return nil, nil
 			}
 			*l = state.Ledger

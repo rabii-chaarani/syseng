@@ -1,6 +1,7 @@
 package projectRecords
 
 import (
+	"strings"
 	"testing"
 
 	bc "github.com/rabii-chaarani/syseng/src/Syseng/broker/contracts"
@@ -8,7 +9,8 @@ import (
 	api "github.com/rabii-chaarani/syseng/src/Syseng/contracts"
 )
 
-func TestManagedDraftReview(t *testing.T) {
+func managedFeedbackFixture(t *testing.T) (*PolicyStore, api.AgentAttempt, DraftWriter, DraftObservation, bc.UC01WorkingDraftSource, bc.UC01DraftValidationRegistration, bc.UC01ValidationAttempt) {
+	t.Helper()
 	ctx := t.Context()
 	s, a, w, o := draftFixture(t)
 	src, err := w.Edit(o)(ctx, a, designCheck)
@@ -24,6 +26,12 @@ func TestManagedDraftReview(t *testing.T) {
 		t.Fatal(err)
 	}
 	validation := bc.UC01ValidationAttempt{AttemptId: "check", Sequence: 1, Checked: src.Revision, ChecksRun: []bc.UC01CheckKind{bc.UC01CheckKindModelRules}, Disposition: bc.UC01ValidationStatePassed, Completed: &bc.DraftValidationEvent{DraftFingerprint: src.Revision.Fingerprint, Sequence: 1, ChecksPassed: true}}
+	return s, a, w, o, *src, reg, validation
+}
+
+func TestManagedDraftReview(t *testing.T) {
+	ctx := t.Context()
+	s, _, w, _, src, reg, validation := managedFeedbackFixture(t)
 	handler := dc.NewCheckedReviewHandler(dc.RegisteredReviewTransaction(reg, validation, w.Review))
 	caller := api.AuthenticatedCaller{Role: api.CallerRoleEngineer, ProjectId: "proj", PrincipalId: "engineer"}
 	other := caller
@@ -52,5 +60,77 @@ func TestManagedDraftReview(t *testing.T) {
 	schedule, err := readRecord[firstSchedule](ctx, s.db, "proj", "", "", "uc01-draft-stage-schedule", "current")
 	if err != nil || schedule == nil || schedule.Schedule.PendingStages[0] != "Use cases" {
 		t.Fatal("approval did not move schedule")
+	}
+}
+
+func TestManagedFeedback(t *testing.T) {
+	ctx := t.Context()
+	s, a, w, o, src, reg, validation := managedFeedbackFixture(t)
+	caller := api.AuthenticatedCaller{Role: api.CallerRoleEngineer, ProjectId: "proj", PrincipalId: "engineer"}
+	review := func(cmd api.ReviewCommand) api.ReviewReceipt {
+		t.Helper()
+		handler := dc.NewCheckedReviewHandler(dc.RegisteredReviewTransaction(reg, validation, w.Review))
+		r, err := handler(ctx, caller, cmd)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return r
+	}
+	got := review(api.ReadReviewOffer{StageName: "Needs"})
+	if got.Offer == nil {
+		t.Fatal("missing offer")
+	}
+	q := bc.UC01DraftPreparationRead{StageName: "Needs", Exchange: reg.Exchange}
+	before, err := w.DraftHead(ctx, a, q, designCheck())
+	if err != nil {
+		t.Fatal(err)
+	}
+	o.Commit.ExpectedPrevious = &src.Revision
+	o.Commit.ExpectedDesignVersion = before.Version
+	o.Draft.Revision.RevisionKey = "prepared"
+	prepare := func() error {
+		tx, err := s.db.BeginTx(ctx, nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer tx.Rollback()
+		return persistDraft(ctx, tx, preparedDraft{Attempt: a, Observation: o}, "new-version")
+	}
+	if err := prepare(); err != nil {
+		t.Fatalf("valid candidate before feedback: %v", err)
+	}
+	cmd := api.DecideReviewOffer{Choice: "withhold", OfferId: got.Offer.OfferId, DraftId: got.Offer.Draft.DraftId, FeedbackKind: "unresolvedDecision"}
+	if r := review(cmd); r.Outcome != api.UC01OutcomeQuestion || !strings.Contains(r.Reason, "focused") {
+		t.Errorf("missing focused question: %+v", r)
+	}
+	if _, err := w.DraftHead(ctx, a, q, designCheck()); err == nil {
+		t.Error("unresolved feedback permitted preparation")
+	}
+	if err := prepare(); err == nil {
+		t.Error("pre-prepared edit bypassed feedback")
+	}
+	replacement := reg
+	replacement.EffectId = "new"
+	replacement.Validation.AttemptId = "later"
+	replacement.Validation.Sequence++
+	replacement.ExpectedDesignVersion = before.Version
+	if err := w.Register(ctx, a, replacement, designCheck()); err == nil {
+		t.Fatal("fresh registration invalidated pending clarification")
+	}
+	cmd.FeedbackKind = "clearCorrection"
+	cmd.DraftId = "wrong"
+	if r := review(cmd); r.Outcome != api.UC01OutcomeRejected {
+		t.Error("clarified a different draft")
+	}
+	cmd.DraftId = got.Offer.Draft.DraftId
+	if r := review(cmd); r.Outcome != api.UC01OutcomeRetry {
+		t.Fatalf("clarification not retained: %+v", r)
+	}
+	after, err := w.DraftHead(ctx, a, q, designCheck())
+	if err != nil || after.Correction == nil || after.Correction.Target != src.Revision {
+		t.Fatal("correction missing after retry", err)
+	}
+	if r := review(cmd); r.Outcome != api.UC01OutcomeRejected {
+		t.Error("replayed resolution")
 	}
 }

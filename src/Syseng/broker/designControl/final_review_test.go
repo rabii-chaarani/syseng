@@ -54,6 +54,11 @@ func TestFinalReviewLostReply(t *testing.T) {
 		t.Fatal("reservation", offered, err)
 	}
 	command := api.DecideReviewOffer{OfferId: plan.Validation.AttemptId, DraftId: plan.Assembled.CandidateId, Choice: owner.UC01DecisionApprove, FinalConfirmation: &api.UC01FinalConfirmation{ArchitectureReviewed: true, ExpectedBehaviourConfirmed: true, SimplicityConfirmed: true}}
+	mixed := command
+	mixed.FeedbackKind = "unresolvedDecision"
+	if got, err := handle(ctx, caller, mixed); err != nil || got.Outcome != api.UC01OutcomeRejected || store.writes != 1 {
+		t.Fatal("ordinary feedback crossed final review boundary")
+	}
 	plan.TraceEvidence.NeedsTraceable = false
 	if got, err := handle(ctx, caller, command); err != nil || got.Outcome != api.UC01OutcomeRejected || store.writes != 1 {
 		t.Fatal("accepted stale trace", got, err)

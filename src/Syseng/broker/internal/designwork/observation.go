@@ -8,10 +8,11 @@ import (
 )
 
 type Correction struct {
-	Version   string
-	Authority bc.UC01DraftPolicyIdentity
-	Target    api.UC01RevisionBinding
-	Decision  []byte
+	AwaitingFeedback bool
+	Version          string
+	Authority        bc.UC01DraftPolicyIdentity
+	Target           api.UC01RevisionBinding
+	Decision         []byte
 }
 
 type DraftElementInventory struct {

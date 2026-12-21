@@ -23,7 +23,7 @@ type DraftRecords interface {
 	RegistrationVersion(context.Context, api.AgentAttempt, bc.UC01WorkingDraftSource, first.Check) (string, error)
 	Register(context.Context, api.AgentAttempt, bc.UC01DraftValidationRegistration, first.Check) error
 	ReadRegistration(context.Context, api.AgentAttempt, bc.UC01DraftRegistrationRead, first.Check) (*bc.UC01DraftRegistrationObservation, error)
-	Review(context.Context, api.AuthenticatedCaller, bc.UC01DraftValidationRegistration, func(*bc.UC01ReviewLedger, []byte) ([]byte, error)) error
+	Review(context.Context, api.AuthenticatedCaller, bc.UC01DraftValidationRegistration, func(*bc.UC01ReviewLedger, []byte, []string) ([]byte, error)) error
 }
 
 // GovernedDesign is scoped to one authenticated invocation. The broker

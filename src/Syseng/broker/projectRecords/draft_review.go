@@ -13,7 +13,7 @@ import (
 
 // Review uses one protected transaction for the enrolled reviewer, current
 // validation, presentation and advancement. Ordinary writes stay disabled.
-func (w DraftWriter) Review(ctx context.Context, caller api.AuthenticatedCaller, r bc.UC01DraftValidationRegistration, apply func(*bc.UC01ReviewLedger, []byte) ([]byte, error)) error {
+func (w DraftWriter) Review(ctx context.Context, caller api.AuthenticatedCaller, r bc.UC01DraftValidationRegistration, apply func(*bc.UC01ReviewLedger, []byte, []string) ([]byte, error)) error {
 	s := w.Store
 	p := caller.ProjectId
 	if s == nil || caller.Role != api.CallerRoleEngineer || p != w.Anchor.Project || apply == nil {
@@ -48,7 +48,7 @@ type approvalCheckpoint struct {
 	Ledger  bc.UC01ReviewLedger
 }
 
-func settleRegistered(ctx context.Context, tx *sql.Tx, p string, authority bc.UC01DraftPolicyIdentity, r bc.UC01DraftValidationRegistrationReceipt, apply func(*bc.UC01ReviewLedger, []byte) ([]byte, error)) error {
+func settleRegistered(ctx context.Context, tx *sql.Tx, p string, authority bc.UC01DraftPolicyIdentity, r bc.UC01DraftValidationRegistrationReceipt, apply func(*bc.UC01ReviewLedger, []byte, []string) ([]byte, error)) error {
 	const kind = "uc01-managed-review"
 	reg := r.Registration
 	schedule, err := readRecord[firstSchedule](ctx, tx, p, "", "", "uc01-draft-stage-schedule", "current")
@@ -75,7 +75,7 @@ func settleRegistered(ctx context.Context, tx *sql.Tx, p string, authority bc.UC
 		previous = *prior
 	}
 	count := len(ledger.Approved)
-	next, err := apply(ledger, previous)
+	next, err := apply(ledger, previous, slices.Clone(schedule.Schedule.EffectiveOrder))
 	if err != nil || next == nil {
 		return err
 	}

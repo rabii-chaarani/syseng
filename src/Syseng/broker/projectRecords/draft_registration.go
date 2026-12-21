@@ -43,6 +43,11 @@ func (w DraftWriter) Register(ctx context.Context, a api.AgentAttempt, r bc.UC01
 		if err != nil || schedule == nil || version == "" || schedule.Version != version || !firstSame(ctx, tx, project, "design-version", version) {
 			return errDraftDenied
 		}
+		// Re-registering unchanged source must not discard a pending
+		// clarification or sidestep an outstanding correction.
+		if change, err := currentCorrection(ctx, tx, project, version); err != nil || change != nil {
+			return errDraftDenied
+		}
 		ledger, err := readRecord[bc.UC01ReviewLedger](ctx, tx, project, "", "", designRecord, "current")
 		if err != nil || ledger == nil || !registerAttempt(ledger, r) {
 			return errDraftDenied

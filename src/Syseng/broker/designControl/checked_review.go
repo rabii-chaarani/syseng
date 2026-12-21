@@ -15,14 +15,17 @@ import (
 // CheckedReview is private to the review owner. A fresh registered validation
 // starts a new review with no presentation or decision.
 type CheckedReview struct {
-	Scenario   *bc.UC01ScenarioAgreementRecord
-	Reviewer   api.AuthenticatedCaller
-	Ledger     bc.UC01ReviewLedger
-	Validation bc.UC01ValidationAttempt
-	Presented  *api.UC01ApprovalOffer
-	Consumed   bool
-	Withheld   bool
-	Reopened   *api.UC01RevisionBinding
+	order            []string
+	AwaitingFeedback bool
+	EarlierRevision  *api.UC01RevisionBinding
+	Scenario         *bc.UC01ScenarioAgreementRecord
+	Reviewer         api.AuthenticatedCaller
+	Ledger           bc.UC01ReviewLedger
+	Validation       bc.UC01ValidationAttempt
+	Presented        *api.UC01ApprovalOffer
+	Consumed         bool
+	Withheld         bool
+	Reopened         *api.UC01RevisionBinding
 }
 
 // ReviewTransaction must compare and settle against the same project version.
@@ -41,7 +44,7 @@ func ReviewTransactionFor(load func(context.Context, api.AuthenticatedCaller) (C
 			return api.ReviewReceipt{}, err
 		}
 		receipt := apply(&next)
-		if receipt.Outcome == api.UC01OutcomeAccepted || receipt.Outcome == api.UC01OutcomeQuestion {
+		if receipt.Outcome == api.UC01OutcomeAccepted || receipt.Outcome == api.UC01OutcomeQuestion || receipt.Outcome == api.UC01OutcomeRetry {
 			if err := ctx.Err(); err != nil {
 				return api.ReviewReceipt{}, err
 			}
@@ -81,9 +84,13 @@ func (s *CheckedReview) reviewWithContext(ctx context.Context, cmd api.ReviewCom
 	rejected := api.ReviewReceipt{Outcome: api.UC01OutcomeRejected, Reason: "review is no longer current"}
 	switch c := cmd.(type) {
 	case api.ReopenApprovedStage:
+		if s.AwaitingFeedback && (s.EarlierRevision == nil || *s.EarlierRevision != c.ApprovedRevision) {
+			return rejected
+		}
 		if s.Reopened != nil || !s.currentApproval(c.ApprovedRevision) {
 			return rejected
 		}
+		s.AwaitingFeedback = false
 		s.Reopened = &c.ApprovedRevision
 		return api.ReviewReceipt{Outcome: api.UC01OutcomeAccepted}
 	case api.ReadReviewOffer:
@@ -96,6 +103,9 @@ func (s *CheckedReview) reviewWithContext(ctx context.Context, cmd api.ReviewCom
 	case api.DecideReviewOffer:
 		if c.FinalConfirmation != nil {
 			return rejected
+		}
+		if c.FeedbackKind != "" || c.EarlierOfferId != nil {
+			return s.withFeedback(ctx, c)
 		}
 		if s.Consumed {
 			rejected.ScenarioOutcome = s.scenarioDecision(ctx, c)

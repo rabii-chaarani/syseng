@@ -12,7 +12,7 @@ import (
 )
 
 func validFinalDecision(c api.DecideReviewOffer) bool {
-	if c.ScenarioDecision != nil || !identified(c.DraftId, c.OfferId) {
+	if c.FeedbackKind != "" || c.EarlierOfferId != nil || c.ScenarioDecision != nil || !identified(c.DraftId, c.OfferId) {
 		return false
 	}
 	f := c.FinalConfirmation

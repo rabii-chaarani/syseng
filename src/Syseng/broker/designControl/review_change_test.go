@@ -52,6 +52,60 @@ func TestReviewChange(t *testing.T) {
 	if s.review(mixed).Outcome != api.UC01OutcomeRejected || s.Consumed {
 		t.Fatal("ordinary vote accepted protected final fields")
 	}
+	for _, bad := range []api.DecideReviewOffer{
+		{Choice: "approve", FeedbackKind: "clearCorrection"},
+		{Choice: "withhold", FeedbackKind: "clearCorrection", ScenarioDecision: &api.UC01ProtectedScenarioDecision{}},
+		{Choice: "withhold", FeedbackKind: "unknown"},
+		{Choice: "withhold", FeedbackKind: "affectsEarlierApproval"},
+		{Choice: "withhold", EarlierOfferId: &stale.DraftId},
+		{Choice: "withhold", FeedbackKind: "affectsEarlierApproval", EarlierOfferId: &stale.DraftId},
+	} {
+		bad.DraftId, bad.OfferId = stale.DraftId, stale.OfferId
+		state := s
+		if r := state.review(bad); r.Outcome != api.UC01OutcomeRejected || state.Consumed {
+			t.Errorf("accepted invalid feedback %+v", bad)
+		}
+	}
+	reviewOrder := s
+	reviewOrder.order = order
+
+	for _, kind := range []owner.UC01FeedbackKind{owner.UC01FeedbackKindClearCorrection, owner.UC01FeedbackKindUnresolvedDecision, owner.UC01FeedbackKindAffectsEarlierApproval} {
+		vote := stale
+		vote.FeedbackKind = kind
+		vote.Choice = owner.UC01DecisionWithhold
+		prior := "offer-A"
+		if kind == owner.UC01FeedbackKindAffectsEarlierApproval {
+			vote.EarlierOfferId = &prior
+		}
+		state := reviewOrder
+		r := state.review(vote)
+		switch kind {
+		case owner.UC01FeedbackKindClearCorrection:
+			if r.Outcome != api.UC01OutcomeRetry || !state.Withheld {
+				t.Errorf("no feedback retry: %+v", r)
+			}
+		case owner.UC01FeedbackKindUnresolvedDecision:
+			if r.Outcome != api.UC01OutcomeQuestion || !strings.Contains(r.Reason, "focused") {
+				t.Errorf("no clarification: %+v", r)
+			}
+			candidate := changed
+			candidate.Revision.RevisionKey = "next"
+			if _, err := state.ReassessCommit(t.Context(), order, candidate); err == nil {
+				t.Error("unresolved feedback allowed revision")
+			}
+		default:
+			if r.EarlierRevision == nil || *r.EarlierRevision != a.Revision || state.Reopened != nil {
+				t.Errorf("no earlier approval: %+v", r)
+			}
+			if state.review(api.ReopenApprovedStage{ApprovedRevision: d.Revision}).Outcome != api.UC01OutcomeRejected {
+				t.Error("reopened unrelated approval")
+			}
+			if state.review(api.ReopenApprovedStage{ApprovedRevision: a.Revision}).Outcome != api.UC01OutcomeAccepted {
+				t.Error("did not reopen identified approval")
+			}
+		}
+	}
+
 	stale.Choice = owner.UC01DecisionWithhold
 	if s.review(stale).Outcome != api.UC01OutcomeQuestion {
 		t.Fatal("withhold refused")

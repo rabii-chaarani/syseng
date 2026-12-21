@@ -46,7 +46,7 @@ func (s CheckedReview) ResolveFeedback(ctx context.Context, order []string, feed
 // correction. No old presentation or validation survives the new revision.
 func (s *CheckedReview) ReassessCommit(ctx context.Context, order []string, committed api.UC01Draft) ([]string, error) {
 	r := committed.Revision
-	if !identified(r.StageName, r.RevisionKey, r.Fingerprint, committed.DraftId) || len(committed.Slices) == 0 || !committed.InputsObserved || slices.Contains(s.Ledger.CommittedKeys, r.RevisionKey) || !slices.Contains(order, r.StageName) {
+	if s.AwaitingFeedback || !identified(r.StageName, r.RevisionKey, r.Fingerprint, committed.DraftId) || len(committed.Slices) == 0 || !committed.InputsObserved || slices.Contains(s.Ledger.CommittedKeys, r.RevisionKey) || !slices.Contains(order, r.StageName) {
 		return nil, errors.New("expected a fresh committed draft")
 	}
 	for _, draft := range s.Ledger.Working {
