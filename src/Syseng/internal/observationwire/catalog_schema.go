@@ -2,6 +2,7 @@ package observationwire
 
 import (
 	"encoding/json"
+	"reflect"
 
 	"github.com/google/jsonschema-go/jsonschema"
 	"github.com/rabii-chaarani/syseng/src/Syseng/contracts"
@@ -27,6 +28,7 @@ func compileToolSchema(schema any) (string, *jsonschema.Resolved) {
 func catalogTool[In contracts.AgentCall, Out contracts.WorkflowReply](schema any) CatalogTool {
 	encoded, resolved := compileToolSchema(schema)
 	return CatalogTool{
+		input:   reflect.TypeFor[In](),
 		Schema:  encoded,
 		Accepts: func(reply contracts.WorkflowReply) bool { _, ok := reply.(Out); return ok },
 		decode: func(raw json.RawMessage) (contracts.AgentCall, error) {
