@@ -11,6 +11,7 @@ import (
 	dc "github.com/rabii-chaarani/syseng/src/Syseng/broker/designControl"
 	owner "github.com/rabii-chaarani/syseng/src/Syseng/broker/designControl/contracts"
 	"github.com/rabii-chaarani/syseng/src/Syseng/broker/gateway"
+	"github.com/rabii-chaarani/syseng/src/Syseng/broker/internal/designwork"
 	adapter "github.com/rabii-chaarani/syseng/src/Syseng/broker/modelAdapter"
 	api "github.com/rabii-chaarani/syseng/src/Syseng/contracts"
 )
@@ -229,7 +230,8 @@ func designFlow(t *testing.T, variant string) {
 	finalReview := func(command api.ReviewCommand) api.ReviewReceipt {
 		t.Helper()
 		// Reconstruct the owner on every call, including after a lost reply.
-		receipt, err := dc.NewFinalReviewHandler(w, providers)(t.Context(), caller, command)
+		routed := dc.NewRoutedReviewHandler(w, dc.NewCheckedReviewHandler(last), dc.NewFinalReviewHandler(w, providers))
+		receipt, err := routed(t.Context(), caller, command)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -261,7 +263,8 @@ func designFlow(t *testing.T, variant string) {
 		cancel()
 		return providers.Observe(ctx, r, id)
 	}
-	gotCancelled, _ := dc.NewFinalReviewHandler(w, cancelledProviders)(interrupted, caller, decision)
+	cancelledRoute := dc.NewRoutedReviewHandler(w, dc.NewCheckedReviewHandler(last), dc.NewFinalReviewHandler(w, cancelledProviders))
+	gotCancelled, _ := cancelledRoute(interrupted, caller, decision)
 	if interrupted.Err() == nil || gotCancelled.Outcome == api.UC01OutcomeComplete {
 		t.Fatal("cancelled evidence check reported completion")
 	}
@@ -306,7 +309,8 @@ func designFlow(t *testing.T, variant string) {
 		t.Fatalf("reopen: %+v %v", reopened, err)
 	}
 	decision.DraftId = offer.Draft.DraftId
-	if recovered, err := dc.NewFinalReviewHandler(w, dc.FinalProviders{})(t.Context(), caller, decision); err != nil || recovered != receipt {
+	historicalRoute := dc.NewRoutedReviewHandler(w, dc.NewCheckedReviewHandler(last), dc.NewFinalReviewHandler(w, dc.FinalProviders{}))
+	if recovered, err := historicalRoute(t.Context(), caller, decision); err != nil || recovered != receipt {
 		t.Fatalf("reopening lost the historical settlement: %+v %v", recovered, err)
 	}
 	if old, _ := design.FinalStatus(t.Context(), a, designCheck); old.Outcome == api.UC01OutcomeComplete {
@@ -352,4 +356,117 @@ func slicesForStage(name string) []api.UC01ArtifactSlice {
 		part = api.UC01ModelPartVerificationCases
 	}
 	return []api.UC01ArtifactSlice{{SliceId: name, ModelPart: part}}
+}
+
+func TestFinalReviewRouteUsesScheduleAndDurableReservation(t *testing.T) {
+	ctx := t.Context()
+	_, _, writer, caller := finalReviewFixture(t)
+
+	for _, tc := range []struct {
+		name  string
+		cmd   api.ReviewCommand
+		final bool
+	}{
+		{name: "ordinary stage", cmd: api.ReadReviewOffer{StageName: "Needs"}},
+		{name: "scheduled final stage", cmd: api.ReadReviewOffer{StageName: "Final validation"}, final: true},
+		{name: "unreserved offer", cmd: api.DecideReviewOffer{OfferId: "final-route", DraftId: "draft-route", Choice: owner.UC01DecisionWithhold}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			got, err := writer.FinalReviewRoute(ctx, caller, tc.cmd)
+			if err != nil || got != tc.final {
+				t.Fatalf("final route = %t, %v; want %t", got, err, tc.final)
+			}
+		})
+	}
+
+	reservation := []byte(`{"withheld":false}`)
+	if err := writer.FinalReview(ctx, caller, "", func(designwork.Head, []byte) ([]byte, string, bool, error) {
+		return reservation, "final-route", false, nil
+	}); err != nil {
+		t.Fatal(err)
+	}
+	decision := api.DecideReviewOffer{OfferId: "final-route", DraftId: "draft-route", Choice: owner.UC01DecisionWithhold}
+	if got, err := writer.FinalReviewRoute(ctx, caller, decision); err != nil || !got {
+		t.Fatalf("reserved final route = %t, %v", got, err)
+	}
+	settled := []byte(`{"withheld":true,"decision":{"offerId":"final-route","choice":"withhold"}}`)
+	if err := writer.FinalReview(ctx, caller, "final-route", func(designwork.Head, []byte) ([]byte, string, bool, error) {
+		return settled, "final-route", true, nil
+	}); err != nil {
+		t.Fatal(err)
+	}
+
+	// A durable final reservation still owns exact historical retries even
+	// when upstream reopening leaves no current assembly schedule.
+	if _, err := writer.Store.db.ExecContext(ctx, "DELETE FROM project_records WHERE project_id=? AND record_type IN (?, ?)", caller.ProjectId, "design-version", "uc01-draft-stage-schedule"); err != nil {
+		t.Fatal(err)
+	}
+	if got, err := writer.FinalReviewRoute(ctx, caller, decision); err != nil || !got {
+		t.Fatalf("historical final route after reopening = %t, %v", got, err)
+	}
+}
+
+func TestRoutedReviewDoesNotFallBackAfterRouteLookupError(t *testing.T) {
+	_, _, writer, caller := finalReviewFixture(t)
+	if err := writer.Store.Close(); err != nil {
+		t.Fatal(err)
+	}
+	calls := 0
+	ordinary := func(context.Context, api.AuthenticatedCaller, api.ReviewCommand) (api.ReviewReceipt, error) {
+		calls++
+		return api.ReviewReceipt{Outcome: api.UC01OutcomeAccepted}, nil
+	}
+	final := func(context.Context, api.AuthenticatedCaller, api.ReviewCommand) (api.ReviewReceipt, error) {
+		calls++
+		return api.ReviewReceipt{Outcome: api.UC01OutcomeComplete}, nil
+	}
+	routed := dc.NewRoutedReviewHandler(writer, ordinary, final)
+	if _, err := routed(t.Context(), caller, api.ReadReviewOffer{StageName: "Needs"}); err == nil || calls != 0 {
+		t.Fatalf("route lookup error fell through: calls=%d err=%v", calls, err)
+	}
+}
+
+func TestFinalReviewRouteAcceptsOrderedGappedPendingStages(t *testing.T) {
+	ctx := t.Context()
+	_, _, writer, caller := finalReviewFixture(t)
+	schedule := firstSchedule{Version: "gapped-pending", Schedule: bc.UC01DraftStageSchedule{
+		EffectiveOrder: []string{"Needs", "Use cases", "Requirements and verification planning", "Behaviour, architecture and interfaces", "Completed verification cases", "Final validation"},
+		PendingStages:  []string{"Use cases", "Completed verification cases"},
+		FinalStage:     "Final validation",
+	}}
+	if err := saveRecord(ctx, writer.Store.db, caller.ProjectId, "", "", "design-version", "current", schedule.Version); err != nil {
+		t.Fatal(err)
+	}
+	if err := saveRecord(ctx, writer.Store.db, caller.ProjectId, "", "", "uc01-draft-stage-schedule", "current", schedule); err != nil {
+		t.Fatal(err)
+	}
+	if final, err := writer.FinalReviewRoute(ctx, caller, api.ReadReviewOffer{StageName: "Completed verification cases"}); err != nil || final {
+		t.Fatalf("gapped pending stage route = %t, %v; want ordinary route", final, err)
+	}
+	if final, err := writer.FinalReviewRoute(ctx, caller, api.ReadReviewOffer{StageName: "Final validation"}); err != nil || !final {
+		t.Fatalf("final stage route with gapped pending stages = %t, %v", final, err)
+	}
+	for _, tc := range []struct {
+		name    string
+		pending []string
+	}{
+		{name: "reversed", pending: []string{"Completed verification cases", "Use cases"}},
+		{name: "duplicate", pending: []string{"Use cases", "Use cases"}},
+		{name: "unknown", pending: []string{"Use cases", "Unknown"}},
+		{name: "final", pending: []string{"Final validation"}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			schedule.Version = "invalid-" + tc.name
+			schedule.Schedule.PendingStages = tc.pending
+			if err := saveRecord(ctx, writer.Store.db, caller.ProjectId, "", "", "design-version", "current", schedule.Version); err != nil {
+				t.Fatal(err)
+			}
+			if err := saveRecord(ctx, writer.Store.db, caller.ProjectId, "", "", "uc01-draft-stage-schedule", "current", schedule); err != nil {
+				t.Fatal(err)
+			}
+			if _, err := writer.FinalReviewRoute(ctx, caller, api.ReadReviewOffer{StageName: "Final validation"}); err == nil {
+				t.Fatal("invalid pending schedule was routed")
+			}
+		})
+	}
 }
