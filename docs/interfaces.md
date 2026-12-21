@@ -120,6 +120,9 @@ omit `finalEvidence` and convey only status and a safe reason for this route.
 
 Final approval requires `finalConfirmation` with `architectureReviewed`,
 `expectedBehaviourConfirmed` and `simplicityConfirmed` explicitly true.
+On the engineer CLI, supply all three values using
+`--architecture-reviewed=true`, `--expected-behaviour-confirmed=true` and
+`--simplicity-confirmed=true`. An explicit false blocks approval.
 Withholding carries no confirmation. Neither permits a scenario decision.
 Ordinary review rejects final fields. Missing, false, mixed, stale or foreign
 decisions and conflicting retries are rejected without advancing the checkpoint.
