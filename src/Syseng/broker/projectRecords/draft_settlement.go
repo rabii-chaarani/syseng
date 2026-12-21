@@ -34,14 +34,20 @@ func persistDraft(ctx context.Context, tx *sql.Tx, p preparedDraft, version stri
 		return errDraftDenied
 	}
 	schedule.Version = version
-	for _, r := range []struct {
-		kind, key string
-		value     any
-	}{
+	return writeDesignRows(ctx, tx, project, []designRow{
 		{designRecord, "current", ledger}, {"design-version", "current", version},
 		{"uc01-draft-stage-schedule", "current", schedule},
 		{draftSource, o.Draft.Revision.StageName, o.Commit.Source}, {pendingDraft, "current", draftSettlement{p, version}},
-	} {
+	})
+}
+
+type designRow struct {
+	kind, key string
+	value     any
+}
+
+func writeDesignRows(ctx context.Context, tx *sql.Tx, project string, rows []designRow) error {
+	for _, r := range rows {
 		b, err := encode(r.value)
 		if err != nil {
 			return err
