@@ -17,24 +17,44 @@ import (
 // runner produces unavailable launch and terminal evidence.
 type EarlySimulationProviders struct {
 	CurrentAgreement func(context.Context, contracts.AuthenticatedCaller, brokercontracts.UC01EarlyTarget) (*brokercontracts.UC01ScenarioAgreementRecord, error)
+	LaunchFence      EarlySimulationLaunchFence
 	ModelRunner      func(context.Context, brokercontracts.ModelEvidencePort) error
 }
 
+// EarlySimulationLaunchFence holds the fresh Design Control and Records
+// agreement checks and the one-use entry mark across the provider effect.
+type EarlySimulationLaunchFence func(context.Context, brokercontracts.WorkflowDispatch, brokercontracts.UC01EarlyTarget, brokercontracts.UC01AcceptedEarlyScenario, func(context.Context, *brokercontracts.UC01ScenarioAgreementRecord) error) error
+
+// EarlySimulationLaunchDenied is a verified denial before the runner effect.
+type EarlySimulationLaunchDenied struct{ Reason string }
+
+func (denied *EarlySimulationLaunchDenied) Error() string {
+	if denied == nil || strings.TrimSpace(denied.Reason) == "" {
+		return "early simulation launch was denied by current agreement"
+	}
+	return denied.Reason
+}
+
 type earlySimulationGatewaySession struct {
-	dispatch        brokercontracts.WorkflowDispatch
-	target          brokercontracts.UC01EarlyTarget
-	project         string
-	providers       EarlySimulationProviders
-	accepted        *brokercontracts.UC01AcceptedEarlyScenario
-	selected        *brokercontracts.UC01EarlySelection
-	run             *brokercontracts.UC01EarlyStart
-	launchAttempted bool
-	model           *earlyModelEvidenceSession
-	seen            map[string]struct{}
+	dispatch             brokercontracts.WorkflowDispatch
+	target               brokercontracts.UC01EarlyTarget
+	project              string
+	providers            EarlySimulationProviders
+	accepted             *brokercontracts.UC01AcceptedEarlyScenario
+	selected             *brokercontracts.UC01EarlySelection
+	run                  *brokercontracts.UC01EarlyStart
+	launchFenceAttempted bool
+	launchAttempted      bool
+	model                *earlyModelEvidenceSession
+	seen                 map[string]struct{}
+	providerIDs          map[string]struct{}
 }
 
 func newEarlySimulationGatewaySession(dispatch brokercontracts.WorkflowDispatch, target brokercontracts.UC01EarlyTarget, project string, providers EarlySimulationProviders) *earlySimulationGatewaySession {
-	return &earlySimulationGatewaySession{dispatch: dispatch, target: target, project: project, providers: providers, seen: make(map[string]struct{})}
+	return &earlySimulationGatewaySession{
+		dispatch: dispatch, target: target, project: project, providers: providers,
+		seen: make(map[string]struct{}), providerIDs: make(map[string]struct{}),
+	}
 }
 
 func (session *earlySimulationGatewaySession) handle(ctx context.Context, call *brokercontracts.EarlySimulationCall) *brokercontracts.EarlySimulationReceipt {
@@ -92,21 +112,14 @@ func (session *earlySimulationGatewaySession) admit(ctx context.Context, admissi
 
 func (session *earlySimulationGatewaySession) launch(ctx context.Context, exchange brokercontracts.EvidenceExchange, launch brokercontracts.EarlySimulationLaunch) *brokercontracts.EarlySimulationLaunchReceipt {
 	receipt := &brokercontracts.EarlySimulationLaunchReceipt{}
-	if session.accepted == nil || session.selected == nil || session.launchAttempted || session.run != nil || launch.Admitted != session.target ||
+	if session.accepted == nil || session.selected == nil || session.launchFenceAttempted || session.launchAttempted || session.run != nil || launch.Admitted != session.target ||
 		!earlyValueEqual(reflect.ValueOf(launch.Selected), reflect.ValueOf(*session.selected)) {
 		reason := "early simulation launch does not match current agreement admission"
 		receipt.Diagnostic = &reason
 		return receipt
 	}
-	if session.providers.CurrentAgreement == nil {
-		reason := "current scenario agreement provider is unavailable before early launch"
-		receipt.Diagnostic = &reason
-		return receipt
-	}
-	current, err := session.providers.CurrentAgreement(ctx, session.dispatch.Caller, session.target)
-	if err != nil || current == nil || current.RetiredBy != nil || current.Accepted == nil ||
-		!earlyValueEqual(reflect.ValueOf(current.Accepted), reflect.ValueOf(session.accepted)) || !validGatewayEarlyAgreement(session.target, *session.selected, current.Accepted) {
-		reason := "current scenario agreement changed or became unavailable before early launch"
+	if session.providers.LaunchFence == nil {
+		reason := "protected current agreement launch fence is unavailable"
 		receipt.Diagnostic = &reason
 		return receipt
 	}
@@ -115,40 +128,81 @@ func (session *earlySimulationGatewaySession) launch(ctx context.Context, exchan
 		receipt.Diagnostic = &reason
 		return receipt
 	}
-	// A launch can cross the runner boundary without returning an observation.
-	// The invocation must not repeat that potentially effective request.
-	session.launchAttempted = true
-	if session.model == nil {
-		session.model = newEarlyModelEvidenceSession(ctx, session.providers.ModelRunner)
-	}
-	agreement := session.accepted.Verified
-	base := agreement.Terms.Base
-	request := brokercontracts.EarlySimulationRunnerLaunch{
-		Target: session.target, AgreedScenario: agreement.Terms.Request, ExecutableScenario: &agreement,
-	}
-	call := brokercontracts.ModelEvidenceCall{
-		Scope: base.Scope, ModelEntry: base.ModelEntry, Operation: brokercontracts.ModelEvidenceOperationLaunchEarlySimulation,
-		Exchange: &exchange, EarlySimulationLaunch: &request,
-	}
-	result, err := session.model.exchange(ctx, call)
-	if err != nil {
-		reason := err.Error()
-		receipt.Diagnostic = &reason
-		return receipt
-	}
-	if result.Scope != base.Scope || result.Exchange == nil || *result.Exchange != exchange || result.Blocker != nil ||
-		result.EarlySimulationStart == nil || result.EarlySimulationTerminal != nil ||
-		!validGatewayEarlyStart(session.target, base, agreement, *result.EarlySimulationStart) {
-		reason := "independent ModelAdapter evidence did not establish the matching early start"
-		if result.Blocker != nil && strings.TrimSpace(*result.Blocker) != "" {
-			reason = *result.Blocker
+	// The fence check itself cannot be replayed with a fresh owner exchange.
+	session.launchFenceAttempted = true
+	var observed *brokercontracts.UC01EarlyStart
+	useCalled := false
+	fenceErr := session.providers.LaunchFence(ctx, session.dispatch, session.target, *session.accepted, func(fenceCtx context.Context, current *brokercontracts.UC01ScenarioAgreementRecord) error {
+		if useCalled {
+			return errors.New("early launch fence attempted more than one provider effect")
 		}
+		useCalled = true
+		if fenceCtx == nil || fenceCtx.Err() != nil || current == nil || current.RetiredBy != nil || current.Accepted == nil ||
+			!earlyValueEqual(reflect.ValueOf(current.Accepted), reflect.ValueOf(session.accepted)) ||
+			!validGatewayEarlyAgreement(session.target, *session.selected, current.Accepted) {
+			return &EarlySimulationLaunchDenied{Reason: "current scenario agreement changed or became unavailable before early launch"}
+		}
+		if session.launchAttempted {
+			return errors.New("early simulation entry was already consumed")
+		}
+		// The one-use entry mark is made inside the protected fence and before
+		// crossing the ModelAdapter provider boundary.
+		session.launchAttempted = true
+		agreement := current.Accepted.Verified
+		base := agreement.Terms.Base
+		if session.model == nil {
+			session.model = newEarlyModelEvidenceSession(fenceCtx, session.providers.ModelRunner)
+		}
+		providerExchange, err := session.nextProviderExchange(exchange)
+		if err != nil {
+			return err
+		}
+		request := brokercontracts.EarlySimulationRunnerLaunch{
+			Target: session.target, AgreedScenario: agreement.Terms.Request, ExecutableScenario: &agreement,
+		}
+		call := brokercontracts.ModelEvidenceCall{
+			Scope: base.Scope, ModelEntry: base.ModelEntry, Operation: brokercontracts.ModelEvidenceOperationLaunchEarlySimulation,
+			Exchange: &providerExchange, EarlySimulationLaunch: &request,
+		}
+		if !validGatewayRunnerRequest(session.target, current.Accepted, call) {
+			return errors.New("gateway early launch payload does not match the fenced agreement")
+		}
+		result, err := session.model.exchange(fenceCtx, call)
+		if err != nil {
+			return err
+		}
+		if result.Scope != base.Scope || result.Exchange == nil || *result.Exchange != providerExchange || result.Blocker != nil ||
+			result.EarlySimulationStart == nil || result.EarlySimulationTerminal != nil ||
+			!validGatewayEarlyStart(session.target, base, agreement, *result.EarlySimulationStart) {
+			reason := "independent ModelAdapter evidence did not establish the matching early start"
+			if result.Blocker != nil && strings.TrimSpace(*result.Blocker) != "" {
+				reason = *result.Blocker
+			}
+			return errors.New(reason)
+		}
+		copy := result.EarlySimulationStart.Run
+		observed = &copy
+		return nil
+	})
+	if fenceErr != nil {
+		var denied *EarlySimulationLaunchDenied
+		if errors.As(fenceErr, &denied) {
+			receipt.ObservedRefusal = &brokercontracts.UC01EarlyRefusal{Target: session.target}
+			return receipt
+		}
+		reason := fenceErr.Error()
 		receipt.Diagnostic = &reason
 		return receipt
 	}
-	observed := result.EarlySimulationStart.Run
-	session.run = &observed
-	receipt.ObservedStart = &observed
+	if !useCalled || observed == nil {
+		reason := "protected launch fence returned without independently observed start evidence"
+		receipt.Diagnostic = &reason
+		return receipt
+	}
+	retained := *observed
+	projected := *observed
+	session.run = &retained
+	receipt.ObservedStart = &projected
 	return receipt
 }
 
@@ -160,19 +214,50 @@ func (session *earlySimulationGatewaySession) observe(ctx context.Context, excha
 	}
 	agreement := session.accepted.Verified
 	base := agreement.Terms.Base
+	providerExchange, err := session.nextProviderExchange(exchange)
+	if err != nil {
+		return receipt
+	}
 	runCopy := run
 	call := brokercontracts.ModelEvidenceCall{
 		Scope: base.Scope, ModelEntry: base.ModelEntry, Operation: brokercontracts.ModelEvidenceOperationObserveEarlySimulation,
-		Exchange: &exchange, EarlySimulationRun: &runCopy,
+		Exchange: &providerExchange, EarlySimulationRun: &runCopy,
 	}
 	result, err := session.model.exchange(ctx, call)
-	if err != nil || result.Scope != base.Scope || result.Exchange == nil || *result.Exchange != exchange || result.Blocker != nil ||
+	if err != nil || result.Scope != base.Scope || result.Exchange == nil || *result.Exchange != providerExchange || result.Blocker != nil ||
 		result.EarlySimulationStart != nil || result.EarlySimulationTerminal == nil || result.EarlySimulationTerminal.Run != run {
 		return receipt
 	}
 	terminal := *result.EarlySimulationTerminal
 	receipt.Terminal = &terminal
 	return receipt
+}
+
+func (session *earlySimulationGatewaySession) nextProviderExchange(owner brokercontracts.EvidenceExchange) (brokercontracts.EvidenceExchange, error) {
+	for {
+		requestID, err := newEngineerInvocationID()
+		if err != nil {
+			return brokercontracts.EvidenceExchange{}, err
+		}
+		if requestID == owner.RequestId {
+			continue
+		}
+		if _, used := session.providerIDs[requestID]; used {
+			continue
+		}
+		session.providerIDs[requestID] = struct{}{}
+		return brokercontracts.EvidenceExchange{InvocationId: session.dispatch.InvocationId, RequestId: requestID}, nil
+	}
+}
+
+func validGatewayRunnerRequest(target brokercontracts.UC01EarlyTarget, accepted *brokercontracts.UC01AcceptedEarlyScenario, call brokercontracts.ModelEvidenceCall) bool {
+	if accepted == nil || call.Operation != brokercontracts.ModelEvidenceOperationLaunchEarlySimulation || call.EarlySimulationLaunch == nil || call.Exchange == nil {
+		return false
+	}
+	launch := call.EarlySimulationLaunch
+	return launch.Target == target && launch.AgreedScenario == accepted.Verified.Terms.Request &&
+		reflect.DeepEqual(launch.ExecutableScenario, &accepted.Verified) && call.Scope == accepted.Verified.Terms.Base.Scope &&
+		call.ModelEntry == accepted.Verified.Terms.Base.ModelEntry
 }
 
 func (session *earlySimulationGatewaySession) close() {

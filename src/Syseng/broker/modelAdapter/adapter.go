@@ -32,6 +32,7 @@ type Adapter struct {
 	EarlySimulationRunner EarlySimulationRunner
 	scenarios             *scenarioAdapterState
 	earlyRuns             map[string]contracts.EarlySimulationRunnerStart
+	earlyLaunchAttempts   map[string]struct{}
 }
 
 func (a Adapter) Run(ctx context.Context, port contracts.ModelEvidencePort) error {
@@ -47,6 +48,7 @@ func (a *Adapter) run(ctx context.Context, port contracts.ModelEvidencePort) err
 	}
 	a.scenarios = newScenarioAdapterState()
 	a.earlyRuns = make(map[string]contracts.EarlySimulationRunnerStart)
+	a.earlyLaunchAttempts = make(map[string]struct{})
 	selectionRequests := port.ResolveSelection
 	exerciseModelRequests := port.ResolveExerciseModel
 	selectionResults := port.ResolvedSelection

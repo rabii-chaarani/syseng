@@ -30,6 +30,13 @@ func TestDarwinEngineerReviewEarlyProviderCompositionRetainsStartAfterProtectedT
 			}
 			return &brokercontracts.UC01ScenarioAgreementRecord{Accepted: agreementForEarlyTest(scope, modelEntry, requested)}, nil
 		},
+		LaunchFence: func(fenceCtx context.Context, dispatch brokercontracts.WorkflowDispatch, requested brokercontracts.UC01EarlyTarget, expected brokercontracts.UC01AcceptedEarlyScenario, use func(context.Context, *brokercontracts.UC01ScenarioAgreementRecord) error) error {
+			current := agreementForEarlyTest(scope, modelEntry, requested)
+			if dispatch.Caller != earlyEngineer || requested != targetForEarlyTest(requested, uc01IngressRequest) || expected.Verified.Terms != current.Verified.Terms {
+				return &gateway.EarlySimulationLaunchDenied{Reason: "test owner or Records agreement is stale"}
+			}
+			return use(fenceCtx, &brokercontracts.UC01ScenarioAgreementRecord{Accepted: current})
+		},
 		ModelRunner: func(modelCtx context.Context, port brokercontracts.ModelEvidencePort) error {
 			adapter := modeladapter.Adapter{Scope: scope, EarlySimulationRunner: darwinEarlySimulationRunner{}}
 			return adapter.Run(modelCtx, port)

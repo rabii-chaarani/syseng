@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"reflect"
 	"sync/atomic"
 	"testing"
 
@@ -34,14 +35,16 @@ func TestEarlySimulationServiceUsesCurrentAgreementAndPreservesObservedStartAfte
 		Dispatch: dispatches, Staged: staged, EarlySimulationCall: calls, EarlySimulationReceipt: receipts,
 	}
 	adapter := modeladapter.Adapter{Scope: scope, EarlySimulationRunner: observedEarlyTestRunner{}}
+	readCurrent := func(_ context.Context, actual api.AuthenticatedCaller, target brokercontracts.UC01EarlyTarget) (*brokercontracts.UC01ScenarioAgreementRecord, error) {
+		if actual != caller || target.AttemptId == "" || target.ScenarioId == "" {
+			return nil, nil
+		}
+		return &brokercontracts.UC01ScenarioAgreementRecord{Accepted: acceptedEarlyScenario(scope, modelEntry, target)}, nil
+	}
 	service, err := NewEngineerEarlySimulationWithProviders(caller.ProjectId, designPeer, EarlySimulationProviders{
-		CurrentAgreement: func(_ context.Context, actual api.AuthenticatedCaller, target brokercontracts.UC01EarlyTarget) (*brokercontracts.UC01ScenarioAgreementRecord, error) {
-			if actual != caller || target.AttemptId == "" || target.ScenarioId == "" {
-				return nil, nil
-			}
-			return &brokercontracts.UC01ScenarioAgreementRecord{Accepted: acceptedEarlyScenario(scope, modelEntry, target)}, nil
-		},
-		ModelRunner: adapter.Run,
+		CurrentAgreement: readCurrent,
+		LaunchFence:      earlyFenceFromRead(readCurrent),
+		ModelRunner:      adapter.Run,
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -145,10 +148,12 @@ func TestEarlySimulationGatewayRechecksAgreementBeforeLaunch(t *testing.T) {
 	modelEntry := "models/uc01.sysml"
 	current := acceptedEarlyScenario(scope, modelEntry, target)
 	var modelStarts atomic.Int32
+	readCurrent := func(context.Context, api.AuthenticatedCaller, brokercontracts.UC01EarlyTarget) (*brokercontracts.UC01ScenarioAgreementRecord, error) {
+		return &brokercontracts.UC01ScenarioAgreementRecord{Accepted: current}, nil
+	}
 	session := newEarlySimulationGatewaySession(brokercontracts.WorkflowDispatch{InvocationId: "invocation-318", Caller: caller}, target, caller.ProjectId, EarlySimulationProviders{
-		CurrentAgreement: func(context.Context, api.AuthenticatedCaller, brokercontracts.UC01EarlyTarget) (*brokercontracts.UC01ScenarioAgreementRecord, error) {
-			return &brokercontracts.UC01ScenarioAgreementRecord{Accepted: current}, nil
-		},
+		CurrentAgreement: readCurrent,
+		LaunchFence:      earlyFenceFromRead(readCurrent),
 		ModelRunner: func(ctx context.Context, port brokercontracts.ModelEvidencePort) error {
 			modelStarts.Add(1)
 			adapter := modeladapter.Adapter{Scope: scope, EarlySimulationRunner: ambiguousEarlyTestRunner{}}
@@ -175,7 +180,7 @@ func TestEarlySimulationGatewayRechecksAgreementBeforeLaunch(t *testing.T) {
 		}
 	}
 	receipt := session.handle(t.Context(), call("launch-318"))
-	if receipt.Launch == nil || receipt.Launch.ObservedStart != nil || receipt.Launch.Diagnostic == nil || modelStarts.Load() != 0 {
+	if receipt.Launch == nil || receipt.Launch.ObservedStart != nil || receipt.Launch.ObservedRefusal == nil || receipt.Launch.ObservedRefusal.Target != target || modelStarts.Load() != 0 {
 		t.Fatalf("launch proceeded after the current agreement changed: receipt=%+v model starts=%d", receipt, modelStarts.Load())
 	}
 }
@@ -190,10 +195,12 @@ func TestEarlySimulationGatewayDoesNotRetryAmbiguousLaunchWithFreshExchange(t *t
 	}
 	var launches atomic.Int32
 	agreement := acceptedEarlyScenario(scope, "models/uc01.sysml", target)
+	readCurrent := func(context.Context, api.AuthenticatedCaller, brokercontracts.UC01EarlyTarget) (*brokercontracts.UC01ScenarioAgreementRecord, error) {
+		return &brokercontracts.UC01ScenarioAgreementRecord{Accepted: agreement}, nil
+	}
 	session := newEarlySimulationGatewaySession(brokercontracts.WorkflowDispatch{InvocationId: "invocation-319", Caller: caller}, target, caller.ProjectId, EarlySimulationProviders{
-		CurrentAgreement: func(context.Context, api.AuthenticatedCaller, brokercontracts.UC01EarlyTarget) (*brokercontracts.UC01ScenarioAgreementRecord, error) {
-			return &brokercontracts.UC01ScenarioAgreementRecord{Accepted: agreement}, nil
-		},
+		CurrentAgreement: readCurrent,
+		LaunchFence:      earlyFenceFromRead(readCurrent),
 		ModelRunner: func(ctx context.Context, port brokercontracts.ModelEvidencePort) error {
 			adapter := modeladapter.Adapter{Scope: scope, EarlySimulationRunner: countedAmbiguousEarlyTestRunner{calls: &launches}}
 			return adapter.Run(ctx, port)
@@ -233,11 +240,13 @@ func TestEarlySimulationServiceWithoutIndependentRunnerDoesNotClaimStart(t *test
 	modelEntry := "models/uc01.sysml"
 	agreement := acceptedEarlyScenario(scope, modelEntry, target)
 	adapter := modeladapter.Adapter{Scope: scope}
+	readCurrent := func(context.Context, api.AuthenticatedCaller, brokercontracts.UC01EarlyTarget) (*brokercontracts.UC01ScenarioAgreementRecord, error) {
+		return &brokercontracts.UC01ScenarioAgreementRecord{Accepted: agreement}, nil
+	}
 	session := newEarlySimulationGatewaySession(brokercontracts.WorkflowDispatch{InvocationId: "invocation-320", Caller: caller}, target, caller.ProjectId, EarlySimulationProviders{
-		CurrentAgreement: func(context.Context, api.AuthenticatedCaller, brokercontracts.UC01EarlyTarget) (*brokercontracts.UC01ScenarioAgreementRecord, error) {
-			return &brokercontracts.UC01ScenarioAgreementRecord{Accepted: agreement}, nil
-		},
-		ModelRunner: adapter.Run,
+		CurrentAgreement: readCurrent,
+		LaunchFence:      earlyFenceFromRead(readCurrent),
+		ModelRunner:      adapter.Run,
 	})
 	defer session.close()
 	selection := brokercontracts.UC01EarlySelection{Target: target, Scenario: &contractbase.SimulationRequest{ScenarioName: target.ScenarioId}}
@@ -255,6 +264,149 @@ func TestEarlySimulationServiceWithoutIndependentRunnerDoesNotClaimStart(t *test
 	})
 	if launch.Launch == nil || launch.Launch.ObservedStart != nil || launch.Launch.Diagnostic == nil || *launch.Launch.Diagnostic == "" {
 		t.Fatalf("missing independent runner was reported as an observed start: %+v", launch)
+	}
+}
+
+func TestEarlySimulationGatewayRequiresProtectedLaunchFenceAndUsesGatewayExchange(t *testing.T) {
+	caller := api.AuthenticatedCaller{PrincipalId: "engineer-321", ProjectId: "project-321", Role: api.CallerRoleEngineer}
+	scope := brokercontracts.EvidenceScope{ProjectId: caller.ProjectId, SnapshotId: "snapshot-321"}
+	target := brokercontracts.UC01EarlyTarget{
+		AttemptId:  "attempt-321",
+		Revision:   api.UC01RevisionBinding{StageName: "Needs", RevisionKey: "revision-321", Fingerprint: "fingerprint-321"},
+		ScenarioId: "UC01Probe::Quick",
+	}
+	agreement := acceptedEarlyScenario(scope, "models/uc01.sysml", target)
+	var fenceCalls atomic.Int32
+	var runnerLaunches atomic.Int32
+	var providerExchange brokercontracts.EvidenceExchange
+	providers := EarlySimulationProviders{
+		CurrentAgreement: func(context.Context, api.AuthenticatedCaller, brokercontracts.UC01EarlyTarget) (*brokercontracts.UC01ScenarioAgreementRecord, error) {
+			return &brokercontracts.UC01ScenarioAgreementRecord{Accepted: agreement}, nil
+		},
+		LaunchFence: func(ctx context.Context, dispatch brokercontracts.WorkflowDispatch, selected brokercontracts.UC01EarlyTarget, expected brokercontracts.UC01AcceptedEarlyScenario, use func(context.Context, *brokercontracts.UC01ScenarioAgreementRecord) error) error {
+			fenceCalls.Add(1)
+			if dispatch.InvocationId != "invocation-321" || selected != target || expected.Verified.Terms != agreement.Verified.Terms {
+				return errors.New("early launch fence rejected the expected current agreement")
+			}
+			return use(ctx, &brokercontracts.UC01ScenarioAgreementRecord{Accepted: agreement})
+		},
+		ModelRunner: func(ctx context.Context, port brokercontracts.ModelEvidencePort) error {
+			for call := range port.Request {
+				providerExchange = *call.Exchange
+				runnerLaunches.Add(1)
+				launch := call.EarlySimulationLaunch
+				start := &brokercontracts.EarlySimulationRunnerStart{
+					Model:           launch.ExecutableScenario.Terms.Base,
+					Run:             brokercontracts.UC01EarlyStart{Target: launch.Target, RunId: "observed-run-321"},
+					ObservedClosure: launch.ExecutableScenario,
+				}
+				port.Result <- brokercontracts.ModelEvidenceResult{Scope: call.Scope, Exchange: call.Exchange, EarlySimulationStart: start}
+			}
+			return nil
+		},
+	}
+	session := newEarlySimulationGatewaySession(brokercontracts.WorkflowDispatch{InvocationId: "invocation-321", Caller: caller}, target, caller.ProjectId, providers)
+	defer session.close()
+	selection := brokercontracts.UC01EarlySelection{Target: target, Scenario: &contractbase.SimulationRequest{ScenarioName: target.ScenarioId}}
+	intent := brokercontracts.UC01EarlyIntent{Target: target, Requester: brokercontracts.UC01ActorEngineer, ExplicitlyRequested: boolPointer(true), AuthenticatedAndAuthorized: boolPointer(true)}
+	admitted := session.handle(t.Context(), &brokercontracts.EarlySimulationCall{
+		Exchange:  brokercontracts.EvidenceExchange{InvocationId: "invocation-321", RequestId: "owner-admission-321"},
+		Admission: &brokercontracts.EarlySimulationAdmission{Selected: selection, Intent: intent, AtSelection: agreement},
+	})
+	if admitted.Admission == nil || admitted.Admission.Admitted == nil {
+		t.Fatalf("current agreement was not admitted: %+v", admitted)
+	}
+	ownerExchange := brokercontracts.EvidenceExchange{InvocationId: "invocation-321", RequestId: "owner-launch-321"}
+	launched := session.handle(t.Context(), &brokercontracts.EarlySimulationCall{
+		Exchange: ownerExchange,
+		Launch:   &brokercontracts.EarlySimulationLaunch{Selected: selection, Admitted: target},
+	})
+	if launched.Launch == nil || launched.Launch.ObservedStart == nil || fenceCalls.Load() != 1 || runnerLaunches.Load() != 1 {
+		t.Fatalf("protected launch did not use one fenced runner effect: receipt=%+v fences=%d runner calls=%d", launched, fenceCalls.Load(), runnerLaunches.Load())
+	}
+	if providerExchange == ownerExchange || providerExchange.InvocationId == "" || providerExchange.RequestId == "" {
+		t.Fatalf("ModelAdapter did not receive a separate gateway-owned exchange: owner=%+v provider=%+v", ownerExchange, providerExchange)
+	}
+	observedRun := *launched.Launch.ObservedStart
+	launched.Launch.ObservedStart.RunId = "mutated-by-receipt-consumer"
+	if session.run == nil || *session.run != observedRun {
+		t.Fatalf("projected start receipt aliases gateway-owned run state: receipt=%+v retained=%+v", launched.Launch.ObservedStart, session.run)
+	}
+}
+
+func TestEarlySimulationGatewayRefusesUnfencedLaunch(t *testing.T) {
+	caller := api.AuthenticatedCaller{PrincipalId: "engineer-322", ProjectId: "project-322", Role: api.CallerRoleEngineer}
+	scope := brokercontracts.EvidenceScope{ProjectId: caller.ProjectId, SnapshotId: "snapshot-322"}
+	target := brokercontracts.UC01EarlyTarget{
+		AttemptId:  "attempt-322",
+		Revision:   api.UC01RevisionBinding{StageName: "Needs", RevisionKey: "revision-322", Fingerprint: "fingerprint-322"},
+		ScenarioId: "UC01Probe::Quick",
+	}
+	agreement := acceptedEarlyScenario(scope, "models/uc01.sysml", target)
+	var runnerCalls atomic.Int32
+	session := newEarlySimulationGatewaySession(brokercontracts.WorkflowDispatch{InvocationId: "invocation-322", Caller: caller}, target, caller.ProjectId, EarlySimulationProviders{
+		CurrentAgreement: func(context.Context, api.AuthenticatedCaller, brokercontracts.UC01EarlyTarget) (*brokercontracts.UC01ScenarioAgreementRecord, error) {
+			return &brokercontracts.UC01ScenarioAgreementRecord{Accepted: agreement}, nil
+		},
+		ModelRunner: func(context.Context, brokercontracts.ModelEvidencePort) error {
+			runnerCalls.Add(1)
+			return errors.New("runner must not be reached without the protected fence")
+		},
+	})
+	defer session.close()
+	selection := brokercontracts.UC01EarlySelection{Target: target, Scenario: &contractbase.SimulationRequest{ScenarioName: target.ScenarioId}}
+	intent := brokercontracts.UC01EarlyIntent{Target: target, Requester: brokercontracts.UC01ActorEngineer, ExplicitlyRequested: boolPointer(true), AuthenticatedAndAuthorized: boolPointer(true)}
+	admitted := session.handle(t.Context(), &brokercontracts.EarlySimulationCall{
+		Exchange:  brokercontracts.EvidenceExchange{InvocationId: "invocation-322", RequestId: "owner-admission-322"},
+		Admission: &brokercontracts.EarlySimulationAdmission{Selected: selection, Intent: intent, AtSelection: agreement},
+	})
+	if admitted.Admission == nil || admitted.Admission.Admitted == nil {
+		t.Fatalf("current agreement was not admitted: %+v", admitted)
+	}
+	launch := session.handle(t.Context(), &brokercontracts.EarlySimulationCall{
+		Exchange: brokercontracts.EvidenceExchange{InvocationId: "invocation-322", RequestId: "owner-launch-322"},
+		Launch:   &brokercontracts.EarlySimulationLaunch{Selected: selection, Admitted: target},
+	})
+	if launch.Launch == nil || launch.Launch.ObservedStart != nil || launch.Launch.Diagnostic == nil || runnerCalls.Load() != 0 {
+		t.Fatalf("unfenced launch crossed into ModelAdapter: receipt=%+v runner calls=%d", launch, runnerCalls.Load())
+	}
+}
+
+func TestEarlySimulationModelAdapterRefusesRetryAfterAmbiguousLaunch(t *testing.T) {
+	caller := api.AuthenticatedCaller{PrincipalId: "engineer-323", ProjectId: "project-323", Role: api.CallerRoleEngineer}
+	scope := brokercontracts.EvidenceScope{ProjectId: caller.ProjectId, SnapshotId: "snapshot-323"}
+	target := brokercontracts.UC01EarlyTarget{
+		AttemptId:  "attempt-323",
+		Revision:   api.UC01RevisionBinding{StageName: "Needs", RevisionKey: "revision-323", Fingerprint: "fingerprint-323"},
+		ScenarioId: "UC01Probe::Quick",
+	}
+	agreement := acceptedEarlyScenario(scope, "models/uc01.sysml", target).Verified
+	var launches atomic.Int32
+	adapter := modeladapter.Adapter{Scope: scope, EarlySimulationRunner: countedAmbiguousEarlyTestRunner{calls: &launches}}
+	requests := make(chan brokercontracts.ModelEvidenceCall)
+	results := make(chan brokercontracts.ModelEvidenceResult)
+	done := make(chan error, 1)
+	go func() {
+		done <- adapter.Run(t.Context(), brokercontracts.ModelEvidencePort{Request: requests, Result: results})
+	}()
+	for _, requestID := range []string{"gateway-launch-first", "gateway-launch-retry"} {
+		exchange := brokercontracts.EvidenceExchange{InvocationId: "invocation-323", RequestId: requestID}
+		launch := brokercontracts.EarlySimulationRunnerLaunch{Target: target, AgreedScenario: agreement.Terms.Request, ExecutableScenario: &agreement}
+		requests <- brokercontracts.ModelEvidenceCall{
+			Scope: scope, ModelEntry: agreement.Terms.Base.ModelEntry, Operation: brokercontracts.ModelEvidenceOperationLaunchEarlySimulation,
+			Exchange: &exchange, EarlySimulationLaunch: &launch,
+		}
+		result := <-results
+		if result.EarlySimulationStart != nil {
+			t.Fatalf("ambiguous runner response was claimed as a start: %+v", result)
+		}
+	}
+	close(requests)
+	if err := <-done; err != nil {
+		t.Fatal(err)
+	}
+	if launches.Load() != 1 {
+		t.Fatalf("ModelAdapter repeated an ambiguous early launch: runner calls=%d", launches.Load())
 	}
 }
 
@@ -305,3 +457,17 @@ func acceptedEarlyScenario(scope brokercontracts.EvidenceScope, modelEntry strin
 }
 
 func boolPointer(value bool) *bool { return &value }
+
+func earlyFenceFromRead(read func(context.Context, api.AuthenticatedCaller, brokercontracts.UC01EarlyTarget) (*brokercontracts.UC01ScenarioAgreementRecord, error)) EarlySimulationLaunchFence {
+	return func(ctx context.Context, dispatch brokercontracts.WorkflowDispatch, target brokercontracts.UC01EarlyTarget, expected brokercontracts.UC01AcceptedEarlyScenario, use func(context.Context, *brokercontracts.UC01ScenarioAgreementRecord) error) error {
+		current, err := read(ctx, dispatch.Caller, target)
+		if err != nil {
+			return err
+		}
+		if current == nil || current.RetiredBy != nil || current.Accepted == nil ||
+			!earlyValueEqual(reflect.ValueOf(current.Accepted), reflect.ValueOf(&expected)) {
+			return &EarlySimulationLaunchDenied{Reason: "test fence did not verify the current agreement"}
+		}
+		return use(ctx, current)
+	}
+}

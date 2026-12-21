@@ -25,6 +25,16 @@ func (a *Adapter) launchEarlySimulation(ctx context.Context, call contracts.Mode
 	if a.EarlySimulationRunner == nil {
 		return blocked(call.Scope, "qualified early simulation runner is unavailable")
 	}
+	invocation := call.Exchange.InvocationId
+	if a.earlyLaunchAttempts == nil {
+		a.earlyLaunchAttempts = make(map[string]struct{})
+	}
+	if _, used := a.earlyLaunchAttempts[invocation]; used {
+		return blocked(call.Scope, "early simulation invocation already consumed its launch entry")
+	}
+	// Record the attempt before calling the runner. An error or missing reply
+	// can leave entry unknown, and cannot safely authorize a second dispatch.
+	a.earlyLaunchAttempts[invocation] = struct{}{}
 	start, err := a.EarlySimulationRunner.LaunchEarlySimulation(ctx, *launch)
 	if err != nil {
 		return blocked(call.Scope, fmt.Sprintf("early simulation start was not established: %v", err))

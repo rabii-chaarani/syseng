@@ -78,6 +78,7 @@ func TestEarlySimulationReplyRejectsUncorrelatedExecutionEvidence(t *testing.T) 
 			admission := &EngineerEarlySimulation{
 				design:  brokercontracts.WorkflowDispatchPortPeer{Staged: staged},
 				pending: &target,
+				session: &earlySimulationGatewaySession{target: target, run: &started},
 			}
 			if _, err := admission.awaitReply(context.Background()); err == nil {
 				t.Fatal("accepted early simulation reply with uncorrelated execution evidence")
@@ -102,6 +103,7 @@ func TestEarlySimulationReplyPreservesVerifiedStartWithoutTerminalEvidence(t *te
 	}}
 	admission := &EngineerEarlySimulation{
 		design:  brokercontracts.WorkflowDispatchPortPeer{Staged: staged},
+		session: &earlySimulationGatewaySession{target: target, run: &brokercontracts.UC01EarlyStart{Target: target, RunId: "run-1"}},
 		pending: &target,
 	}
 	reply, err := admission.awaitReply(context.Background())
