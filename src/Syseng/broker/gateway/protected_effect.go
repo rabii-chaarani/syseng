@@ -27,7 +27,7 @@ func (g *OperationGateway) HandleProtectedAttempt(ctx context.Context, host cont
 }
 
 // RunProtectedAttempt permits reply projection only after every proposed
-// effect succeeded and the independent host received its report.
+// effect succeeded. Report all ordered outcomes outside the policy fence.
 func (g *OperationGateway) RunProtectedAttempt(ctx context.Context, host contracts.HostObservationPort, dispatch contracts.AgentDispatch, policy CurrentSourcePolicy, effects []ProtectedEffect, publish func(context.Context) error) error {
 	if ctx == nil || g == nil || host.Report == nil {
 		return errors.New("protected attempt requires context, gateway and report port")
@@ -57,19 +57,19 @@ func (g *OperationGateway) RunProtectedAttempt(ctx context.Context, host contrac
 			}
 		}
 	}
-	err = errors.Join(err, sendAttemptReport(ctx, host.Report, report))
-	if err != nil || !complete || publish == nil {
-		return err
+	if err == nil && complete && publish != nil {
+		var outcome string
+		outcome, err = authority.perform(ctx, policy, ProtectedEffect{
+			Attempt: dispatch.Attempt, Permit: func(context.Context) bool { return true }, Apply: publish,
+		})
+		if outcome != "" {
+			report.EffectOutcomes = append(report.EffectOutcomes, outcome)
+		}
+		if err == nil && outcome != sourceEffectProduced {
+			err = errors.New("catalog reply publication denied")
+		}
 	}
-	// Reporting can block long enough for an otherwise successful attempt
-	// to lose its authority. Hand the result to the adapter inside a fresh fence.
-	outcome, err := authority.perform(ctx, policy, ProtectedEffect{
-		Attempt: dispatch.Attempt, Permit: func(context.Context) bool { return true }, Apply: publish,
-	})
-	if err == nil && outcome != sourceEffectProduced {
-		return errors.New("catalog reply publication denied")
-	}
-	return err
+	return errors.Join(err, sendAttemptReport(ctx, host.Report, report))
 }
 
 func (a *sourcePublicationAuthority) perform(ctx context.Context, policy CurrentSourcePolicy, e ProtectedEffect) (string, error) {

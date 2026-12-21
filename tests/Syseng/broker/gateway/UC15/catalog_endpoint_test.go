@@ -65,7 +65,10 @@ func TestCatalogEndpoint(t *testing.T) {
 				}
 				select {
 				case r := <-reports:
-					if r.AttemptId != "one" || len(r.EffectOutcomes) != 1 || (r.EffectOutcomes[0] == "effect produced") != allowed {
+					if allowed && (len(r.EffectOutcomes) != 2 || (r.EffectOutcomes[1] == "effect produced") != (denyAt == 0)) {
+						t.Fatalf("missing publication result %+v", r)
+					}
+					if r.AttemptId != "one" || len(r.EffectOutcomes) == 0 || (r.EffectOutcomes[0] == "effect produced") != allowed {
 						t.Fatal(r)
 					}
 				case <-ctx.Done():
