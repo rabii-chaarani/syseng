@@ -33,9 +33,9 @@ func installedRules(t *testing.T, rules []installedDraftRule) (*PolicyStore, str
 		return &draftRuleSigned{body, ed25519.Sign(k, append([]byte("syseng/uc01/"+domain+"/v1\x00"), body...))}
 	}
 	enrollment := sign(root, "enrollment", draftRuleEnrollment{"proj", "engineer", "credential", key})
-	policy := sign(engineer, "policy", draftRulePolicy{"proj", "engineer", "credential", "activation-1", "rules", "v1", "snapshot", "main.sysml", draftJSON(t, rules)})
+	policy := sign(engineer, "policy", draftRulePolicy{"proj", "engineer", "credential", "activation-1", "rules", "v1", "snapshot", "model/main.sysml", draftJSON(t, rules)})
 	transition := sign(root, "transition", draftRuleTransition{1, "proj", path, "active", "activation-1", signedDraftDigest(enrollment), signedDraftDigest(policy)})
-	anchor := DraftRuleAnchor{pub, 1, draftDigest(transition.Body), "proj", "snapshot", "main.sysml"}
+	anchor := DraftRuleAnchor{pub, 1, draftDigest(transition.Body), "proj", "snapshot", "model/main.sysml"}
 	if err := ProvisionDraftRuleState(t.Context(), path, anchor, draftJSON(t, draftRuleBundle{enrollment, policy, *transition})); err != nil {
 		t.Fatal(err)
 	}
@@ -48,7 +48,7 @@ func installedRules(t *testing.T, rules []installedDraftRule) (*PolicyStore, str
 }
 
 func draftWork() bc.UC01AffectedDraft {
-	base := bc.BoundModelSelection{Scope: bc.EvidenceScope{ProjectId: "proj", SnapshotId: "snapshot"}, ModelEntry: "main.sysml"}
+	base := bc.BoundModelSelection{Scope: bc.EvidenceScope{ProjectId: "proj", SnapshotId: "snapshot"}, ModelEntry: "model/main.sysml"}
 	return bc.UC01AffectedDraft{Candidate: bc.UC01DraftCandidate{Base: base, StageName: "Needs", Fingerprint: "candidate"}, ModelElements: []string{"Pump"}, ModelingPatterns: []string{"part"}}
 }
 

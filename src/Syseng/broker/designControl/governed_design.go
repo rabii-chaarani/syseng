@@ -1,0 +1,107 @@
+package designcontrol
+
+import (
+	"context"
+	"crypto/rand"
+	"errors"
+
+	bc "github.com/rabii-chaarani/syseng/src/Syseng/broker/contracts"
+	owner "github.com/rabii-chaarani/syseng/src/Syseng/broker/designControl/contracts"
+	"github.com/rabii-chaarani/syseng/src/Syseng/broker/internal/designwork"
+	first "github.com/rabii-chaarani/syseng/src/Syseng/broker/internal/firstneeds"
+	api "github.com/rabii-chaarani/syseng/src/Syseng/contracts"
+	"github.com/rabii-chaarani/syseng/src/Syseng/modelvalue"
+)
+
+type DraftRecords interface {
+	DraftHead(context.Context, api.AgentAttempt, bc.UC01DraftPreparationRead, first.Check) (designwork.Head, error)
+	Edit(designwork.Observation) func(context.Context, api.AgentAttempt, func() first.Check) (*bc.UC01WorkingDraftSource, error)
+	RegistrationVersion(context.Context, api.AgentAttempt, bc.UC01WorkingDraftSource, first.Check) (string, error)
+	Register(context.Context, api.AgentAttempt, bc.UC01DraftValidationRegistration, first.Check) error
+	ReadRegistration(context.Context, api.AgentAttempt, bc.UC01DraftRegistrationRead, first.Check) (*bc.UC01DraftRegistrationObservation, error)
+	Review(context.Context, api.AuthenticatedCaller, bc.UC01DraftValidationRegistration, func(*bc.UC01ReviewLedger, []byte) ([]byte, error)) error
+}
+
+// GovernedDesign is scoped to one authenticated invocation. The broker
+// supplies the observer, gateway checks and an invocation-local validation port.
+type GovernedDesign struct {
+	Enabled    bool
+	Records    DraftRecords
+	Inspect    func(context.Context, bc.ModelEvidenceCall) bc.ModelEvidenceResult
+	Validation bc.ModelEvidencePortPeer
+}
+
+var errDesignUnavailable = errors.New("governed draft input or authority unavailable")
+
+func (d GovernedDesign) Submit(ctx context.Context, a api.AgentAttempt, call api.DesignCall, check func() first.Check) (owner.UC01StageReview, ReviewTransaction, error) {
+	var empty owner.UC01StageReview
+	p := call.Draft
+	if !d.Enabled || d.Records == nil || d.Inspect == nil || check == nil || p == nil || len(p.Files) == 0 || call.Simulation != nil || d.Validation.Request == nil || d.Validation.Result == nil {
+		return empty, nil, errDesignUnavailable
+	}
+	invocation := rand.Text()
+	exchange := func() bc.EvidenceExchange {
+		return bc.EvidenceExchange{InvocationId: invocation, RequestId: rand.Text()}
+	}
+	h, err := d.Records.DraftHead(ctx, a, bc.UC01DraftPreparationRead{StageName: p.StageName, Exchange: exchange()}, check())
+	if err != nil {
+		return empty, nil, err
+	}
+	if p.BaseRevision != h.Read.Base.Scope.SnapshotId || h.Read.CurrentStage != p.StageName {
+		return empty, nil, errDesignUnavailable
+	}
+	o, err := d.observe(ctx, h, call, exchange())
+	if err != nil {
+		return empty, nil, err
+	}
+	src, err := d.Records.Edit(o)(ctx, a, check)
+	if err != nil {
+		return empty, nil, err
+	}
+	version, err := d.Records.RegistrationVersion(ctx, a, *src, check())
+	if err != nil {
+		return empty, nil, err
+	}
+	reg := bc.UC01DraftValidationRegistration{Exchange: exchange(), ExpectedDesignVersion: version, Source: *src, EffectId: rand.Text(), Validation: bc.UC01DraftValidationIdentity{AttemptId: rand.Text(), Sequence: max(1, h.Ledger.LastValidationSequence+1)}}
+	if err := d.Records.Register(ctx, a, reg, check()); err != nil {
+		return empty, nil, err
+	}
+	read, err := d.Records.ReadRegistration(ctx, a, bc.UC01DraftRegistrationRead{Exchange: exchange(), Registration: reg}, check())
+	if err != nil || read == nil {
+		return empty, nil, errDesignUnavailable
+	}
+	stage, state := CheckRegisteredReview(ctx, *read, exchange(), d.Validation)
+	if state == nil {
+		return stage, nil, nil
+	}
+	return stage, RegisteredReviewTransaction(reg, state.Validation, d.Records.Review), nil
+}
+
+func (d GovernedDesign) observe(ctx context.Context, h designwork.Head, call api.DesignCall, x bc.EvidenceExchange) (designwork.Observation, error) {
+	var o designwork.Observation
+	base := h.Read.Base
+	q := bc.ModelEvidenceCall{Operation: bc.ModelEvidenceOperationInspectDraftEdit, Scope: base.Scope, ModelEntry: base.ModelEntry, Exchange: &x, Draft: modelvalue.List[bc.SourceFile](call.Draft.Files), DraftReadSet: &h.Read, DraftPredecessor: h.Previous}
+	result := d.Inspect(ctx, q)
+	work := result.AffectedDraft
+	if result.Blocker != nil || result.Scope != base.Scope || result.Exchange == nil || *result.Exchange != x || work == nil || work.Candidate.Base != base || work.Candidate.StageName != h.Read.CurrentStage {
+		return o, errDesignUnavailable
+	}
+	rev := api.UC01RevisionBinding{StageName: h.Read.CurrentStage, RevisionKey: rand.Text(), Fingerprint: work.Candidate.Fingerprint}
+	draft := api.UC01Draft{DraftId: rand.Text(), Revision: rev, Slices: work.CandidateSlices, Inputs: work.ReadInputs, InputsObserved: true}
+	if rev.StageName == "Needs" {
+		call.Draft = nil
+		_, trace, err := GuidedOpeningDesign(ctx, bc.WorkflowDispatch{InvocationId: x.InvocationId, Request: call})
+		if err != nil || trace.Captured == nil || len(draft.Inputs) != 0 {
+			return o, errDesignUnavailable
+		}
+		draft.NeedsBasis = trace.Captured
+	} else {
+		prepared, why := PrepareLaterDraft(h.Read, h.Ledger, draft, owner.UC01StageDiscussion{Material: call.ProblemInput})
+		if prepared == nil {
+			return o, errors.New(why)
+		}
+		draft = *prepared
+	}
+	source := bc.UC01WorkingDraftSource{Base: base, Revision: rev, Overlay: modelvalue.Nonempty[bc.SourceFile](q.Draft), ObservedInputs: work.ReadInputs}
+	return designwork.Observation{Work: *work, Draft: draft, Commit: bc.UC01WorkingDraftSourceCommit{ExpectedDesignVersion: h.Version, ExpectedPrevious: h.Read.Predecessor, Source: source}}, nil
+}

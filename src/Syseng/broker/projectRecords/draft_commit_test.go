@@ -21,7 +21,7 @@ func draftFixture(t *testing.T) (*PolicyStore, api.AgentAttempt, DraftWriter, Dr
 	work.CandidateSlices = []api.UC01ArtifactSlice{{SliceId: "pump", ModelPart: api.UC01ModelPartNeedsAndUseCases}}
 	work.TouchedSlices = []string{"pump"}
 	rev := api.UC01RevisionBinding{StageName: "Needs", RevisionKey: "r1", Fingerprint: work.Candidate.Fingerprint}
-	src := bc.UC01WorkingDraftSource{Base: work.Candidate.Base, Revision: rev, Overlay: []bc.SourceFile{{Path: "main.sysml", Contents: "package Pump {}"}}}
+	src := bc.UC01WorkingDraftSource{Base: work.Candidate.Base, Revision: rev, Overlay: []bc.SourceFile{{Path: "model/main.sysml", Contents: "package Pump {}"}}}
 	rev.Fingerprint = draftDigest(draftJSON(t, src.Overlay))
 	work.Candidate.Fingerprint = rev.Fingerprint
 	src.Revision = rev

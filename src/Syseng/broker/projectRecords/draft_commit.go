@@ -9,6 +9,7 @@ import (
 	"slices"
 
 	bc "github.com/rabii-chaarani/syseng/src/Syseng/broker/contracts"
+	"github.com/rabii-chaarani/syseng/src/Syseng/broker/internal/designwork"
 	api "github.com/rabii-chaarani/syseng/src/Syseng/contracts"
 )
 
@@ -22,11 +23,7 @@ type DraftWriter struct {
 
 // DraftObservation is supplied by the trusted Design observer, never decoded
 // from an agent request. The source and affected work must be one snapshot.
-type DraftObservation struct {
-	Work   bc.UC01AffectedDraft
-	Draft  api.UC01Draft
-	Commit bc.UC01WorkingDraftSourceCommit
-}
+type DraftObservation = designwork.Observation
 
 type preparedDraft struct {
 	Attempt     api.AgentAttempt
@@ -47,7 +44,7 @@ func (w DraftWriter) Prepare(ctx context.Context, a api.AgentAttempt, o DraftObs
 		return nil, err
 	}
 	p, err := decode[preparedDraft](raw)
-	if err != nil || !p.Observation.consistent() {
+	if err != nil || !consistentDraft(p.Observation) {
 		return nil, errDraftDenied
 	}
 	err = w.fence(ctx, a, check, func(tx *sql.Tx) error {
@@ -61,7 +58,7 @@ func (w DraftWriter) Prepare(ctx context.Context, a api.AgentAttempt, o DraftObs
 	return &p, nil
 }
 
-func (o DraftObservation) consistent() bool {
+func consistentDraft(o DraftObservation) bool {
 	s, d, c := o.Commit.Source, o.Draft, o.Work.Candidate
 	raw, err := json.Marshal(s.Overlay)
 	if err != nil || draftDigest(raw) != c.Fingerprint {
