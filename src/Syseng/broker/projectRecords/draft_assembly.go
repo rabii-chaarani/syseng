@@ -27,10 +27,21 @@ func (w DraftWriter) Assembly(ctx context.Context, a api.AgentAttempt, check fir
 			return errDraftDenied
 		}
 		h = designwork.Head{Version: schedule.Version, Ledger: *ledger, Read: bc.UC01DraftReadSet{Schedule: &schedule.Schedule}}
-		for i, approval := range ledger.Approved {
+		byStage := map[string]api.UC01RevisionBinding{}
+		for _, approval := range ledger.Approved {
 			r := approval.ReviewedOffer.Draft.Revision
+			if _, duplicate := byStage[r.StageName]; duplicate {
+				return errDraftDenied
+			}
+			byStage[r.StageName] = r
+		}
+		for _, stage := range schedule.Schedule.EffectiveOrder[:len(ledger.Approved)] {
+			r, ok := byStage[stage]
+			if !ok {
+				return errDraftDenied
+			}
 			src, err := readRecord[bc.UC01WorkingDraftSource](ctx, tx, p, "", "", draftSource, r.StageName)
-			if err != nil || src == nil || r.StageName != schedule.Schedule.EffectiveOrder[i] || src.Revision != r || src.Base.Scope.ProjectId != p || src.Base.Scope.SnapshotId != w.Anchor.Snapshot || src.Base.ModelEntry != w.Anchor.Entry {
+			if err != nil || src == nil || src.Revision != r || src.Base.Scope.ProjectId != p || src.Base.Scope.SnapshotId != w.Anchor.Snapshot || src.Base.ModelEntry != w.Anchor.Entry {
 				return errDraftDenied
 			}
 			raw, err := json.Marshal(src.Overlay)

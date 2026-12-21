@@ -30,7 +30,7 @@ func persistDraft(ctx context.Context, tx *sql.Tx, p preparedDraft, version stri
 		return errDraftDenied
 	}
 	ledger, err := readRecord[bc.UC01ReviewLedger](ctx, tx, project, "", "", designRecord, "current")
-	if err != nil || ledger == nil || replaceAfterDecision(ctx, tx, p, ledger, schedule) != nil {
+	if err != nil || ledger == nil || !currentInputs(ledger, schedule.Schedule, o.Draft) || replaceAfterDecision(ctx, tx, p, ledger, schedule) != nil {
 		return errDraftDenied
 	}
 	schedule.Version = version
@@ -119,4 +119,33 @@ func (w DraftWriter) Reconcile(ctx context.Context, a api.AgentAttempt, id strin
 		return nil, err
 	}
 	return source, nil
+}
+
+// An owner observation is not a substitute for checking the current
+// approved revisions again after taking the writer lock.
+func currentInputs(l *bc.UC01ReviewLedger, s bc.UC01DraftStageSchedule, d api.UC01Draft) bool {
+	index := slices.Index(s.EffectiveOrder, d.Revision.StageName)
+	if index < 0 || index == 0 && len(d.Inputs) != 0 || index > 0 && len(d.Inputs) == 0 {
+		return false
+	}
+	seen := map[string]bool{}
+	for _, input := range d.Inputs {
+		if seen[input.StageName] || !slices.Contains(s.EffectiveOrder[:index], input.StageName) || slices.Contains(l.Revalidate, input.StageName) {
+			return false
+		}
+		seen[input.StageName] = true
+		approved := false
+		for _, a := range l.Approved {
+			if a.ReviewedOffer.Draft.Revision.StageName == input.StageName {
+				if approved || a.ReviewedOffer.Draft.Revision != input || a.ReviewedOffer.OfferId == "" {
+					return false
+				}
+				approved = true
+			}
+		}
+		if !approved {
+			return false
+		}
+	}
+	return true
 }
