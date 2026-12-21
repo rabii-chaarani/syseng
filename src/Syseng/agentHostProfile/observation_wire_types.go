@@ -18,4 +18,5 @@ type ObservationWire struct {
 	sender    ObservationSender
 	profileID string
 	sessionID string
+	outage    *outageBinding
 }

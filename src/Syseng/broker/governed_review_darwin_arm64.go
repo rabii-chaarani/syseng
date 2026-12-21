@@ -14,13 +14,22 @@ import (
 
 // ServeGovernedReviewUnix serves protected review using the gateway supervised
 // by WithGovernedRecords. The existing review flag controls registration.
+// Supply one project-scoped transaction for checked decisions. Without one,
+// the route can only inspect the current working draft.
 func ServeGovernedReviewUnix(ctx context.Context, socketPath string,
 	resolve func(context.Context, *net.UnixConn) (contracts.AuthenticatedCaller, error),
-	operationGateway *gateway.OperationGateway) error {
+	operationGateway *gateway.OperationGateway, tx ...designcontrol.ReviewTransaction) error {
 	if operationGateway == nil {
 		return errors.New("governed review requires an operation gateway")
 	}
+	if len(tx) > 1 || (len(tx) == 1 && tx[0] == nil) {
+		return errors.New("governed review requires one valid transaction when enabled")
+	}
 	var handlers UnixHandlers
+	if len(tx) == 1 {
+		handlers.SetEngineerReviewHandler(designcontrol.NewCheckedReviewHandler(tx[0]))
+		return ServeUnix(ctx, socketPath, resolve, handlers)
+	}
 	handlers.SetEngineerReviewHandler(func(ctx context.Context, caller contracts.AuthenticatedCaller, command contracts.ReviewCommand) (contracts.ReviewReceipt, error) {
 		return designcontrol.ReadProtectedReview(ctx, caller, command, operationGateway.ReadEngineerReviewDesign)
 	})

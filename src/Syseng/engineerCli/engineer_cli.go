@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"strings"
 
 	"github.com/rabii-chaarani/syseng/src/Syseng/contracts"
 	"github.com/rabii-chaarani/syseng/src/Syseng/modelvalue"
@@ -61,6 +62,9 @@ func Run(ctx context.Context, args []string, peer contracts.EngineerWorkflowPort
 	if command == "plan start" {
 		modelRevision = flags.String("model-revision", "", "model revision")
 		flags.Func("scenario-selection", "selected scenario (repeatable)", func(value string) error {
+			if strings.TrimSpace(value) == "" {
+				return fmt.Errorf("scenario selection is blank")
+			}
 			scenarioSelections = append(scenarioSelections, value)
 			return nil
 		})
@@ -108,21 +112,21 @@ func Run(ctx context.Context, args []string, peer contracts.EngineerWorkflowPort
 		})
 	}
 	if command == "exercise" {
-		if *modelKey == "" || *scenarioKey == "" {
+		if strings.TrimSpace(*modelKey) == "" || strings.TrimSpace(*scenarioKey) == "" {
 			return fmt.Errorf("exercise requires --model-key and --scenario-key")
 		}
 	} else if command == "plan start" {
-		if *modelRevision == "" || len(scenarioSelections) == 0 {
+		if strings.TrimSpace(*modelRevision) == "" || len(scenarioSelections) == 0 {
 			return fmt.Errorf("plan start requires --model-revision and at least one --scenario-selection")
 		}
-	} else if *snapshotKey == "" || *modelEntry == "" {
+	} else if strings.TrimSpace(*snapshotKey) == "" || strings.TrimSpace(*modelEntry) == "" {
 		return fmt.Errorf("%s requires --snapshot-key and --model-entry", command)
 	}
-	if command == "verify" && (*repositorySnapshotKey == "" || *behaviour == "" || *caseID == "") {
+	if command == "verify" && (strings.TrimSpace(*repositorySnapshotKey) == "" || strings.TrimSpace(*behaviour) == "" || strings.TrimSpace(*caseID) == "") {
 		return fmt.Errorf("verify requires --repository-snapshot-key, --behaviour, and --case-id")
 	}
 	if command == "trace" {
-		if *repositorySnapshotKey == "" || *endpointKind == "" || *selection == "" {
+		if strings.TrimSpace(*repositorySnapshotKey) == "" || *endpointKind == "" || strings.TrimSpace(*selection) == "" {
 			return fmt.Errorf("trace requires --repository-snapshot-key, --endpoint-kind, and --selection")
 		}
 		switch *endpointKind {
@@ -285,10 +289,8 @@ func Run(ctx context.Context, args []string, peer contracts.EngineerWorkflowPort
 }
 
 func exchange(ctx context.Context, peer contracts.EngineerWorkflowPortPeer, request contracts.EngineerCall) (contracts.WorkflowReply, error) {
-	select {
-	case <-ctx.Done():
-		return nil, ctx.Err()
-	case peer.Request <- request:
+	if err := sendWorkflowRequest(ctx, peer.Request, request); err != nil {
+		return nil, err
 	}
 	select {
 	case <-ctx.Done():
@@ -298,5 +300,21 @@ func exchange(ctx context.Context, peer contracts.EngineerWorkflowPortPeer, requ
 			return nil, fmt.Errorf("engineer workflow reply channel is closed")
 		}
 		return reply, nil
+	}
+}
+
+// A closed request lane is a transport failure. Go has no closed-channel
+// probe that can safely precede the send.
+func sendWorkflowRequest(ctx context.Context, out chan<- contracts.EngineerCall, request contracts.EngineerCall) (err error) {
+	defer func() {
+		if recover() != nil {
+			err = fmt.Errorf("engineer workflow request channel is closed")
+		}
+	}()
+	select {
+	case <-ctx.Done():
+		return ctx.Err()
+	case out <- request:
+		return nil
 	}
 }

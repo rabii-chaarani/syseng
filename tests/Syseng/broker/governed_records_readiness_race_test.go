@@ -37,16 +37,10 @@ func TestWithGovernedRecordsCancellationAtReadinessDoesNotInvokeCallback(t *test
 	var callbacksAfterCancellation atomic.Int32
 	for attempt := 0; attempt < attempts; attempt++ {
 		path := filepath.Join(t.TempDir(), fmt.Sprintf("records-%d.sqlite", attempt))
-		initial, err := initializeRecordsFile(path)
-		if err != nil {
-			t.Fatal(err)
-		}
-		var readyObserved atomic.Bool
-		ctx, cancel, observed := newCancelOnDoneCallContext(3, func() {
-			readyObserved.Store(waitForRecordsSchema(path, initial, 3*time.Second))
-		})
+		base, cancel := context.WithCancel(t.Context())
+		ctx := &cancelAtSchemaContext{Context: base, cancel: cancel, path: path}
 		var callbacks atomic.Int32
-		err = broker.WithGovernedRecords(ctx, path, func(context.Context, *gateway.OperationGateway) error {
+		err := broker.WithGovernedRecords(ctx, path, func(context.Context, *gateway.OperationGateway) error {
 			callbacks.Add(1)
 			if errors.Is(ctx.Err(), context.Canceled) {
 				callbacksAfterCancellation.Add(1)
@@ -57,7 +51,7 @@ func TestWithGovernedRecordsCancellationAtReadinessDoesNotInvokeCallback(t *test
 		if !errors.Is(err, context.Canceled) {
 			t.Fatalf("readiness-canceled call returned %v", err)
 		}
-		if !readyObserved.Load() || observed.doneCalls.Load() < 3 {
+		if !ctx.observed.Load() {
 			t.Fatal("readiness control did not observe the ProjectRecords index")
 		}
 		if !hasProjectRecordsIndexes(path) {
@@ -197,50 +191,22 @@ func (ctx *cancelOnDoneCallContext) Done() <-chan struct{} {
 	return ctx.Context.Done()
 }
 
-func initializeRecordsFile(path string) (os.FileInfo, error) {
-	db, err := sql.Open("sqlite", path)
-	if err != nil {
-		return nil, err
-	}
-	if err := db.Ping(); err != nil {
-		_ = db.Close()
-		return nil, err
-	}
-	if err := db.Close(); err != nil {
-		return nil, err
-	}
-	return os.Stat(path)
+// The broker rechecks the parent context after receiving Records readiness.
+// Cancel at that check, without racing migration writes or depending on how
+// many times the Go context implementation calls Done.
+type cancelAtSchemaContext struct {
+	context.Context
+	path     string
+	cancel   context.CancelFunc
+	observed atomic.Bool
 }
 
-func waitForRecordsSchema(path string, initial os.FileInfo, timeout time.Duration) bool {
-	timer := time.NewTimer(timeout)
-	defer timer.Stop()
-	ticker := time.NewTicker(time.Millisecond)
-	defer ticker.Stop()
-	lastSize, lastModified := initial.Size(), initial.ModTime()
-	changedAt := time.Time{}
-	for {
-		select {
-		case <-timer.C:
-			return false
-		case <-ticker.C:
-			info, err := os.Stat(path)
-			if err != nil {
-				continue
-			}
-			if info.Size() != lastSize || !info.ModTime().Equal(lastModified) {
-				lastSize, lastModified = info.Size(), info.ModTime()
-				changedAt = time.Now()
-			} else if !changedAt.IsZero() && time.Since(changedAt) >= 50*time.Millisecond {
-				// Avoid querying during writes. A quiet interval alone cannot
-				// distinguish a stalled migration from a committed schema.
-				if hasProjectRecordsIndexes(path) {
-					return true
-				}
-				changedAt = time.Now()
-			}
-		}
+func (ctx *cancelAtSchemaContext) Err() error {
+	if _, err := os.Stat(ctx.path); err == nil && !ctx.observed.Load() && hasProjectRecordsIndexes(ctx.path) {
+		ctx.observed.Store(true)
+		ctx.cancel()
 	}
+	return ctx.Context.Err()
 }
 
 func hasProjectRecordsIndexes(path string) bool {
@@ -263,10 +229,6 @@ func hasProjectRecordsIndexes(path string) bool {
 
 func TestReadinessRejectsStablePartialSchema(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "partial.sqlite")
-	initial, err := initializeRecordsFile(path)
-	if err != nil {
-		t.Fatal(err)
-	}
 	db, err := sql.Open("sqlite", path)
 	if err != nil {
 		t.Fatal(err)
@@ -277,7 +239,10 @@ func TestReadinessRejectsStablePartialSchema(t *testing.T) {
 	if _, err := db.Exec("CREATE TABLE project_records (id INTEGER); CREATE UNIQUE INDEX project_records_planning_id ON project_records(id)"); err != nil {
 		t.Fatal(err)
 	}
-	if waitForRecordsSchema(path, initial, 250*time.Millisecond) {
+	base, cancel := context.WithCancel(t.Context())
+	defer cancel()
+	ctx := &cancelAtSchemaContext{Context: base, cancel: cancel, path: path}
+	if ctx.Err() != nil || ctx.observed.Load() {
 		t.Fatal("stable partial schema signalled readiness")
 	}
 }

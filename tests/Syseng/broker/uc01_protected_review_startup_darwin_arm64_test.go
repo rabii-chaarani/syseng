@@ -19,6 +19,7 @@ import (
 
 	"github.com/rabii-chaarani/syseng/src/Syseng/broker"
 	records "github.com/rabii-chaarani/syseng/src/Syseng/broker/contracts"
+	dc "github.com/rabii-chaarani/syseng/src/Syseng/broker/designControl"
 	"github.com/rabii-chaarani/syseng/src/Syseng/broker/gateway"
 	"github.com/rabii-chaarani/syseng/src/Syseng/contracts"
 	"golang.org/x/sys/unix"
@@ -259,7 +260,7 @@ type startupHarness struct {
 	stop              func()
 }
 
-func startGovernedReview(t *testing.T, ctx context.Context, database string) startupHarness {
+func startGovernedReview(t *testing.T, ctx context.Context, database string, tx ...dc.ReviewTransaction) startupHarness {
 	t.Helper()
 	dir, err := os.MkdirTemp("/tmp", "sx-review-")
 	if err != nil {
@@ -278,7 +279,7 @@ func startGovernedReview(t *testing.T, ctx context.Context, database string) sta
 			waitRelay := observeStartupRecords(ctx, g, reads, readGate)
 			defer waitRelay()
 			gatewayReady <- g
-			return broker.ServeGovernedReviewUnix(ctx, socket, startupKernelIdentity(identities), g)
+			return broker.ServeGovernedReviewUnix(ctx, socket, startupKernelIdentity(identities), g, tx...)
 		})
 	}()
 	stopped := false

@@ -1,8 +1,11 @@
 package modeladapter
 
 import (
+	"crypto/sha256"
+	"encoding/hex"
 	"errors"
 	"fmt"
+	"io"
 	"os"
 	"path/filepath"
 
@@ -54,6 +57,19 @@ func (i *workerImage) verify(process windows.Handle) error {
 	}
 	if !os.SameFile(i.info, actual) {
 		return errors.New("suspended worker image differs from the held executable")
+	}
+	return nil
+}
+
+// Hash the locked handle that remains open until the Job is drained.
+// The earlier path lookup alone cannot exclude an intervening replacement.
+func (i *workerImage) checkPin(expected string) error {
+	digest := sha256.New()
+	if _, err := io.Copy(digest, i.file); err != nil {
+		return fmt.Errorf("hash held Windows worker: %w", err)
+	}
+	if hex.EncodeToString(digest.Sum(nil)) != expected {
+		return errors.New("Windows worker executable does not match its pin")
 	}
 	return nil
 }

@@ -41,7 +41,7 @@ type workerDirectory struct {
 type WorkerScratchGrant struct {
 	scratch workerDirectory
 	input   workerDirectory
-	used    atomic.Bool
+	used    *atomic.Bool // Copies of one assignment share the same claim.
 }
 
 // NewWorkerScratchGrant records private scratch and an optional, disjoint read-only input tree.
@@ -70,7 +70,7 @@ func NewWorkerScratchGrant(scratch, input string) (*WorkerScratchGrant, error) {
 			}
 		}
 	}
-	return &WorkerScratchGrant{scratch: scratchDir, input: inputDir}, nil
+	return &WorkerScratchGrant{scratch: scratchDir, input: inputDir, used: new(atomic.Bool)}, nil
 }
 
 func openWorkerDirectory(path string) (workerDirectory, error) {
@@ -195,6 +195,10 @@ func StartWorker(ctx context.Context, launch WorkerLaunch) (*RunningWorker, erro
 	if grant == nil || grant.scratch.entry == nil {
 		return nil, errors.New("worker requires a scratch grant")
 	}
+	// A refused executable still consumes this launch attempt.
+	if !grant.used.CompareAndSwap(false, true) {
+		return nil, errors.New("worker scratch grant has already been used")
+	}
 	image, err := stageWorkerImage(filepath.Dir(grant.scratch.path), launch.Executable, launch.SHA256)
 	if err != nil {
 		return nil, err
@@ -202,9 +206,6 @@ func StartWorker(ctx context.Context, launch WorkerLaunch) (*RunningWorker, erro
 	imageDir := filepath.Dir(image)
 	if !grant.scratch.unchanged() || !grant.input.unchanged() {
 		return nil, errors.Join(errors.New("worker grant directory changed before launch"), os.RemoveAll(imageDir))
-	}
-	if !grant.used.CompareAndSwap(false, true) {
-		return nil, errors.Join(errors.New("worker scratch grant has already been used"), os.RemoveAll(imageDir))
 	}
 
 	args := []string{"-p", workerProfile, "-D", "SYSENG_PROVIDER=" + image,

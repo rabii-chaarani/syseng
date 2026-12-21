@@ -23,6 +23,7 @@ type OperationGateway struct {
 	// BindAgentCall derives the catalog operation and fingerprint from the typed request.
 	BindAgentCall func(contracts.AgentCall) (operation, fingerprint string, err error)
 
+	pendingEdits             sync.Map // editKey -> contracts.AgentAttempt, in flight or uncertain
 	admissionOnce            sync.Once
 	admission                chan struct{}
 	recordsPending           bool
@@ -57,14 +58,8 @@ func (gateway *OperationGateway) HandleAttempt(
 	if !ok {
 		return errors.New("host observation is unavailable")
 	}
-	if err := gateway.acquireAdmission(ctx); err != nil {
-		return err
-	}
-	defer gateway.releaseAdmission()
-	if err := ctx.Err(); err != nil {
-		return err
-	}
-	conditions, _, err := gateway.attemptPolicyConditions(ctx, observed, dispatch)
+	// Release the shared records lane before delivering to a possibly stalled host.
+	conditions, _, err := gateway.admitReplyConditions(ctx, observed, dispatch)
 	if err != nil {
 		return err
 	}
@@ -127,36 +122,6 @@ func (gateway *OperationGateway) readPolicy(
 		return nil, false, nil
 	}
 	return policy, true, nil
-}
-
-func matchesAttemptPolicy(policy brokercontracts.StoredAttemptPolicy, attempt contracts.AgentAttempt) bool {
-	return policy.ProjectId == attempt.Caller.ProjectId && policy.AttemptId == attempt.AttemptId &&
-		policy.Operation == attempt.Operation && policy.PolicyRevision != "" && policy.Workflow != "" &&
-		policy.Step != "" && policy.RequiredTool != "" && policy.RequiredStep != ""
-}
-
-func (gateway *OperationGateway) matchesObservedAttempt(dispatch contracts.AgentDispatch, observed contracts.AgentAttempt) bool {
-	attempt := dispatch.Attempt
-	if gateway.BindAgentCall == nil || !validAgentCall(dispatch.Request) || attempt.Caller.Role != contracts.CallerRoleAgent ||
-		observed.Caller.Role != contracts.CallerRoleAgent || attempt.AttemptId == "" ||
-		attempt.Operation == "" || attempt.ActualRoute == "" || attempt.ProfileId == "" ||
-		attempt.RequestFingerprint == nil || *attempt.RequestFingerprint == "" ||
-		observed.AttemptId == "" || observed.Operation == "" || observed.ActualRoute == "" ||
-		observed.ProfileId == "" || observed.RequestFingerprint == nil || *observed.RequestFingerprint == "" {
-		return false
-	}
-	matched := attempt.AttemptId == observed.AttemptId &&
-		attempt.Caller.ProjectId == observed.Caller.ProjectId &&
-		attempt.Caller.PrincipalId == observed.Caller.PrincipalId &&
-		attempt.ProfileId == observed.ProfileId &&
-		attempt.Operation == observed.Operation &&
-		attempt.ActualRoute == observed.ActualRoute &&
-		*attempt.RequestFingerprint == *observed.RequestFingerprint
-	if !matched {
-		return false
-	}
-	operation, fingerprint, err := gateway.BindAgentCall(dispatch.Request)
-	return err == nil && operation == observed.Operation && fingerprint == *observed.RequestFingerprint
 }
 
 func validAgentCall(call contracts.AgentCall) bool {

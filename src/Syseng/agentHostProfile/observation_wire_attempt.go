@@ -23,18 +23,15 @@ func (wire ObservationWire) observedAttempt(capture NativeObservationCapture) (c
 		ProfileId: wire.profileID, AttemptId: attemptID,
 		Operation: capture.Operation, ActualRoute: capture.ActualRoute,
 	}
-	switch capture.Operation {
-	case observationwire.SourceGenerationOperation:
-		bindSourceFingerprint(&attempt, capture.Arguments)
-	case observationwire.DesignOperation:
-		request, err := observationwire.DecodeOpeningDesignCall(capture.Arguments)
-		if err == nil {
-			if fingerprint, err := observationwire.DesignFingerprint(request); err == nil {
-				attempt.RequestFingerprint = &fingerprint
-			}
-		}
-	default:
+	request, err := observationwire.DecodeCatalogCall(capture.Operation, capture.Arguments)
+	switch {
+	case errors.Is(err, observationwire.ErrUnknownTool):
+		// An observation of a non-catalog host route may have its own evidence.
 		attempt.RequestFingerprint = capture.RequestFingerprint
+	case err == nil:
+		if fingerprint, err := observationwire.CatalogFingerprint(capture.Operation, request); err == nil {
+			attempt.RequestFingerprint = &fingerprint
+		}
 	}
 	return attempt, nil
 }

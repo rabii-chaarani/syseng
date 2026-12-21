@@ -9,7 +9,9 @@ import (
 
 // A legacy unversioned write cannot establish its predecessor on a managed
 // project. Refuse it, including a byte-identical replay of the empty design.
-func saveOrdinaryDesign(ctx context.Context, db *sql.DB, project string, design *bc.UC01ReviewLedger) error {
+func saveOrdinaryDesign(ctx context.Context, db interface {
+	ExecContext(context.Context, string, ...any) (sql.Result, error)
+}, project string, design *bc.UC01ReviewLedger) error {
 	payload, err := encode(design)
 	if err != nil {
 		return err
