@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"reflect"
+	"slices"
 
 	bc "github.com/rabii-chaarani/syseng/src/Syseng/broker/contracts"
 	pc "github.com/rabii-chaarani/syseng/src/Syseng/broker/planning/contracts"
@@ -42,11 +43,14 @@ func (a *AcceptedInput) readRevision(ctx context.Context, proof bc.PlanningAdmis
 	}
 	key := a.key(proof, bc.PlanningInputReadKindRequestedRevision)
 	key.RevisionKey = &name
-	revision, receipt, err := read(ctx, key)
+	query := key
+	requested := name
+	query.RevisionKey = &requested
+	revision, receipt, err := read(ctx, query)
 	if err != nil {
 		return nil, err
 	}
-	if !reflect.DeepEqual(receipt.Read, key) {
+	if !cleanInput(receipt, key) || receipt.EstablishedConfiguration != nil {
 		return nil, errors.New("mismatched revision read")
 	}
 	if revision == nil && receipt.Status == bc.PlanningInputReadStatusVerifiedAbsent && receipt.EstablishedPin == nil && receipt.PayloadIdentity == nil && a.Pin == "" {
@@ -66,13 +70,19 @@ func (a *AcceptedInput) readRevision(ctx context.Context, proof bc.PlanningAdmis
 
 func (a AcceptedInput) readRules(ctx context.Context, proof bc.PlanningAdmissionProof, read InputReaders, attempt *pc.PlanningAttempt) error {
 	key := a.key(proof, bc.PlanningInputReadKindConfiguredRules)
+	if read.Configuration == nil {
+		return errors.New("configuration reader missing")
+	}
 	result, err := read.Configuration(ctx, key)
 	if err != nil {
 		return err
 	}
+	if result == nil || result.Blocker != nil {
+		return errors.New("configuration absent")
+	}
 	hash, err := bc.PlanningInputIdentity(result.ConfiguredRules)
 	receipt := result.PlanningRead
-	if err != nil || receipt == nil || !reflect.DeepEqual(receipt.Read, key) || receipt.Status != bc.PlanningInputReadStatusObserved || !samePlanningPin(receipt.EstablishedPin, &a.Pin) || !samePlanningPin(receipt.PayloadIdentity, &hash) || !samePlanningPin(receipt.EstablishedConfiguration, &hash) {
+	if err != nil || receipt == nil || !cleanInput(*receipt, key) || receipt.Status != bc.PlanningInputReadStatusObserved || !samePlanningPin(receipt.EstablishedPin, &a.Pin) || !samePlanningPin(receipt.PayloadIdentity, &hash) || !samePlanningPin(receipt.EstablishedConfiguration, &hash) {
 		return errors.New("configuration evidence unavailable")
 	}
 	attempt.ConfiguredRules = result.ConfiguredRules
@@ -84,12 +94,16 @@ func (a AcceptedInput) readRules(ctx context.Context, proof bc.PlanningAdmission
 	}
 	key = a.key(proof, bc.PlanningInputReadKindResolvedRules)
 	key.ConfigurationIdentity = &hash
-	resolution, ack, err := read.Resolution(ctx, key, result.ConfiguredRules)
+	query := a.key(proof, bc.PlanningInputReadKindResolvedRules)
+	configuration := hash
+	query.ConfigurationIdentity = &configuration
+	rules := slices.Clone(result.ConfiguredRules)
+	resolution, ack, err := read.Resolution(ctx, query, rules)
 	if err != nil {
 		return err
 	}
 	identity, err := bc.PlanningInputIdentity(resolution)
-	if err != nil || !reflect.DeepEqual(ack.Read, key) || ack.Status != bc.PlanningInputReadStatusObserved || !samePlanningPin(ack.PayloadIdentity, &identity) || !samePlanningPin(ack.EstablishedPin, &a.Pin) || !samePlanningPin(ack.EstablishedConfiguration, &hash) || resolution.Status != pc.AcquisitionStatusEstablished || !resolution.BoundToAdmittedCall || resolution.PinnedKey != a.Pin || resolution.ConfigurationKey != hash {
+	if err != nil || !cleanInput(ack, key) || !slices.Equal(rules, result.ConfiguredRules) || ack.Status != bc.PlanningInputReadStatusObserved || !samePlanningPin(ack.PayloadIdentity, &identity) || !samePlanningPin(ack.EstablishedPin, &a.Pin) || !samePlanningPin(ack.EstablishedConfiguration, &hash) || resolution.Status != pc.AcquisitionStatusEstablished || !resolution.BoundToAdmittedCall || resolution.PinnedKey != a.Pin || resolution.ConfigurationKey != hash {
 		return errors.New("rule resolution unavailable")
 	}
 	attempt.RuleBlocker = resolution.Blocker
@@ -140,4 +154,8 @@ func (a *AcceptedInput) Evaluate(ctx context.Context, proof bc.PlanningAdmission
 	}
 	output, _, err = RunGenerateImplementationPlanWorkflow(ctx, input, noSaveProviders())
 	return output.Result, err
+}
+
+func cleanInput(receipt bc.PlanningInputReadReceipt, key bc.PlanningInputReadKey) bool {
+	return reflect.DeepEqual(receipt.Read, key) && receipt.AcceptedStateIdentity == nil && receipt.AcceptedPhase == ""
 }
