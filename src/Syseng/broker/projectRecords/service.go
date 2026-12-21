@@ -307,7 +307,7 @@ func commitUpdate(ctx context.Context, db *sql.DB, update *brokercontracts.Proje
 }
 
 func commitPlanning(ctx context.Context, db *sql.DB, caller sysengcontracts.AuthenticatedCaller, request *brokercontracts.RequestEvidence) error {
-	tx, err := db.BeginTx(ctx, nil)
+	tx, err := beginPlanningWrite(ctx, db, caller)
 	if err != nil {
 		return err
 	}

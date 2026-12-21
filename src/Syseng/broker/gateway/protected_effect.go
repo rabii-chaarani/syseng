@@ -13,6 +13,7 @@ import (
 // authoritative evidence for the earlier attempt confirms a fresh edit is safe.
 // Apply returns nil only on confirmed completion.
 type ProtectedEffect struct {
+	planning  bool
 	Attempt   contracts.AgentAttempt
 	EditID    string
 	Permit    func(context.Context) bool
@@ -75,6 +76,9 @@ func (g *OperationGateway) RunProtectedAttempt(ctx context.Context, host contrac
 func (a *sourcePublicationAuthority) perform(ctx context.Context, policy CurrentSourcePolicy, e ProtectedEffect) (string, error) {
 	if policy == nil || !sameAttempt(a.attempt, e.Attempt) {
 		return "stale pass", nil
+	}
+	if store, ok := policy.(planningPolicyStore); ok && e.planning {
+		return a.performPlanning(ctx, store, e)
 	}
 	return a.withCurrentPolicy(ctx, policy, func(fence context.Context, current bc.StoredAttemptPolicy) (string, error) {
 		outcome, err := a.checkCurrentPublication(fence, current)

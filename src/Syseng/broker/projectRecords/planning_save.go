@@ -101,7 +101,7 @@ func commitPlanningCheckpoint(ctx context.Context, db *sql.DB, caller sysengcont
 	if checkpoint == nil || !validatePlanningCheckpoint(caller, *checkpoint) {
 		return blockedReceipt(invalidCallerBlocker), nil
 	}
-	tx, err := db.BeginTx(ctx, nil)
+	tx, err := beginPlanningWrite(ctx, db, caller)
 	if err != nil {
 		return nil, err
 	}
@@ -304,7 +304,7 @@ func retirePlanningSave(ctx context.Context, db *sql.DB, caller sysengcontracts.
 	if original == nil || !validPlanningSaveExchange(caller, *original) {
 		return blockedReceipt(invalidCallerBlocker), nil
 	}
-	tx, err := db.BeginTx(ctx, nil)
+	tx, err := beginPlanningWrite(ctx, db, caller)
 	if err != nil {
 		return nil, err
 	}
@@ -349,7 +349,7 @@ func commitPlanningSave(ctx context.Context, db *sql.DB, caller sysengcontracts.
 	if exchange == nil || request == nil || !validPlanningSaveExchange(caller, *exchange) {
 		return blockedReceipt(invalidCallerBlocker), nil
 	}
-	tx, err := db.BeginTx(ctx, nil)
+	tx, err := beginPlanningWrite(ctx, db, caller)
 	if err != nil {
 		return nil, err
 	}
@@ -469,7 +469,7 @@ func commitPlanningPublication(ctx context.Context, db *sql.DB, caller sysengcon
 	if publication == nil || !validPlanningSaveExchange(caller, publication.Saved) {
 		return blockedReceipt(invalidCallerBlocker), nil
 	}
-	tx, err := db.BeginTx(ctx, nil)
+	tx, err := beginPlanningWrite(ctx, db, caller)
 	if err != nil {
 		return nil, err
 	}
@@ -558,7 +558,7 @@ func commitPlanningApplication(ctx context.Context, db *sql.DB, caller sysengcon
 	if application == nil || !validPlanningSaveExchange(caller, application.Original) {
 		return blockedReceipt(invalidCallerBlocker), nil
 	}
-	tx, err := db.BeginTx(ctx, nil)
+	tx, err := beginPlanningWrite(ctx, db, caller)
 	if err != nil {
 		return nil, err
 	}

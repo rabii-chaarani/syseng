@@ -77,9 +77,9 @@ func (e CatalogEndpoint) DispatchPlanning(ctx context.Context, host api.HostObse
 	}
 	var delivery planningDelivery
 	e.Plan = func(d api.AgentDispatch) ([]gateway.ProtectedEffect, func() api.WorkflowReply) {
-		effect := gateway.ProtectedEffect{Attempt: d.Attempt, Permit: func(context.Context) bool { return bc.PlanningAdmissionEnabled() }, Apply: func(fence context.Context) error {
+		effect := gateway.PlanningEffect(d.Attempt, func(fence context.Context) error {
 			return delivery.run(fence, g, d.Attempt.Caller, d.Request)
-		}}
+		})
 		return []gateway.ProtectedEffect{effect}, func() api.WorkflowReply { return delivery.reply }
 	}
 	dispatch, err := e.Dispatcher()
