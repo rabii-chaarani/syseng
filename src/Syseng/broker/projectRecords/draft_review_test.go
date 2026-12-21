@@ -43,6 +43,12 @@ func TestManagedDraftReview(t *testing.T) {
 	if r, _ := handler(ctx, caller, decide); r.Outcome == api.UC01OutcomeAccepted {
 		t.Fatal("second approval")
 	}
+	if r, err := handler(ctx, caller, api.ReopenApprovedStage{ApprovedRevision: src.Revision}); err != nil || r.Outcome != api.UC01OutcomeAccepted {
+		t.Fatalf("current approval could not be reopened: %+v %v", r, err)
+	}
+	if r, _ := handler(ctx, caller, api.ReopenApprovedStage{ApprovedRevision: src.Revision}); r.Outcome == api.UC01OutcomeAccepted {
+		t.Fatal("duplicate reopening")
+	}
 	schedule, err := readRecord[firstSchedule](ctx, s.db, "proj", "", "", "uc01-draft-stage-schedule", "current")
 	if err != nil || schedule == nil || schedule.Schedule.PendingStages[0] != "Use cases" {
 		t.Fatal("approval did not move schedule")

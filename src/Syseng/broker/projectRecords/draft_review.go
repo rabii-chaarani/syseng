@@ -40,14 +40,29 @@ func (w DraftWriter) Review(ctx context.Context, caller api.AuthenticatedCaller,
 	return settleRegistered(ctx, tx, p, row.Receipt, apply)
 }
 
+// A consumed review can record a protected reopening only against the
+// exact checkpoint that the same decision produced. It does not grant
+// permission to write an approved head.
+type approvalCheckpoint struct {
+	Version string
+	Ledger  bc.UC01ReviewLedger
+}
+
 func settleRegistered(ctx context.Context, tx *sql.Tx, p string, r bc.UC01DraftValidationRegistrationReceipt, apply func(*bc.UC01ReviewLedger, []byte) ([]byte, error)) error {
 	const kind = "uc01-managed-review"
 	reg := r.Registration
 	schedule, err := readRecord[firstSchedule](ctx, tx, p, "", "", "uc01-draft-stage-schedule", "current")
-	if err != nil || schedule == nil || schedule.Version != *r.RegisteredDesignVersion || !firstSame(ctx, tx, p, "design-version", schedule.Version) || !currentDraftSource(ctx, tx, p, reg.Source) {
+	if err != nil || schedule == nil || !firstSame(ctx, tx, p, "design-version", schedule.Version) || !currentDraftSource(ctx, tx, p, reg.Source) {
 		return errDraftDenied
 	}
 	ledger := r.RegisteredLedger
+	if schedule.Version != *r.RegisteredDesignVersion {
+		checkpoint, err := readRecord[approvalCheckpoint](ctx, tx, p, "", "", "uc01-approval-checkpoint", reg.EffectId)
+		if err != nil || checkpoint == nil || checkpoint.Version != schedule.Version {
+			return errDraftDenied
+		}
+		ledger = &checkpoint.Ledger
+	}
 	if !firstSame(ctx, tx, p, designRecord, *ledger) {
 		return errDraftDenied
 	}
@@ -72,7 +87,7 @@ func settleRegistered(ctx context.Context, tx *sql.Tx, p string, r bc.UC01DraftV
 		}
 		schedule.Schedule.PendingStages = slices.Clone(pending[1:])
 		schedule.Version = rand.Text()
-		rows = append(rows, designRow{designRecord, "current", ledger}, designRow{"design-version", "current", schedule.Version}, designRow{"uc01-draft-stage-schedule", "current", schedule})
+		rows = append(rows, designRow{"uc01-approval-checkpoint", reg.EffectId, approvalCheckpoint{schedule.Version, *ledger}}, designRow{designRecord, "current", ledger}, designRow{"design-version", "current", schedule.Version}, designRow{"uc01-draft-stage-schedule", "current", schedule})
 	}
 	if err := writeDesignRows(ctx, tx, p, rows); err != nil {
 		return err
