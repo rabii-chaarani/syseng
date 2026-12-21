@@ -22,6 +22,9 @@ func draftFixture(t *testing.T) (*PolicyStore, api.AgentAttempt, DraftWriter, Dr
 	work.TouchedSlices = []string{"pump"}
 	rev := api.UC01RevisionBinding{StageName: "Needs", RevisionKey: "r1", Fingerprint: work.Candidate.Fingerprint}
 	src := bc.UC01WorkingDraftSource{Base: work.Candidate.Base, Revision: rev, Overlay: []bc.SourceFile{{Path: "main.sysml", Contents: "package Pump {}"}}}
+	rev.Fingerprint = draftDigest(draftJSON(t, src.Overlay))
+	work.Candidate.Fingerprint = rev.Fingerprint
+	src.Revision = rev
 	obs := DraftObservation{Work: work, Draft: api.UC01Draft{DraftId: "one", Revision: rev, Slices: work.CandidateSlices, InputsObserved: true}, Commit: bc.UC01WorkingDraftSourceCommit{ExpectedDesignVersion: *receipt.CommittedDesignVersion, Source: src}}
 	return s, a, DraftWriter{Store: s, Path: path, Anchor: anchor}, obs
 }
@@ -100,5 +103,13 @@ func TestDraftEntry(t *testing.T) {
 				t.Fatal("replayed write")
 			}
 		})
+	}
+}
+
+func TestDraftOverlaySubstitution(t *testing.T) {
+	_, a, w, o := draftFixture(t)
+	o.Commit.Source.Overlay[0].Contents = "package Other {}"
+	if _, err := w.Prepare(t.Context(), a, o, designCheck()); err == nil {
+		t.Fatal("accepted overlay under another fingerprint")
 	}
 }

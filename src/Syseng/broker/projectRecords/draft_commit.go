@@ -4,6 +4,7 @@ import (
 	"context"
 	"crypto/rand"
 	"database/sql"
+	"encoding/json"
 	"reflect"
 	"slices"
 
@@ -62,6 +63,10 @@ func (w DraftWriter) Prepare(ctx context.Context, a api.AgentAttempt, o DraftObs
 
 func (o DraftObservation) consistent() bool {
 	s, d, c := o.Commit.Source, o.Draft, o.Work.Candidate
+	raw, err := json.Marshal(s.Overlay)
+	if err != nil || draftDigest(raw) != c.Fingerprint {
+		return false
+	}
 	return validDraftIdentity(d.DraftId) && validDraftIdentity(d.Revision.RevisionKey) && validDraftIdentity(c.Fingerprint) &&
 		d.InputsObserved && s.Revision == d.Revision && s.Base == c.Base && s.Revision.StageName == c.StageName &&
 		s.Revision.Fingerprint == c.Fingerprint && len(s.Overlay) > 0 && len(d.Slices) > 0 && len(o.Work.TouchedSlices) > 0 &&
