@@ -10,6 +10,12 @@ import (
 )
 
 func runGovernedRecords(ctx context.Context, sqlitePath string, operation func(context.Context, *operationgateway.OperationGateway) error) error {
+	return runGovernedWithRecords(ctx, sqlitePath, startProjectRecords, operation)
+}
+
+type startRecords func(context.Context, string, brokercontracts.ProjectRecordsPort) (<-chan struct{}, <-chan error)
+
+func runGovernedWithRecords(ctx context.Context, sqlitePath string, start startRecords, operation func(context.Context, *operationgateway.OperationGateway) error) error {
 	var ownsPlanningStore bool
 	if brokercontracts.PlanningSaveReceiptsEnabled() {
 		release, err := holdPlanningStoreOwner(ctx, sqlitePath)
@@ -22,7 +28,7 @@ func runGovernedRecords(ctx context.Context, sqlitePath string, operation func(c
 	connections := NewConnections()
 	runCtx, cancel := context.WithCancel(ctx)
 	defer cancel()
-	recordsReady, recordsDone := startProjectRecords(runCtx, sqlitePath, connections.SysengBrokerProjectRecordsAccess)
+	recordsReady, recordsDone := start(runCtx, sqlitePath, connections.SysengBrokerProjectRecordsAccess)
 	if err := waitForProjectRecords(ctx, cancel, recordsReady, recordsDone); err != nil {
 		return err
 	}
@@ -42,7 +48,7 @@ func runGovernedRecords(ctx context.Context, sqlitePath string, operation func(c
 	return waitForGovernedServices(ctx, cancel, operationDone, recordsDone, planningDone)
 }
 
-func startProjectRecords(ctx context.Context, sqlitePath string, port brokercontracts.ProjectRecordsPort) (chan struct{}, chan error) {
+func startProjectRecords(ctx context.Context, sqlitePath string, port brokercontracts.ProjectRecordsPort) (<-chan struct{}, <-chan error) {
 	ready, done := make(chan struct{}), make(chan error, 1)
 	go func() { done <- projectrecords.RunWithReadiness(ctx, sqlitePath, port, ready) }()
 	return ready, done

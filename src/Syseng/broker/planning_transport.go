@@ -82,7 +82,12 @@ func (e CatalogEndpoint) DispatchPlanning(ctx context.Context, host api.HostObse
 		})
 		return []gateway.ProtectedEffect{effect}, func() api.WorkflowReply { return delivery.reply }
 	}
-	dispatch, err := e.Dispatcher()
+	// Reuse the admission lock when both paths share the same Records lane.
+	var owner *gateway.OperationGateway
+	if g != nil && g.Records == e.Records && g.BindAgentCall != nil && g.ToolAvailable != nil {
+		owner = g
+	}
+	dispatch, err := e.dispatcher(owner)
 	if err != nil {
 		return err
 	}
