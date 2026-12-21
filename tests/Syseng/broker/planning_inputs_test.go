@@ -105,14 +105,21 @@ func TestLivePlanningPinnedAbsence(t *testing.T) {
 				if selection == "unknown" {
 					retry.Corrections = []pc.ScenarioSelectionCorrection{{UnresolvedSelection: selection, ReplacementSelection: "Task03"}}
 				}
-				for _, pin := range []string{"stale", "immutable"} {
+				for _, pin := range []string{"stale", "contradictory", "immutable"} {
 					g.PlanningRevision = func(_ context.Context, k bc.PlanningInputReadKey) (*pc.PlanningRevision, bc.PlanningInputReadReceipt, error) {
-						return nil, bc.PlanningInputReadReceipt{Read: k, Status: bc.PlanningInputReadStatusVerifiedAbsent, EstablishedPin: &pin}, nil
+						if pin == "stale" {
+							k.PinnedRevisionKey = &pin
+						}
+						r := bc.PlanningInputReadReceipt{Read: k, Status: bc.PlanningInputReadStatusVerifiedAbsent}
+						if pin == "contradictory" {
+							r.EstablishedPin = k.PinnedRevisionKey
+						}
+						return nil, r, nil
 					}
 					reply, err := g.ContinuePlanning(ctx, c, retry)
-					if pin == "stale" {
+					if pin != "immutable" {
 						if err == nil || reply.RequestId != "" {
-							return fmt.Errorf("stale pin accepted %+v", reply)
+							return fmt.Errorf("%s pin accepted %+v", pin, reply)
 						}
 						continue
 					}

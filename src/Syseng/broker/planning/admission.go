@@ -53,7 +53,7 @@ func (a *AcceptedInput) readRevision(ctx context.Context, proof bc.PlanningAdmis
 	if !cleanInput(receipt, key) || receipt.EstablishedConfiguration != nil {
 		return nil, errors.New("mismatched revision read")
 	}
-	if revision == nil && receipt.Status == bc.PlanningInputReadStatusVerifiedAbsent && samePlanningPin(receipt.EstablishedPin, key.PinnedRevisionKey) && receipt.PayloadIdentity == nil {
+	if revision == nil && receipt.Status == bc.PlanningInputReadStatusVerifiedAbsent && receipt.EstablishedPin == nil && receipt.PayloadIdentity == nil {
 		return nil, nil
 	}
 	hash, err := bc.PlanningInputIdentity(revision)
