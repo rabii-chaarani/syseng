@@ -30,6 +30,9 @@ func Run(ctx context.Context, args []string, peer contracts.EngineerWorkflowPort
 		if command == "plan start" {
 			return fmt.Errorf("unsupported engineer command")
 		}
+		if command == "plan" && len(args) > 1 && (args[1] == "continue" || args[1] == "rules") {
+			return runPlanningFollowUp(ctx, args[1:], peer, writer)
+		}
 		if command == "plan" && len(args) > 1 && args[1] == "start" {
 			command = "plan start"
 			commandArgs = 2

@@ -40,11 +40,7 @@ func (gateway *OperationGateway) observePlanningDelivery(ctx context.Context, or
 	outcome := &brokercontracts.PlanningSettlementProof{Saved: operation.expected}
 	receipt := operation.storeReceipt.PlanningResult
 	if receipt.Disposition == brokercontracts.PlanningStoreDispositionCommitted {
-		outcome.Publication = &brokercontracts.PlanningReplyPublicationEvidence{
-			Saved: operation.expected, StoreReceiptId: receipt.ReceiptId,
-			AcceptedStateIdentity: operation.expected.PayloadId, DeliveredToAdmittedCaller: true,
-			DeliveredRequestId: reply.RequestId, DeliveredPlan: reply.ReturnedPlan,
-		}
+		outcome.Publication = operation.observedPlan(reply)
 		identity, err := gateway.retainPlanningPublication(ctx, operation, outcome.Publication)
 		if err != nil {
 			return err
@@ -190,4 +186,12 @@ func (operation *planningSaveOperation) matchesOwnerApplication(update *brokerco
 	}
 	queue, err := brokercontracts.PlanningQueueDispositionIdentity(application)
 	return err == nil && queue == application.QueueDispositionIdentity
+}
+
+func (operation *planningSaveOperation) observedPlan(reply contracts.PlanningReply) *brokercontracts.PlanningReplyPublicationEvidence {
+	return &brokercontracts.PlanningReplyPublicationEvidence{
+		Saved: operation.expected, StoreReceiptId: operation.storeReceipt.PlanningResult.ReceiptId,
+		AcceptedStateIdentity: operation.expected.PayloadId, DeliveredToAdmittedCaller: true,
+		DeliveredRequestId: reply.RequestId, DeliveredPlan: reply.ReturnedPlan,
+	}
 }

@@ -101,7 +101,7 @@ func commitPlanningCheckpoint(ctx context.Context, db *sql.DB, caller sysengcont
 	if checkpoint == nil || !validatePlanningCheckpoint(caller, *checkpoint) {
 		return blockedReceipt(invalidCallerBlocker), nil
 	}
-	tx, err := db.BeginTx(ctx, nil)
+	tx, err := beginPlanningWrite(ctx, db, caller)
 	if err != nil {
 		return nil, err
 	}
@@ -304,7 +304,7 @@ func retirePlanningSave(ctx context.Context, db *sql.DB, caller sysengcontracts.
 	if original == nil || !validPlanningSaveExchange(caller, *original) {
 		return blockedReceipt(invalidCallerBlocker), nil
 	}
-	tx, err := db.BeginTx(ctx, nil)
+	tx, err := beginPlanningWrite(ctx, db, caller)
 	if err != nil {
 		return nil, err
 	}
@@ -349,7 +349,7 @@ func commitPlanningSave(ctx context.Context, db *sql.DB, caller sysengcontracts.
 	if exchange == nil || request == nil || !validPlanningSaveExchange(caller, *exchange) {
 		return blockedReceipt(invalidCallerBlocker), nil
 	}
-	tx, err := db.BeginTx(ctx, nil)
+	tx, err := beginPlanningWrite(ctx, db, caller)
 	if err != nil {
 		return nil, err
 	}
@@ -469,7 +469,7 @@ func commitPlanningPublication(ctx context.Context, db *sql.DB, caller sysengcon
 	if publication == nil || !validPlanningSaveExchange(caller, publication.Saved) {
 		return blockedReceipt(invalidCallerBlocker), nil
 	}
-	tx, err := db.BeginTx(ctx, nil)
+	tx, err := beginPlanningWrite(ctx, db, caller)
 	if err != nil {
 		return nil, err
 	}
@@ -558,7 +558,7 @@ func commitPlanningApplication(ctx context.Context, db *sql.DB, caller sysengcon
 	if application == nil || !validPlanningSaveExchange(caller, application.Original) {
 		return blockedReceipt(invalidCallerBlocker), nil
 	}
-	tx, err := db.BeginTx(ctx, nil)
+	tx, err := beginPlanningWrite(ctx, db, caller)
 	if err != nil {
 		return nil, err
 	}
@@ -733,6 +733,9 @@ func validPlanningInputRead(caller sysengcontracts.AuthenticatedCaller, read bro
 }
 
 func readDurablePlanningRequest(ctx context.Context, db *sql.DB, caller sysengcontracts.AuthenticatedCaller, key brokercontracts.PlanningInputReadKey) (*brokercontracts.ProjectRecordsResult, error) {
+	if key.Kind == brokercontracts.PlanningInputReadKindConfiguredRules && brokercontracts.PlanningAdmissionEnabled() {
+		return readPlanningConfiguration(ctx, db, caller, key)
+	}
 	if !validPlanningInputRead(caller, key) {
 		return blockedRecords(invalidCallerBlocker), nil
 	}
@@ -795,7 +798,14 @@ func readDurablePlanningRequest(ctx context.Context, db *sql.DB, caller sysengco
 		}
 	}
 
-	var pin *string
+	pin, err := readAcceptedPin(ctx, tx, caller, record)
+	if err != nil {
+		return nil, err
+	}
+	receipt.EstablishedPin = copyPlanningPin(pin)
+	if pin != nil && fence != nil && (fence.Original.PinnedRevisionKey == nil || *pin != *fence.Original.PinnedRevisionKey) {
+		return nil, errors.New("checkpoint changed planning pin")
+	}
 	verifiedNonCommit := false
 	if checkpoint != nil && fence != nil && storeReceipt != nil && application != nil {
 		disposition, outcomeErr := brokercontracts.VerifiedPlanningStoreOutcome(fence.Original, storeReceipt)
@@ -806,6 +816,17 @@ func readDurablePlanningRequest(ctx context.Context, db *sql.DB, caller sysengco
 		}
 	}
 	var identity *string
+	if record.Plan == nil && brokercontracts.PlanningAdmissionEnabled() {
+		value, err := brokercontracts.PlanningRecordIdentity(caller, pin, *record)
+		if err != nil {
+			return nil, err
+		}
+		receipt.PayloadIdentity = &value
+		receipt.AcceptedStateIdentity = &value
+		if record.Closed {
+			receipt.AcceptedPhase = brokercontracts.AcceptedPlanningReadPhaseClosed
+		}
+	}
 	if record.Plan != nil && len(record.Plan.Tasks) != 0 {
 		acceptedIdentity, err := brokercontracts.PlanningSavePayloadIdentity(caller, pin, *record)
 		if err == nil {

@@ -6,18 +6,12 @@ import (
 	bc "github.com/rabii-chaarani/syseng/src/Syseng/broker/contracts"
 )
 
-// The generated selector is the only producer of the default sequence.
+// Only the default order is eligible for the managed first-use reservation.
+// A custom schedule belongs to the subsequent order selection workflow.
 func validInitialOrder(order bc.UC01DraftStageSchedule) bool {
-	stages := order.EffectiveOrder
-	if len(stages) < 2 || stages[0] != "Needs" || order.FinalStage != "Final validation" || stages[len(stages)-1] != order.FinalStage {
-		return false
-	}
-	seen := make(map[string]bool, len(stages))
-	for _, stage := range stages {
-		if stage == "" || seen[stage] {
-			return false
-		}
-		seen[stage] = true
-	}
-	return slices.Equal([]string(stages[:len(stages)-1]), []string(order.PendingStages))
+	const final = "Final validation"
+	expected := []string{"Needs", "Use cases", "Requirements and verification planning",
+		"Behaviour, architecture and interfaces", "Completed verification cases", final}
+	return order.FinalStage == final && slices.Equal(order.EffectiveOrder, expected) &&
+		slices.Equal(order.PendingStages, expected[:len(expected)-1])
 }

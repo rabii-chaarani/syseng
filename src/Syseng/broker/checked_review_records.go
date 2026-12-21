@@ -42,7 +42,7 @@ func CheckedReviewRecords(store *records.PolicyStore, reviewer api.Authenticated
 			}
 			state.Ledger = *ledger
 			receipt = apply(&state)
-			if receipt.Outcome != api.UC01OutcomeAccepted && receipt.Outcome != api.UC01OutcomeQuestion {
+			if receipt.Outcome != api.UC01OutcomeAccepted && receipt.Outcome != api.UC01OutcomeQuestion && receipt.Outcome != api.UC01OutcomeRetry {
 				return nil, nil
 			}
 			*ledger = state.Ledger

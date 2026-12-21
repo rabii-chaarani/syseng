@@ -307,7 +307,7 @@ func commitUpdate(ctx context.Context, db *sql.DB, update *brokercontracts.Proje
 }
 
 func commitPlanning(ctx context.Context, db *sql.DB, caller sysengcontracts.AuthenticatedCaller, request *brokercontracts.RequestEvidence) error {
-	tx, err := db.BeginTx(ctx, nil)
+	tx, err := beginPlanningWrite(ctx, db, caller)
 	if err != nil {
 		return err
 	}
@@ -336,6 +336,9 @@ func commitPlanning(ctx context.Context, db *sql.DB, caller sysengcontracts.Auth
 			return errors.New("planning request is already closed")
 		}
 	} else if !errors.Is(err, sql.ErrNoRows) {
+		return err
+	}
+	if err := retainPlanningPin(ctx, tx, caller, request); err != nil {
 		return err
 	}
 	payload, err = encode(request)

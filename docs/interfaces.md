@@ -109,6 +109,42 @@ channel. A stale offer or decision leaves the accepted approval record in
 place. [R-UC01-05–08](../model/requirements/UC01_requirements.sysml) ·
 [VC-UC01-05–08](../model/verification/UC01_verification.sysml)
 
+For [final validation](../model/behaviour/workflows/UC01/UC01_completion.sysml),
+Design Control selects the final stage from the accepted schedule. A protected
+read reserves a fresh validation attempt separately from ordinary registration.
+The receipt presents only `finalOffer` with its exact assembly, source revisions,
+checks, traces and simulation observations. The offer and draft IDs bind this
+immutable presentation to one project and authenticated engineer across
+restart. The owner retains the corresponding stage approvals. Agent replies
+omit `finalEvidence` and convey only status and a safe reason for this route.
+
+An ordinary `withhold` can include `feedbackKind`. On the protected CLI
+use `--feedback-kind` with `clearCorrection`, `unresolvedDecision` or
+`affectsEarlierApproval`. Only the last kind requires `--earlier-offer-id`
+(`earlierOfferId` on the wire). The reply identifies the current
+`earlierRevision` for a separate authenticated reopening. Unresolved
+feedback blocks replacement until clarification on the same offer.
+Clear feedback returns `retry` for a revised submission. Omit scenario
+decisions and final confirmations when sending feedback.
+
+Final approval requires `finalConfirmation` with `architectureReviewed`,
+`expectedBehaviourConfirmed` and `simplicityConfirmed` explicitly true.
+On the engineer CLI, supply all three values using
+`--architecture-reviewed=true`, `--expected-behaviour-confirmed=true` and
+`--simplicity-confirmed=true`. An explicit false blocks approval.
+Withholding carries no confirmation. Neither permits a scenario decision.
+Ordinary review rejects final fields. Missing, false, mixed, stale or foreign
+decisions and conflicting retries are rejected without advancing the checkpoint.
+A protected read of stale evidence cannot authorize a decision.
+
+Before settlement, recheck the ledger, approved sources and exact evidence
+inside the owner and Records transaction. Persist the decision, receipt and
+checkpoint atomically. Approval reports completion. Withholding records the
+decision without completion. After a lost response, the exact authenticated
+retry returns the durable disposition and reason without reapplying it.
+An unresolved write blocks another decision until reconciliation. Preserve the
+last established checkpoint. [VC-UC01-10 and VC-UC01-E2E](../model/verification/UC01_verification.sysml)
+
 A protected offer can include `proposedScenario` after ModelAdapter has
 verified its qualified scenario, exact revision, immutable base, overlay and
 complete executable dependency closure, bound inputs, and independently

@@ -9,15 +9,20 @@ import (
 
 	brokercontracts "github.com/rabii-chaarani/syseng/src/Syseng/broker/contracts"
 	gatewaycontracts "github.com/rabii-chaarani/syseng/src/Syseng/broker/gateway/contracts"
+	"github.com/rabii-chaarani/syseng/src/Syseng/broker/planning"
 	"github.com/rabii-chaarani/syseng/src/Syseng/contracts"
 	"github.com/rabii-chaarani/syseng/src/Syseng/modelvalue"
 )
 
 type OperationGateway struct {
+	PlanningInputs    planningInputStore
 	Records           brokercontracts.ProjectRecordsPortPeer
 	Plans             brokercontracts.WorkflowDispatchPortPeer
 	ToolAvailable     func(context.Context, string) (bool, error)
 	SolePlanningOwner bool
+	PlanningRevision  planning.RevisionReader
+	PlanningRules     planning.RuleReader
+	PlanningOwner     *planning.Owner
 	// PlanningLifetime owns settlement after the authenticated caller has received its reply.
 	PlanningLifetime context.Context
 	// BindAgentCall derives the catalog operation and fingerprint from the typed request.

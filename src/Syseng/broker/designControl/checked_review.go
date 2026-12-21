@@ -15,13 +15,17 @@ import (
 // CheckedReview is private to the review owner. A fresh registered validation
 // starts a new review with no presentation or decision.
 type CheckedReview struct {
-	Reviewer   api.AuthenticatedCaller
-	Ledger     bc.UC01ReviewLedger
-	Validation bc.UC01ValidationAttempt
-	Presented  *api.UC01ApprovalOffer
-	Consumed   bool
-	Withheld   bool
-	Reopened   *api.UC01RevisionBinding
+	order            []string
+	AwaitingFeedback bool
+	EarlierRevision  *api.UC01RevisionBinding
+	Scenario         *bc.UC01ScenarioAgreementRecord
+	Reviewer         api.AuthenticatedCaller
+	Ledger           bc.UC01ReviewLedger
+	Validation       bc.UC01ValidationAttempt
+	Presented        *api.UC01ApprovalOffer
+	Consumed         bool
+	Withheld         bool
+	Reopened         *api.UC01RevisionBinding
 }
 
 // ReviewTransaction must compare and settle against the same project version.
@@ -40,7 +44,7 @@ func ReviewTransactionFor(load func(context.Context, api.AuthenticatedCaller) (C
 			return api.ReviewReceipt{}, err
 		}
 		receipt := apply(&next)
-		if receipt.Outcome == api.UC01OutcomeAccepted || receipt.Outcome == api.UC01OutcomeQuestion {
+		if receipt.Outcome == api.UC01OutcomeAccepted || receipt.Outcome == api.UC01OutcomeQuestion || receipt.Outcome == api.UC01OutcomeRetry {
 			if err := ctx.Err(); err != nil {
 				return api.ReviewReceipt{}, err
 			}
@@ -64,7 +68,7 @@ func NewCheckedReviewHandler(tx ReviewTransaction) func(context.Context, api.Aut
 			if s == nil || s.Reviewer != caller || ctx.Err() != nil {
 				return unavailableReview("review authority unavailable")
 			}
-			return s.review(cmd)
+			return s.reviewWithContext(ctx, cmd)
 		})
 		if err != nil {
 			return api.ReviewReceipt{}, err
@@ -74,12 +78,19 @@ func NewCheckedReviewHandler(tx ReviewTransaction) func(context.Context, api.Aut
 }
 
 func (s *CheckedReview) review(cmd api.ReviewCommand) api.ReviewReceipt {
+	return s.reviewWithContext(context.Background(), cmd)
+}
+func (s *CheckedReview) reviewWithContext(ctx context.Context, cmd api.ReviewCommand) api.ReviewReceipt {
 	rejected := api.ReviewReceipt{Outcome: api.UC01OutcomeRejected, Reason: "review is no longer current"}
 	switch c := cmd.(type) {
 	case api.ReopenApprovedStage:
+		if s.AwaitingFeedback && (s.EarlierRevision == nil || *s.EarlierRevision != c.ApprovedRevision) {
+			return rejected
+		}
 		if s.Reopened != nil || !s.currentApproval(c.ApprovedRevision) {
 			return rejected
 		}
+		s.AwaitingFeedback = false
 		s.Reopened = &c.ApprovedRevision
 		return api.ReviewReceipt{Outcome: api.UC01OutcomeAccepted}
 	case api.ReadReviewOffer:
@@ -88,21 +99,35 @@ func (s *CheckedReview) review(cmd api.ReviewCommand) api.ReviewReceipt {
 			return unavailableReview("checked offer unavailable")
 		}
 		s.Presented = offer
-		return api.ReviewReceipt{Outcome: api.UC01OutcomeQuestion, Reason: "awaiting an engineer response", Offer: copyOffer(*offer)}
+		return api.ReviewReceipt{Outcome: api.UC01OutcomeQuestion, Reason: "awaiting an engineer response", Offer: copyOffer(*offer), ProposedScenario: s.scenarioTerms()}
 	case api.DecideReviewOffer:
+		if c.FinalConfirmation != nil {
+			return rejected
+		}
+		if c.FeedbackKind != "" || c.EarlierOfferId != nil {
+			return s.withFeedback(ctx, c)
+		}
+		if s.Consumed {
+			rejected.ScenarioOutcome = s.scenarioDecision(ctx, c)
+			return rejected
+		}
 		offer := s.currentOffer()
 		if offer == nil || !reflect.DeepEqual(offer, s.Presented) || c.OfferId != offer.OfferId || c.DraftId != offer.Draft.DraftId {
 			return rejected
 		}
+		if c.Choice != vote.UC01DecisionWithhold && c.Choice != vote.UC01DecisionApprove {
+			return rejected
+		}
+		scenario := s.scenarioDecision(ctx, c)
 		switch c.Choice {
 		case vote.UC01DecisionWithhold:
 			s.Consumed, s.Withheld = true, true
-			return api.ReviewReceipt{Outcome: api.UC01OutcomeQuestion, Reason: "approval was withheld"}
+			return api.ReviewReceipt{Outcome: api.UC01OutcomeQuestion, Reason: "approval was withheld", ScenarioOutcome: scenario}
 		case vote.UC01DecisionApprove:
 			s.Consumed = true
 			s.Ledger.Approved = append(slices.Clip(s.Ledger.Approved), bc.UC01ApprovedDraft{ReviewedOffer: *offer})
 			s.Ledger.Revalidate = slices.DeleteFunc(slices.Clone(s.Ledger.Revalidate), func(stage string) bool { return stage == offer.Draft.Revision.StageName })
-			return api.ReviewReceipt{Outcome: api.UC01OutcomeAccepted}
+			return api.ReviewReceipt{Outcome: api.UC01OutcomeAccepted, ScenarioOutcome: scenario}
 		}
 	}
 	return rejected

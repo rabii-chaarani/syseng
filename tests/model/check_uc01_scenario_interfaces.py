@@ -130,6 +130,25 @@ def check_interfaces(sysml, root, producer_probe=None):
         check(command, f"{review_binding(command)}.confirmation.caller.principalId == {reviewer}.principalId")
     for command in (ordinary, declined, stale_offer, wrong_draft, stale_revision, wrong_scenario, wrong_inputs, wrong_expected):
         check(command, f"{review_binding(command)}->isEmpty()")
+    for label, choice, kind, earlier, expected in (
+        ("clearFeedback", "withhold", "clearCorrection", None, True),
+        ("ambiguousFeedback", "withhold", "unresolvedDecision", None, True),
+        ("earlierFeedback", "withhold", "affectsEarlierApproval", "earlier-offer", True),
+        ("feedbackApproval", "approve", "clearCorrection", None, False),
+        ("missingEarlierOffer", "withhold", "affectsEarlierApproval", None, False),
+        ("emptyEarlierOffer", "withhold", "affectsEarlierApproval", "", False),
+        ("unrelatedEarlierOffer", "withhold", "clearCorrection", "earlier-offer", False),
+        ("orphanEarlierOffer", "withhold", None, "earlier-offer", False),
+    ):
+        attributes = {"offerId": offer_id, "draftId": draft_id, "choice": f"UC01Decision::{choice}"}
+        if kind:
+            attributes["feedbackKind"] = f"UC01FeedbackKind::{kind}"
+        if earlier is not None:
+            attributes["earlierOfferId"] = earlier
+        decision = add(label, "DecideReviewOffer", attributes)
+        predicate = "notEmpty" if expected else "isEmpty"
+        check(label, f"BindReviewDecision({decision}, {reviewer}, {offer})->{predicate}()")
+
     check("ordinaryVoteAccepted", f"BindReviewDecision({ordinary}, {reviewer}, {offer})->notEmpty()")
     check("scenarioMismatchPreservesVote", f"BindReviewDecision({wrong_scenario}, {reviewer}, {offer})->notEmpty()")
     check("foreignReview", f"{review_binding(positive, other_project)}->isEmpty()")

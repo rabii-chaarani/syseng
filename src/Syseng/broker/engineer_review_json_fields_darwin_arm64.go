@@ -29,3 +29,18 @@ func engineerReviewStringFields(fields map[string]json.RawMessage, names []strin
 	}
 	return true
 }
+
+func validEngineerReviewFinalConfirmationShape(payload json.RawMessage) bool {
+	names := []string{"architectureReviewed", "expectedBehaviourConfirmed", "simplicityConfirmed"}
+	fields, err := decodeExactUnixObject(payload, names...)
+	if err != nil {
+		return false
+	}
+	for _, name := range names {
+		value := string(bytes.TrimSpace(fields[name]))
+		if value != "true" && value != "false" {
+			return false
+		}
+	}
+	return true
+}

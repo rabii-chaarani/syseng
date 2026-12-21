@@ -55,10 +55,10 @@ func decodeEngineerReviewEnvelope(payload json.RawMessage) (string, json.RawMess
 }
 
 func decodeExactUnixObject(payload json.RawMessage, requiredFields ...string) (map[string]json.RawMessage, error) {
-	return decodeEngineerReviewFields(payload, requiredFields, "")
+	return decodeEngineerReviewFields(payload, requiredFields)
 }
 
-func decodeEngineerReviewFields(payload json.RawMessage, requiredFields []string, optionalField string) (map[string]json.RawMessage, error) {
+func decodeEngineerReviewFields(payload json.RawMessage, requiredFields []string, optionalFields ...string) (map[string]json.RawMessage, error) {
 	decoder := json.NewDecoder(bytes.NewReader(payload))
 	token, err := decoder.Token()
 	delim, ok := token.(json.Delim)
@@ -72,7 +72,7 @@ func decodeEngineerReviewFields(payload json.RawMessage, requiredFields []string
 		if err != nil || !ok {
 			return nil, errors.New("invalid JSON object key")
 		}
-		isOptional := optionalField != "" && key == optionalField
+		isOptional := slices.Contains(optionalFields, key)
 		if !isOptional && !slices.Contains(requiredFields, key) {
 			return nil, errors.New("unknown JSON object field")
 		}

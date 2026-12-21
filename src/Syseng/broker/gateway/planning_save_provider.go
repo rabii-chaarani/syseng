@@ -171,6 +171,9 @@ func (gateway *OperationGateway) writePlanningRecords(ctx context.Context, updat
 			return nil, errors.New("project records result port is closed")
 		}
 	}
+	if write, ok := ctx.Value(planningWriterKey{}).(planningWriter); ok {
+		return write(ctx, update, nil)
+	}
 	if err := sendPlanningValue(ctx, gateway.Records.Update, update); err != nil {
 		return nil, err
 	}

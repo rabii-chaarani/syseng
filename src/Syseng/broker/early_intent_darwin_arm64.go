@@ -45,5 +45,18 @@ func (h UnixHandlers) NewEarlySimulationOccurrence(dispatch ports.WorkflowDispat
 	if err != nil {
 		return nil, err
 	}
-	return design.NewAuthenticatedEarlySimulation(intent, downstream)
+	return design.NewAuthenticatedEarlySimulationWithProviders(intent, downstream)
+}
+
+// NewEarlySimulationOccurrenceWithSource binds the generated Design Control
+// workflow to its current-scenario read and the typed Operation Gateway lane.
+func (h UnixHandlers) NewEarlySimulationOccurrenceWithSource(dispatch ports.WorkflowDispatch, source design.EarlySimulationProviderSource) (*design.EarlySimulationInvocation, error) {
+	if h.earlySimulation == nil {
+		return nil, errors.New("early simulation is disabled")
+	}
+	intent, err := h.earlySimulation.ClaimEarlyIntent(dispatch)
+	if err != nil {
+		return nil, err
+	}
+	return design.NewAuthenticatedEarlySimulation(intent, source)
 }

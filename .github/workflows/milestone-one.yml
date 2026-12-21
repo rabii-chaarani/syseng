@@ -9,7 +9,7 @@ permissions:
 
 jobs:
   verify:
-    if: github.event.pull_request.head.repo.full_name == github.repository && (github.head_ref == 'codex/m1-broker-services' || github.head_ref == 'codex/lc-173-macos-broker-ipc' || github.head_ref == 'codex/m2-gateway-deployment')
+    if: github.event.pull_request.head.repo.full_name == github.repository && (github.head_ref == 'codex/m1-broker-services' || github.head_ref == 'codex/lc-173-macos-broker-ipc' || (github.head_ref == 'codex/m2-gateway-deployment' || github.head_ref == 'codex/m3-design-planning'))
     strategy:
       fail-fast: false
       matrix:
@@ -105,17 +105,25 @@ jobs:
           PY
 
       - name: Verify protected engineer channels
-        if: runner.os == 'macOS' && github.head_ref == 'codex/m2-gateway-deployment'
+        if: runner.os == 'macOS' && (github.head_ref == 'codex/m2-gateway-deployment' || github.head_ref == 'codex/m3-design-planning')
         shell: bash
         env:
           TMPDIR: /private/tmp
         run: |
-          go test -json -count=1 ./tests/Syseng/broker -run '^(TestDarwinEngineerReview.*|TestGovernedReviewStartup.*|TestDarwinUnix.*|TestDarwinEngineerUC06.*)$' | tee "$RUNNER_TEMP/review.jsonl"
+          go test -count=1 ./src/Syseng/engineerCli ./src/Syseng/broker -run '^(TestParseReviewCommand|TestDecodeEngineerReviewDecision)'
+          go test -json -count=1 ./src/Syseng/broker ./tests/Syseng/broker -run '^(TestNativePlanning.*|TestDarwinEngineerReview.*|TestGovernedReview.*Startup.*|TestDarwinUnix.*|TestDarwinEngineerUC06.*)$' | tee "$RUNNER_TEMP/review.jsonl"
           python3 - "$RUNNER_TEMP/review.jsonl" <<'PY'
           import json, sys
-          required = {"TestDarwinEngineerReviewEndpointUsesOptInTypedPeer", "TestDarwinEngineerReviewCLIWiring",
+          required = {"TestNativePlanningBindingIsDisabledAndCannotComeFromJSON",
+                      "TestNativePlanningHostBindsProtectedReadersToSharedOwner",
+                      "TestNativePlanningSourceReusesExclusiveStoreOwner",
+                      "TestNativePlanningBindingFailsClosedWithoutEvidence",
+                      "TestDarwinEngineerReviewFeedbackCLIWireRoundTrip",
+                      "TestDarwinEngineerReviewFinalConfirmationCLIWireRoundTrip",
+                      "TestDarwinEngineerReviewEndpointUsesOptInTypedPeer", "TestDarwinEngineerReviewCLIWiring",
                       "TestDarwinEngineerReviewRejectsAmbiguousEnvelopeBeforeDispatch",
                       "TestDarwinUnixIPCSeparatesHostAndEngineerChannels",
+                      "TestGovernedReviewRouteStartupUsesOneOptInAndNoErrorFallback",
                       "TestGovernedReviewStartupHydratesOnlyTheAuthenticatedDraft"}
           with open(sys.argv[1]) as stream:
               for event in map(json.loads, stream):
@@ -126,7 +134,7 @@ jobs:
           PY
 
       - name: Verify ordinary macOS IPC and worker confinement
-        if: runner.os == 'macOS' && (github.head_ref == 'codex/lc-173-macos-broker-ipc' || github.head_ref == 'codex/m2-gateway-deployment')
+        if: runner.os == 'macOS' && (github.head_ref == 'codex/lc-173-macos-broker-ipc' || (github.head_ref == 'codex/m2-gateway-deployment' || github.head_ref == 'codex/m3-design-planning'))
         shell: bash
         env:
           TMPDIR: /private/tmp
@@ -161,7 +169,7 @@ jobs:
           PY
           go vet ./tests/Syseng/broker ./src/Syseng/broker/internal/workerlaunch
       - name: Check managed enrollment without installing services
-        if: runner.os == 'macOS' && github.head_ref == 'codex/m2-gateway-deployment'
+        if: runner.os == 'macOS' && (github.head_ref == 'codex/m2-gateway-deployment' || github.head_ref == 'codex/m3-design-planning')
         shell: bash
         env:
           TMPDIR: /private/tmp

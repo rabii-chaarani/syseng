@@ -14,17 +14,20 @@ import (
 const saveCandidateSite = "SysengUC02Save::SaveAndReturn::saveCandidate"
 
 func newUnknownPlanningLifecycle() (*PlanningRequest, error) {
-	// The refusal path must fail closed if it ever reaches the save action.
+	return NewPlanningRequest(modelvalue.Slots{}, noSaveProviders())
+}
+
+func noSaveProviders() modelruntime.Providers {
 	site, provider := BindSysengUC02SaveSaveAndReturnSaveCandidateProvider(
 		func(ctx context.Context, _ SysengUC02SaveSaveAndReturnSaveCandidateProviderInput) (SysengUC02SaveSaveAndReturnSaveCandidateProviderOutput, error) {
 			var output SysengUC02SaveSaveAndReturnSaveCandidateProviderOutput
 			if err := ctx.Err(); err != nil {
 				return output, err
 			}
-			return output, errors.New("UC02 save path is unavailable for an unknown continuation")
+			return output, errors.New("UC02 save path is unavailable before admission")
 		},
 	)
-	return NewPlanningRequest(modelvalue.Slots{}, modelruntime.Providers{site: provider})
+	return modelruntime.Providers{site: provider}
 }
 
 func runUnknownPlanningLifecycle(ctx context.Context, lifecycle *PlanningRequest, caller contracts.AuthenticatedCaller, request contracts.ContinuePlanning) (modelruntime.Snapshot, error) {

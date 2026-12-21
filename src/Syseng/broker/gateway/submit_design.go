@@ -1,0 +1,56 @@
+package gateway
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+
+	dc "github.com/rabii-chaarani/syseng/src/Syseng/broker/designControl"
+	owner "github.com/rabii-chaarani/syseng/src/Syseng/broker/designControl/contracts"
+	first "github.com/rabii-chaarani/syseng/src/Syseng/broker/internal/firstneeds"
+	api "github.com/rabii-chaarani/syseng/src/Syseng/contracts"
+	"github.com/rabii-chaarani/syseng/src/Syseng/internal/observationwire"
+)
+
+// BindDesignDraft is deliberately separate from the opening interview.
+// It binds all submitted files and answers to the observed attempt.
+func BindDesignDraft(call api.AgentCall) (string, string, error) {
+	design, ok := call.(api.DesignCall)
+	if !ok || design.Draft == nil || design.Simulation != nil || len(design.Draft.Files) == 0 || !completeBinding(design.Draft.StageName, design.Draft.BaseRevision) {
+		return "", "", errors.New("invalid design proposal")
+	}
+	fp, err := observationwire.CatalogFingerprint(observationwire.DesignOperation, design)
+	return observationwire.DesignOperation, fp, err
+}
+
+// SubmitDesign returns private owner state. Only the protected engineer
+// handler may present an offer. The host receives an attempt report.
+func (g *OperationGateway) SubmitDesign(ctx context.Context, host api.HostObservationPort, d api.AgentDispatch, design dc.GovernedDesign) (owner.UC01StageReview, dc.ReviewTransaction, error) {
+	var stage owner.UC01StageReview
+	var review dc.ReviewTransaction
+	call, ok := d.Request.(api.DesignCall)
+	if !design.Enabled || !ok {
+		return stage, nil, errors.New("governed design disabled or invalid")
+	}
+	data, err := json.Marshal(call)
+	if err != nil {
+		return stage, nil, err
+	}
+	var frozen api.DesignCall
+	if err = json.Unmarshal(data, &frozen); err != nil {
+		return stage, nil, err
+	}
+	d.Request = frozen
+	err = g.runDesignEffect(ctx, host, d, func(a api.AgentAttempt, check func() first.Check) error {
+		op, fp, err := BindDesignDraft(frozen)
+		if err != nil || a.RequestFingerprint == nil || op != a.Operation || fp != *a.RequestFingerprint {
+			return errors.New("unbound design proposal")
+		}
+		stage, review, err = design.Submit(ctx, a, frozen, check)
+		return err
+	})
+	if err != nil {
+		return owner.UC01StageReview{}, nil, err
+	}
+	return stage, review, nil
+}

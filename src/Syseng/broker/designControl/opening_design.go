@@ -3,6 +3,7 @@ package designcontrol
 import (
 	"context"
 	"errors"
+	"os"
 
 	brokercontracts "github.com/rabii-chaarani/syseng/src/Syseng/broker/contracts"
 	owner "github.com/rabii-chaarani/syseng/src/Syseng/broker/designControl/contracts"
@@ -13,6 +14,15 @@ import (
 
 // OpeningDesign evaluates the initial interview in its provider-free occurrence.
 func OpeningDesign(ctx context.Context, dispatch brokercontracts.WorkflowDispatch) (*brokercontracts.StagedWorkflowResult, OpeningDesignTrace, error) {
+	return openingDesign(ctx, dispatch, os.Getenv("SYSENG_ENABLE_GUIDED_DESIGN") == "1")
+}
+
+// GuidedOpeningDesign enables focused prompts and keeps the needs draft private to the owner.
+func GuidedOpeningDesign(ctx context.Context, dispatch brokercontracts.WorkflowDispatch) (*brokercontracts.StagedWorkflowResult, OpeningDesignTrace, error) {
+	return openingDesign(ctx, dispatch, true)
+}
+
+func openingDesign(ctx context.Context, dispatch brokercontracts.WorkflowDispatch, guided bool) (*brokercontracts.StagedWorkflowResult, OpeningDesignTrace, error) {
 	request, ok := dispatch.Request.(contracts.DesignCall)
 	if !ok {
 		return nil, OpeningDesignTrace{}, errors.New("Design Control expected a typed DesignCall")
@@ -38,6 +48,11 @@ func OpeningDesign(ctx context.Context, dispatch brokercontracts.WorkflowDispatc
 	typed, err := modelvalue.ToGo[owner.UC01DesignResult](result.Slots["latestResult"], nil)
 	if err != nil {
 		return nil, trace, err
+	}
+	if guided {
+		if err := guideInterview(request, &trace); err != nil {
+			return nil, trace, err
+		}
 	}
 	staged, err := stageOpeningDesign(dispatch.InvocationId, typed, trace)
 	return staged, trace, err

@@ -25,11 +25,14 @@ const windowsSysMLSHA256 = "a91a577842370b08daf3f4fd3a1c76e5f59a7010399281bcffe2
 const pinnedSysMLSHA256 = "fd1619dd5f68586709e543d39d1f6cd7bbfcfdd6d38f1169325acf07e9d380fe"
 
 type Adapter struct {
-	SysML          string
-	Scope          contracts.EvidenceScope
-	SnapshotRoot   string
-	ScenarioWorker ScenarioWorker
-	scenarios      *scenarioAdapterState
+	SysML                 string
+	Scope                 contracts.EvidenceScope
+	SnapshotRoot          string
+	ScenarioWorker        ScenarioWorker
+	EarlySimulationRunner EarlySimulationRunner
+	scenarios             *scenarioAdapterState
+	earlyRuns             map[string]contracts.EarlySimulationRunnerStart
+	earlyLaunchAttempts   map[string]struct{}
 }
 
 func (a Adapter) Run(ctx context.Context, port contracts.ModelEvidencePort) error {
@@ -44,6 +47,8 @@ func (a *Adapter) run(ctx context.Context, port contracts.ModelEvidencePort) err
 		return errors.New("model adapter requires a context")
 	}
 	a.scenarios = newScenarioAdapterState()
+	a.earlyRuns = make(map[string]contracts.EarlySimulationRunnerStart)
+	a.earlyLaunchAttempts = make(map[string]struct{})
 	selectionRequests := port.ResolveSelection
 	exerciseModelRequests := port.ResolveExerciseModel
 	selectionResults := port.ResolvedSelection
@@ -164,6 +169,9 @@ func (a *Adapter) handle(ctx context.Context, call contracts.ModelEvidenceCall) 
 	if a.Scope.ProjectId == "" || a.Scope.SnapshotId == "" {
 		return blocked(call.Scope, "model adapter scope is not configured")
 	}
+	if call.RegisteredDraftValidation != nil {
+		return a.registeredValidation(ctx, call)
+	}
 	if call.Scenario != nil && call.Operation != contracts.ModelEvidenceOperationExercise && call.Operation != contracts.ModelEvidenceOperationPrepareExercise {
 		return blocked(call.Scope, "scenario input is only supported for exercise preparation or execution")
 	}
@@ -182,6 +190,10 @@ func (a *Adapter) handle(ctx context.Context, call contracts.ModelEvidenceCall) 
 		return a.prepareExercise(ctx, call)
 	case contracts.ModelEvidenceOperationExercise:
 		return a.exercise(ctx, call)
+	case contracts.ModelEvidenceOperationLaunchEarlySimulation:
+		return a.launchEarlySimulation(ctx, call)
+	case contracts.ModelEvidenceOperationObserveEarlySimulation:
+		return a.observeEarlySimulation(ctx, call)
 	case contracts.ModelEvidenceOperationInspectSourceGeneration:
 		return a.inspectSourceGeneration(ctx, call)
 	default:
@@ -357,6 +369,12 @@ func (a Adapter) validate(ctx context.Context, call contracts.ModelEvidenceCall)
 		result.Blocker = stringPointer(commandFailure("OpenSysML validation", stderr, runErr))
 		if runErr == nil {
 			result.Blocker = stringPointer("OpenSysML could not validate the selected model")
+		}
+	}
+	if call.RegisteredDraftValidation != nil {
+		result.Diagnostics, err = architectureChecks(ctx, validationRoot, sysml, sources)
+		if err != nil {
+			result.Blocker = stringPointer(err.Error())
 		}
 	}
 	return result

@@ -25,10 +25,16 @@ type CatalogEndpoint struct {
 type CatalogDispatch func(context.Context, api.HostObservationPort, api.AgentDispatch, func(context.Context, api.WorkflowReply) error) error
 
 func (e CatalogEndpoint) Dispatcher() (CatalogDispatch, error) {
+	return e.dispatcher(nil)
+}
+
+func (e CatalogEndpoint) dispatcher(owner *gateway.OperationGateway) (CatalogDispatch, error) {
 	if !e.Enabled || e.Profile == "" || e.Policy == nil || e.Plan == nil || e.ToolAvailable == nil || e.Records.Selection == nil || e.Records.Records == nil {
 		return nil, errors.New("catalog endpoint requires enabled profile, records and workflow providers")
 	}
-	owner := &gateway.OperationGateway{Records: e.Records, ToolAvailable: e.ToolAvailable, BindAgentCall: gateway.BindCatalogCall}
+	if owner == nil {
+		owner = &gateway.OperationGateway{Records: e.Records, ToolAvailable: e.ToolAvailable, BindAgentCall: gateway.BindCatalogCall}
+	}
 	return func(ctx context.Context, host api.HostObservationPort, call api.AgentDispatch, publish func(context.Context, api.WorkflowReply) error) error {
 		if call.Attempt.ProfileId != e.Profile || publish == nil {
 			return errors.New("wrong catalog route or missing publisher")

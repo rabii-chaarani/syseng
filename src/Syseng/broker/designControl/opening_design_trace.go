@@ -1,8 +1,13 @@
 package designcontrol
 
-import "github.com/rabii-chaarani/syseng/src/Syseng/modelruntime"
+import (
+	"github.com/rabii-chaarani/syseng/src/Syseng/contracts"
+	"github.com/rabii-chaarani/syseng/src/Syseng/modelruntime"
+)
 
 type OpeningDesignTrace struct {
+	Question      string
+	Captured      *contracts.UC01CapturedNeeds `json:"-"`
 	InitialState  string
 	FinalState    string
 	CaptureAction string

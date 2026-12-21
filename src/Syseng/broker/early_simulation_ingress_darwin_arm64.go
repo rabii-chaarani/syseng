@@ -15,7 +15,13 @@ import (
 
 // EnableEarlySimulation opts the protected engineer channel into the UC01 operation.
 func (handlers *UnixHandlers) EnableEarlySimulation(project string, design brokercontracts.WorkflowDispatchPortPeer) error {
-	admission, err := gateway.NewEngineerEarlySimulation(project, design)
+	return handlers.EnableEarlySimulationWithProviders(project, design, gateway.EarlySimulationProviders{})
+}
+
+// EnableEarlySimulationWithProviders opts the protected engineer channel into
+// the typed gateway service with current Records agreement and model evidence.
+func (handlers *UnixHandlers) EnableEarlySimulationWithProviders(project string, design brokercontracts.WorkflowDispatchPortPeer, providers gateway.EarlySimulationProviders) error {
+	admission, err := gateway.NewEngineerEarlySimulationWithProviders(project, design, providers)
 	if err != nil {
 		return err
 	}
