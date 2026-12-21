@@ -31,8 +31,8 @@ func (a Adapter) DraftSession(inventory DraftInventoryProvider) designwork.Open 
 		done := make(chan struct{})
 		go func() { defer close(done); _ = staged.Run(run, bc.ModelEvidencePort{Request: req, Result: res}) }()
 		return designwork.Session{
-			Inspect: func(ctx context.Context, q bc.ModelEvidenceCall) bc.ModelEvidenceResult {
-				return staged.InspectDraftEdit(ctx, q, inventory)
+			Inspect: func(ctx context.Context, q bc.ModelEvidenceCall, prior *DraftInventory) (bc.ModelEvidenceResult, *DraftInventory) {
+				return staged.inspectDraft(ctx, q, inventory, prior)
 			},
 			Validation: bc.ModelEvidencePortPeer{Request: req, Result: res},
 			Close:      func() { cancel(); <-done; cleanup() },

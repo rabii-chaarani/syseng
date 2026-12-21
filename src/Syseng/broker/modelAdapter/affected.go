@@ -7,6 +7,7 @@ import (
 	"slices"
 
 	bc "github.com/rabii-chaarani/syseng/src/Syseng/broker/contracts"
+	"github.com/rabii-chaarani/syseng/src/Syseng/broker/internal/designwork"
 	api "github.com/rabii-chaarani/syseng/src/Syseng/contracts"
 	"github.com/rabii-chaarani/syseng/src/Syseng/modelvalue"
 )
@@ -16,22 +17,19 @@ import (
 type DraftInventoryProvider func(context.Context, bc.UC01DraftCandidate, []DraftElement) (DraftInventory, error)
 
 type DraftElement struct{ ID, QualifiedName, Kind, Fingerprint string }
-type DraftElementInventory struct {
-	Fingerprint                     string
-	ModelElements, ModelingPatterns []string
-	Slices                          []api.UC01ArtifactSlice
-}
-type DraftInventory struct {
-	Candidate  bc.UC01DraftCandidate
-	Elements   map[string]DraftElementInventory
-	ReadInputs []api.UC01RevisionBinding // nil means unobserved
-}
+type DraftElementInventory = designwork.DraftElementInventory
+type DraftInventory = designwork.DraftInventory
 
 var errIncompleteDraft = errors.New("incomplete or mismatched draft observation")
 
 // InspectDraftEdit requires the gateway's same-version Records read, including
 // the independently retained source whenever there is a working predecessor.
 func (a Adapter) InspectDraftEdit(ctx context.Context, call bc.ModelEvidenceCall, inventory DraftInventoryProvider) bc.ModelEvidenceResult {
+	result, _ := a.inspectDraft(ctx, call, inventory, nil)
+	return result
+}
+
+func (a Adapter) inspectDraft(ctx context.Context, call bc.ModelEvidenceCall, inventory DraftInventoryProvider, prior *DraftInventory) (bc.ModelEvidenceResult, *DraftInventory) {
 	result := bc.ModelEvidenceResult{Scope: call.Scope}
 	if call.Exchange != nil {
 		x := *call.Exchange
@@ -39,15 +37,16 @@ func (a Adapter) InspectDraftEdit(ctx context.Context, call bc.ModelEvidenceCall
 	}
 	if !a.matchesDraftRead(call) || inventory == nil {
 		result.Blocker = stringPointer(errIncompleteDraft.Error())
-		return result
+		return result, nil
 	}
-	work, err := a.observeAffected(ctx, call, inventory)
+	var current DraftInventory
+	work, err := a.observeAffected(ctx, call, inventory, prior, &current)
 	if err != nil {
 		result.Blocker = stringPointer(err.Error())
-		return result
+		return result, nil
 	}
 	result.AffectedDraft = work
-	return result
+	return result, &current
 }
 
 func (a Adapter) matchesDraftRead(call bc.ModelEvidenceCall) bool {
@@ -72,8 +71,8 @@ func (a Adapter) matchesDraftRead(call bc.ModelEvidenceCall) bool {
 	return prior != nil && prior.Base == read.Base && prior.Revision == *read.Predecessor && prior.Revision.StageName == stage && prior.Revision.RevisionKey != "" && len(prior.Overlay) > 0 && draftFingerprint(modelvalue.List[bc.SourceFile](prior.Overlay)) == prior.Revision.Fingerprint
 }
 
-func (a Adapter) observeAffected(ctx context.Context, call bc.ModelEvidenceCall, provider DraftInventoryProvider) (*bc.UC01AffectedDraft, error) {
-	before, after, err := a.draftSnapshots(ctx, call)
+func (a Adapter) observeAffected(ctx context.Context, call bc.ModelEvidenceCall, provider DraftInventoryProvider, saved, verified *DraftInventory) (*bc.UC01AffectedDraft, error) {
+	before, after, err := a.draftSnapshots(ctx, call, saved == nil)
 	if err != nil {
 		return nil, err
 	}
@@ -83,17 +82,9 @@ func (a Adapter) observeAffected(ctx context.Context, call bc.ModelEvidenceCall,
 	if prior := call.DraftPredecessor; prior != nil {
 		previous.Fingerprint = prior.Revision.Fingerprint
 	}
-	old, err := verifiedInventory(ctx, provider, previous, before)
+	old, err := previousInventory(ctx, call, saved, provider, previous, before)
 	if err != nil {
 		return nil, err
-	}
-	// Both exports resolve against today's approved sources. The retained
-	// overlay must still read the same stages, now at their current pins.
-	currentInput := func(retained, observed api.UC01RevisionBinding) bool {
-		return retained.StageName == observed.StageName && slices.Contains(call.DraftReadSet.ApprovedInputs, observed)
-	}
-	if prior := call.DraftPredecessor; prior != nil && !slices.EqualFunc(prior.ObservedInputs, old.ReadInputs, currentInput) {
-		return nil, errIncompleteDraft
 	}
 	current, err := verifiedInventory(ctx, provider, next, after)
 	if err != nil {
@@ -102,5 +93,30 @@ func (a Adapter) observeAffected(ctx context.Context, call bc.ModelEvidenceCall,
 	if err := ctx.Err(); err != nil {
 		return nil, err
 	}
+	*verified = current
 	return inventoryDelta(old, current)
+}
+
+func previousInventory(ctx context.Context, call bc.ModelEvidenceCall, saved *DraftInventory, provider DraftInventoryProvider, previous bc.UC01DraftCandidate, before []DraftElement) (DraftInventory, error) {
+	// An invalidated overlay may no longer resolve against the new inputs.
+	// Use only the inventory verified with its original Records revision.
+	if saved != nil {
+		if call.DraftPredecessor == nil || saved.Candidate != previous || len(saved.Elements) == 0 || !slices.Equal(saved.ReadInputs, call.DraftPredecessor.ObservedInputs) {
+			return DraftInventory{}, errIncompleteDraft
+		}
+		return *saved, nil
+	}
+	old, err := verifiedInventory(ctx, provider, previous, before)
+	if err != nil {
+		return DraftInventory{}, err
+	}
+	// Both exports resolve against today's approved sources. The retained
+	// overlay must still read the same stages, now at their current pins.
+	currentInput := func(retained, observed api.UC01RevisionBinding) bool {
+		return retained.StageName == observed.StageName && slices.Contains(call.DraftReadSet.ApprovedInputs, observed)
+	}
+	if prior := call.DraftPredecessor; prior != nil && !slices.EqualFunc(prior.ObservedInputs, old.ReadInputs, currentInput) {
+		return DraftInventory{}, errIncompleteDraft
+	}
+	return old, nil
 }

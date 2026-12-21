@@ -7,10 +7,12 @@ import (
 	"slices"
 
 	bc "github.com/rabii-chaarani/syseng/src/Syseng/broker/contracts"
+	"github.com/rabii-chaarani/syseng/src/Syseng/broker/internal/designwork"
 	api "github.com/rabii-chaarani/syseng/src/Syseng/contracts"
 )
 
 const pendingDraft = "uc01-draft-pending"
+const draftInventory = "uc01-draft-inventory"
 const draftSource = "uc01-draft-source"
 
 type draftSettlement struct {
@@ -35,6 +37,16 @@ func persistDraft(ctx context.Context, tx *sql.Tx, p preparedDraft, version stri
 	}
 	if err := retireSupersededScenarios(ctx, tx, project, o.Commit.ExpectedPrevious, ledger); err != nil {
 		return err
+	}
+	if o.Inventory != nil {
+		i := o.Inventory
+		if i.Candidate != o.Work.Candidate || !slices.Equal(i.ReadInputs, o.Commit.Source.ObservedInputs) || len(i.Elements) == 0 {
+			return errDraftDenied
+		}
+		record := designwork.RevisionInventory{Revision: o.Draft.Revision, Verified: *i}
+		if err := writeDesignRows(ctx, tx, project, []designRow{{draftInventory, record.Revision.StageName, record}}); err != nil {
+			return err
+		}
 	}
 	schedule.Version = version
 	return writeDesignRows(ctx, tx, project, []designRow{

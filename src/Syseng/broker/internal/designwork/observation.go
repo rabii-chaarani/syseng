@@ -14,7 +14,24 @@ type Correction struct {
 	Decision  []byte
 }
 
+type DraftElementInventory struct {
+	Fingerprint                     string
+	ModelElements, ModelingPatterns []string
+	Slices                          []api.UC01ArtifactSlice
+}
+type DraftInventory struct {
+	Candidate  bc.UC01DraftCandidate
+	Elements   map[string]DraftElementInventory
+	ReadInputs []api.UC01RevisionBinding // nil means unobserved
+}
+
+type RevisionInventory struct {
+	Revision api.UC01RevisionBinding
+	Verified DraftInventory
+}
+
 type Observation struct {
+	Inventory  *DraftInventory
 	Correction *Correction
 	Reassessed *bc.UC01ReviewLedger
 	Pending    []string
@@ -24,6 +41,7 @@ type Observation struct {
 }
 
 type Head struct {
+	Inventory  *DraftInventory
 	Correction *Correction
 	Sources    []bc.UC01WorkingDraftSource
 	Version    string
@@ -33,7 +51,7 @@ type Head struct {
 }
 
 type Session struct {
-	Inspect    func(context.Context, bc.ModelEvidenceCall) bc.ModelEvidenceResult
+	Inspect    func(context.Context, bc.ModelEvidenceCall, *DraftInventory) (bc.ModelEvidenceResult, *DraftInventory)
 	Validation bc.ModelEvidencePortPeer
 	Close      func()
 }

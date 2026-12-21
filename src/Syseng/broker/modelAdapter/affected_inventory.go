@@ -53,9 +53,12 @@ func draftLabels(values []string) bool {
 func inventoryDelta(previous, current DraftInventory) (*bc.UC01AffectedDraft, error) {
 	elements, patterns, touched := map[string]bool{}, map[string]bool{}, map[string]bool{}
 	candidate := map[string]api.UC01ArtifactSlice{}
-	for _, snapshot := range []DraftInventory{previous, current} {
+	// Identical bytes with changed inputs require fresh authorization for
+	// every slice, including those with no structural difference.
+	rebound := previous.Candidate == current.Candidate && !slices.Equal(previous.ReadInputs, current.ReadInputs)
+	for index, snapshot := range []DraftInventory{previous, current} {
 		for id, entry := range snapshot.Elements {
-			changed := !reflect.DeepEqual(previous.Elements[id], current.Elements[id])
+			changed := rebound || !reflect.DeepEqual(previous.Elements[id], current.Elements[id])
 			if changed {
 				for _, element := range entry.ModelElements {
 					elements[element] = true
@@ -71,7 +74,7 @@ func inventoryDelta(previous, current DraftInventory) (*bc.UC01AffectedDraft, er
 				if changed {
 					touched[slice.SliceId] = true
 				}
-				if snapshot.Candidate == current.Candidate {
+				if index == 1 {
 					if existing, ok := candidate[slice.SliceId]; ok && existing != slice {
 						return nil, errIncompleteDraft
 					}
@@ -80,7 +83,7 @@ func inventoryDelta(previous, current DraftInventory) (*bc.UC01AffectedDraft, er
 			}
 		}
 	}
-	if len(candidate) == 0 || len(touched) == 0 || previous.Candidate == current.Candidate {
+	if len(candidate) == 0 || len(touched) == 0 || (previous.Candidate == current.Candidate && !rebound) {
 		return nil, errIncompleteDraft
 	}
 	result := &bc.UC01AffectedDraft{Candidate: current.Candidate, ReadInputs: current.ReadInputs, ModelElements: slices.Sorted(maps.Keys(elements)), ModelingPatterns: slices.Sorted(maps.Keys(patterns)), TouchedSlices: slices.Sorted(maps.Keys(touched))}

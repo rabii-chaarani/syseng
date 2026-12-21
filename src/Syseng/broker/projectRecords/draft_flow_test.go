@@ -16,6 +16,12 @@ import (
 )
 
 func TestDesignFlow(t *testing.T) {
+	for _, variant := range []string{"edited", "unchanged", "removed"} {
+		t.Run(variant, func(t *testing.T) { designFlow(t, variant) })
+	}
+}
+
+func designFlow(t *testing.T, variant string) {
 	t.Setenv("SYSENG_ENABLE_MACOS_WORKER", "1")
 	s, a, w, o := draftFixture(t)
 	root := t.TempDir()
@@ -47,6 +53,9 @@ func TestDesignFlow(t *testing.T) {
 		return inv, nil
 	})}
 	o.Commit.Source.Overlay[0].Contents = "package Pump { part def Motor; }"
+	if variant == "removed" {
+		o.Commit.Source.Overlay[0].Contents = "package Pump { part def Motor; part def Operator; }"
+	}
 	problem, contextText := "Prevent leaks", "pump"
 	call := api.DesignCall{ProblemInput: &api.DesignInput{Text: &problem, SupportingMaterialReferences: []string{}}, NeedsInput: &api.UC01NeedsInformation{ProblemContext: &contextText, AffectedStakeholders: []string{"operators"}, DesiredOutcomes: []string{"containment"}, Rationale: []string{"safety"}}, Draft: &owner.DraftProposal{StageName: "Needs", BaseRevision: "snapshot", Files: o.Commit.Source.Overlay}}
 	if _, _, err := design.Submit(t.Context(), a, call, designCheck); err == nil {
@@ -98,6 +107,10 @@ func TestDesignFlow(t *testing.T) {
 
 	earlier = []api.UC01RevisionBinding{got.Offer.Draft.Revision}
 	next := api.DesignCall{Draft: &owner.DraftProposal{StageName: "Use cases", BaseRevision: "snapshot", Files: []bc.SourceFile{{Path: "model/use.sysml", Contents: "package PumpUseCases { part motor : Pump::Motor; }"}}}}
+	if variant == "removed" {
+		next.Draft.Files[0].Contents = "package PumpUseCases { part motor : Pump::Motor; part user : Pump::Operator; }"
+	}
+	original := next.Draft.Files[0].Contents
 	a.AttemptId = "two"
 	checked, tx, err := design.Submit(t.Context(), a, next, designCheck)
 	if err != nil || tx == nil || checked.Offered == nil || !observedPump || len(checked.Offered.Draft.Inputs) != 1 || checked.Offered.Draft.Inputs[0] != earlier[0] {
@@ -187,6 +200,9 @@ func TestDesignFlow(t *testing.T) {
 	approve(newReview, "Needs")
 	next.Draft.StageName = "Use cases"
 	next.Draft.Files = []bc.SourceFile{{Path: "model/use.sysml", Contents: "package PumpUseCases { part motor : Pump::Motor; part spare : Pump::Spare; }"}}
+	if variant == "unchanged" {
+		next.Draft.Files[0].Contents = original
+	}
 	a.AttemptId = "dependent-revalidation"
 	dependent, tx, err := design.Submit(t.Context(), a, next, designCheck)
 	if err != nil || tx == nil || dependent.Offered == nil || len(dependent.Offered.Draft.Inputs) != 1 || dependent.Offered.Draft.Inputs[0] != earlier[0] {

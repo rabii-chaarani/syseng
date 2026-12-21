@@ -93,7 +93,7 @@ func observeDraft(ctx context.Context, h designwork.Head, call api.DesignCall, x
 	var o designwork.Observation
 	base := h.Read.Base
 	q := bc.ModelEvidenceCall{Operation: bc.ModelEvidenceOperationInspectDraftEdit, Scope: base.Scope, ModelEntry: base.ModelEntry, Exchange: &x, Draft: modelvalue.List[bc.SourceFile](call.Draft.Files), DraftReadSet: &h.Read, DraftPredecessor: h.Previous}
-	result := session.Inspect(ctx, q)
+	result, inventory := session.Inspect(ctx, q, h.Inventory)
 	work := result.AffectedDraft
 	if result.Blocker != nil || result.Scope != base.Scope || result.Exchange == nil || *result.Exchange != x || work == nil || work.Candidate.Base != base || work.Candidate.StageName != h.Read.CurrentStage {
 		return o, errDesignUnavailable
@@ -119,7 +119,7 @@ func observeDraft(ctx context.Context, h designwork.Head, call api.DesignCall, x
 		draft = *prepared
 	}
 	source := bc.UC01WorkingDraftSource{Base: base, Revision: rev, Overlay: modelvalue.Nonempty[bc.SourceFile](q.Draft), ObservedInputs: work.ReadInputs}
-	return designwork.Observation{Work: *work, Draft: draft, Commit: bc.UC01WorkingDraftSourceCommit{ExpectedDesignVersion: h.Version, ExpectedPrevious: h.Read.Predecessor, Source: source}}, nil
+	return designwork.Observation{Inventory: inventory, Work: *work, Draft: draft, Commit: bc.UC01WorkingDraftSourceCommit{ExpectedDesignVersion: h.Version, ExpectedPrevious: h.Read.Predecessor, Source: source}}, nil
 }
 
 // The proposed reassessment stays private until Records verifies the

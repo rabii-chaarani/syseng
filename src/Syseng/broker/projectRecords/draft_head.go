@@ -84,6 +84,13 @@ func readHeadSource(ctx context.Context, tx *sql.Tx, h *designwork.Head, k bc.UC
 		if src.Base != k.Base {
 			return errDraftDenied
 		}
+		if slices.Contains(h.Ledger.Revalidate, stage) {
+			prior, err := readRecord[designwork.RevisionInventory](ctx, tx, p, "", "", draftInventory, stage)
+			if err != nil || prior == nil || prior.Revision != src.Revision {
+				return errDraftDenied
+			}
+			h.Inventory = &prior.Verified
+		}
 		h.Previous = src
 		h.Read.Predecessor = &src.Revision
 	} else if stage == "Needs" {

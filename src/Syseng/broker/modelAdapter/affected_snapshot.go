@@ -15,7 +15,7 @@ import (
 )
 
 // Use a single immutable read of the selected snapshot for both exports.
-func (a Adapter) draftSnapshots(ctx context.Context, call bc.ModelEvidenceCall) ([]DraftElement, []DraftElement, error) {
+func (a Adapter) draftSnapshots(ctx context.Context, call bc.ModelEvidenceCall, needBefore bool) ([]DraftElement, []DraftElement, error) {
 	root, err := a.snapshotRoot()
 	if err != nil {
 		return nil, nil, err
@@ -52,9 +52,12 @@ func (a Adapter) draftSnapshots(ctx context.Context, call bc.ModelEvidenceCall) 
 	if call.DraftPredecessor != nil {
 		prior = call.DraftPredecessor.Overlay
 	}
-	before, err := draftExport(ctx, parent, tool, base, prior)
-	if err != nil {
-		return nil, nil, err
+	var before []DraftElement
+	if needBefore {
+		before, err = draftExport(ctx, parent, tool, base, prior)
+		if err != nil {
+			return nil, nil, err
+		}
 	}
 	after, err := draftExport(ctx, parent, tool, base, call.Draft)
 	return before, after, err
