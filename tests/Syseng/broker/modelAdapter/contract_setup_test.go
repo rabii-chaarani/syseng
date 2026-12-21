@@ -254,3 +254,32 @@ func containsString(values []string, target string) bool {
 	}
 	return false
 }
+
+func TestInspectContractsPackageBehavior(t *testing.T) {
+	const signature = `package Api { abstract calc def Bounds { return attribute ok : ScalarValues::Boolean; } }`
+	const behavior = `package Events { action work { action inner; } }`
+	for _, sameFile := range []bool{true, false} {
+		files := map[string]string{"model/contracts.sysml": signature}
+		if sameFile {
+			files["model/contracts.sysml"] += behavior
+		} else {
+			files["model/events.sysml"] = behavior
+		}
+		_, _, _, result := runInspectContracts(t, files, "1")
+		if result.SourceGeneration == nil {
+			t.Fatalf("missing named gap: %+v", result)
+		}
+		named := false
+		for _, unit := range result.SourceGeneration.Units {
+			if len(unit.Declarations) > 0 {
+				t.Errorf("same file %v: action scope leaked %s", sameFile, unit.QualifiedName)
+			}
+			if unit.QualifiedName == "Events::work" && containsString(unit.Gaps, "imperative") {
+				named = true
+			}
+		}
+		if !named {
+			t.Errorf("missing qualified action diagnostic: %+v", result.SourceGeneration)
+		}
+	}
+}

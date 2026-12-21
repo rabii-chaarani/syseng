@@ -14,6 +14,7 @@ func restrictToDeclarationOnlyScope(projector *sourceGenerationProjector, model 
 	unitIndexes := make(map[string]struct{}, len(receipt.Units))
 	incompatible := rejectProjectedUnits(projector, model, receipt, definitions, unitIndexes)
 	incompatible = rejectUnopenedUnits(projector, model, receipt, unitIndexes) || incompatible
+	incompatible = rejectPackageBehavior(projector, receipt) || incompatible
 	if incompatible {
 		for index := range receipt.Units {
 			receipt.Units[index].Declarations = []contracts.SourceDeclaration{}

@@ -8,9 +8,13 @@ func hasExecutableModelEvidence(projector *sourceGenerationProjector, model *sce
 		if owner := projector.containingDefinition(element.ID); owner.ID != definition.ID {
 			continue
 		}
-		if isImperativeAPIType(element.Type) || element.Type == "FeatureValue" || element.Type == "ResultExpressionMembership" {
+		if contractBehavior(element.Type) {
 			return true
 		}
 	}
 	return false
+}
+
+func contractBehavior(kind string) bool {
+	return isImperativeAPIType(kind) || kind == "FeatureValue" || kind == "ResultExpressionMembership" || kind == "CalculationUsage"
 }
