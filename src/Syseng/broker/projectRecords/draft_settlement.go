@@ -1,0 +1,116 @@
+package projectRecords
+
+import (
+	"context"
+	"database/sql"
+	"reflect"
+	"slices"
+
+	bc "github.com/rabii-chaarani/syseng/src/Syseng/broker/contracts"
+	api "github.com/rabii-chaarani/syseng/src/Syseng/contracts"
+)
+
+const pendingDraft = "uc01-draft-pending"
+const draftSource = "uc01-draft-source"
+
+type draftSettlement struct {
+	Prepared preparedDraft
+	Version  string
+}
+
+func persistDraft(ctx context.Context, tx *sql.Tx, p preparedDraft, version string) error {
+	project := p.Attempt.Caller.ProjectId
+	o := p.Observation
+	previous := o.Commit.ExpectedDesignVersion
+	if previous == "" || !firstSame(ctx, tx, project, "design-version", previous) {
+		return errDraftDenied
+	}
+	schedule, err := readRecord[firstSchedule](ctx, tx, project, "", "", "uc01-draft-stage-schedule", "current")
+	if err != nil || schedule == nil || schedule.Version != previous || len(schedule.Schedule.PendingStages) == 0 || schedule.Schedule.PendingStages[0] != o.Draft.Revision.StageName {
+		return errDraftDenied
+	}
+	ledger, err := readRecord[bc.UC01ReviewLedger](ctx, tx, project, "", "", designRecord, "current")
+	if err != nil || ledger == nil || !replaceWorking(ledger, o) {
+		return errDraftDenied
+	}
+	schedule.Version = version
+	for _, r := range []struct {
+		kind, key string
+		value     any
+	}{
+		{designRecord, "current", ledger}, {"design-version", "current", version},
+		{"uc01-draft-stage-schedule", "current", schedule},
+		{draftSource, o.Draft.Revision.StageName, o.Commit.Source}, {pendingDraft, "current", draftSettlement{p, version}},
+	} {
+		b, err := encode(r.value)
+		if err != nil {
+			return err
+		}
+		_, err = tx.ExecContext(ctx, `INSERT INTO project_records(project_id,principal_id,role,record_type,record_key,payload)
+ VALUES(?,'','',?,?,?) ON CONFLICT(project_id,principal_id,role,record_type,record_key)
+ DO UPDATE SET payload=excluded.payload`, project, r.kind, r.key, b)
+		if err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func replaceWorking(l *bc.UC01ReviewLedger, o DraftObservation) bool {
+	d := o.Draft
+	if slices.Contains(l.CommittedKeys, d.Revision.RevisionKey) {
+		return false
+	}
+	var previous *api.UC01RevisionBinding
+	index := len(l.Working)
+	for i, old := range l.Working {
+		if old.Revision.StageName == d.Revision.StageName {
+			if previous != nil {
+				return false
+			}
+			previous = &old.Revision
+			index = i
+		}
+	}
+	if !reflect.DeepEqual(previous, o.Commit.ExpectedPrevious) {
+		return false
+	}
+	if index == len(l.Working) {
+		l.Working = append(l.Working, d)
+	} else {
+		l.Working[index] = d
+	}
+	l.CommittedKeys = append(l.CommittedKeys, d.Revision.RevisionKey)
+	return true
+}
+
+// Reconcile reads the independently stored source and ledger before clearing
+// the durable project fence. A missing or inconsistent row leaves it intact.
+func (w DraftWriter) Reconcile(ctx context.Context, a api.AgentAttempt, id string, check firstCheck) (*bc.UC01WorkingDraftSource, error) {
+	project := a.Caller.ProjectId
+	var source *bc.UC01WorkingDraftSource
+	err := w.fence(ctx, a, check, func(tx *sql.Tx) error {
+		r, err := readRecord[draftSettlement](ctx, tx, project, "", "", pendingDraft, "current")
+		if err != nil || r == nil || !reflect.DeepEqual(r.Prepared.Attempt, a) || !firstSame(ctx, tx, project, "design-version", r.Version) {
+			return errDraftDenied
+		}
+		o := r.Prepared.Observation
+		ledger, err := readRecord[bc.UC01ReviewLedger](ctx, tx, project, "", "", designRecord, "current")
+		if err != nil || ledger == nil || id != o.Draft.DraftId || !slices.ContainsFunc(ledger.Working, func(d api.UC01Draft) bool { return reflect.DeepEqual(d, o.Draft) }) {
+			return errDraftDenied
+		}
+		source, err = readRecord[bc.UC01WorkingDraftSource](ctx, tx, project, "", "", draftSource, o.Draft.Revision.StageName)
+		if err != nil || !reflect.DeepEqual(source, &o.Commit.Source) {
+			return errDraftDenied
+		}
+		result, err := tx.ExecContext(ctx, "DELETE FROM project_records WHERE project_id=? AND principal_id='' AND role='' AND record_type=? AND record_key='current'", project, pendingDraft)
+		if err != nil {
+			return err
+		}
+		return requireDesignChange(result)
+	})
+	if err != nil {
+		return nil, err
+	}
+	return source, nil
+}

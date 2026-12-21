@@ -1,0 +1,94 @@
+package projectRecords
+
+import (
+	"context"
+	"crypto/rand"
+	"database/sql"
+	"reflect"
+	"slices"
+
+	bc "github.com/rabii-chaarani/syseng/src/Syseng/broker/contracts"
+	api "github.com/rabii-chaarani/syseng/src/Syseng/contracts"
+)
+
+// DraftWriter is explicitly composed by the broker with the protected
+// deployment anchor. Ordinary ProjectRecordUpdate cannot invoke it.
+type DraftWriter struct {
+	Store  *PolicyStore
+	Path   string
+	Anchor DraftRuleAnchor
+}
+
+// DraftObservation is supplied by the trusted Design observer, never decoded
+// from an agent request. The source and affected work must be one snapshot.
+type DraftObservation struct {
+	Work   bc.UC01AffectedDraft
+	Draft  api.UC01Draft
+	Commit bc.UC01WorkingDraftSourceCommit
+}
+
+type preparedDraft struct {
+	Attempt     api.AgentAttempt
+	Observation DraftObservation
+	Authority   bc.UC01DraftPolicyIdentity
+}
+
+func (w DraftWriter) fence(ctx context.Context, a api.AgentAttempt, check firstCheck, use func(*sql.Tx) error) error {
+	if w.Store == nil || a.Operation != "syseng_design" || a.Caller.ProjectId != w.Anchor.Project || a.Caller.Role != api.CallerRoleAgent {
+		return errDraftDenied
+	}
+	return w.Store.firstFence(ctx, a, check, use)
+}
+
+func (w DraftWriter) Prepare(ctx context.Context, a api.AgentAttempt, o DraftObservation, check firstCheck) (*preparedDraft, error) {
+	raw, err := encode(preparedDraft{Attempt: a, Observation: o})
+	if err != nil {
+		return nil, err
+	}
+	p, err := decode[preparedDraft](raw)
+	if err != nil || !p.Observation.consistent() {
+		return nil, errDraftDenied
+	}
+	err = w.fence(ctx, a, check, func(tx *sql.Tx) error {
+		id, err := w.authorize(ctx, tx, p.Observation.Work)
+		p.Authority = id
+		return err
+	})
+	if err != nil {
+		return nil, err
+	}
+	return &p, nil
+}
+
+func (o DraftObservation) consistent() bool {
+	s, d, c := o.Commit.Source, o.Draft, o.Work.Candidate
+	return validDraftIdentity(d.DraftId) && validDraftIdentity(d.Revision.RevisionKey) && validDraftIdentity(c.Fingerprint) &&
+		d.InputsObserved && s.Revision == d.Revision && s.Base == c.Base && s.Revision.StageName == c.StageName &&
+		s.Revision.Fingerprint == c.Fingerprint && len(s.Overlay) > 0 && len(d.Slices) > 0 && len(o.Work.TouchedSlices) > 0 &&
+		slices.Equal(d.Slices, o.Work.CandidateSlices) && slices.Equal(d.Inputs, s.ObservedInputs) && slices.Equal(d.Inputs, o.Work.ReadInputs)
+}
+
+func (w DraftWriter) authorize(ctx context.Context, tx *sql.Tx, work bc.UC01AffectedDraft) (bc.UC01DraftPolicyIdentity, error) {
+	id, r, err := currentDraftRules(ctx, tx, w.Path, w.Anchor, work)
+	if err != nil || !draftAllowed(r) {
+		return id, errDraftDenied
+	}
+	pending, err := readRecord[draftSettlement](ctx, tx, w.Anchor.Project, "", "", pendingDraft, "current")
+	if err != nil || pending != nil {
+		return id, errDraftDenied
+	}
+	return id, nil
+}
+
+func (w DraftWriter) Commit(ctx context.Context, a api.AgentAttempt, p *preparedDraft, check firstCheck) error {
+	if p == nil || !reflect.DeepEqual(a, p.Attempt) {
+		return errDraftDenied
+	}
+	return w.fence(ctx, a, check, func(tx *sql.Tx) error {
+		id, err := w.authorize(ctx, tx, p.Observation.Work)
+		if err != nil || id != p.Authority {
+			return errDraftDenied
+		}
+		return persistDraft(ctx, tx, *p, rand.Text())
+	})
+}
