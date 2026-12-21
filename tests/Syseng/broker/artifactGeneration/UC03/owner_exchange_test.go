@@ -433,3 +433,32 @@ func TestUC03WorkflowDispatchOwnerHandlesClosedOutgoingPorts(t *testing.T) {
 		})
 	}
 }
+
+func TestUC03ShortSelection(t *testing.T) {
+	for _, tc := range []struct {
+		enabled         string
+		duplicate, want bool
+	}{
+		{"", false, false}, {"1", false, true}, {"1", true, false},
+	} {
+		t.Setenv("SYSENG_ENABLE_ARTIFACT_SETUP", tc.enabled)
+		d, bound, _ := uc03Dispatch("alias", agcontracts.StructureUseSetup)
+		q := d.Request.(sysengcontracts.GenerateComponentStructure)
+		*q.Selection = "Pump"
+		model := uc03Model(uc03Category(true, "src"))
+		model.Components[0].SelectionKey = "A::Pump"
+		if tc.duplicate {
+			other := model.Components[0]
+			other.SelectionKey = "B::Pump"
+			model.Components = append(model.Components, other)
+		}
+		p := newUC03OwnerPorts()
+		ex := brokercontracts.EvidenceExchange{InvocationId: d.InvocationId, RequestId: "inspect"}
+		p.dispatch <- d
+		p.modelEvidence <- uc03Evidence(bound.Scope, ex, model)
+		got := uc03Reply(t, finishUC03Owner(t, startUC03Owner(t.Context(), p, ex), p.staged))
+		if (got.Structure != nil) != tc.want || (got.Failure != nil) == tc.want {
+			t.Fatalf("short name %+v got %+v", tc, got)
+		}
+	}
+}
