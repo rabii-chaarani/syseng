@@ -42,7 +42,7 @@ func TestDesignFlow(t *testing.T) {
 			if name == "" {
 				name = e.ID
 			}
-			inv.Elements[e.ID] = adapter.DraftElementInventory{Fingerprint: e.Fingerprint, ModelElements: []string{name}, ModelingPatterns: []string{e.Kind}, Slices: o.Draft.Slices}
+			inv.Elements[e.ID] = adapter.DraftElementInventory{Fingerprint: e.Fingerprint, ModelElements: []string{name}, ModelingPatterns: []string{e.Kind}, Slices: slicesForStage(c.StageName)}
 		}
 		return inv, nil
 	})}
@@ -107,4 +107,72 @@ func TestDesignFlow(t *testing.T) {
 	if _, _, err := design.Submit(t.Context(), a, next, designCheck); err == nil {
 		t.Fatal("shadowed approved source")
 	}
+	approve := func(transaction dc.ReviewTransaction, stageName string) {
+		t.Helper()
+		h := dc.NewCheckedReviewHandler(transaction)
+		offer, err := h(t.Context(), caller, api.ReadReviewOffer{StageName: stageName})
+		if err != nil || offer.Offer == nil {
+			t.Fatal("missing stage offer", stageName, err)
+		}
+		draft := offer.Offer.Draft
+		got, err := h(t.Context(), caller, api.DecideReviewOffer{OfferId: offer.Offer.OfferId, DraftId: draft.DraftId, Choice: "approve"})
+		if err != nil || got.Outcome != api.UC01OutcomeAccepted {
+			t.Fatalf("stage approval: %+v %v", got, err)
+		}
+		earlier = append(earlier, draft.Revision)
+	}
+	approve(tx, "Use cases")
+	for i, stageName := range schedule.Schedule.PendingStages[1:] {
+		name := []string{"PumpRequirements", "PumpStructure", "PumpChecks"}[i]
+		next.Draft.StageName = stageName
+		next.Draft.Files = []bc.SourceFile{{Path: "model/" + name + ".sysml", Contents: "package " + name + " { part component : Pump::Motor; }"}}
+		a.AttemptId = name
+		_, tx, err := design.Submit(t.Context(), a, next, designCheck)
+		if err != nil || tx == nil {
+			t.Fatal(stageName, err)
+		}
+		approve(tx, stageName)
+	}
+	final, err := design.Finish(t.Context(), a, designCheck, dc.FinalProviders{
+		Inspect: func(ctx context.Context, sources []bc.UC01WorkingDraftSource) (owner.UC01FinalValidationPlan, error) {
+			if len(sources) != 5 {
+				t.Fatalf("expected five sources, got %d", len(sources))
+			}
+			rev := api.UC01RevisionBinding{StageName: "Final validation", RevisionKey: "final", Fingerprint: "assembly"}
+			plan := owner.UC01FinalValidationPlan{Assembled: owner.UC01Assembly{CandidateId: "candidate", Revision: rev}, AgreedIds: []string{"pump"}}
+			for i, src := range sources {
+				if src.Revision != earlier[i] {
+					t.Fatal("wrong input revision")
+				}
+				for _, slice := range slicesForStage(src.Revision.StageName) {
+					plan.Assembled.Manifest = append(plan.Assembled.Manifest, owner.UC01AssemblySlice{Slice: slice, SourceRevision: src.Revision})
+				}
+			}
+			plan.Validation = bc.UC01ValidationAttempt{AttemptId: "final", Sequence: 6, Checked: rev, ChecksRun: []bc.UC01CheckKind{bc.UC01CheckKindModelRules, bc.UC01CheckKindComponentCycles, bc.UC01CheckKindRequiredApis}, Disposition: bc.UC01ValidationStatePassed, Completed: &bc.DraftValidationEvent{Sequence: 6, DraftFingerprint: rev.Fingerprint, ChecksPassed: true}}
+			plan.TraceEvidence = &owner.UC01FinalTraceEvidence{Checked: rev, AttemptId: "final", Sequence: 6, NeedsTraceable: true, VerificationExpected: true}
+			return plan, nil
+		},
+		Run: func(ctx context.Context, r api.UC01RevisionBinding, id string) (owner.UC01AgreedScenario, error) {
+			return owner.UC01AgreedScenario{ScenarioId: id, Request: api.SimulationRequest{ScenarioName: id}, ObservedRevision: r, Disposition: bc.UC01ExecutionStateCompleted, ExpectedBehaviourObserved: true}, nil
+		},
+		Confirm: func(ctx context.Context, offer owner.UC01FinalOffer) (owner.UC01FinalReply, error) {
+			return owner.UC01FinalReply{Response: owner.UC01ApprovalReply{Responder: bc.UC01ActorEngineer, Choice: owner.UC01DecisionApprove, OfferId: offer.ApprovalOffer.OfferId, DraftId: offer.ApprovalOffer.Draft.DraftId}, ArchitectureReviewed: true, ExpectedBehaviourConfirmed: true, SimplicityConfirmed: true}, nil
+		},
+	})
+	if err != nil || final.Outcome != api.UC01OutcomeComplete {
+		t.Fatalf("final: %+v %v", final, err)
+	}
+}
+
+func slicesForStage(name string) []api.UC01ArtifactSlice {
+	part := api.UC01ModelPartNeedsAndUseCases
+	switch name {
+	case "Requirements and verification planning":
+		part = api.UC01ModelPartRequirements
+	case "Behaviour, architecture and interfaces":
+		return []api.UC01ArtifactSlice{{SliceId: "behaviour", ModelPart: api.UC01ModelPartBehaviour}, {SliceId: "interface", ModelPart: api.UC01ModelPartArchitectureAndInterfaces}}
+	case "Completed verification cases":
+		part = api.UC01ModelPartVerificationCases
+	}
+	return []api.UC01ArtifactSlice{{SliceId: name, ModelPart: part}}
 }

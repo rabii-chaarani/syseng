@@ -14,6 +14,7 @@ import (
 )
 
 type DraftRecords interface {
+	Assembly(context.Context, api.AgentAttempt, first.Check) (designwork.Head, error)
 	DraftHead(context.Context, api.AgentAttempt, bc.UC01DraftPreparationRead, first.Check) (designwork.Head, error)
 	Edit(designwork.Observation) func(context.Context, api.AgentAttempt, func() first.Check) (*bc.UC01WorkingDraftSource, error)
 	RegistrationVersion(context.Context, api.AgentAttempt, bc.UC01WorkingDraftSource, first.Check) (string, error)
