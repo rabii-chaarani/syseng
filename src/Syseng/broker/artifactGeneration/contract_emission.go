@@ -13,7 +13,7 @@ func emitContracts(units []bc.SourceGenerationUnit, language string) ([]facts.Pa
 	if len(units) == 0 {
 		return nil, nil, nil
 	}
-	plan := sourceDeclarationPlan(units)
+	plan := sourceDeclarationPlan(units, contractLayout)
 	target := contractTargets[language]
 	if target.render == nil {
 		return nil, nil, errors.New("unsupported contract language")

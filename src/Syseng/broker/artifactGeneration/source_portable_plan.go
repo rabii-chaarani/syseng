@@ -8,16 +8,16 @@ import (
 )
 
 func sourcePortableBuildPlan(evidence []brokercontracts.SourceGenerationUnit) (*sourcePortablePlan, error) {
-	plan := sourceDeclarationPlan(evidence)
+	plan := sourceDeclarationPlan(evidence, sourcePortableLayoutUnit)
 	sourcePortableBodies(plan)
 	return plan, nil
 }
 
-func sourceDeclarationPlan(evidence []brokercontracts.SourceGenerationUnit) *sourcePortablePlan {
+func sourceDeclarationPlan(evidence []brokercontracts.SourceGenerationUnit, layout func(brokercontracts.SourceGenerationUnit) *sourcePortableUnit) *sourcePortablePlan {
 	plan := &sourcePortablePlan{symbols: make(map[string]*sourcePortableDeclaration)}
 	names := make(map[string][]*sourcePortableUnit)
 	for _, input := range evidence {
-		unit := sourcePortableLayoutUnit(input)
+		unit := layout(input)
 		plan.units = append(plan.units, unit)
 		names[input.QualifiedName] = append(names[input.QualifiedName], unit)
 	}

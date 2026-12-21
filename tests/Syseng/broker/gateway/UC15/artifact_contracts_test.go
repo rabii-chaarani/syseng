@@ -219,3 +219,18 @@ func TestArtifactSetupPathLimits(t *testing.T) {
 		}
 	}
 }
+
+func TestArtifactContractGapDiagnostics(t *testing.T) {
+	t.Setenv("SYSENG_ENABLE_ARTIFACT_SETUP", "1")
+	for model, want := range map[string]string{contractModel + " package Events { action work { action inner; } }": "Events::work", "package Broken {": "model/entry.sysml"} {
+		got, err := runSetup(t, setupAdapter(t, model), api.GenerateSource{Model: setupSelection, TargetLanguage: "Go"}, 0)
+		if err != nil {
+			t.Fatal(err)
+		}
+		r := got.(api.SourceGenerationReply)
+		gaps := strings.Join(r.UnresolvedDependencies, " ")
+		if len(r.Files) != 0 || !strings.Contains(gaps, want) || strings.Contains(gaps, "owning namespaces") || strings.Contains(gaps, "unsafe or unqualified") {
+			t.Errorf("misleading diagnostic: %s", gaps)
+		}
+	}
+}
