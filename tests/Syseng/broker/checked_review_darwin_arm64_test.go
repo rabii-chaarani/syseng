@@ -6,10 +6,11 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"path/filepath"
 	"sync"
 	"testing"
+	"time"
 
-	"github.com/rabii-chaarani/syseng/src/Syseng/broker"
 	bc "github.com/rabii-chaarani/syseng/src/Syseng/broker/contracts"
 	dc "github.com/rabii-chaarani/syseng/src/Syseng/broker/designControl"
 	api "github.com/rabii-chaarani/syseng/src/Syseng/contracts"
@@ -32,9 +33,10 @@ func TestDarwinEngineerReviewCheckedSettlement(t *testing.T) {
 	decide := []string{"review", "decide", "--offer-id", "o", "--draft-id", "d", "--choice", "approve"}
 	for _, enabled := range []string{"", "1"} {
 		t.Setenv("SYSENG_ENABLE_ENGINEER_REVIEW", enabled)
-		var handlers broker.UnixHandlers
-		handlers.SetEngineerReviewHandler(dc.NewCheckedReviewHandler(tx))
-		socket, ctx, ids := startUC01IngressSocket(t, handlers)
+		ctx, cancel := context.WithTimeout(t.Context(), 10*time.Second)
+		t.Cleanup(cancel)
+		h := startGovernedReview(t, ctx, filepath.Join(t.TempDir(), "review.sqlite"), tx)
+		socket, ids := h.socket, h.identities
 		run := func(c api.AuthenticatedCaller, args []string) api.ReviewReceipt {
 			t.Helper()
 			ids <- identityResult{caller: c}
