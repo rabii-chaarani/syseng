@@ -30,5 +30,10 @@ func (session *sourceEvidenceSession) readModel(ctx context.Context) ([]brokerco
 	if err != nil {
 		return nil, false, err
 	}
+	if session.verifyModel != nil {
+		if err := session.verifyModel(observed); err != nil {
+			return nil, false, err
+		}
+	}
 	return boundSourceFacts(selection, exchange, observed)
 }

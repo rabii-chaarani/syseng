@@ -421,3 +421,23 @@ func TestContractRequiresAdmittedSelection(t *testing.T) {
 		}
 	}
 }
+
+func TestContractRejectsOrdinaryEvidence(t *testing.T) {
+	t.Setenv("SYSENG_ENABLE_ARTIFACT_SETUP", "1")
+	p := newUC05OwnerPorts()
+	bound := uc05BoundSelection()
+	bound.ModelEntry = "model/entry.sysml"
+	d := uc05Dispatch("admitted", "Go", bound, &bound.Scope)
+	d.Request = sysengcontracts.GenerateSource{Model: sysengcontracts.ModelSelection{SnapshotKey: bound.Scope.SnapshotId, ModelEntry: bound.ModelEntry}, TargetLanguage: "Go"}
+	d.Attempt = &sysengcontracts.AgentAttempt{Caller: d.Caller}
+	p.dispatch <- d
+	allocator := uc05ExchangeAllocator{invocationID: d.InvocationId}
+	unit := brokercontracts.SourceGenerationUnit{
+		QualifiedName: "Api::Ordinary", OwningNamespaces: []string{"Api"},
+		Declarations: []brokercontracts.SourceDeclaration{{QualifiedName: "Api::Ordinary", Kind: "CalculationDefinition", Outputs: []brokercontracts.SourceParameter{uc05BooleanParameter("valid")}}},
+	}
+	p.modelEvidence <- uc05ModelResult(bound, brokercontracts.EvidenceExchange{InvocationId: d.InvocationId, RequestId: "trusted-request-1"}, unit)
+	if err := artifactgeneration.RunContractOwner(t.Context(), p.port, allocator.allocate); err == nil || len(p.staged) != 0 {
+		t.Fatal("ordinary bodyless source evidence admitted without contract inspection", err)
+	}
+}

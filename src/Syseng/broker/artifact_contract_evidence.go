@@ -10,7 +10,7 @@ import (
 
 // Exactly one model read, on this invocation's private connection. Never
 // substitute a general source receipt when declaration evidence is absent.
-func inspectContracts(ctx context.Context, p bc.WorkflowDispatchPortPeer, adapter modeladapter.Adapter, bound bc.BoundModelSelection, exchange bc.EvidenceExchange) error {
+func inspectContracts(ctx context.Context, p bc.WorkflowDispatchPortPeer, adapter modeladapter.Adapter, bound bc.BoundModelSelection, exchange bc.EvidenceExchange, attest func(*bc.ModelEvidenceResult)) error {
 	select {
 	case <-ctx.Done():
 		return ctx.Err()
@@ -19,6 +19,7 @@ func inspectContracts(ctx context.Context, p bc.WorkflowDispatchPortPeer, adapte
 			return errors.New("unexpected contract model request")
 		}
 		result := adapter.InspectContracts(ctx, *q)
+		attest(&result)
 		select {
 		case <-ctx.Done():
 			return ctx.Err()
