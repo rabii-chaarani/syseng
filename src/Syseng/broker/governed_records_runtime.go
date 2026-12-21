@@ -42,12 +42,13 @@ func runGovernedWithRecords(ctx context.Context, sqlitePath string, start startR
 		<-recordsDone
 		return err
 	}
-	planningDone := startPlanningOwner(runCtx, connections.SysengBrokerPlanningWork)
+	owner := new(planningowner.Owner)
+	planningDone := startPlanningOwner(runCtx, connections.SysengBrokerPlanningWork, owner)
 	gateway := &operationgateway.OperationGateway{
 		Records:           connections.SysengBrokerGatewayRecords,
 		Plans:             connections.SysengBrokerGatewayPlans,
 		SolePlanningOwner: ownsPlanningStore,
-		PlanningLifetime:  runCtx,
+		PlanningLifetime:  runCtx, PlanningOwner: owner,
 	}
 	operationDone := startGovernedOperation(runCtx, operation, gateway)
 	return waitForGovernedServices(ctx, cancel, operationDone, recordsDone, planningDone)
@@ -59,9 +60,9 @@ func startProjectRecords(ctx context.Context, sqlitePath string, port brokercont
 	return ready, done
 }
 
-func startPlanningOwner(ctx context.Context, port brokercontracts.WorkflowDispatchPort) chan error {
+func startPlanningOwner(ctx context.Context, port brokercontracts.WorkflowDispatchPort, owner *planningowner.Owner) chan error {
 	done := make(chan error, 1)
-	go func() { done <- planningowner.RunPlanningOperationOwner(ctx, port) }()
+	go func() { done <- owner.Run(ctx, port) }()
 	return done
 }
 

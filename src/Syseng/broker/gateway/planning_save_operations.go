@@ -68,7 +68,7 @@ func (gateway *OperationGateway) continueRetainedPlanning(ctx context.Context, c
 	}
 	if brokercontracts.PlanningAdmissionEnabled() && active.Plan == nil && !active.Closed && current.PlanningRead.AcceptedStateIdentity != nil && *current.PlanningRead.AcceptedStateIdentity == *current.PlanningRead.PayloadIdentity {
 		proof := brokercontracts.PlanningAdmissionProof{Caller: caller, Exchange: brokercontracts.EvidenceExchange{InvocationId: dispatch.InvocationId, RequestId: "admission"}, RequestIdentity: request.RequestId, OwnerIdentity: *current.PlanningRead.AcceptedStateIdentity}
-		return gateway.planWithInputs(ctx, proof, request, active, staged)
+		return gateway.planWithInputs(ctx, proof, request, current, staged)
 	}
 	if active.CallerId != caller.PrincipalId || active.RequestId != request.RequestId || active.Closed ||
 		active.Plan == nil || len(active.UnresolvedSelections) != 0 || len(request.Corrections) != 0 {

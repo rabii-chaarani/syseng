@@ -35,59 +35,74 @@ func (g *OperationGateway) StartPlanningForDelivery(ctx context.Context, caller 
 		return zero, nil, errors.New("planning ID already in use")
 	}
 	var staged *planningSaveOperation
-	reply, err := g.planWithInputs(ctx, proof, start, nil, &staged)
+	reply, err := g.planWithInputs(ctx, proof, start, current, &staged)
 	return g.planningDelivery(reply, staged, err)
 }
 
-func (g *OperationGateway) planWithInputs(ctx context.Context, proof bc.PlanningAdmissionProof, call api.WorkflowCall, record *bc.RequestEvidence, staged **planningSaveOperation) (api.PlanningReply, error) {
+func (g *OperationGateway) planWithInputs(ctx context.Context, proof bc.PlanningAdmissionProof, call api.WorkflowCall, current *bc.ProjectRecordsResult, staged **planningSaveOperation) (api.PlanningReply, error) {
 	var zero api.PlanningReply
-	id, caller := proof.RequestIdentity, proof.Caller
-	key := planningReplyKey{caller: caller, request: id}
-	accepted := g.planningInputs[key]
-	result, err := accepted.Evaluate(ctx, proof, call, record, planning.InputReaders{Revision: g.PlanningRevision, Configuration: g.readPlanningRules, Resolution: g.PlanningRules})
-	if err != nil {
+	if g.PlanningOwner == nil {
+		return zero, errors.New("planning owner unavailable")
+	}
+	proof.Exchange.RequestId = "planning-input"
+	dispatch := bc.WorkflowDispatch{InvocationId: proof.Exchange.InvocationId, Caller: proof.Caller, Request: call}
+	binding := &planning.InputBinding{Context: ctx, Proof: proof, Current: current, Revision: g.PlanningRevision, Resolution: g.PlanningRules}
+	g.PlanningOwner.Binding = binding
+	if err := g.sendReceiptBoundPlanningDispatch(ctx, dispatch, &proof); err != nil {
 		return zero, err
 	}
-	if result.RequestId != id || result.Recipient != caller.PrincipalId || result.ReturnedPlan != nil {
-		return zero, errors.New("unbound planning response")
+	var candidate bool
+	for {
+		select {
+		case <-ctx.Done():
+			return zero, ctx.Err()
+		case selection, ok := <-g.Plans.RecordSelection:
+			if !ok {
+				return zero, errors.New("closed planning input selection")
+			}
+			g.planningOwnerResponse = planningOwnerNeedsRecords
+			if selection == nil || selection.Caller != proof.Caller || selection.PlanningRead == nil || selection.PlanningRead.PlanningRequestId != proof.RequestIdentity || selection.PlanningRead.Exchange.InvocationId != dispatch.InvocationId || selection.PlanningRead.Kind != bc.PlanningInputReadKindConfiguredRules {
+				return zero, errors.New("wrong planning configuration read")
+			}
+			records, err := g.readPlanningRules(ctx, *selection.PlanningRead)
+			if err != nil {
+				return zero, err
+			}
+			if err := g.sendPlanningRecordsResponse(ctx, records); err != nil {
+				return zero, err
+			}
+		case update, ok := <-g.Plans.RecordUpdate:
+			if !ok {
+				return zero, errors.New("closed planning input update")
+			}
+			g.planningOwnerResponse = planningOwnerNeedsReceipt
+			if update == nil || update.Caller != proof.Caller || update.Planning == nil || update.Planning.RequestId != proof.RequestIdentity || update.Planning.CallerId != proof.Caller.PrincipalId {
+				return zero, errors.New("unbound planning input update")
+			}
+			receipt, err := g.commitPlanningInput(ctx, &bc.ProjectRecordUpdate{Caller: proof.Caller, Planning: update.Planning}, binding.Pin)
+			if err != nil {
+				return zero, err
+			}
+			candidate = update.Planning.Plan != nil
+			if err := g.sendPlanningCommitResponse(ctx, receipt); err != nil {
+				return zero, err
+			}
+		case result, ok := <-g.Plans.Staged:
+			reply, err := g.checkPlanningReply(ctx, proof.RequestIdentity, result, ok)
+			if err != nil || !candidate {
+				return reply, err
+			}
+			return g.continueRetainedPlanning(ctx, proof.Caller, api.ContinuePlanning{RequestId: proof.RequestIdentity}, staged)
+		}
 	}
-	reply := api.PlanningReply{RequestId: id, Outcome: result.Outcome, Details: result.Details}
-	if result.Outcome == "refused" {
-		return reply, nil
-	}
-	if result.Record == nil || result.Record.RequestId != id || result.Record.CallerId != caller.PrincipalId {
-		return zero, errors.New("unbound planning record")
-	}
-	accepted.Pending = result.Pending
-	accepted.Identity, err = bc.PlanningRecordIdentity(caller, &accepted.Pin, *result.Record)
-	if err != nil {
-		return zero, err
-	}
-	update := &bc.ProjectRecordUpdate{Caller: caller, Planning: result.Record}
-	var receipt *bc.StoreReceipt
+}
+
+func (g *OperationGateway) commitPlanningInput(ctx context.Context, update *bc.ProjectRecordUpdate, pin string) (*bc.StoreReceipt, error) {
 	if write, ok := ctx.Value(planningWriterKey{}).(planningWriter); ok {
-		receipt, err = write(ctx, update, &accepted.Pin)
-	} else if g.PlanningInputs != nil {
-		receipt, err = g.PlanningInputs.CommitPlanningInput(ctx, update, accepted.Pin)
-	} else {
-		return zero, errors.New("planning input store unavailable")
+		return write(ctx, update, &pin)
 	}
-	if err != nil {
-		return zero, err
+	if g.PlanningInputs == nil {
+		return nil, errors.New("planning input store unavailable")
 	}
-	if receipt == nil || !receipt.Committed || receipt.Blocker != nil {
-		return zero, errors.New("planning record not accepted")
-	}
-	if g.planningInputs == nil {
-		g.planningInputs = make(map[planningReplyKey]planning.AcceptedInput)
-	}
-	if result.Record.Closed {
-		delete(g.planningInputs, key)
-	} else {
-		g.planningInputs[key] = accepted
-	}
-	if result.Record.Plan != nil {
-		return g.continueRetainedPlanning(ctx, caller, api.ContinuePlanning{RequestId: id}, staged)
-	}
-	return reply, nil
+	return g.PlanningInputs.CommitPlanningInput(ctx, update, pin)
 }

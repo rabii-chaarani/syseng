@@ -9,6 +9,11 @@ import (
 )
 
 func RunPlanningOperationOwner(ctx context.Context, port brokercontracts.WorkflowDispatchPort) error {
+	return new(Owner).Run(ctx, port)
+}
+
+func (o *Owner) Run(ctx context.Context, port brokercontracts.WorkflowDispatchPort) error {
+	o.live = make(map[inputKey]AcceptedInput)
 	if ctx == nil {
 		return errors.New("UC02 planning owner requires a context")
 	}
@@ -34,6 +39,8 @@ func RunPlanningOperationOwner(ctx context.Context, port brokercontracts.Workflo
 			proof, proofErr := receivePlanningAdmission(ctx, port)
 			if proofErr != nil {
 				err = proofErr
+			} else if proof != nil && proof.Exchange.RequestId == "planning-input" {
+				err = o.runInput(ctx, port, dispatch, *proof)
 			} else if proof != nil {
 				var attempt *planningSaveAttempt
 				attempt, err = handleReceiptBoundContinuation(ctx, port, dispatch, proof)

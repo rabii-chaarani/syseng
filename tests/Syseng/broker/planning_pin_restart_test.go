@@ -29,7 +29,16 @@ func TestLivePlanningRetainedPinBeforeFence(t *testing.T) {
 			return err
 		}
 		disconnected := make(chan bc.WorkflowDispatch)
-		close(disconnected)
+		original := g.Plans.Dispatch
+		// Disconnect the next dispatch after admitting the input correction.
+		go func() {
+			select {
+			case d := <-disconnected:
+				close(disconnected)
+				original <- d
+			case <-ctx.Done():
+			}
+		}()
 		g.Plans.Dispatch = disconnected
 		if _, _, err = g.ContinuePlanningForDelivery(ctx, engineer, api.ContinuePlanning{RequestId: id}); err == nil {
 			return fmt.Errorf("save ran after dispatch channel closed")

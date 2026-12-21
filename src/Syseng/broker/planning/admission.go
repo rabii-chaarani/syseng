@@ -60,7 +60,7 @@ func (a *AcceptedInput) readRevision(ctx context.Context, proof bc.PlanningAdmis
 	if err != nil || revision == nil || revision.RevisionKey != name || receipt.Status != bc.PlanningInputReadStatusObserved || receipt.PayloadIdentity == nil || *receipt.PayloadIdentity != hash || receipt.EstablishedPin == nil || *receipt.EstablishedPin == "" {
 		return nil, errors.New("revision evidence unavailable")
 	}
-	if a.Pin != "" && (a.Pin != *receipt.EstablishedPin || a.RevisionHash != hash) {
+	if a.Pin != "" && (a.Pin != *receipt.EstablishedPin || a.RevisionHash != "" && a.RevisionHash != hash) {
 		return nil, errors.New("revision changed after acceptance")
 	}
 	a.RevisionHash = hash

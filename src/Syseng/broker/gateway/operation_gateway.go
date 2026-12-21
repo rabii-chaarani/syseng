@@ -22,7 +22,7 @@ type OperationGateway struct {
 	SolePlanningOwner bool
 	PlanningRevision  planning.RevisionReader
 	PlanningRules     planning.RuleReader
-	planningInputs    map[planningReplyKey]planning.AcceptedInput
+	PlanningOwner     *planning.Owner
 	// PlanningLifetime owns settlement after the authenticated caller has received its reply.
 	PlanningLifetime context.Context
 	// BindAgentCall derives the catalog operation and fingerprint from the typed request.
