@@ -9,7 +9,7 @@ import (
 )
 
 func TestMilestone5ReviewOwner(t *testing.T) {
-	for _, mode := range []string{"complete", "partial", "unreadable", "wrong entry", "wrong scope", "wrong exchange"} {
+	for _, mode := range []string{"complete", "partial", "unreadable", "wrong entry", "wrong scope", "wrong exchange", "wrong variant", "wrong read failure"} {
 		t.Run(mode, func(t *testing.T) {
 			scope := bc.EvidenceScope{ProjectId: "p", SnapshotId: "snap"}
 			bound := bc.BoundModelSelection{Scope: scope, ModelEntry: "design.sysml"}
@@ -48,6 +48,10 @@ func TestMilestone5ReviewOwner(t *testing.T) {
 						r.DesignReview.ModelEntry = "other"
 					case "wrong scope":
 						r.Scope.SnapshotId = "other"
+					case "wrong variant":
+						r.Diagnostics = &bc.ModelDiagnostics{}
+					case "wrong read failure":
+						r.DesignReview.Selected.ReadBlocker = new("failed")
 					case "wrong exchange":
 						ex.RequestId = "other"
 					}

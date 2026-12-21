@@ -4,6 +4,7 @@ import (
 	"context"
 	"crypto/rand"
 	"errors"
+	"reflect"
 	"strings"
 
 	bc "github.com/rabii-chaarani/syseng/src/Syseng/broker/contracts"
@@ -82,6 +83,27 @@ func reviewEvidence(ctx context.Context, p bc.WorkflowDispatchPort, d bc.Workflo
 		if r == nil || r.Scope != scope || r.Exchange == nil || *r.Exchange != exchange || r.Blocker != nil || r.DesignReview == nil || r.DesignReview.ModelEntry != req.Model.ModelEntry {
 			return empty, errors.New("unmatched design review receipt")
 		}
+		if !reviewOnly(*r) {
+			return empty, errors.New("conflicting design evidence")
+		}
 		return r.DesignReview.Selected, nil
 	}
+}
+
+// Require exactly one response variant, including when new variants are added.
+func reviewOnly(r bc.ModelEvidenceResult) bool {
+	selected := r.DesignReview.Selected
+	if selected.ReadBlocker != nil {
+		m := selected.Resolved
+		if strings.TrimSpace(*selected.ReadBlocker) == "" || len(selected.ExpectedDesign)+len(selected.ExpectedLinks)+len(m.Architecture)+len(m.Interfaces)+len(m.Needs)+len(m.Requirements)+len(m.Constraints)+len(m.EstablishedLinks) != 0 {
+			return false
+		}
+	}
+	r.Scope = bc.EvidenceScope{}
+	r.Exchange = nil
+	r.DesignReview = nil
+	if len(r.Features) == 0 {
+		r.Features = nil
+	}
+	return reflect.ValueOf(r).IsZero()
 }
