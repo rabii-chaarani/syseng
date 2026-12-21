@@ -46,10 +46,18 @@ func (e CatalogEndpoint) Server() (*mcp.Server, error) {
 				return
 			case call := <-calls:
 				effects, reply := e.Plan(call)
-				ok, err := owner.RunProtectedAttempt(ctx, host, call, e.Policy, effects)
-				if err == nil && ok && reply != nil {
-					replies <- reply()
-				}
+				// The peer closes without a result on any refusal or failed settlement.
+				_ = owner.RunProtectedAttempt(ctx, host, call, e.Policy, effects, func(fence context.Context) error {
+					if reply == nil {
+						return errors.New("catalog reply unavailable")
+					}
+					result := reply()
+					if err := fence.Err(); err != nil {
+						return err
+					}
+					replies <- result
+					return nil
+				})
 			}
 		}()
 		return attempt, api.AgentDispatchPortPeer{Dispatch: calls, Reply: replies}, nil

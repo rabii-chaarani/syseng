@@ -23,26 +23,25 @@ type ProtectedEffect struct {
 // HandleProtectedAttempt checks each actual effect under the same authoritative
 // policy fence as source publication. Callbacks must finish within the fence.
 func (g *OperationGateway) HandleProtectedAttempt(ctx context.Context, host contracts.HostObservationPort, dispatch contracts.AgentDispatch, policy CurrentSourcePolicy, effects []ProtectedEffect) error {
-	_, err := g.RunProtectedAttempt(ctx, host, dispatch, policy, effects)
-	return err
+	return g.RunProtectedAttempt(ctx, host, dispatch, policy, effects, nil)
 }
 
 // RunProtectedAttempt permits reply projection only after every proposed
 // effect succeeded and the independent host received its report.
-func (g *OperationGateway) RunProtectedAttempt(ctx context.Context, host contracts.HostObservationPort, dispatch contracts.AgentDispatch, policy CurrentSourcePolicy, effects []ProtectedEffect) (bool, error) {
+func (g *OperationGateway) RunProtectedAttempt(ctx context.Context, host contracts.HostObservationPort, dispatch contracts.AgentDispatch, policy CurrentSourcePolicy, effects []ProtectedEffect, publish func(context.Context) error) error {
 	if ctx == nil || g == nil || host.Report == nil {
-		return false, errors.New("protected attempt requires context, gateway and report port")
+		return errors.New("protected attempt requires context, gateway and report port")
 	}
 	observed, ok, err := receiveAttempt(ctx, host.Observed)
 	if err != nil {
-		return false, err
+		return err
 	}
 	if !ok {
-		return false, errors.New("host observation is unavailable")
+		return errors.New("host observation is unavailable")
 	}
 	authority, report, err := g.admitAttempt(ctx, observed, dispatch)
 	if err != nil {
-		return false, err
+		return err
 	}
 	complete := authority != nil && len(effects) > 0
 	if authority != nil {
@@ -59,7 +58,18 @@ func (g *OperationGateway) RunProtectedAttempt(ctx context.Context, host contrac
 		}
 	}
 	err = errors.Join(err, sendAttemptReport(ctx, host.Report, report))
-	return complete && err == nil, err
+	if err != nil || !complete || publish == nil {
+		return err
+	}
+	// Reporting can block long enough for an otherwise successful attempt
+	// to lose its authority. Hand the result to the adapter inside a fresh fence.
+	outcome, err := authority.perform(ctx, policy, ProtectedEffect{
+		Attempt: dispatch.Attempt, Permit: func(context.Context) bool { return true }, Apply: publish,
+	})
+	if err == nil && outcome != sourceEffectProduced {
+		return errors.New("catalog reply publication denied")
+	}
+	return err
 }
 
 func (a *sourcePublicationAuthority) perform(ctx context.Context, policy CurrentSourcePolicy, e ProtectedEffect) (string, error) {

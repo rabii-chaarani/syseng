@@ -2,19 +2,22 @@ package verification_test
 
 import (
 	"context"
+	"fmt"
+	"testing"
+	"time"
+
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 	"github.com/rabii-chaarani/syseng/src/Syseng/broker"
 	bc "github.com/rabii-chaarani/syseng/src/Syseng/broker/contracts"
 	"github.com/rabii-chaarani/syseng/src/Syseng/broker/gateway"
 	api "github.com/rabii-chaarani/syseng/src/Syseng/contracts"
-	"testing"
-	"time"
 )
 
 func TestCatalogEndpoint(t *testing.T) {
 	for _, profile := range []string{"codex-cli", "claude-code", "codex-desktop"} {
-		for _, allowed := range []bool{true, false} {
-			t.Run(profile, func(t *testing.T) {
+		for _, denyAt := range []int{0, 1, 2} {
+			allowed := denyAt != 1
+			t.Run(fmt.Sprintf("%s-deny-%d", profile, denyAt), func(t *testing.T) {
 				ctx, cancel := context.WithTimeout(t.Context(), 5*time.Second)
 				defer cancel()
 				op, fp, err := gateway.BindCatalogCall(draftRequest())
@@ -29,8 +32,10 @@ func TestCatalogEndpoint(t *testing.T) {
 				p.RequiredTool = op
 				owner, host, reports, _ := ownerFor(t, a, &bc.ProjectRecordsResult{Policy: &p}, true)
 				ran := make(chan bool, 1)
+				checks := 0
 				fence := scopedFence(func(c context.Context, _ api.AgentAttempt, use func(context.Context, bc.StoredAttemptPolicy) error) (bool, error) {
-					if !allowed {
+					checks++
+					if checks == denyAt {
 						p.PolicyRevision = "changed"
 						p.StepPermits = false
 					}
@@ -60,7 +65,7 @@ func TestCatalogEndpoint(t *testing.T) {
 				}
 				defer cs.Close()
 				res, err := cs.CallTool(ctx, &mcp.CallToolParams{Name: op, Arguments: draftRequest()})
-				if err != nil || res.IsError == allowed || (len(ran) == 1) != allowed {
+				if err != nil || res.IsError != (denyAt != 0) || (len(ran) == 1) != allowed {
 					t.Fatalf("allowed=%v reply=%+v err=%v ran=%d", allowed, res, err, len(ran))
 				}
 				select {
