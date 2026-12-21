@@ -98,6 +98,7 @@ func (session *earlySimulationGatewaySession) admit(ctx context.Context, admissi
 	}
 	record, err := session.providers.CurrentAgreement(ctx, caller, session.target)
 	if err != nil || record == nil || record.RetiredBy != nil || record.Accepted == nil ||
+		record.Accepted.Verified.Terms.Base.Scope.ProjectId != caller.ProjectId ||
 		!earlyValueEqual(reflect.ValueOf(record.Accepted), reflect.ValueOf(admission.AtSelection)) || !validGatewayEarlyAgreement(session.target, admission.Selected, record.Accepted) {
 		return receipt
 	}

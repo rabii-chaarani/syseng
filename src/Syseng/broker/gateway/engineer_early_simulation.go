@@ -125,6 +125,12 @@ func (admission *EngineerEarlySimulation) awaitReply(ctx context.Context) (contr
 			receipt := admission.session.handle(ctx, call)
 			if lookup := receipt.TerminalLookup; lookup != nil && lookup.Terminal != nil {
 				evidence := *lookup.Terminal
+				// The receipt is handed to the owner. Keep the gateway's
+				// observation independent, including an explicit false.
+				if evidence.ExpectedBehaviourObserved != nil {
+					observed := *evidence.ExpectedBehaviourObserved
+					evidence.ExpectedBehaviourObserved = &observed
+				}
 				terminal = &evidence
 			}
 			if err := sendEarlySimulationReceipt(ctx, admission.design.EarlySimulationReceipt, receipt); err != nil {
