@@ -51,6 +51,24 @@ func parseReviewCommand(operation string, args []string) (contracts.ReviewComman
 		flags.StringVar(&command.OfferId, "offer-id", "", "review offer ID")
 		flags.StringVar(&command.DraftId, "draft-id", "", "review draft ID")
 		choice := flags.String("choice", "", "approve or withhold")
+		var feedbackKind, earlierOfferId string
+		var feedbackKindSet, earlierOfferIdSet bool
+		flags.Func("feedback-kind", "clearCorrection, unresolvedDecision, or affectsEarlierApproval", func(raw string) error {
+			if feedbackKindSet {
+				return fmt.Errorf("feedback flags cannot be repeated")
+			}
+			feedbackKindSet = true
+			feedbackKind = raw
+			return nil
+		})
+		flags.Func("earlier-offer-id", "earlier review offer ID", func(raw string) error {
+			if earlierOfferIdSet {
+				return fmt.Errorf("feedback flags cannot be repeated")
+			}
+			earlierOfferIdSet = true
+			earlierOfferId = raw
+			return nil
+		})
 		var architectureReviewed, expectedBehaviourConfirmed, simplicityConfirmed bool
 		var architectureReviewedSet, expectedBehaviourConfirmedSet, simplicityConfirmedSet bool
 		bindReviewConfirmationFlag(flags, "architecture-reviewed", &architectureReviewed, &architectureReviewedSet)
@@ -80,6 +98,32 @@ func parseReviewCommand(operation string, args []string) (contracts.ReviewComman
 				ArchitectureReviewed:       architectureReviewed,
 				ExpectedBehaviourConfirmed: expectedBehaviourConfirmed,
 				SimplicityConfirmed:        simplicityConfirmed,
+			}
+		}
+		if feedbackKindSet || earlierOfferIdSet {
+			if command.Choice != designcontrolcontracts.UC01DecisionWithhold {
+				return nil, fmt.Errorf("review feedback requires an ordinary withhold")
+			}
+			if confirmationFlags != 0 {
+				return nil, fmt.Errorf("review feedback cannot include final confirmations")
+			}
+			if !feedbackKindSet {
+				return nil, fmt.Errorf("review feedback requires --feedback-kind")
+			}
+			command.FeedbackKind = designcontrolcontracts.UC01FeedbackKind(feedbackKind)
+			switch command.FeedbackKind {
+			case designcontrolcontracts.UC01FeedbackKindClearCorrection, designcontrolcontracts.UC01FeedbackKindUnresolvedDecision:
+				if earlierOfferIdSet {
+					return nil, fmt.Errorf("--earlier-offer-id requires affectsEarlierApproval")
+				}
+			case designcontrolcontracts.UC01FeedbackKindAffectsEarlierApproval:
+				if !earlierOfferIdSet || strings.TrimSpace(earlierOfferId) == "" {
+					return nil, fmt.Errorf("affectsEarlierApproval requires --earlier-offer-id")
+				}
+				earlier := earlierOfferId
+				command.EarlierOfferId = &earlier
+			default:
+				return nil, fmt.Errorf("unsupported review feedback kind")
 			}
 		}
 		return command, nil
