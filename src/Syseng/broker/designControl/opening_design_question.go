@@ -15,6 +15,9 @@ func stageOpeningDesign(invocation string, typed owner.UC01DesignResult, trace O
 		if typed.StageEvidence != nil || trace.CaptureAction != "" || trace.OrderAction != "" {
 			return nil, errors.New("unexpected evidence on missing-needs question")
 		}
+		if trace.Question != "" {
+			typed.Reason = trace.Question
+		}
 	case "the next selected stage is awaiting its inputs":
 		if typed.StageEvidence == nil || trace.CaptureAction != "captureRequiredInformation" || trace.OrderAction != "selectOrder" {
 			return nil, errors.New("missing evidence on complete interview question")
