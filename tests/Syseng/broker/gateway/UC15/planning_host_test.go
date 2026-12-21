@@ -26,8 +26,10 @@ func TestLivePlanningHost(t *testing.T) {
 	scope := bc.EvidenceScope{ProjectId: a.Caller.ProjectId, SnapshotId: "v1"}
 	outcome := "Plan completes."
 	revision := pc.PlanningRevision{
-		RevisionKey: scope.SnapshotId, ScenarioNames: []string{"Plan"},
-		TasksByIdentity: []bc.ImplementationTask{{SourceElement: "Plan", ObservableOutcome: &outcome}},
+		RevisionKey: scope.SnapshotId, ScenarioNames: []string{"Plan", "Missing", "Declared", "Resolved", "Unordered"},
+		DeclaredLinks:         []bc.PrerequisiteLink{{Dependent: "Declared", Prerequisite: "Unknown"}},
+		IndeterminateOrderFor: []string{"Unordered"},
+		TasksByIdentity:       []bc.ImplementationTask{{SourceElement: "Plan", ObservableOutcome: &outcome}},
 	}
 	rules := []bc.ConfiguredPlanningRule{{Content: "all"}}
 	config := broker.PlanningHostConfig{
@@ -37,7 +39,7 @@ func TestLivePlanningHost(t *testing.T) {
 			Scope: scope, Revision: revision,
 			RuleBindings: []modeladapter.PlanningRuleBinding{{
 				Configured: rules,
-				Resolved:   []bc.ResolvedPlanningRule{{Content: "all"}},
+				Resolved:   []bc.ResolvedPlanningRule{{Content: "all", PrerequisiteLinks: []bc.PrerequisiteLink{{Dependent: "Resolved", Prerequisite: "Unknown"}}}},
 			}},
 		},
 	}
@@ -56,6 +58,17 @@ func TestLivePlanningHost(t *testing.T) {
 		}
 		if (<-replies).(api.PlanningRuleReply).Outcome != "configured" {
 			return fmt.Errorf("configuration failed")
+		}
+		// Missing tasks are evidence for the selected scope, not a host startup error.
+		for _, selection := range []string{"Missing", "Declared", "Resolved", "Unordered"} {
+			requests <- api.StartPlanning{ModelRevision: "v1", ScenarioSelections: []string{selection}}
+			if err := h.Engineer(ctx, api.EngineerWorkflowPort{Request: requests, Reply: replies}, engineer, make(chan api.PlanningReply)); err != nil {
+				return err
+			}
+			gap := (<-replies).(api.PlanningReply)
+			if gap.Outcome != "blockingModelGap" || gap.ReturnedPlan != nil || len(gap.Details) == 0 {
+				return fmt.Errorf("%s gap: %+v", selection, gap)
+			}
 		}
 		start := api.StartPlanning{ModelRevision: "v1", ScenarioSelections: []string{"Plan"}}
 		op, fp, err := gateway.BindCatalogCall(start)

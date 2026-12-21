@@ -78,7 +78,7 @@ func newProtectedPlanningReaderState(scope bc.EvidenceScope, projection Planning
 		if err != nil {
 			return nil, err
 		}
-		if err := validatePlanningRuleBinding(state.revision, binding); err != nil {
+		if err := validatePlanningRuleBinding(binding); err != nil {
 			return nil, err
 		}
 		if _, exists := state.ruleByHash[identity]; exists {
@@ -89,6 +89,7 @@ func newProtectedPlanningReaderState(scope bc.EvidenceScope, projection Planning
 	return state, nil
 }
 
+// Missing task rows are evidence for UC02 InspectScope to assess after selection.
 func validatePlanningRevision(revision pc.PlanningRevision) error {
 	tasks := make(map[string]struct{}, len(revision.TasksByIdentity))
 	for _, task := range revision.TasksByIdentity {
@@ -108,13 +109,10 @@ func validatePlanningRevision(revision pc.PlanningRevision) error {
 		if _, exists := scenarios[name]; exists {
 			return errors.New("Planning projection contains a duplicate scenario identity")
 		}
-		if _, exists := tasks[name]; !exists {
-			return errors.New("Planning scenario is missing its task projection")
-		}
 		scenarios[name] = struct{}{}
 	}
 	for _, link := range revision.DeclaredLinks {
-		if err := validatePlanningLink(link, tasks); err != nil {
+		if err := validatePlanningLink(link); err != nil {
 			return err
 		}
 	}
@@ -122,14 +120,11 @@ func validatePlanningRevision(revision pc.PlanningRevision) error {
 		if strings.TrimSpace(key) == "" || key != strings.TrimSpace(key) {
 			return errors.New("Planning projection contains an incomplete indeterminate-order identity")
 		}
-		if _, exists := tasks[key]; !exists {
-			return errors.New("Planning indeterminate-order evidence has no task projection")
-		}
 	}
 	return nil
 }
 
-func validatePlanningRuleBinding(revision pc.PlanningRevision, binding PlanningRuleBinding) error {
+func validatePlanningRuleBinding(binding PlanningRuleBinding) error {
 	if len(binding.Configured) == 0 {
 		return errors.New("Planning rule binding requires a nonempty configuration")
 	}
@@ -143,14 +138,13 @@ func validatePlanningRuleBinding(revision pc.PlanningRevision, binding PlanningR
 	if binding.Blocker != nil && strings.TrimSpace(*binding.Blocker) == "" {
 		return errors.New("Planning rule binding contains an empty blocker")
 	}
-	tasks := planningTaskIdentities(revision)
 	for _, rule := range binding.Resolved {
 		if configured[rule.Content] == 0 {
 			return errors.New("Planning rule binding resolves text outside its exact configuration")
 		}
 		configured[rule.Content]--
 		for _, link := range rule.PrerequisiteLinks {
-			if err := validatePlanningLink(link, tasks); err != nil {
+			if err := validatePlanningLink(link); err != nil {
 				return err
 			}
 		}
@@ -165,25 +159,11 @@ func validatePlanningRuleBinding(revision pc.PlanningRevision, binding PlanningR
 	return nil
 }
 
-func validatePlanningLink(link bc.PrerequisiteLink, tasks map[string]struct{}) error {
+func validatePlanningLink(link bc.PrerequisiteLink) error {
 	if strings.TrimSpace(link.Dependent) == "" || strings.TrimSpace(link.Prerequisite) == "" {
 		return errors.New("Planning projection contains an incomplete prerequisite link")
 	}
-	if _, exists := tasks[link.Dependent]; !exists {
-		return errors.New("Planning prerequisite dependent has no task projection")
-	}
-	if _, exists := tasks[link.Prerequisite]; !exists {
-		return errors.New("Planning prerequisite target has no task projection")
-	}
 	return nil
-}
-
-func planningTaskIdentities(revision pc.PlanningRevision) map[string]struct{} {
-	tasks := make(map[string]struct{}, len(revision.TasksByIdentity))
-	for _, task := range revision.TasksByIdentity {
-		tasks[task.SourceElement] = struct{}{}
-	}
-	return tasks
 }
 
 func planningConfigurationIdentity(configured []bc.ConfiguredPlanningRule) (string, error) {
