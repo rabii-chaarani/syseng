@@ -94,6 +94,9 @@ func (s *CheckedReview) reviewWithContext(ctx context.Context, cmd api.ReviewCom
 		s.Presented = offer
 		return api.ReviewReceipt{Outcome: api.UC01OutcomeQuestion, Reason: "awaiting an engineer response", Offer: copyOffer(*offer), ProposedScenario: s.scenarioTerms()}
 	case api.DecideReviewOffer:
+		if c.FinalConfirmation != nil {
+			return rejected
+		}
 		if s.Consumed {
 			rejected.ScenarioOutcome = s.scenarioDecision(ctx, c)
 			return rejected

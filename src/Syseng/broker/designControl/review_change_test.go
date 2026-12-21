@@ -47,6 +47,11 @@ func TestReviewChange(t *testing.T) {
 		t.Fatal("stale approval advanced the corrected draft")
 	}
 	stale.OfferId = presentation.Offer.OfferId
+	mixed := stale
+	mixed.FinalConfirmation = &api.UC01FinalConfirmation{ArchitectureReviewed: true, ExpectedBehaviourConfirmed: true, SimplicityConfirmed: true}
+	if s.review(mixed).Outcome != api.UC01OutcomeRejected || s.Consumed {
+		t.Fatal("ordinary vote accepted protected final fields")
+	}
 	stale.Choice = owner.UC01DecisionWithhold
 	if s.review(stale).Outcome != api.UC01OutcomeQuestion {
 		t.Fatal("withhold refused")
