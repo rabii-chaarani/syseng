@@ -85,7 +85,13 @@ func (g *OperationGateway) planWithInputs(ctx context.Context, proof bc.Planning
 				return zero, err
 			}
 			candidate = update.Planning.Plan != nil
-			if err := g.sendPlanningCommitResponse(ctx, receipt); err != nil {
+			// Once Records has committed, the owner must accept that fact even
+			// if the invocation ends before the reply can be delivered.
+			ackCtx := ctx
+			if receipt != nil && receipt.Committed && receipt.Blocker == nil && g.PlanningLifetime != nil {
+				ackCtx = g.PlanningLifetime
+			}
+			if err := g.sendPlanningCommitResponse(ackCtx, receipt); err != nil {
 				return zero, err
 			}
 		case result, ok := <-g.Plans.Staged:
