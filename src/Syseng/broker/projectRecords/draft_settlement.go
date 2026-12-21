@@ -33,6 +33,9 @@ func persistDraft(ctx context.Context, tx *sql.Tx, p preparedDraft, version stri
 	if err != nil || ledger == nil || !currentInputs(ledger, schedule.Schedule, o.Draft) || replaceAfterDecision(ctx, tx, p, ledger, schedule) != nil {
 		return errDraftDenied
 	}
+	if err := retireSupersededScenarios(ctx, tx, project, o.Commit.ExpectedPrevious, ledger); err != nil {
+		return err
+	}
 	schedule.Version = version
 	return writeDesignRows(ctx, tx, project, []designRow{
 		{designRecord, "current", ledger}, {"design-version", "current", version},

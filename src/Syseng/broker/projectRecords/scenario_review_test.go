@@ -12,7 +12,7 @@ func TestScenarioReview(t *testing.T) {
 	for _, which := range []string{"accept", "withhold", "decline", "changed terms", "wrong reviewer", "stale preflight", "absent"} {
 		t.Run(which, func(t *testing.T) {
 			ctx := t.Context()
-			_, a, w, o := draftFixture(t)
+			store, a, w, o := draftFixture(t)
 			src, err := w.Edit(o)(ctx, a, designCheck)
 			if err != nil {
 				t.Fatal(err)
@@ -90,6 +90,32 @@ func TestScenarioReview(t *testing.T) {
 			target.ScenarioId = "other"
 			unavailable()
 			target.ScenarioId = terms.Request.ScenarioName
+			if which == "withhold" {
+				head, err := w.DraftHead(ctx, a, bc.UC01DraftPreparationRead{StageName: "Needs", Exchange: bc.EvidenceExchange{InvocationId: "change", RequestId: "read"}}, designCheck())
+				if err != nil || head.Correction == nil {
+					t.Fatal("missing correction", err)
+				}
+				o.Commit.ExpectedDesignVersion = head.Version
+				o.Commit.ExpectedPrevious = &src.Revision
+				o.Commit.Source.Overlay = []bc.SourceFile{{Path: "model/main.sysml", Contents: "package Pump { part def Motor; }"}}
+				o.Draft.Revision.RevisionKey = "corrected"
+				o.Draft.Revision.Fingerprint = draftDigest(draftJSON(t, o.Commit.Source.Overlay))
+				o.Commit.Source.Revision = o.Draft.Revision
+				o.Work.Candidate.Fingerprint = o.Draft.Revision.Fingerprint
+				head.Ledger.Working = []api.UC01Draft{o.Draft}
+				head.Ledger.CommittedKeys = append(head.Ledger.CommittedKeys, "corrected")
+				o.Reassessed = &head.Ledger
+				o.Correction = head.Correction
+				o.Pending = head.Read.Schedule.PendingStages
+				if _, err := w.Edit(o)(ctx, a, designCheck); err != nil {
+					t.Fatal("correction failed", err)
+				}
+				prior, err := readRecord[bc.UC01ScenarioAgreementRecord](ctx, store.db, "proj", "", "", scenarioReviewKind, "Needs")
+				if err != nil || prior == nil || prior.RetiredBy == nil || prior.RetiredBy.Cause != bc.UC01ScenarioRetirementCauseSuperseded {
+					t.Fatal("committed correction did not retire prior agreement", err)
+				}
+				unavailable()
+			}
 			if which == "accept" {
 				reopened, err := handle(ctx, caller, api.ReopenApprovedStage{ApprovedRevision: src.Revision})
 				if err != nil || reopened.Outcome != api.UC01OutcomeAccepted {

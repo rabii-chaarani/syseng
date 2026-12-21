@@ -28,7 +28,7 @@ func settleScenarioReview(ctx context.Context, tx *sql.Tx, p string, reg bc.UC01
 		return errDraftDenied
 	}
 	if after.Reopened != nil && before.Reopened == nil {
-		return retireScenario(ctx, tx, p, *after.Reopened)
+		return retireScenario(ctx, tx, p, *after.Reopened, bc.UC01ScenarioRetirementCauseReopened)
 	}
 	if after.Scenario == nil {
 		return nil
@@ -70,7 +70,7 @@ func validScenario(r *bc.UC01ScenarioAgreementRecord, source bc.UC01WorkingDraft
 	return a == nil || sameScenarioValue(a.ReviewedOffer, scope.Offer) && a.ReviewedScenario == w.Proposal && sameScenarioValue(a.Verified, w.Verified)
 }
 
-func retireScenario(ctx context.Context, tx *sql.Tx, p string, rev api.UC01RevisionBinding) error {
+func retireScenario(ctx context.Context, tx *sql.Tx, p string, rev api.UC01RevisionBinding, cause bc.UC01ScenarioRetirementCause) error {
 	record, err := readRecord[bc.UC01ScenarioAgreementRecord](ctx, tx, p, "", "", scenarioReviewKind, rev.StageName)
 	if err != nil || record == nil {
 		return err
@@ -78,7 +78,7 @@ func retireScenario(ctx context.Context, tx *sql.Tx, p string, rev api.UC01Revis
 	if record.Review.Offer.Draft.Revision != rev || record.RetiredBy != nil {
 		return nil
 	}
-	record.RetiredBy = &bc.UC01ScenarioAgreementRetirement{Previous: record.Review, Cause: bc.UC01ScenarioRetirementCauseReopened}
+	record.RetiredBy = &bc.UC01ScenarioAgreementRetirement{Previous: record.Review, Cause: cause}
 	return writeDesignRows(ctx, tx, p, []designRow{{scenarioReviewKind, rev.StageName, record}})
 }
 
@@ -91,4 +91,23 @@ func sameScenarioValue[T any](a, b T) bool {
 	}
 	right, err := json.Marshal(b)
 	return err == nil && bytes.Equal(left, right)
+}
+
+// Supersession invalidates both the changed working revision and dependent
+// stages marked for revalidation in this same owner transaction.
+func retireSupersededScenarios(ctx context.Context, tx *sql.Tx, project string, previous *api.UC01RevisionBinding, ledger *bc.UC01ReviewLedger) error {
+	if previous == nil {
+		return nil
+	}
+	if err := retireScenario(ctx, tx, project, *previous, bc.UC01ScenarioRetirementCauseSuperseded); err != nil {
+		return err
+	}
+	for _, draft := range ledger.Working {
+		if slices.Contains(ledger.Revalidate, draft.Revision.StageName) {
+			if err := retireScenario(ctx, tx, project, draft.Revision, bc.UC01ScenarioRetirementCauseSuperseded); err != nil {
+				return err
+			}
+		}
+	}
+	return nil
 }
