@@ -34,42 +34,41 @@ func (g *OperationGateway) StartPlanningForDelivery(ctx context.Context, caller 
 	if current.Planning != nil || current.PlanningSaveRead != nil {
 		return zero, nil, errors.New("planning ID already in use")
 	}
-	return g.planWithInputs(ctx, proof, start, nil)
+	var staged *planningSaveOperation
+	reply, err := g.planWithInputs(ctx, proof, start, nil, &staged)
+	return g.planningDelivery(reply, staged, err)
 }
 
-func (g *OperationGateway) planWithInputs(ctx context.Context, proof bc.PlanningAdmissionProof, call api.WorkflowCall, record *bc.RequestEvidence) (api.PlanningReply, func(context.Context, api.PlanningReply) error, error) {
+func (g *OperationGateway) planWithInputs(ctx context.Context, proof bc.PlanningAdmissionProof, call api.WorkflowCall, record *bc.RequestEvidence, staged **planningSaveOperation) (api.PlanningReply, error) {
 	var zero api.PlanningReply
 	id, caller := proof.RequestIdentity, proof.Caller
 	key := planningReplyKey{caller: caller, request: id}
 	accepted := g.planningInputs[key]
 	result, err := accepted.Evaluate(ctx, proof, call, record, planning.InputReaders{Revision: g.PlanningRevision, Configuration: g.readPlanningRules, Resolution: g.PlanningRules})
 	if err != nil {
-		return zero, nil, err
+		return zero, err
 	}
 	if result.RequestId != id || result.Recipient != caller.PrincipalId || result.ReturnedPlan != nil {
-		return zero, nil, errors.New("unbound planning response")
-	}
-	if result.Record != nil && result.Record.Plan != nil {
-		return zero, nil, errors.New("private planning candidate requires governed save")
+		return zero, errors.New("unbound planning response")
 	}
 	reply := api.PlanningReply{RequestId: id, Outcome: result.Outcome, Details: result.Details}
 	if result.Outcome == "refused" {
-		return reply, nil, nil
+		return reply, nil
 	}
 	if result.Record == nil || result.Record.RequestId != id || result.Record.CallerId != caller.PrincipalId {
-		return zero, nil, errors.New("unbound planning record")
+		return zero, errors.New("unbound planning record")
 	}
 	accepted.Pending = result.Pending
 	accepted.Identity, err = bc.PlanningRecordIdentity(caller, nil, *result.Record)
 	if err != nil {
-		return zero, nil, err
+		return zero, err
 	}
 	receipt, err := g.writePlanningRecords(ctx, &bc.ProjectRecordUpdate{Caller: caller, Planning: result.Record})
 	if err != nil {
-		return zero, nil, err
+		return zero, err
 	}
 	if receipt == nil || !receipt.Committed || receipt.Blocker != nil {
-		return zero, nil, errors.New("planning record not accepted")
+		return zero, errors.New("planning record not accepted")
 	}
 	if g.planningInputs == nil {
 		g.planningInputs = make(map[planningReplyKey]planning.AcceptedInput)
@@ -79,5 +78,8 @@ func (g *OperationGateway) planWithInputs(ctx context.Context, proof bc.Planning
 	} else {
 		g.planningInputs[key] = accepted
 	}
-	return reply, nil, nil
+	if result.Record.Plan != nil {
+		return g.continueRetainedPlanning(ctx, caller, api.ContinuePlanning{RequestId: id}, staged)
+	}
+	return reply, nil
 }

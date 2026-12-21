@@ -28,6 +28,23 @@ func (gateway *OperationGateway) readPlanningRequest(ctx context.Context, caller
 		receipt.Status == brokercontracts.PlanningInputReadStatusObserved {
 		identity, err := brokercontracts.PlanningRecordIdentity(caller, receipt.EstablishedPin, *result.Planning)
 		if err == nil && receipt.PayloadIdentity != nil && *receipt.PayloadIdentity == identity {
+			// A newly staged candidate has independent live pin evidence. Join it
+			// only to the exact open record read from Records, before the first fence.
+			if result.Planning.Plan != nil && !result.Planning.Closed && result.PlanningSaveRead == nil && receipt.EstablishedPin == nil {
+				accepted, live := gateway.planningInputs[planningReplyKey{caller: caller, request: id}]
+				if live {
+					if accepted.Identity != identity || receipt.AcceptedStateIdentity == nil || *receipt.AcceptedStateIdentity != identity {
+						return nil, errors.New("staged candidate changed")
+					}
+					bound, err := brokercontracts.PlanningSavePayloadIdentity(caller, &accepted.Pin, *result.Planning)
+					if err != nil {
+						return nil, err
+					}
+					receipt.EstablishedPin = &accepted.Pin
+					receipt.PayloadIdentity = &bound
+					receipt.AcceptedStateIdentity = &bound
+				}
+			}
 			return result, nil
 		}
 	}

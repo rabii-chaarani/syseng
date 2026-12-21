@@ -17,6 +17,10 @@ func (gateway *OperationGateway) ContinuePlanning(ctx context.Context, caller co
 func (gateway *OperationGateway) ContinuePlanningForDelivery(ctx context.Context, caller contracts.AuthenticatedCaller, request contracts.ContinuePlanning) (contracts.PlanningReply, func(context.Context, contracts.PlanningReply) error, error) {
 	var staged *planningSaveOperation
 	reply, err := gateway.continuePlanning(ctx, caller, request, &staged)
+	return gateway.planningDelivery(reply, staged, err)
+}
+
+func (gateway *OperationGateway) planningDelivery(reply contracts.PlanningReply, staged *planningSaveOperation, err error) (contracts.PlanningReply, func(context.Context, contracts.PlanningReply) error, error) {
 	if err != nil || staged == nil {
 		return reply, nil, err
 	}

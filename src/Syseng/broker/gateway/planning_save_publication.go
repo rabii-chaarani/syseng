@@ -122,6 +122,7 @@ func (gateway *OperationGateway) finishPlanningDelivery(key planningReplyKey, ap
 		return
 	}
 	delete(gateway.pendingPlanningDelivery, key)
+	delete(gateway.planningInputs, key)
 	for _, refusal := range application.RefusedRetries {
 		if waiter := operation.waiting[refusal.InvocationId]; waiter != nil {
 			waiter <- contracts.PlanningReply{RequestId: refusal.RequestIdentity, Outcome: "refused"}
