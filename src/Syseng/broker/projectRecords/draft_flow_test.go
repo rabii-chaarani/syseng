@@ -16,7 +16,7 @@ import (
 )
 
 func TestDesignFlow(t *testing.T) {
-	for _, variant := range []string{"edited", "unchanged", "removed"} {
+	for _, variant := range []string{"edited", "unchanged", "removed", "clarify", "upstream"} {
 		t.Run(variant, func(t *testing.T) { designFlow(t, variant) })
 	}
 }
@@ -119,6 +119,51 @@ func designFlow(t *testing.T, variant string) {
 	checked, tx, err := design.Submit(t.Context(), a, next, designCheck)
 	if err != nil || tx == nil || checked.Offered == nil || !observedPump || len(checked.Offered.Draft.Inputs) != 1 || checked.Offered.Draft.Inputs[0] != earlier[0] {
 		t.Fatalf("approved source absent during later review: %+v %v %v", checked.CheckEvidence, observedPump, err)
+	}
+	if variant == "clarify" || variant == "upstream" {
+		h := dc.NewCheckedReviewHandler(tx)
+		shown, err := h(t.Context(), caller, api.ReadReviewOffer{StageName: "Use cases"})
+		if err != nil || shown.Offer == nil {
+			t.Fatal("missing checked use case", err)
+		}
+		vote := api.DecideReviewOffer{OfferId: shown.Offer.OfferId, DraftId: shown.Offer.Draft.DraftId, Choice: "withhold", FeedbackKind: "unresolvedDecision"}
+		if variant == "upstream" {
+			vote.FeedbackKind = "affectsEarlierApproval"
+			vote.EarlierOfferId = &got.Offer.OfferId
+		}
+		held, err := h(t.Context(), caller, vote)
+		if err != nil || held.Outcome != api.UC01OutcomeQuestion {
+			t.Fatal("withhold", held, err)
+		}
+		next.Draft.Files[0].Contents = "package PumpUseCases { part motor : Pump::Motor; part backup : Pump::Motor; }"
+		a.AttemptId = "blocked"
+		prompt, blocked, err := design.Submit(t.Context(), a, next, designCheck)
+		if err != nil || blocked != nil || prompt.Offered != nil || prompt.Outcome != api.UC01OutcomeQuestion || prompt.Reason == "" || len(prompt.Current.Approved) != 0 {
+			t.Errorf("missing safe next prompt: %+v %v", prompt, err)
+		}
+		if variant == "upstream" {
+			if held.EarlierRevision == nil || *held.EarlierRevision != earlier[0] {
+				t.Fatal("wrong earlier approval")
+			}
+			reopened, err := h(t.Context(), caller, api.ReopenApprovedStage{ApprovedRevision: *held.EarlierRevision})
+			if err != nil || reopened.Outcome != api.UC01OutcomeAccepted {
+				t.Fatal("explicit reopen", err)
+			}
+			earlier = nil
+			call.Draft.Files[0].Contents = "package Pump { part def Motor; part def Spare; }"
+			next = call
+		} else {
+			vote.FeedbackKind = "clearCorrection"
+			if retry, err := h(t.Context(), caller, vote); err != nil || retry.Outcome != api.UC01OutcomeRetry {
+				t.Fatal("clarify", retry, err)
+			}
+		}
+		a.AttemptId = "corrected"
+		changed, fresh, err := design.Submit(t.Context(), a, next, designCheck)
+		if err != nil || fresh == nil || changed.Offered == nil || changed.Offered.OfferId == vote.OfferId || changed.Offered.Draft.Revision.StageName != next.Draft.StageName || len(changed.Current.Approved) != len(earlier) {
+			t.Fatalf("no fresh corrected offer: %+v %v", changed, err)
+		}
+		return
 	}
 	next.Draft.Files[0].Path = "model/main.sysml"
 	if _, _, err := design.Submit(t.Context(), a, next, designCheck); err == nil {

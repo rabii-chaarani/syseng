@@ -48,6 +48,14 @@ func (d GovernedDesign) Submit(ctx context.Context, a api.AgentAttempt, call api
 	}
 	h, err := d.Records.DraftHead(ctx, a, bc.UC01DraftPreparationRead{StageName: p.StageName, Exchange: exchange()}, check())
 	if err != nil {
+		var pending *designwork.PendingFeedback
+		if errors.As(err, &pending) && pending.Snapshot == p.BaseRevision {
+			reason := "Which decision on the withheld draft needs clarification before revision?"
+			if pending.Earlier {
+				reason = "Should the engineer reopen the earlier approval before revision?"
+			}
+			return owner.UC01StageReview{Outcome: api.UC01OutcomeQuestion, Reason: reason, Withheld: true}, nil, nil
+		}
 		return empty, nil, err
 	}
 	if p.BaseRevision != h.Read.Base.Scope.SnapshotId || h.Read.CurrentStage != p.StageName {

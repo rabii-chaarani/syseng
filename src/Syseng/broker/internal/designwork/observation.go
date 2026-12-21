@@ -7,7 +7,16 @@ import (
 	api "github.com/rabii-chaarani/syseng/src/Syseng/contracts"
 )
 
+// PendingFeedback carries no protected decision data to the submission path.
+type PendingFeedback struct {
+	Snapshot string
+	Earlier  bool
+}
+
+func (*PendingFeedback) Error() string { return "engineer feedback pending" }
+
 type Correction struct {
+	EarlierDecision  bool
 	AwaitingFeedback bool
 	Version          string
 	Authority        bc.UC01DraftPolicyIdentity

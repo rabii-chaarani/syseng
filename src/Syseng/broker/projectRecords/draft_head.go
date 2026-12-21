@@ -27,8 +27,18 @@ func (w DraftWriter) DraftHead(ctx context.Context, a api.AgentAttempt, q bc.UC0
 		if err != nil || schedule == nil || !firstSame(ctx, tx, p, "design-version", schedule.Version) {
 			return errDraftDenied
 		}
+		key, err := readRecord[bc.UC01FirstNeedsEffectKey](ctx, tx, p, "", "", "uc01-first-consumed", "current")
+		if err != nil || key == nil || key.Caller != a.Caller {
+			return errDraftDenied
+		}
 		change, err := currentCorrection(ctx, tx, p, schedule.Version)
 		if err != nil {
+			if change != nil && change.AwaitingFeedback && change.Target.StageName == q.StageName {
+				authority, _, e := currentDraftRules(ctx, tx, w.Path, w.Anchor, bc.UC01AffectedDraft{Candidate: bc.UC01DraftCandidate{Base: key.Base}})
+				if e == nil && authority == change.Authority {
+					return &designwork.PendingFeedback{Snapshot: key.Base.Scope.SnapshotId, Earlier: change.EarlierDecision}
+				}
+			}
 			return errDraftDenied
 		}
 		if change != nil {
@@ -42,10 +52,6 @@ func (w DraftWriter) DraftHead(ctx context.Context, a api.AgentAttempt, q bc.UC0
 		}
 		ledger, err := readRecord[bc.UC01ReviewLedger](ctx, tx, p, "", "", designRecord, "current")
 		if err != nil || ledger == nil {
-			return errDraftDenied
-		}
-		key, err := readRecord[bc.UC01FirstNeedsEffectKey](ctx, tx, p, "", "", "uc01-first-consumed", "current")
-		if err != nil || key == nil || key.Caller != a.Caller {
 			return errDraftDenied
 		}
 		h = designwork.Head{Correction: change, Version: schedule.Version, Ledger: *ledger, Read: bc.UC01DraftReadSet{Request: q, CurrentStage: q.StageName, Schedule: &schedule.Schedule, Base: key.Base}}

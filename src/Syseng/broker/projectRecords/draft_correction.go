@@ -18,6 +18,7 @@ const correctionRecord = "uc01-protected-correction"
 // schedule membership nor a proposal from the agent is a reopening.
 func protectedChange(version string, authority bc.UC01DraftPolicyIdentity, raw []byte) (*designwork.Correction, error) {
 	var state struct {
+		EarlierRevision                      *api.UC01RevisionBinding
 		Reviewer                             api.AuthenticatedCaller
 		Reopened                             *api.UC01RevisionBinding
 		Withheld, Consumed, AwaitingFeedback bool
@@ -36,7 +37,7 @@ func protectedChange(version string, authority bc.UC01DraftPolicyIdentity, raw [
 	if target == nil {
 		return nil, nil
 	}
-	return &designwork.Correction{Version: version, Authority: authority, Target: *target, Decision: raw, AwaitingFeedback: state.AwaitingFeedback}, nil
+	return &designwork.Correction{Version: version, Authority: authority, Target: *target, Decision: raw, AwaitingFeedback: state.AwaitingFeedback, EarlierDecision: state.EarlierRevision != nil}, nil
 }
 
 func currentCorrection(ctx context.Context, tx *sql.Tx, project, version string) (*designwork.Correction, error) {
@@ -45,7 +46,7 @@ func currentCorrection(ctx context.Context, tx *sql.Tx, project, version string)
 		return nil, err
 	}
 	if c.AwaitingFeedback {
-		return nil, errDraftDenied
+		return c, errDraftDenied
 	}
 	return c, nil
 }
