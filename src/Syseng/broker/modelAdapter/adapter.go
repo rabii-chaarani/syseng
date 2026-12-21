@@ -164,6 +164,9 @@ func (a *Adapter) handle(ctx context.Context, call contracts.ModelEvidenceCall) 
 	if a.Scope.ProjectId == "" || a.Scope.SnapshotId == "" {
 		return blocked(call.Scope, "model adapter scope is not configured")
 	}
+	if call.RegisteredDraftValidation != nil {
+		return a.registeredValidation(ctx, call)
+	}
 	if call.Scenario != nil && call.Operation != contracts.ModelEvidenceOperationExercise && call.Operation != contracts.ModelEvidenceOperationPrepareExercise {
 		return blocked(call.Scope, "scenario input is only supported for exercise preparation or execution")
 	}
@@ -357,6 +360,12 @@ func (a Adapter) validate(ctx context.Context, call contracts.ModelEvidenceCall)
 		result.Blocker = stringPointer(commandFailure("OpenSysML validation", stderr, runErr))
 		if runErr == nil {
 			result.Blocker = stringPointer("OpenSysML could not validate the selected model")
+		}
+	}
+	if call.RegisteredDraftValidation != nil {
+		result.Diagnostics, err = architectureChecks(ctx, validationRoot, sysml, sources)
+		if err != nil {
+			result.Blocker = stringPointer(err.Error())
 		}
 	}
 	return result
