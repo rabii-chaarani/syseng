@@ -3,6 +3,7 @@ package gateway
 import (
 	"context"
 	"errors"
+	"reflect"
 	"strings"
 	"sync/atomic"
 
@@ -94,6 +95,15 @@ func sendEarlySimulation(ctx context.Context, port chan<- brokercontracts.Workfl
 
 func (admission *EngineerEarlySimulation) awaitReply(ctx context.Context) (contracts.EarlySimulationReply, error) {
 	expected := *admission.pending
+	// A canceled owner still needs its staged send drained, but a later
+	// request must never lend its context to the retired effect session.
+	defer func() {
+		if admission.session != nil {
+			admission.session.close()
+			admission.session = nil
+		}
+	}()
+	var terminal *brokercontracts.UC01EarlyTerminal
 	for {
 		select {
 		case <-ctx.Done():
@@ -109,7 +119,14 @@ func (admission *EngineerEarlySimulation) awaitReply(ctx context.Context) (contr
 				}
 				continue
 			}
+			if err := ctx.Err(); err != nil {
+				return contracts.EarlySimulationReply{}, err
+			}
 			receipt := admission.session.handle(ctx, call)
+			if lookup := receipt.TerminalLookup; lookup != nil && lookup.Terminal != nil {
+				evidence := *lookup.Terminal
+				terminal = &evidence
+			}
 			if err := sendEarlySimulationReceipt(ctx, admission.design.EarlySimulationReceipt, receipt); err != nil {
 				return contracts.EarlySimulationReply{}, err
 			}
@@ -128,11 +145,7 @@ func (admission *EngineerEarlySimulation) awaitReply(ctx context.Context) (contr
 				continue
 			}
 			admission.pending = nil
-			if admission.session != nil {
-				admission.session.close()
-				admission.session = nil
-			}
-			if !correlatedEarlySimulationReply(reply, expected) || len(result.Effects) != 0 {
+			if !observedEarlyReply(admission.session, terminal, reply) || !correlatedEarlySimulationReply(reply, expected) || len(result.Effects) != 0 {
 				return contracts.EarlySimulationReply{}, errors.New("Design Control returned uncorrelated or unapproved early simulation data")
 			}
 			if err := ctx.Err(); err != nil {
@@ -158,4 +171,19 @@ func correlatedEarlySimulationReply(reply contracts.EarlySimulationReply, expect
 	}
 	return reply.EarlyEvidence.Scenario.ScenarioId == expected.ScenarioId &&
 		reply.EarlyEvidence.Scenario.ObservedRevision == expected.Revision
+}
+
+func observedEarlyReply(session *earlySimulationGatewaySession, terminal *brokercontracts.UC01EarlyTerminal, reply contracts.EarlySimulationReply) bool {
+	if session == nil || !reflect.DeepEqual(session.run, reply.Started) {
+		return false
+	}
+	if reply.EarlyEvidence == nil {
+		return true
+	}
+	if session.accepted == nil || terminal == nil || session.run == nil || terminal.Run != *session.run {
+		return false
+	}
+	scenario := reply.EarlyEvidence.Scenario
+	return reflect.DeepEqual(scenario.Request, session.accepted.Verified.Terms.Request) &&
+		scenario.Disposition == terminal.Disposition && scenario.ExpectedBehaviourObserved == (terminal.ExpectedBehaviourObserved != nil && *terminal.ExpectedBehaviourObserved)
 }

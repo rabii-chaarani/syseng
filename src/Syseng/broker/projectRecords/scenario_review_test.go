@@ -117,9 +117,24 @@ func TestScenarioReview(t *testing.T) {
 				unavailable()
 			}
 			if which == "accept" {
+				entered := false
+				check := func(r *bc.UC01ScenarioAgreementRecord) error {
+					entered = true
+					if r.Accepted == nil || r.Accepted.Verified.Terms != terms || store.db.Stats().InUse != 1 {
+						t.Fatal("entry must observe agreement inside live Records transaction")
+					}
+					return nil
+				}
+				if err := w.WithScenarioAgreement(ctx, caller, target, check); err != nil || !entered {
+					t.Fatal("current entry unavailable", err)
+				}
+				entered = false
 				reopened, err := handle(ctx, caller, api.ReopenApprovedStage{ApprovedRevision: src.Revision})
 				if err != nil || reopened.Outcome != api.UC01OutcomeAccepted {
 					t.Fatal(reopened, err)
+				}
+				if err := w.WithScenarioAgreement(ctx, caller, target, check); err == nil || entered {
+					t.Fatal("entered after reopen")
 				}
 				unavailable()
 			}
