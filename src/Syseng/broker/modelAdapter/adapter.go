@@ -21,6 +21,7 @@ import (
 	"github.com/rabii-chaarani/syseng/src/Syseng/modelvalue"
 )
 
+const windowsSysMLSHA256 = "a91a577842370b08daf3f4fd3a1c76e5f59a7010399281bcffe2952dd5e233a6"
 const pinnedSysMLSHA256 = "fd1619dd5f68586709e543d39d1f6cd7bbfcfdd6d38f1169325acf07e9d380fe"
 
 type Adapter struct {
@@ -696,6 +697,9 @@ func (a Adapter) pinnedSysML() (string, error) {
 		return "", fmt.Errorf("verify pinned OpenSysML executable: %w", err)
 	}
 	expected := pinnedSysMLSHA256
+	if windowsWorker {
+		expected = windowsSysMLSHA256
+	}
 	// The portable verification worker uses the Linux release from setup-codex-cloud.sh.
 	if runtime.GOOS == "linux" && runtime.GOARCH == "amd64" {
 		expected = "5306c9fc65b8491f428daa1a2e0d38c5a276cbe11bb10bdb2169b8b5ef2d8a60"

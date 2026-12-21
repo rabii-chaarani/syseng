@@ -11,10 +11,10 @@ import (
 const windowsWorker = true
 
 func runWorker(ctx context.Context, _, scratch, executable string, args ...string) ([]byte, []byte, error) {
-	return run(ctx, scratch, executable, args...)
+	return runPinnedWindowsWorker(ctx, scratch, executable, windowsSysMLSHA256, args...)
 }
 
-func run(ctx context.Context, dir, executable string, args ...string) (stdout, stderr []byte, err error) {
+func runPinnedWindowsWorker(ctx context.Context, dir, executable, expectedSHA256 string, args ...string) (stdout, stderr []byte, err error) {
 	if err := workerAvailability(); err != nil {
 		return nil, nil, err
 	}
@@ -26,6 +26,9 @@ func run(ctx context.Context, dir, executable string, args ...string) (stdout, s
 		return nil, nil, err
 	}
 	defer func() { err = errors.Join(err, workerInfrastructure(image.file.Close())) }()
+	if err := image.checkPin(expectedSHA256); err != nil {
+		return nil, nil, err
+	}
 	sid, err := newWorkerSID()
 	if err != nil {
 		return nil, nil, err
