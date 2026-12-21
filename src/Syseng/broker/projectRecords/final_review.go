@@ -94,6 +94,28 @@ func (w DraftWriter) FinalReview(
 	}
 	defer tx.Rollback()
 
+	var current *savedFinalReview
+	var currentRaw []byte
+	if offerID != "" {
+		current, currentRaw, err = loadScopedRecord[savedFinalReview](ctx, tx, caller, finalReviewRecord, offerID)
+		if err != nil || current == nil {
+			return errDraftDenied
+		}
+		// A settled retry retrieves history. A later reopening can invalidate
+		// live status, but cannot change a decision that already committed.
+		if current.Settled {
+			authority, err := w.currentFinalAuthority(ctx, tx, caller, current.Head)
+			if err != nil || !validSavedFinalReview(ctx, tx, *current, caller, offerID, current.Head, authority) ||
+				!current.confirmed(ctx, tx) {
+				return errDraftDenied
+			}
+			next, _, _, err := apply(current.Head, current.State)
+			if next != nil {
+				return errDraftDenied
+			}
+			return err
+		}
+	}
 	head, err := w.assemblyHead(ctx, tx)
 	if err != nil {
 		return errDraftDenied
@@ -102,8 +124,6 @@ func (w DraftWriter) FinalReview(
 	if err != nil {
 		return errDraftDenied
 	}
-	var current *savedFinalReview
-	var currentRaw []byte
 	var previous []byte
 	var currentPointer *finalReviewPointer
 	currentPointer, err = readRecord[finalReviewPointer](ctx, tx, caller.ProjectId, "", "", finalReviewCurrentRecord, "current")
@@ -114,8 +134,9 @@ func (w DraftWriter) FinalReview(
 	if offerID == "" {
 		if currentPointer != nil && currentPointer.Version == head.Version && sameCaller(currentPointer.Caller, caller) {
 			current, currentRaw, err = loadScopedRecord[savedFinalReview](ctx, tx, caller, finalReviewRecord, currentPointer.OfferID)
-			if err != nil || current == nil || !validSavedFinalReview(*current, caller, currentPointer.OfferID, head, authority) ||
-				current.Settled != currentPointer.Settled || current.Withheld != currentPointer.Withheld || current.Approved != currentPointer.Approved {
+			if err != nil || current == nil || !validSavedFinalReview(ctx, tx, *current, caller, currentPointer.OfferID, head, authority) ||
+				current.Settled != currentPointer.Settled || current.Withheld != currentPointer.Withheld || current.Approved != currentPointer.Approved ||
+				(current.Settled && !current.confirmed(ctx, tx)) {
 				return errDraftDenied
 			}
 			previous = append([]byte(nil), current.State...)
@@ -125,12 +146,11 @@ func (w DraftWriter) FinalReview(
 			return errDraftDenied
 		}
 	} else {
-		current, currentRaw, err = loadScopedRecord[savedFinalReview](ctx, tx, caller, finalReviewRecord, offerID)
-		if err != nil || current == nil || !validSavedFinalReview(*current, caller, offerID, head, authority) {
+		if !validSavedFinalReview(ctx, tx, *current, caller, offerID, head, authority) {
 			return errDraftDenied
 		}
 		previous = append([]byte(nil), current.State...)
-		if !current.Settled && (currentPointer == nil || currentPointer.OfferID != offerID || currentPointer.Version != head.Version || !sameCaller(currentPointer.Caller, caller)) {
+		if currentPointer == nil || currentPointer.OfferID != offerID || currentPointer.Version != head.Version || !sameCaller(currentPointer.Caller, caller) {
 			return errDraftDenied
 		}
 	}
@@ -199,12 +219,8 @@ func (w DraftWriter) FinalReview(
 	if err := replaceRecordTx(ctx, tx, caller, finalReviewRecord, offerID, currentRaw, &updated); err != nil {
 		return err
 	}
-	checkpoint := finalReviewCheckpoint{
-		Caller: caller, OfferID: offerID, Version: head.Version, Head: head,
-		Authority: authority, Settled: true, Withheld: withheld, Approved: approved,
-	}
 	if err := writeDesignRows(ctx, tx, caller.ProjectId, []designRow{
-		{finalReviewCheckpointRecord, offerID, checkpoint},
+		{finalReviewCheckpointRecord, offerID, updated.checkpoint()},
 		{finalReviewCurrentRecord, "current", finalReviewPointer{
 			Caller: caller, OfferID: offerID, Version: head.Version,
 			Settled: true, Withheld: withheld, Approved: approved,
@@ -228,8 +244,11 @@ func (w DraftWriter) currentFinalAuthority(ctx context.Context, tx *sql.Tx, call
 	return id, nil
 }
 
-func validSavedFinalReview(saved savedFinalReview, caller api.AuthenticatedCaller, offerID string, head designwork.Head, authority bc.UC01DraftPolicyIdentity) bool {
-	return sameCaller(saved.Caller, caller) && saved.OfferID == offerID && saved.Version == head.Version &&
+func validSavedFinalReview(ctx context.Context, tx *sql.Tx, saved savedFinalReview, caller api.AuthenticatedCaller, offerID string, head designwork.Head, authority bc.UC01DraftPolicyIdentity) bool {
+	binding, err := readRecord[finalReviewAttemptBinding](ctx, tx, caller.ProjectId, "", "", finalReviewAttemptRecord, offerID)
+	expected := finalReviewAttemptBinding{Caller: caller, OfferID: offerID, Version: head.Version, Head: head, Authority: authority}
+	return err == nil && binding != nil && reflect.DeepEqual(*binding, expected) &&
+		sameCaller(saved.Caller, caller) && saved.OfferID == offerID && saved.Version == head.Version &&
 		reflect.DeepEqual(saved.Head, head) && saved.Authority == authority && json.Valid(saved.State)
 }
 
@@ -303,4 +322,20 @@ func finalReviewAttemptAvailable(ctx context.Context, tx *sql.Tx, project string
 		}
 	}
 	return rows.Err()
+}
+
+func (s savedFinalReview) checkpoint() finalReviewCheckpoint {
+	return finalReviewCheckpoint{
+		Caller: s.Caller, OfferID: s.OfferID, Version: s.Version, Head: s.Head,
+		Authority: s.Authority, Settled: s.Settled, Withheld: s.Withheld, Approved: s.Approved,
+	}
+}
+
+func (s savedFinalReview) confirmed(ctx context.Context, tx *sql.Tx) bool {
+	withheld, approved, err := validateFinalReviewState(s.State, s.OfferID, true)
+	if err != nil || withheld != s.Withheld || approved != s.Approved {
+		return false
+	}
+	record, err := readRecord[finalReviewCheckpoint](ctx, tx, s.Caller.ProjectId, "", "", finalReviewCheckpointRecord, s.OfferID)
+	return err == nil && record != nil && reflect.DeepEqual(*record, s.checkpoint())
 }

@@ -3,7 +3,6 @@ package projectRecords
 import (
 	"context"
 	"database/sql"
-	"reflect"
 
 	bc "github.com/rabii-chaarani/syseng/src/Syseng/broker/contracts"
 	api "github.com/rabii-chaarani/syseng/src/Syseng/contracts"
@@ -34,14 +33,12 @@ func (w DraftWriter) FinalStatus(ctx context.Context, attempt api.AgentAttempt, 
 		}) {
 			return err
 		}
-		checkpoint, err := readRecord[finalReviewCheckpoint](ctx, tx, attempt.Caller.ProjectId, "", "", finalReviewCheckpointRecord, pointer.OfferID)
-		if err != nil || checkpoint == nil {
+		saved, _, err := loadScopedRecord[savedFinalReview](ctx, tx, pointer.Caller, finalReviewRecord, pointer.OfferID)
+		if err != nil || saved == nil {
 			return err
 		}
-		if checkpoint.OfferID == pointer.OfferID && checkpoint.Version == head.Version && checkpoint.Settled &&
-			checkpoint.Approved && !checkpoint.Withheld && sameCaller(checkpoint.Caller, pointer.Caller) &&
-			checkpoint.Authority == authority && reflect.DeepEqual(checkpoint.Head, head) &&
-			pointer.Approved && !pointer.Withheld {
+		if pointer.Approved && !pointer.Withheld && saved.Settled && saved.Approved && !saved.Withheld &&
+			validSavedFinalReview(ctx, tx, *saved, pointer.Caller, pointer.OfferID, head, authority) && saved.confirmed(ctx, tx) {
 			outcome = api.UC01OutcomeComplete
 		}
 		return nil

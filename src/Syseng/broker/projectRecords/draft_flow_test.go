@@ -260,6 +260,10 @@ func designFlow(t *testing.T, variant string) {
 	if err != nil || reopened.Outcome != api.UC01OutcomeAccepted {
 		t.Fatalf("reopen: %+v %v", reopened, err)
 	}
+	decision.DraftId = offer.Draft.DraftId
+	if recovered, err := dc.NewFinalReviewHandler(w, dc.FinalProviders{})(t.Context(), caller, decision); err != nil || recovered != receipt {
+		t.Fatalf("reopening lost the historical settlement: %+v %v", recovered, err)
+	}
 	if old, _ := design.FinalStatus(t.Context(), a, designCheck); old.Outcome == api.UC01OutcomeComplete {
 		t.Fatal("reopened assembly retained final approval")
 	}

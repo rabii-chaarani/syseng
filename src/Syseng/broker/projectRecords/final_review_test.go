@@ -134,6 +134,25 @@ func TestFinalReviewReservationSettlementReplayAndStatus(t *testing.T) {
 	}); err == nil {
 		t.Fatal("changed terminal replay was accepted")
 	}
+	if _, err := reopened.db.ExecContext(ctx, "UPDATE project_records SET record_key='hidden' WHERE project_id=? AND record_type=?", caller.ProjectId, finalReviewAttemptRecord); err != nil {
+		t.Fatal(err)
+	}
+	if got, _ := w.FinalStatus(ctx, attempt, designCheck()); got == api.UC01OutcomeComplete {
+		t.Error("agent saw completion without a reservation")
+	}
+	if _, err := reopened.db.ExecContext(ctx, "UPDATE project_records SET record_key='final-attempt-1' WHERE project_id=? AND record_type=?", caller.ProjectId, finalReviewAttemptRecord); err != nil {
+		t.Fatal(err)
+	}
+	// An incomplete settlement cannot prove the result after a lost reply.
+	if _, err := reopened.db.ExecContext(ctx, "DELETE FROM project_records WHERE project_id=? AND record_type=?", caller.ProjectId, finalReviewCheckpointRecord); err != nil {
+		t.Fatal(err)
+	}
+	if err := w.FinalReview(ctx, caller, "final-attempt-1", func(designwork.Head, []byte) ([]byte, string, bool, error) {
+		t.Fatal("replayed settlement without its checkpoint")
+		return nil, "", false, nil
+	}); err == nil {
+		t.Fatal("missing checkpoint did not block recovery")
+	}
 }
 
 func TestFinalReviewWithholdingAllowsFreshUniqueOffer(t *testing.T) {
@@ -275,5 +294,28 @@ func TestFinalReviewRequiresCurrentAssemblyOnDecision(t *testing.T) {
 	}
 	if got, err := w.FinalStatus(ctx, designAttempt(t, w.Store), designCheck()); err != nil || got != api.UC01OutcomeQuestion {
 		t.Fatalf("stale final status = %q, %v; want question", got, err)
+	}
+}
+
+func TestFinalReviewRequiresDurableReservation(t *testing.T) {
+	ctx := t.Context()
+	s, _, w, caller := finalReviewFixture(t)
+	if err := w.FinalReview(ctx, caller, "", func(designwork.Head, []byte) ([]byte, string, bool, error) {
+		return []byte(`{"withheld":false}`), "reserved", false, nil
+	}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.db.ExecContext(ctx, "DELETE FROM project_records WHERE project_id=? AND record_type=?", caller.ProjectId, finalReviewAttemptRecord); err != nil {
+		t.Fatal(err)
+	}
+	for _, id := range []string{"reserved", ""} {
+		called := false
+		err := w.FinalReview(ctx, caller, id, func(designwork.Head, []byte) ([]byte, string, bool, error) {
+			called = true
+			return nil, "", false, nil
+		})
+		if err == nil || called {
+			t.Errorf("review %q proceeded without durable reservation", id)
+		}
 	}
 }
