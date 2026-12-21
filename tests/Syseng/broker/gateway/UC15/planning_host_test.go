@@ -10,6 +10,7 @@ import (
 	"github.com/rabii-chaarani/syseng/src/Syseng/broker"
 	bc "github.com/rabii-chaarani/syseng/src/Syseng/broker/contracts"
 	"github.com/rabii-chaarani/syseng/src/Syseng/broker/gateway"
+	modeladapter "github.com/rabii-chaarani/syseng/src/Syseng/broker/modelAdapter"
 	pc "github.com/rabii-chaarani/syseng/src/Syseng/broker/planning/contracts"
 	records "github.com/rabii-chaarani/syseng/src/Syseng/broker/projectRecords"
 	api "github.com/rabii-chaarani/syseng/src/Syseng/contracts"
@@ -22,20 +23,26 @@ func TestLivePlanningHost(t *testing.T) {
 	defer cancel()
 	a := agentAttempt("start", "syseng_plan_start")
 	p := storedPolicy(a, true)
-	config := broker.PlanningHostConfig{Profile: a.ProfileId, ToolAvailable: func(context.Context, string) (bool, error) { return true, nil }}
+	scope := bc.EvidenceScope{ProjectId: a.Caller.ProjectId, SnapshotId: "v1"}
+	outcome := "Plan completes."
+	revision := pc.PlanningRevision{
+		RevisionKey: scope.SnapshotId, ScenarioNames: []string{"Plan"},
+		TasksByIdentity: []bc.ImplementationTask{{SourceElement: "Plan", ObservableOutcome: &outcome}},
+	}
+	rules := []bc.ConfiguredPlanningRule{{Content: "all"}}
+	config := broker.PlanningHostConfig{
+		Profile:       a.ProfileId,
+		ToolAvailable: func(context.Context, string) (bool, error) { return true, nil },
+		Evidence: &modeladapter.PlanningEvidenceProjection{
+			Scope: scope, Revision: revision,
+			RuleBindings: []modeladapter.PlanningRuleBinding{{
+				Configured: rules,
+				Resolved:   []bc.ResolvedPlanningRule{{Content: "all"}},
+			}},
+		},
+	}
 	for _, op := range []string{"syseng_plan_start", "syseng_plan_continue"} {
 		config.Policies = append(config.Policies, records.CurrentAttemptPolicyConfig{Caller: a.Caller, Operation: op, PolicyRevision: p.PolicyRevision, Workflow: p.Workflow, Step: p.Step, RequiredTool: op, RequiredStep: p.RequiredStep, StepPermits: true})
-	}
-	config.Revision = func(_ context.Context, k bc.PlanningInputReadKey) (*pc.PlanningRevision, bc.PlanningInputReadReceipt, error) {
-		outcome, pin := "verified", "pinned"
-		revision := pc.PlanningRevision{RevisionKey: "v1", ScenarioNames: []string{"Plan"}, TasksByIdentity: []bc.ImplementationTask{{SourceElement: "Plan", ObservableOutcome: &outcome}}}
-		hash, err := bc.PlanningInputIdentity(revision)
-		return &revision, bc.PlanningInputReadReceipt{Read: k, Status: bc.PlanningInputReadStatusObserved, EstablishedPin: &pin, PayloadIdentity: &hash}, err
-	}
-	config.Rules = func(_ context.Context, k bc.PlanningInputReadKey, rules []bc.ConfiguredPlanningRule) (pc.PlanningRuleResolutionObservation, bc.PlanningInputReadReceipt, error) {
-		result := pc.PlanningRuleResolutionObservation{Status: pc.AcquisitionStatusEstablished, BoundToAdmittedCall: true, PinnedKey: *k.PinnedRevisionKey, ConfigurationKey: *k.ConfigurationIdentity, Rules: []bc.ResolvedPlanningRule{{Content: rules[0].Content}}}
-		hash, err := bc.PlanningInputIdentity(result)
-		return result, bc.PlanningInputReadReceipt{Read: k, Status: bc.PlanningInputReadStatusObserved, PayloadIdentity: &hash, EstablishedPin: k.PinnedRevisionKey, EstablishedConfiguration: k.ConfigurationIdentity}, err
 	}
 	path := filepath.Join(t.TempDir(), "planning.sqlite")
 	var received api.PlanningReply
@@ -92,5 +99,78 @@ func TestLivePlanningHost(t *testing.T) {
 	})
 	if err != nil {
 		t.Fatal(err)
+	}
+}
+
+func TestPlanningHostKeepsExistingReaderConstructor(t *testing.T) {
+	t.Setenv("SYSENG_ENABLE_PLAN_START", "1")
+	t.Setenv("SYSENG_ENABLE_PLANNING_SAVE_RECEIPTS", "1")
+	ctx, cancel := context.WithTimeout(t.Context(), 10*time.Second)
+	defer cancel()
+	config := broker.PlanningHostConfig{
+		Profile:       "planning-profile",
+		ToolAvailable: func(context.Context, string) (bool, error) { return true, nil },
+		Revision: func(context.Context, bc.PlanningInputReadKey) (*pc.PlanningRevision, bc.PlanningInputReadReceipt, error) {
+			return nil, bc.PlanningInputReadReceipt{}, nil
+		},
+		Rules: func(context.Context, bc.PlanningInputReadKey, []bc.ConfiguredPlanningRule) (pc.PlanningRuleResolutionObservation, bc.PlanningInputReadReceipt, error) {
+			return pc.PlanningRuleResolutionObservation{}, bc.PlanningInputReadReceipt{}, nil
+		},
+	}
+	if err := broker.WithPlanningHost(ctx, filepath.Join(t.TempDir(), "planning.sqlite"), config, func(_ context.Context, h *broker.PlanningHost) error {
+		if h == nil {
+			return fmt.Errorf("planning host was not constructed")
+		}
+		return nil
+	}); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestPlanningHostRejectsMixedReaderSources(t *testing.T) {
+	t.Setenv("SYSENG_ENABLE_PLAN_START", "1")
+	t.Setenv("SYSENG_ENABLE_PLANNING_SAVE_RECEIPTS", "1")
+	scope := bc.EvidenceScope{ProjectId: "project-a", SnapshotId: "v1"}
+	config := broker.PlanningHostConfig{
+		Profile:       "planning-profile",
+		ToolAvailable: func(context.Context, string) (bool, error) { return true, nil },
+		Evidence: &modeladapter.PlanningEvidenceProjection{
+			Scope: scope, Revision: pc.PlanningRevision{RevisionKey: scope.SnapshotId},
+		},
+		Revision: func(context.Context, bc.PlanningInputReadKey) (*pc.PlanningRevision, bc.PlanningInputReadReceipt, error) {
+			return nil, bc.PlanningInputReadReceipt{}, nil
+		},
+		Rules: func(context.Context, bc.PlanningInputReadKey, []bc.ConfiguredPlanningRule) (pc.PlanningRuleResolutionObservation, bc.PlanningInputReadReceipt, error) {
+			return pc.PlanningRuleResolutionObservation{}, bc.PlanningInputReadReceipt{}, nil
+		},
+	}
+	called := false
+	err := broker.WithPlanningHost(t.Context(), filepath.Join(t.TempDir(), "planning.sqlite"), config, func(context.Context, *broker.PlanningHost) error {
+		called = true
+		return nil
+	})
+	if err == nil || called {
+		t.Fatalf("mixed immutable evidence and callback readers were accepted: called=%t, err=%v", called, err)
+	}
+}
+
+func TestPlanningHostKeepsAdmissionDisabledByDefault(t *testing.T) {
+	t.Setenv("SYSENG_ENABLE_PLAN_START", "0")
+	t.Setenv("SYSENG_ENABLE_PLANNING_SAVE_RECEIPTS", "1")
+	scope := bc.EvidenceScope{ProjectId: "project-a", SnapshotId: "v1"}
+	config := broker.PlanningHostConfig{
+		Profile:       "planning-profile",
+		ToolAvailable: func(context.Context, string) (bool, error) { return true, nil },
+		Evidence: &modeladapter.PlanningEvidenceProjection{
+			Scope: scope, Revision: pc.PlanningRevision{RevisionKey: scope.SnapshotId},
+		},
+	}
+	called := false
+	err := broker.WithPlanningHost(t.Context(), filepath.Join(t.TempDir(), "planning.sqlite"), config, func(context.Context, *broker.PlanningHost) error {
+		called = true
+		return nil
+	})
+	if err == nil || called {
+		t.Fatalf("disabled Planning host was constructed: called=%t, err=%v", called, err)
 	}
 }
