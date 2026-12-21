@@ -56,11 +56,11 @@ jobs:
               if ($case -notin $passed) { throw "Missing native pass for $case" }
             }
           }
-          Test-NativePackage './src/Syseng/broker/modelAdapter' '^TestWindowsWorkerImage' @('TestWindowsWorkerImagePin')
           Test-NativePackage './tests/Syseng/broker' '^TestWindowsPipe' @(
-            'TestWindowsPipeLocalDispatch', 'TestWindowsPipeWrongRole', 'TestWindowsPipeRemoteRefusal',
+            'TestWindowsPipeRejectsAmbiguousEnvelopes', 'TestWindowsPipeLocalDispatch', 'TestWindowsPipeWrongRole', 'TestWindowsPipeRemoteRefusal',
             'TestWindowsPipeExecutableIdentity', 'TestWindowsPipeDisabled', 'TestWindowsPipeCancellation',
             'TestWindowsPipeReplyLifetime', 'TestWindowsPipeDisconnectCancelsHandler', 'TestWindowsPipeConnectCancelRace')
+          Test-NativePackage './src/Syseng/broker/modelAdapter' '^TestWindowsWorkerImage' @('TestWindowsWorkerImagePin')
           go vet ./src/Syseng/broker ./tests/Syseng/broker
           if ($LASTEXITCODE -ne 0) { throw 'Windows broker vet failed' }
       - name: Verify the Windows worker and teardown
