@@ -5,6 +5,7 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+	"strings"
 	"testing"
 	"time"
 
@@ -194,5 +195,21 @@ func TestArtifactSetupAdmission(t *testing.T) {
 				t.Fatal("invalid setup call admitted", got, err)
 			}
 		})
+	}
+}
+
+func TestArtifactSetupIndependentCategories(t *testing.T) {
+	t.Setenv("SYSENG_ENABLE_ARTIFACT_SETUP", "1")
+	name := "Plant::Pump"
+	for usage, category := range map[string]string{"part motor": "internal parts", "port power": "interfaces"} {
+		source := strings.Replace(setupModel, usage, strings.Fields(usage)[0], 1)
+		got, err := runSetup(t, setupAdapter(t, source), api.GenerateComponentStructure{Model: setupSelection, Selection: &name, IntendedUse: "setup"}, 0)
+		if err != nil {
+			t.Fatal(err)
+		}
+		r := got.(api.ComponentStructureReply)
+		if r.Structure != nil || r.Failure == nil || !slices.Equal(r.Failure.UnresolvedCategories, []string{category}) {
+			t.Errorf("%s: %+v", usage, r.Failure)
+		}
 	}
 }

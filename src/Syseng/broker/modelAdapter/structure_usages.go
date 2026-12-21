@@ -3,8 +3,7 @@ package modeladapter
 import "github.com/rabii-chaarani/syseng/src/Syseng/broker/contracts"
 
 func effectiveStructureUsages(definition apiElement, byID map[string]apiElement) (contracts.CategoryEvidence, contracts.CategoryEvidence, map[string]struct{}, bool) {
-	partNames := make([]string, 0)
-	portNames := make([]string, 0)
+	var parts, ports []string
 	usageIDs := make(map[string]struct{}, len(definition.EffectiveUsage))
 	complete := hasCompletedProperty(definition, "usage")
 	for _, reference := range definition.EffectiveUsage {
@@ -17,9 +16,12 @@ func effectiveStructureUsages(definition apiElement, byID map[string]apiElement)
 		if usage.IsLibraryElement {
 			continue
 		}
-		if !appendEffectiveUsageName(usage, &partNames, &portNames) {
-			complete = false
+		switch usage.Type {
+		case "PartUsage":
+			parts = append(parts, usage.Name)
+		case "PortUsage":
+			ports = append(ports, usage.Name)
 		}
 	}
-	return structureCategory(complete, partNames), structureCategory(complete, portNames), usageIDs, complete
+	return structureUsageCategory(complete, parts), structureUsageCategory(complete, ports), usageIDs, complete
 }

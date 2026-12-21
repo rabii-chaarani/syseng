@@ -1,16 +1,16 @@
 package modeladapter
 
-func appendEffectiveUsageName(usage apiElement, parts, ports *[]string) bool {
-	if usage.Type != "PartUsage" && usage.Type != "PortUsage" {
-		return true
+import (
+	"slices"
+
+	"github.com/rabii-chaarani/syseng/src/Syseng/broker/contracts"
+)
+
+// A missing name prevents resolving this list, but the usage ID still
+// identifies the dependency client and other usage categories remain valid.
+func structureUsageCategory(known bool, names []string) contracts.CategoryEvidence {
+	if slices.Contains(names, "") {
+		return structureCategory(false, nil)
 	}
-	if usage.Name == "" {
-		return false
-	}
-	if usage.Type == "PartUsage" {
-		*parts = append(*parts, usage.Name)
-		return true
-	}
-	*ports = append(*ports, usage.Name)
-	return true
+	return structureCategory(known, names)
 }
