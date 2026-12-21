@@ -26,3 +26,7 @@ func PlanningRecordIdentity(caller contractbase.AuthenticatedCaller, pin *string
 	}
 	return PlanningInputIdentity([]any{caller, pin, record})
 }
+
+func PlanningCallerRole(role contractbase.CallerRole) bool {
+	return role == contractbase.CallerRoleEngineer || PlanningAdmissionEnabled() && role == contractbase.CallerRoleAgent
+}

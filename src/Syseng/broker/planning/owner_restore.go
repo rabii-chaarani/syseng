@@ -175,7 +175,7 @@ func validatePlanningRestoreContext(checkpoint brokercontracts.PlanningSaveCheck
 		return emptyContext, admission, emptyRecord, "", emptyRecord, errors.New("Planning restore has an unsupported admission variant")
 	}
 	if original.Exchange.RequestId != planningSaveRequestID || original.EffectId == "" ||
-		original.EffectId != original.Exchange.InvocationId || original.Caller.Role != sysengcontracts.CallerRoleEngineer ||
+		original.EffectId != original.Exchange.InvocationId || !brokercontracts.PlanningCallerRole(original.Caller.Role) ||
 		admitted.InvocationId != original.Exchange.InvocationId || admitted.RequestId != original.PlanningRequestId ||
 		admitted.RequestIdentity != original.PlanningRequestId || admitted.AuthenticatedCaller != original.Caller.PrincipalId ||
 		!admitted.AdmittedToOwner || admitted.PriorEffects != planningcontracts.PlanningRequestEffectAuthoritySettled ||
