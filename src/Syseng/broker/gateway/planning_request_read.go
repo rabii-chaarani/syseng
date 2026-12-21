@@ -26,7 +26,7 @@ func (gateway *OperationGateway) readPlanningRequest(ctx context.Context, caller
 	}
 	if result.Planning != nil && result.Planning.RequestId == id && result.Planning.CallerId == caller.PrincipalId &&
 		receipt.Status == brokercontracts.PlanningInputReadStatusObserved {
-		identity, err := brokercontracts.PlanningSavePayloadIdentity(caller, receipt.EstablishedPin, *result.Planning)
+		identity, err := brokercontracts.PlanningRecordIdentity(caller, receipt.EstablishedPin, *result.Planning)
 		if err == nil && receipt.PayloadIdentity != nil && *receipt.PayloadIdentity == identity {
 			return result, nil
 		}

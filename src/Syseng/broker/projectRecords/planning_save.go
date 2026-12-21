@@ -806,6 +806,17 @@ func readDurablePlanningRequest(ctx context.Context, db *sql.DB, caller sysengco
 		}
 	}
 	var identity *string
+	if record.Plan == nil && brokercontracts.PlanningAdmissionEnabled() {
+		value, err := brokercontracts.PlanningRecordIdentity(caller, pin, *record)
+		if err != nil {
+			return nil, err
+		}
+		receipt.PayloadIdentity = &value
+		receipt.AcceptedStateIdentity = &value
+		if record.Closed {
+			receipt.AcceptedPhase = brokercontracts.AcceptedPlanningReadPhaseClosed
+		}
+	}
 	if record.Plan != nil && len(record.Plan.Tasks) != 0 {
 		acceptedIdentity, err := brokercontracts.PlanningSavePayloadIdentity(caller, pin, *record)
 		if err == nil {

@@ -10,7 +10,7 @@ import (
 )
 
 func readUnknownContinuationRequest(dispatch brokercontracts.WorkflowDispatch) (contracts.ContinuePlanning, error) {
-	if strings.TrimSpace(dispatch.InvocationId) == "" || dispatch.Caller.Role != contracts.CallerRoleEngineer ||
+	if strings.TrimSpace(dispatch.InvocationId) == "" || (dispatch.Caller.Role != contracts.CallerRoleEngineer && !(brokercontracts.PlanningAdmissionEnabled() && dispatch.Caller.Role == contracts.CallerRoleAgent)) ||
 		strings.TrimSpace(dispatch.Caller.PrincipalId) == "" || strings.TrimSpace(dispatch.Caller.ProjectId) == "" {
 		return contracts.ContinuePlanning{}, errors.New("planning requires an authenticated engineer caller")
 	}

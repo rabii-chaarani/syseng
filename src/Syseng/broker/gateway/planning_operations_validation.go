@@ -3,6 +3,7 @@ package gateway
 import (
 	"context"
 	"errors"
+	brokercontracts "github.com/rabii-chaarani/syseng/src/Syseng/broker/contracts"
 	"strings"
 
 	"github.com/rabii-chaarani/syseng/src/Syseng/contracts"
@@ -18,7 +19,7 @@ func validatePlanningContinuation(ctx context.Context, gateway *OperationGateway
 	if err := ctx.Err(); err != nil {
 		return err
 	}
-	if caller.Role != contracts.CallerRoleEngineer || strings.TrimSpace(caller.PrincipalId) == "" ||
+	if (caller.Role != contracts.CallerRoleEngineer && !(brokercontracts.PlanningAdmissionEnabled() && caller.Role == contracts.CallerRoleAgent)) || strings.TrimSpace(caller.PrincipalId) == "" ||
 		strings.TrimSpace(caller.ProjectId) == "" || strings.TrimSpace(request.RequestId) == "" {
 		return errors.New("planning continuation requires an authenticated engineer and request ID")
 	}

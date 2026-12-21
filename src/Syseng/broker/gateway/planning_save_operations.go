@@ -60,6 +60,9 @@ func (gateway *OperationGateway) continueRetainedPlanning(ctx context.Context, c
 		return gateway.receivePlanningReply(ctx, request.RequestId)
 	}
 	active := current.Planning
+	if brokercontracts.PlanningAdmissionEnabled() && active.Closed && active.Plan == nil && current.PlanningRead.AcceptedPhase == brokercontracts.AcceptedPlanningReadPhaseClosed {
+		return contracts.PlanningReply{RequestId: request.RequestId, Outcome: "refused"}, nil
+	}
 	if !gateway.SolePlanningOwner {
 		return contracts.PlanningReply{}, errors.New("the local Planning owner is not established")
 	}
