@@ -34,12 +34,32 @@ func (g *OperationGateway) StartPlanningForDelivery(ctx context.Context, caller 
 	if current.Planning != nil || current.PlanningSaveRead != nil {
 		return zero, nil, errors.New("planning ID already in use")
 	}
-	result, err := planning.AdmitStart(ctx, proof, start, g.PlanningRevision)
+	return g.planWithInputs(ctx, proof, start, nil)
+}
+
+func (g *OperationGateway) planWithInputs(ctx context.Context, proof bc.PlanningAdmissionProof, call api.WorkflowCall, record *bc.RequestEvidence) (api.PlanningReply, func(context.Context, api.PlanningReply) error, error) {
+	var zero api.PlanningReply
+	id, caller := proof.RequestIdentity, proof.Caller
+	key := planningReplyKey{caller: caller, request: id}
+	accepted := g.planningInputs[key]
+	result, err := accepted.Evaluate(ctx, proof, call, record, planning.InputReaders{Revision: g.PlanningRevision, Configuration: g.readPlanningRules, Resolution: g.PlanningRules})
 	if err != nil {
 		return zero, nil, err
 	}
-	if result.RequestId != id || result.Recipient != caller.PrincipalId || result.Record == nil || result.ReturnedPlan != nil {
+	if result.RequestId != id || result.Recipient != caller.PrincipalId || result.ReturnedPlan != nil {
 		return zero, nil, errors.New("unbound planning response")
+	}
+	reply := api.PlanningReply{RequestId: id, Outcome: result.Outcome, Details: result.Details}
+	if result.Outcome == "refused" {
+		return reply, nil, nil
+	}
+	if result.Record == nil || result.Record.RequestId != id || result.Record.CallerId != caller.PrincipalId {
+		return zero, nil, errors.New("unbound planning record")
+	}
+	accepted.Pending = result.Pending
+	accepted.Identity, err = bc.PlanningRecordIdentity(caller, nil, *result.Record)
+	if err != nil {
+		return zero, nil, err
 	}
 	receipt, err := g.writePlanningRecords(ctx, &bc.ProjectRecordUpdate{Caller: caller, Planning: result.Record})
 	if err != nil {
@@ -48,5 +68,13 @@ func (g *OperationGateway) StartPlanningForDelivery(ctx context.Context, caller 
 	if receipt == nil || !receipt.Committed || receipt.Blocker != nil {
 		return zero, nil, errors.New("planning record not accepted")
 	}
-	return api.PlanningReply{RequestId: id, Outcome: result.Outcome, Details: result.Details}, nil, nil
+	if g.planningInputs == nil {
+		g.planningInputs = make(map[planningReplyKey]planning.AcceptedInput)
+	}
+	if result.Record.Closed {
+		delete(g.planningInputs, key)
+	} else {
+		g.planningInputs[key] = accepted
+	}
+	return reply, nil, nil
 }

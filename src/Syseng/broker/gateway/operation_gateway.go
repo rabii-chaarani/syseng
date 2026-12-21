@@ -20,6 +20,8 @@ type OperationGateway struct {
 	ToolAvailable     func(context.Context, string) (bool, error)
 	SolePlanningOwner bool
 	PlanningRevision  planning.RevisionReader
+	PlanningRules     planning.RuleReader
+	planningInputs    map[planningReplyKey]planning.AcceptedInput
 	// PlanningLifetime owns settlement after the authenticated caller has received its reply.
 	PlanningLifetime context.Context
 	// BindAgentCall derives the catalog operation and fingerprint from the typed request.

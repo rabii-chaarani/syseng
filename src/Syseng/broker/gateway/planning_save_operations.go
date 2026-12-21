@@ -66,6 +66,11 @@ func (gateway *OperationGateway) continueRetainedPlanning(ctx context.Context, c
 	if !gateway.SolePlanningOwner {
 		return contracts.PlanningReply{}, errors.New("the local Planning owner is not established")
 	}
+	if brokercontracts.PlanningAdmissionEnabled() && active.Plan == nil && !active.Closed && current.PlanningRead.AcceptedStateIdentity != nil && *current.PlanningRead.AcceptedStateIdentity == *current.PlanningRead.PayloadIdentity {
+		proof := brokercontracts.PlanningAdmissionProof{Caller: caller, Exchange: brokercontracts.EvidenceExchange{InvocationId: dispatch.InvocationId, RequestId: "admission"}, RequestIdentity: request.RequestId, OwnerIdentity: *current.PlanningRead.AcceptedStateIdentity}
+		reply, _, err := gateway.planWithInputs(ctx, proof, request, active)
+		return reply, err
+	}
 	if active.CallerId != caller.PrincipalId || active.RequestId != request.RequestId || active.Closed ||
 		active.Plan == nil || len(active.UnresolvedSelections) != 0 || len(request.Corrections) != 0 {
 		return contracts.PlanningReply{}, errors.New("the authenticated request has no available retained save")

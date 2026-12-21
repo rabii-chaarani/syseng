@@ -733,6 +733,9 @@ func validPlanningInputRead(caller sysengcontracts.AuthenticatedCaller, read bro
 }
 
 func readDurablePlanningRequest(ctx context.Context, db *sql.DB, caller sysengcontracts.AuthenticatedCaller, key brokercontracts.PlanningInputReadKey) (*brokercontracts.ProjectRecordsResult, error) {
+	if key.Kind == brokercontracts.PlanningInputReadKindConfiguredRules && brokercontracts.PlanningAdmissionEnabled() {
+		return readPlanningConfiguration(ctx, db, caller, key)
+	}
 	if !validPlanningInputRead(caller, key) {
 		return blockedRecords(invalidCallerBlocker), nil
 	}
