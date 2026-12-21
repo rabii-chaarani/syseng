@@ -24,6 +24,12 @@ func (w DraftWriter) Register(ctx context.Context, a api.AgentAttempt, r bc.UC01
 		if !validDraftIdentity(r.Exchange.InvocationId) || !validDraftIdentity(r.Exchange.RequestId) || !validDraftIdentity(r.EffectId) || !validDraftIdentity(r.Validation.AttemptId) || r.Validation.Sequence < 1 {
 			return errDraftDenied
 		}
+		for _, id := range []string{a.AttemptId, r.Validation.AttemptId, r.EffectId} {
+			reserved, err := readRecord[finalReviewAttemptBinding](ctx, tx, project, "", "", finalReviewAttemptRecord, id)
+			if err != nil || reserved != nil {
+				return errDraftDenied
+			}
+		}
 		prior, err := readRecord[registeredDraft](ctx, tx, project, "", "", registrationRecord, r.EffectId)
 		if err != nil || prior != nil {
 			return errDraftDenied
