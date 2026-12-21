@@ -9,7 +9,7 @@ permissions:
 
 jobs:
   verify:
-    if: github.event.pull_request.head.repo.full_name == github.repository && (github.head_ref == 'codex/m1-broker-services' || github.head_ref == 'codex/m2-gateway-deployment')
+    if: github.event.pull_request.head.repo.full_name == github.repository && (github.head_ref == 'codex/m1-broker-services' || github.head_ref == 'codex/lc-173-macos-broker-ipc' || github.head_ref == 'codex/m2-gateway-deployment')
     strategy:
       fail-fast: false
       matrix:
@@ -124,3 +124,39 @@ jobs:
           if required:
               sys.exit(f"Missing passing cases: {sorted(required)}")
           PY
+
+      - name: Verify ordinary macOS IPC and worker confinement
+        if: runner.os == 'macOS' && (github.head_ref == 'codex/lc-173-macos-broker-ipc' || github.head_ref == 'codex/m2-gateway-deployment')
+        shell: bash
+        env:
+          TMPDIR: /private/tmp
+        run: |
+          set -eo pipefail
+          go test -json -count=1 ./tests/Syseng/broker ./src/Syseng/broker/modelAdapter \
+            -run '^(TestDarwinUnixIPCSeparatesHostAndEngineerChannels|TestDarwinUnixPeerAuthenticationUsesProvisionedProcessGenerations|TestWorker.*|TestMacOSWorkerDefaultsToDisabled)$' \
+            | tee "$RUNNER_TEMP/worker.jsonl"
+          python3 - "$RUNNER_TEMP/worker.jsonl" <<'PY'
+          import json, sys
+          required = {
+              "TestDarwinUnixIPCSeparatesHostAndEngineerChannels",
+              "TestDarwinUnixPeerAuthenticationUsesProvisionedProcessGenerations",
+              "TestDarwinUnixPeerAuthenticationUsesProvisionedProcessGenerations/confined_worker_tree",
+              "TestWorkerCancellationKillsItsProcessGroup",
+              "TestWorkerWaitDrainsSameGroupAfterLeaderExits",
+              "TestWorkerWaitReportsCancellationAfterGracefulExit",
+              "TestWorkerRejectsExecutablePinMismatchBeforeLaunch",
+              "TestWorkerRequiresGrantBeforeLaunch",
+              "TestWorkerRejectsReplacedScratchBeforeLaunch",
+              "TestWorkerScopeAllowsScratchAndDeniesProjectAndProtectedIPC",
+              "TestWorkerGrantCannotReplayAfterPinFailure",
+              "TestWorkerGrantCopySharesAdmission",
+              "TestMacOSWorkerDefaultsToDisabled",
+          }
+          with open(sys.argv[1]) as stream:
+              for event in map(json.loads, stream):
+                  if event["Action"] == "pass":
+                      required.discard(event.get("Test"))
+          if required:
+              sys.exit(f"Missing passing test events: {sorted(required)}")
+          PY
+          go vet ./tests/Syseng/broker ./src/Syseng/broker/internal/workerlaunch
