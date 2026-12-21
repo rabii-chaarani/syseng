@@ -52,6 +52,11 @@ func readHeadSource(ctx context.Context, tx *sql.Tx, h *designwork.Head, k bc.UC
 			return errDraftDenied
 		}
 		if !slices.Contains(h.Ledger.Revalidate, r.StageName) {
+			src, err := readRecord[bc.UC01WorkingDraftSource](ctx, tx, p, "", "", draftSource, r.StageName)
+			if err != nil || src == nil || src.Base != k.Base || src.Revision != r || !slices.Equal(src.ObservedInputs, approval.ReviewedOffer.Draft.Inputs) {
+				return errDraftDenied
+			}
+			h.Sources = append(h.Sources, *src)
 			h.Read.ApprovedInputs = append(h.Read.ApprovedInputs, r)
 		}
 	}

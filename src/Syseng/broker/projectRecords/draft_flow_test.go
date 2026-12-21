@@ -28,27 +28,24 @@ func TestDesignFlow(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	req := make(chan bc.ModelEvidenceCall)
-	res := make(chan bc.ModelEvidenceResult)
 	worker := adapter.Adapter{SysML: sysml, Scope: o.Commit.Source.Base.Scope, SnapshotRoot: root}
-	go worker.Run(t.Context(), bc.ModelEvidencePort{Request: req, Result: res})
-	peer := bc.ModelEvidencePortPeer{Request: req, Result: res}
-	design := dc.GovernedDesign{Records: w, Validation: peer, Inspect: func(_ context.Context, q bc.ModelEvidenceCall) bc.ModelEvidenceResult {
-		if q.DraftReadSet == nil || q.DraftReadSet.FirstNeedsLineage == nil || q.DraftPredecessor != nil || q.Draft[0] != o.Commit.Source.Overlay[0] {
-			t.Fatal("unbound inspection")
-		}
-		return worker.InspectDraftEdit(t.Context(), q, func(_ context.Context, c bc.UC01DraftCandidate, elements []adapter.DraftElement) (adapter.DraftInventory, error) {
-			inv := adapter.DraftInventory{Candidate: c, ReadInputs: []api.UC01RevisionBinding{}, Elements: map[string]adapter.DraftElementInventory{}}
-			for _, e := range elements {
-				name := e.QualifiedName
-				if name == "" {
-					name = e.ID
-				}
-				inv.Elements[e.ID] = adapter.DraftElementInventory{Fingerprint: e.Fingerprint, ModelElements: []string{name}, ModelingPatterns: []string{e.Kind}, Slices: o.Draft.Slices}
+	var earlier []api.UC01RevisionBinding
+	observedPump := false
+	design := dc.GovernedDesign{Records: w, Open: worker.DraftSession(func(_ context.Context, c bc.UC01DraftCandidate, elements []adapter.DraftElement) (adapter.DraftInventory, error) {
+		inv := adapter.DraftInventory{Candidate: c, ReadInputs: append([]api.UC01RevisionBinding{}, earlier...), Elements: map[string]adapter.DraftElementInventory{}}
+		for _, e := range elements {
+			if c.StageName == "Use cases" && c.Fingerprint != "" && e.QualifiedName == "Pump" {
+				observedPump = true
 			}
-			return inv, nil
-		})
-	}}
+			name := e.QualifiedName
+			if name == "" {
+				name = e.ID
+			}
+			inv.Elements[e.ID] = adapter.DraftElementInventory{Fingerprint: e.Fingerprint, ModelElements: []string{name}, ModelingPatterns: []string{e.Kind}, Slices: o.Draft.Slices}
+		}
+		return inv, nil
+	})}
+	o.Commit.Source.Overlay[0].Contents = "package Pump { part def Motor; }"
 	problem, contextText := "Prevent leaks", "pump"
 	call := api.DesignCall{ProblemInput: &api.DesignInput{Text: &problem, SupportingMaterialReferences: []string{}}, NeedsInput: &api.UC01NeedsInformation{ProblemContext: &contextText, AffectedStakeholders: []string{"operators"}, DesiredOutcomes: []string{"containment"}, Rationale: []string{"safety"}}, Draft: &owner.DraftProposal{StageName: "Needs", BaseRevision: "snapshot", Files: o.Commit.Source.Overlay}}
 	if _, _, err := design.Submit(t.Context(), a, call, designCheck); err == nil {
@@ -75,5 +72,17 @@ func TestDesignFlow(t *testing.T) {
 	}
 	if _, _, err := design.Submit(t.Context(), a, call, designCheck); err == nil {
 		t.Fatal("edited approved head")
+	}
+
+	earlier = []api.UC01RevisionBinding{got.Offer.Draft.Revision}
+	next := api.DesignCall{Draft: &owner.DraftProposal{StageName: "Use cases", BaseRevision: "snapshot", Files: []bc.SourceFile{{Path: "model/use.sysml", Contents: "package PumpUseCases { part motor : Pump::Motor; }"}}}}
+	a.AttemptId = "two"
+	checked, tx, err := design.Submit(t.Context(), a, next, designCheck)
+	if err != nil || tx == nil || checked.Offered == nil || !observedPump || len(checked.Offered.Draft.Inputs) != 1 || checked.Offered.Draft.Inputs[0] != earlier[0] {
+		t.Fatalf("approved source absent during later review: %+v %v %v", checked.CheckEvidence, observedPump, err)
+	}
+	next.Draft.Files[0].Path = "model/main.sysml"
+	if _, _, err := design.Submit(t.Context(), a, next, designCheck); err == nil {
+		t.Fatal("shadowed approved source")
 	}
 }

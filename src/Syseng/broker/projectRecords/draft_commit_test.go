@@ -10,7 +10,7 @@ import (
 
 func draftFixture(t *testing.T) (*PolicyStore, api.AgentAttempt, DraftWriter, DraftObservation) {
 	t.Helper()
-	s, path, anchor := installedRules(t, []installedDraftRule{{"yes", "allow", "element", "Pump", ""}, {"no", "prohibit", "pattern", "danger", ""}})
+	s, path, anchor := installedRules(t, []installedDraftRule{{"yes", "allow", "element", "Pump", ""}, {"cases", "allow", "element", "PumpUseCases", ""}, {"no", "prohibit", "pattern", "danger", ""}})
 	a := designAttempt(t, s)
 	state, c := provisionFirst(t, s, a)
 	receipt, err := s.CreateFirstNeeds(t.Context(), a, state, c, designCheck(), first.BeforeEntry(func() error { return nil }))

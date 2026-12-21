@@ -25,10 +25,9 @@ type DraftRecords interface {
 // GovernedDesign is scoped to one authenticated invocation. The broker
 // supplies the observer, gateway checks and an invocation-local validation port.
 type GovernedDesign struct {
-	Enabled    bool
-	Records    DraftRecords
-	Inspect    func(context.Context, bc.ModelEvidenceCall) bc.ModelEvidenceResult
-	Validation bc.ModelEvidencePortPeer
+	Enabled bool
+	Records DraftRecords
+	Open    designwork.Open
 }
 
 var errDesignUnavailable = errors.New("governed draft input or authority unavailable")
@@ -36,7 +35,7 @@ var errDesignUnavailable = errors.New("governed draft input or authority unavail
 func (d GovernedDesign) Submit(ctx context.Context, a api.AgentAttempt, call api.DesignCall, check func() first.Check) (owner.UC01StageReview, ReviewTransaction, error) {
 	var empty owner.UC01StageReview
 	p := call.Draft
-	if !d.Enabled || d.Records == nil || d.Inspect == nil || check == nil || p == nil || len(p.Files) == 0 || call.Simulation != nil || d.Validation.Request == nil || d.Validation.Result == nil {
+	if !d.Enabled || d.Records == nil || d.Open == nil || check == nil || p == nil || len(p.Files) == 0 || call.Simulation != nil {
 		return empty, nil, errDesignUnavailable
 	}
 	invocation := rand.Text()
@@ -50,7 +49,12 @@ func (d GovernedDesign) Submit(ctx context.Context, a api.AgentAttempt, call api
 	if p.BaseRevision != h.Read.Base.Scope.SnapshotId || h.Read.CurrentStage != p.StageName {
 		return empty, nil, errDesignUnavailable
 	}
-	o, err := d.observe(ctx, h, call, exchange())
+	session, err := d.Open(ctx, h.Sources, p.Files)
+	if err != nil {
+		return empty, nil, err
+	}
+	defer session.Close()
+	o, err := observeDraft(ctx, h, call, exchange(), session)
 	if err != nil {
 		return empty, nil, err
 	}
@@ -70,18 +74,18 @@ func (d GovernedDesign) Submit(ctx context.Context, a api.AgentAttempt, call api
 	if err != nil || read == nil {
 		return empty, nil, errDesignUnavailable
 	}
-	stage, state := CheckRegisteredReview(ctx, *read, exchange(), d.Validation)
+	stage, state := CheckRegisteredReview(ctx, *read, exchange(), session.Validation)
 	if state == nil {
 		return stage, nil, nil
 	}
 	return stage, RegisteredReviewTransaction(reg, state.Validation, d.Records.Review), nil
 }
 
-func (d GovernedDesign) observe(ctx context.Context, h designwork.Head, call api.DesignCall, x bc.EvidenceExchange) (designwork.Observation, error) {
+func observeDraft(ctx context.Context, h designwork.Head, call api.DesignCall, x bc.EvidenceExchange, session designwork.Session) (designwork.Observation, error) {
 	var o designwork.Observation
 	base := h.Read.Base
 	q := bc.ModelEvidenceCall{Operation: bc.ModelEvidenceOperationInspectDraftEdit, Scope: base.Scope, ModelEntry: base.ModelEntry, Exchange: &x, Draft: modelvalue.List[bc.SourceFile](call.Draft.Files), DraftReadSet: &h.Read, DraftPredecessor: h.Previous}
-	result := d.Inspect(ctx, q)
+	result := session.Inspect(ctx, q)
 	work := result.AffectedDraft
 	if result.Blocker != nil || result.Scope != base.Scope || result.Exchange == nil || *result.Exchange != x || work == nil || work.Candidate.Base != base || work.Candidate.StageName != h.Read.CurrentStage {
 		return o, errDesignUnavailable
