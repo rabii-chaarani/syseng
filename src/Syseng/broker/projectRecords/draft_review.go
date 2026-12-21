@@ -37,7 +37,7 @@ func (w DraftWriter) Review(ctx context.Context, caller api.AuthenticatedCaller,
 	if err != nil || row == nil || !reflect.DeepEqual(row.Receipt.Registration, r) || row.Receipt.RegisteredLedger == nil || row.Receipt.RegisteredDesignVersion == nil {
 		return errDraftDenied
 	}
-	return settleRegistered(ctx, tx, p, row.Receipt, apply)
+	return settleRegistered(ctx, tx, p, id, row.Receipt, apply)
 }
 
 // A consumed review can record a protected reopening only against the
@@ -48,7 +48,7 @@ type approvalCheckpoint struct {
 	Ledger  bc.UC01ReviewLedger
 }
 
-func settleRegistered(ctx context.Context, tx *sql.Tx, p string, r bc.UC01DraftValidationRegistrationReceipt, apply func(*bc.UC01ReviewLedger, []byte) ([]byte, error)) error {
+func settleRegistered(ctx context.Context, tx *sql.Tx, p string, authority bc.UC01DraftPolicyIdentity, r bc.UC01DraftValidationRegistrationReceipt, apply func(*bc.UC01ReviewLedger, []byte) ([]byte, error)) error {
 	const kind = "uc01-managed-review"
 	reg := r.Registration
 	schedule, err := readRecord[firstSchedule](ctx, tx, p, "", "", "uc01-draft-stage-schedule", "current")
@@ -88,6 +88,13 @@ func settleRegistered(ctx context.Context, tx *sql.Tx, p string, r bc.UC01DraftV
 		schedule.Schedule.PendingStages = slices.Clone(pending[1:])
 		schedule.Version = rand.Text()
 		rows = append(rows, designRow{"uc01-approval-checkpoint", reg.EffectId, approvalCheckpoint{schedule.Version, *ledger}}, designRow{designRecord, "current", ledger}, designRow{"design-version", "current", schedule.Version}, designRow{"uc01-draft-stage-schedule", "current", schedule})
+	}
+	change, err := protectedChange(schedule.Version, authority, next)
+	if err != nil {
+		return err
+	}
+	if change != nil {
+		rows = append(rows, designRow{correctionRecord, "current", *change})
 	}
 	if err := writeDesignRows(ctx, tx, p, rows); err != nil {
 		return err

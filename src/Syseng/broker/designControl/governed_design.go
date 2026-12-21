@@ -3,7 +3,9 @@ package designcontrol
 import (
 	"context"
 	"crypto/rand"
+	"encoding/json"
 	"errors"
+	"slices"
 
 	bc "github.com/rabii-chaarani/syseng/src/Syseng/broker/contracts"
 	owner "github.com/rabii-chaarani/syseng/src/Syseng/broker/designControl/contracts"
@@ -59,6 +61,11 @@ func (d GovernedDesign) Submit(ctx context.Context, a api.AgentAttempt, call api
 	if err != nil {
 		return empty, nil, err
 	}
+	if h.Correction != nil {
+		if err := reassessProposal(ctx, h, &o); err != nil {
+			return empty, nil, err
+		}
+	}
 	src, err := d.Records.Edit(o)(ctx, a, check)
 	if err != nil {
 		return empty, nil, err
@@ -101,7 +108,11 @@ func observeDraft(ctx context.Context, h designwork.Head, call api.DesignCall, x
 		}
 		draft.NeedsBasis = trace.Captured
 	} else {
-		prepared, why := PrepareLaterDraft(h.Read, h.Ledger, draft, owner.UC01StageDiscussion{Material: call.ProblemInput})
+		ledger := h.Ledger
+		if h.Correction != nil {
+			ledger.Approved = slices.DeleteFunc(slices.Clone(ledger.Approved), func(a bc.UC01ApprovedDraft) bool { return a.ReviewedOffer.Draft.Revision == h.Correction.Target })
+		}
+		prepared, why := PrepareLaterDraft(h.Read, ledger, draft, owner.UC01StageDiscussion{Material: call.ProblemInput})
 		if prepared == nil {
 			return o, errors.New(why)
 		}
@@ -109,4 +120,26 @@ func observeDraft(ctx context.Context, h designwork.Head, call api.DesignCall, x
 	}
 	source := bc.UC01WorkingDraftSource{Base: base, Revision: rev, Overlay: modelvalue.Nonempty[bc.SourceFile](q.Draft), ObservedInputs: work.ReadInputs}
 	return designwork.Observation{Work: *work, Draft: draft, Commit: bc.UC01WorkingDraftSourceCommit{ExpectedDesignVersion: h.Version, ExpectedPrevious: h.Read.Predecessor, Source: source}}, nil
+}
+
+// The proposed reassessment stays private until Records verifies the
+// independently retained decision and publishes the matching edit.
+func reassessProposal(ctx context.Context, h designwork.Head, o *designwork.Observation) error {
+	var state CheckedReview
+	if err := json.Unmarshal(h.Correction.Decision, &state); err != nil {
+		return err
+	}
+	state.Ledger = h.Ledger
+	order := h.Read.Schedule.EffectiveOrder
+	if _, err := state.ReassessCommit(ctx, order, o.Draft); err != nil {
+		return err
+	}
+	schedule, err := projectSchedule(order, state.Ledger)
+	if err != nil {
+		return err
+	}
+	o.Correction = h.Correction
+	o.Reassessed = &state.Ledger
+	o.Pending = schedule.PendingStages
+	return nil
 }

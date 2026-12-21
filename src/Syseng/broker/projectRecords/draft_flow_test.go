@@ -107,8 +107,10 @@ func TestDesignFlow(t *testing.T) {
 	if _, _, err := design.Submit(t.Context(), a, next, designCheck); err == nil {
 		t.Fatal("shadowed approved source")
 	}
+	last := review
 	approve := func(transaction dc.ReviewTransaction, stageName string) {
 		t.Helper()
+		last = transaction
 		h := dc.NewCheckedReviewHandler(transaction)
 		offer, err := h(t.Context(), caller, api.ReadReviewOffer{StageName: stageName})
 		if err != nil || offer.Offer == nil {
@@ -162,6 +164,26 @@ func TestDesignFlow(t *testing.T) {
 	if err != nil || final.Outcome != api.UC01OutcomeComplete {
 		t.Fatalf("final: %+v %v", final, err)
 	}
+	// Reopening after final review requires a fresh protected decision.
+	change := dc.NewCheckedReviewHandler(last)
+	reopened, err := change(t.Context(), caller, api.ReopenApprovedStage{ApprovedRevision: earlier[0]})
+	if err != nil || reopened.Outcome != api.UC01OutcomeAccepted {
+		t.Fatalf("reopen: %+v %v", reopened, err)
+	}
+	earlier = nil
+	call.Draft.Files[0].Contents = "package Pump { part def Motor; part def Spare; }"
+	a.AttemptId = "revision"
+	changed, newReview, err := design.Submit(t.Context(), a, call, designCheck)
+	if err != nil || changed.Offered == nil || newReview == nil {
+		t.Fatalf("independently reopened correction failed: %+v %v", changed, err)
+	}
+	if len(changed.Current.Revalidate) != 4 || len(changed.Current.Approved) != 0 {
+		t.Fatalf("dependent approvals not reassessed: %+v", changed.Current)
+	}
+	if r, _ := change(t.Context(), caller, api.DecideReviewOffer{OfferId: got.Offer.OfferId, DraftId: got.Offer.Draft.DraftId, Choice: "approve"}); r.Outcome == api.UC01OutcomeAccepted {
+		t.Fatal("stale approval")
+	}
+
 }
 
 func slicesForStage(name string) []api.UC01ArtifactSlice {

@@ -26,11 +26,11 @@ func persistDraft(ctx context.Context, tx *sql.Tx, p preparedDraft, version stri
 		return errDraftDenied
 	}
 	schedule, err := readRecord[firstSchedule](ctx, tx, project, "", "", "uc01-draft-stage-schedule", "current")
-	if err != nil || schedule == nil || schedule.Version != previous || len(schedule.Schedule.PendingStages) == 0 || schedule.Schedule.PendingStages[0] != o.Draft.Revision.StageName {
+	if err != nil || schedule == nil || schedule.Version != previous {
 		return errDraftDenied
 	}
 	ledger, err := readRecord[bc.UC01ReviewLedger](ctx, tx, project, "", "", designRecord, "current")
-	if err != nil || ledger == nil || !replaceWorking(ledger, o) {
+	if err != nil || ledger == nil || replaceAfterDecision(ctx, tx, p, ledger, schedule) != nil {
 		return errDraftDenied
 	}
 	schedule.Version = version

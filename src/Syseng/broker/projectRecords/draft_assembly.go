@@ -19,6 +19,9 @@ func (w DraftWriter) Assembly(ctx context.Context, a api.AgentAttempt, check fir
 		if err != nil || schedule == nil || len(schedule.Schedule.PendingStages) != 0 || schedule.Version == "" || !firstSame(ctx, tx, p, "design-version", schedule.Version) {
 			return errDraftDenied
 		}
+		if change, err := currentCorrection(ctx, tx, p, schedule.Version); err != nil || change != nil {
+			return errDraftDenied
+		}
 		ledger, err := readRecord[bc.UC01ReviewLedger](ctx, tx, p, "", "", designRecord, "current")
 		if err != nil || ledger == nil || len(ledger.Revalidate) > 0 || len(ledger.Approved)+1 != len(schedule.Schedule.EffectiveOrder) {
 			return errDraftDenied

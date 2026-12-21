@@ -24,7 +24,20 @@ func (w DraftWriter) DraftHead(ctx context.Context, a api.AgentAttempt, q bc.UC0
 			return errDraftDenied
 		}
 		schedule, err := readRecord[firstSchedule](ctx, tx, p, "", "", "uc01-draft-stage-schedule", "current")
-		if err != nil || schedule == nil || len(schedule.Schedule.PendingStages) == 0 || schedule.Schedule.PendingStages[0] != q.StageName || !firstSame(ctx, tx, p, "design-version", schedule.Version) {
+		if err != nil || schedule == nil || !firstSame(ctx, tx, p, "design-version", schedule.Version) {
+			return errDraftDenied
+		}
+		change, err := currentCorrection(ctx, tx, p, schedule.Version)
+		if err != nil {
+			return errDraftDenied
+		}
+		if change != nil {
+			if change.Target.StageName != q.StageName {
+				return errDraftDenied
+			}
+			schedule.Schedule.PendingStages = append([]string{q.StageName}, slices.DeleteFunc(slices.Clone(schedule.Schedule.PendingStages), func(s string) bool { return s == q.StageName })...)
+		}
+		if len(schedule.Schedule.PendingStages) == 0 || schedule.Schedule.PendingStages[0] != q.StageName {
 			return errDraftDenied
 		}
 		ledger, err := readRecord[bc.UC01ReviewLedger](ctx, tx, p, "", "", designRecord, "current")
@@ -35,7 +48,7 @@ func (w DraftWriter) DraftHead(ctx context.Context, a api.AgentAttempt, q bc.UC0
 		if err != nil || key == nil || key.Caller != a.Caller {
 			return errDraftDenied
 		}
-		h = designwork.Head{Version: schedule.Version, Ledger: *ledger, Read: bc.UC01DraftReadSet{Request: q, CurrentStage: q.StageName, Schedule: &schedule.Schedule, Base: key.Base}}
+		h = designwork.Head{Correction: change, Version: schedule.Version, Ledger: *ledger, Read: bc.UC01DraftReadSet{Request: q, CurrentStage: q.StageName, Schedule: &schedule.Schedule, Base: key.Base}}
 		return readHeadSource(ctx, tx, &h, *key)
 	})
 	if err != nil {
@@ -48,6 +61,9 @@ func readHeadSource(ctx context.Context, tx *sql.Tx, h *designwork.Head, k bc.UC
 	p, stage := k.Caller.ProjectId, h.Read.CurrentStage
 	for _, approval := range h.Ledger.Approved {
 		r := approval.ReviewedOffer.Draft.Revision
+		if h.Correction != nil && slices.Index(h.Read.Schedule.EffectiveOrder, r.StageName) >= slices.Index(h.Read.Schedule.EffectiveOrder, stage) {
+			continue
+		}
 		if r.StageName == stage {
 			return errDraftDenied
 		}
