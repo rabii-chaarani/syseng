@@ -27,6 +27,10 @@ func (a *Adapter) dispatchModelOperation(ctx context.Context, call contracts.Mod
 		return a.launchEarlySimulation(ctx, call)
 	case contracts.ModelEvidenceOperationObserveEarlySimulation:
 		return a.observeEarlySimulation(ctx, call)
+	case contracts.ModelEvidenceOperationResolveTraceAction:
+		return a.resolveTraceAction(ctx, call)
+	case contracts.ModelEvidenceOperationVerifyTraceActions:
+		return a.verifyTraceActions(ctx, call)
 	case contracts.ModelEvidenceOperationInspectSourceGeneration:
 		return a.inspectSourceGeneration(ctx, call)
 	default:
