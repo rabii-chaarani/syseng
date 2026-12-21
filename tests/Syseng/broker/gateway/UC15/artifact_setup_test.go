@@ -45,6 +45,11 @@ var setupSelection = api.ModelSelection{SnapshotKey: "pinned", ModelEntry: "mode
 
 func runSetup(t *testing.T, adapter modeladapter.Adapter, call api.AgentCall, denyAt int) (api.WorkflowReply, error) {
 	t.Helper()
+	return runSetupAttempt(t, adapter, call, denyAt, nil)
+}
+
+func runSetupAttempt(t *testing.T, adapter modeladapter.Adapter, call api.AgentCall, denyAt int, change func(*api.AgentDispatch)) (api.WorkflowReply, error) {
+	t.Helper()
 	ctx, cancel := context.WithTimeout(t.Context(), 30*time.Second)
 	defer cancel()
 	op, fp, err := gateway.BindCatalogCall(call)
@@ -72,7 +77,11 @@ func runSetup(t *testing.T, adapter modeladapter.Adapter, call api.AgentCall, de
 		return nil, err
 	}
 	var got api.WorkflowReply
-	err = dispatch(ctx, host, api.AgentDispatch{Attempt: a, Request: call}, func(_ context.Context, r api.WorkflowReply) error {
+	admitted := api.AgentDispatch{Attempt: a, Request: call}
+	if change != nil {
+		change(&admitted)
+	}
+	err = dispatch(ctx, host, admitted, func(_ context.Context, r api.WorkflowReply) error {
 		if got != nil {
 			t.Fatal("duplicate publication")
 		}
@@ -165,5 +174,24 @@ func TestArtifactSetupScaffold(t *testing.T) {
 		if !slices.Equal(paths, tc.paths) {
 			t.Fatalf("got %v, want %v", paths, tc.paths)
 		}
+	}
+}
+
+func TestArtifactSetupAdmission(t *testing.T) {
+	a := setupAdapter(t, contractModel)
+	q := api.GenerateSource{Model: setupSelection, TargetLanguage: "Go"}
+	for name, change := range map[string]func(*api.AgentDispatch){
+		"profile":                   func(d *api.AgentDispatch) { d.Attempt.ProfileId = "foreign" },
+		"principal":                 func(d *api.AgentDispatch) { d.Attempt.Caller.PrincipalId = "foreign" },
+		"role":                      func(d *api.AgentDispatch) { d.Attempt.Caller.Role = api.CallerRoleEngineer },
+		"rebound":                   func(d *api.AgentDispatch) { changed := q; changed.TargetLanguage = "Rust"; d.Request = changed },
+		"disabled after enrollment": func(*api.AgentDispatch) { t.Setenv("SYSENG_ENABLE_ARTIFACT_SETUP", "") },
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Setenv("SYSENG_ENABLE_ARTIFACT_SETUP", "1")
+			if got, err := runSetupAttempt(t, a, q, 0, change); got != nil || err == nil {
+				t.Fatal("invalid setup call admitted", got, err)
+			}
+		})
 	}
 }
