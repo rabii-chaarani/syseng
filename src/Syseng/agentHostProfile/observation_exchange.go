@@ -7,6 +7,8 @@ import (
 	"fmt"
 )
 
+var errObservationUnavailable = errors.New("connect to host observation broker")
+
 type observationEnvelope struct {
 	Channel string          `json:"channel"`
 	Payload observedAttempt `json:"payload"`
@@ -24,7 +26,7 @@ type observedAttempt struct {
 func exchangeObservation(ctx context.Context, connector ProtectedConnector, request observationEnvelope) ([]byte, error) {
 	conn, err := connector(ctx)
 	if err != nil {
-		return nil, fmt.Errorf("connect to host observation broker: %w", err)
+		return nil, fmt.Errorf("%w: %w", errObservationUnavailable, err)
 	}
 	if conn == nil {
 		return nil, errors.New("protected host observation connector returned no connection")
