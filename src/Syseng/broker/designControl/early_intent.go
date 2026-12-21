@@ -13,7 +13,7 @@ import (
 
 // NewAuthenticatedEarlySimulation retains one exact target. Intent is
 // established at the generated observation site, never by the request.
-func NewAuthenticatedEarlySimulation(proof *engineeradmission.EarlyIntent, downstream modelruntime.Providers) (*EarlySimulationInvocation, error) {
+func NewAuthenticatedEarlySimulationWithProviders(proof *engineeradmission.EarlyIntent, downstream modelruntime.Providers) (*EarlySimulationInvocation, error) {
 	if proof == nil {
 		return nil, errors.New("early simulation requires protected admission")
 	}
