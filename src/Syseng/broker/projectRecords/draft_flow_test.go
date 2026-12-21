@@ -10,6 +10,7 @@ import (
 	bc "github.com/rabii-chaarani/syseng/src/Syseng/broker/contracts"
 	dc "github.com/rabii-chaarani/syseng/src/Syseng/broker/designControl"
 	owner "github.com/rabii-chaarani/syseng/src/Syseng/broker/designControl/contracts"
+	"github.com/rabii-chaarani/syseng/src/Syseng/broker/gateway"
 	adapter "github.com/rabii-chaarani/syseng/src/Syseng/broker/modelAdapter"
 	api "github.com/rabii-chaarani/syseng/src/Syseng/contracts"
 )
@@ -52,7 +53,28 @@ func TestDesignFlow(t *testing.T) {
 		t.Fatal("disabled submission")
 	}
 	design.Enabled = true
-	stage, review, err := design.Submit(t.Context(), a, call, designCheck)
+	a.ProfileId = "claude-code"
+	a.ActualRoute = a.Operation
+	_, fp, err := gateway.BindDesignDraft(call)
+	if err != nil {
+		t.Fatal(err)
+	}
+	a.RequestFingerprint = &fp
+	observed := make(chan api.AgentAttempt, 1)
+	observed <- a
+	reports := make(chan api.AttemptReport, 1)
+	host := api.HostObservationPort{Observed: observed, Report: reports}
+	results := make(chan *bc.ProjectRecordsResult, 1)
+	results <- &bc.ProjectRecordsResult{Policy: &bc.StoredAttemptPolicy{ProjectId: "proj", AttemptId: a.AttemptId, Operation: a.Operation, PolicyRevision: "p1", Workflow: "NativeDesign", Step: "Design", RequiredTool: a.Operation, RequiredStep: "Design", StepPermits: true}}
+	g := gateway.OperationGateway{Records: bc.ProjectRecordsPortPeer{Selection: make(chan *bc.RecordSelection, 1), Records: results}, BindAgentCall: gateway.BindDesignDraft, ToolAvailable: func(context.Context, string) (bool, error) { return true, nil }}
+	stage, review, err := g.SubmitDesign(t.Context(), host, api.AgentDispatch{Attempt: a, Request: call}, design)
+	if len(reports) != 1 {
+		t.Fatalf("missing report: %v", err)
+	}
+	report := <-reports
+	if len(report.EffectOutcomes) != 1 || report.EffectOutcomes[0] != "effect produced" {
+		t.Fatalf("unsuccessful submission: %+v %v", report, err)
+	}
 	if err != nil || stage.Offered == nil || review == nil {
 		t.Fatalf("submission %+v %v", stage, err)
 	}

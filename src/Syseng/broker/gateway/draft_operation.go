@@ -17,33 +17,52 @@ type DraftOperation struct {
 }
 
 func (g *OperationGateway) HandleDraft(ctx context.Context, host api.HostObservationPort, d api.AgentDispatch, op DraftOperation) (*bc.UC01WorkingDraftSource, error) {
-	_, design := d.Request.(api.DesignCall)
-	if !op.Enabled || op.Apply == nil || ctx == nil || g == nil || host.Report == nil || host.Observed == nil || !design || d.Attempt.Operation != "syseng_design" {
-		return nil, errors.New("governed design operation unavailable")
+	if !op.Enabled || op.Apply == nil {
+		return nil, errors.New("governed design disabled")
 	}
-	observed, ok, err := receiveAttempt(ctx, host.Observed)
-	if err != nil || !ok {
-		return nil, errors.New("no observed design attempt")
-	}
-	a, report, err := g.admitAttempt(ctx, observed, d)
+	var src *bc.UC01WorkingDraftSource
+	err := g.runDesignEffect(ctx, host, d, func(a api.AgentAttempt, check func() first.Check) error {
+		var err error
+		src, err = op.Apply(ctx, a, check)
+		if err == nil && src == nil {
+			return errors.New("missing committed source")
+		}
+		return err
+	})
 	if err != nil {
 		return nil, err
 	}
-	var src *bc.UC01WorkingDraftSource
+	return src, nil
+}
+
+func (g *OperationGateway) runDesignEffect(ctx context.Context, host api.HostObservationPort, d api.AgentDispatch, apply func(api.AgentAttempt, func() first.Check) error) error {
+	_, design := d.Request.(api.DesignCall)
+	if ctx == nil || g == nil || host.Report == nil || host.Observed == nil || !design || d.Attempt.Operation != "syseng_design" {
+		return errors.New("governed design operation unavailable")
+	}
+	observed, ok, err := receiveAttempt(ctx, host.Observed)
+	if err != nil || !ok {
+		return errors.New("no observed design attempt")
+	}
+	a, report, err := g.admitAttempt(ctx, observed, d)
+	if err != nil {
+		return err
+	}
+
 	if a != nil {
 		run := firstRun{authority: a}
-		src, err = op.Apply(ctx, copiedAttempt(a.attempt), func() first.Check { return first.Policy(run.checkPolicy) })
+		err = apply(copiedAttempt(a.attempt), func() first.Check { return first.Policy(run.checkPolicy) })
 		outcome := "independent denial"
-		if src != nil && err == nil {
+		if err == nil {
 			outcome = sourceEffectProduced
 		}
 		report.EffectOutcomes = append(report.EffectOutcomes, outcome)
 	}
-	if src == nil && err == nil {
+	if a == nil && err == nil {
 		err = errors.New("governed design operation denied")
 	}
 	if err = errors.Join(err, sendAttemptReport(ctx, host.Report, report)); err != nil {
-		return nil, err
+		return err
 	}
-	return src, nil
+	return nil
 }
