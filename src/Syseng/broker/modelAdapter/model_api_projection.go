@@ -9,6 +9,8 @@ import (
 )
 
 type apiElement struct {
+	Subject             apiReference    `json:"subject"`
+	IsNegated           bool            `json:"isNegated"`
 	Type                string          `json:"@type"`
 	ID                  string          `json:"@id"`
 	Owner               apiReference    `json:"owner"`

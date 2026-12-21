@@ -9,6 +9,8 @@ import (
 // dispatchModelOperation runs only after the common model evidence checks.
 func (a *Adapter) dispatchModelOperation(ctx context.Context, call contracts.ModelEvidenceCall) contracts.ModelEvidenceResult {
 	switch call.Operation {
+	case contracts.ModelEvidenceOperationInspectDesignReview:
+		return a.inspectDesignReview(ctx, call)
 	case contracts.ModelEvidenceOperationInspectStructure:
 		return a.inspectStructure(ctx, call)
 	case contracts.ModelEvidenceOperationInspectFeatures:
