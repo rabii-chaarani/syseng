@@ -13,7 +13,7 @@ type contractTarget struct {
 
 var contractTargets = map[string]contractTarget{
 	"Go":         {".go", validateGoContract, renderGoContract},
-	"Rust":       {".rs", sourceRustValidateUnit, renderRustContract},
+	"Rust":       {".rs", validateRustContract, renderRustContract},
 	"TypeScript": {".d.ts", validateScriptContract, renderScriptContract},
 	"JavaScript": {".d.mts", validateScriptContract, renderScriptContract},
 }

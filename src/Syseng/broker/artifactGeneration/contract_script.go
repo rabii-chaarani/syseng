@@ -3,6 +3,12 @@ package artifactgeneration
 import bc "github.com/rabii-chaarani/syseng/src/Syseng/broker/contracts"
 
 func validateScriptContract(u *sourcePortableUnit) {
+	for _, p := range u.declarations[0].inputs {
+		if !sourceScriptIdentifier(p.name) || p.name == "eval" || p.name == "arguments" {
+			sourcePortableBlockUnit(u, "unsafe script parameter: "+p.name)
+			return
+		}
+	}
 	text, err := renderScriptContract(u, u.declarations[0], ".d.ts")
 	if err != nil {
 		sourcePortableBlockUnit(u, err.Error())

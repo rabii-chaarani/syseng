@@ -6,3 +6,10 @@ func renderRustContract(u *sourcePortableUnit, d *sourcePortableDeclaration, ext
 	text, err := renderContractTemplate(rustContractTemplate, contractSignatureFor(d, ": ", sourceRustType))
 	return bc.SourceFile{Path: u.outputPath(ext), Contents: text}, err
 }
+
+func validateRustContract(u *sourcePortableUnit) {
+	sourceRustValidateUnit(u)
+	if u.declarations[0].name == "String" {
+		sourcePortableBlockUnit(u, "trait shadows Rust scalar String")
+	}
+}

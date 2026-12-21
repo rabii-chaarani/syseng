@@ -169,3 +169,20 @@ func TestArtifactContractBoundDependency(t *testing.T) {
 		})
 	}
 }
+
+func TestArtifactContractShadowing(t *testing.T) {
+	t.Setenv("SYSENG_ENABLE_ARTIFACT_SETUP", "1")
+	for _, tc := range []struct{ lang, model string }{
+		{"Rust", `package Api { abstract calc def String { return attribute value : ScalarValues::String; } }`},
+		{"TypeScript", `package Api { abstract calc def Bound { in attribute 'this' : ScalarValues::Real; return attribute ok : ScalarValues::Boolean; } }`},
+	} {
+		got, err := runSetup(t, setupAdapter(t, tc.model), api.GenerateSource{Model: setupSelection, TargetLanguage: tc.lang}, 0)
+		if err != nil {
+			t.Fatal(err)
+		}
+		r := got.(api.SourceGenerationReply)
+		if len(r.Files) > 0 || len(r.Blockers) == 0 {
+			t.Errorf("unsafe target name for %s: %+v", tc.lang, r)
+		}
+	}
+}
