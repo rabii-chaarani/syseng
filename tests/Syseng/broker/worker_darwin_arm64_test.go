@@ -389,6 +389,8 @@ func TestNativeWorkerFixture(t *testing.T) {
 		if err := os.WriteFile(args[3], []byte("started"), 0o600); err != nil {
 			t.Fatal(err)
 		}
+	case "scope-tree", "scope-descendant":
+		runScopeTree(t, args[2], args[3], args[4], args[5])
 	case "scope":
 		checkWorkerScope(t, args[3], args[4], args[5])
 	}

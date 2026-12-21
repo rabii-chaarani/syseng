@@ -118,6 +118,7 @@ jobs:
           required = {
               "TestDarwinUnixIPCSeparatesHostAndEngineerChannels",
               "TestDarwinUnixPeerAuthenticationUsesProvisionedProcessGenerations",
+              "TestDarwinUnixPeerAuthenticationUsesProvisionedProcessGenerations/confined_worker_tree",
               "TestWorkerCancellationKillsItsProcessGroup",
               "TestWorkerWaitDrainsSameGroupAfterLeaderExits",
               "TestWorkerWaitReportsCancellationAfterGracefulExit",

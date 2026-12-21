@@ -7,7 +7,6 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
-	"fmt"
 
 	"io"
 	"net"
@@ -158,7 +157,11 @@ func TestDarwinUnixPeerAuthenticationUsesProvisionedProcessGenerations(t *testin
 	if gotHost, gotEngineer := hostRequests.Load(), engineerRequests.Load(); gotHost != 1 || gotEngineer != 1 {
 		t.Fatalf("unadmitted process dispatched a handler: got %d agent and %d engineer requests", gotHost, gotEngineer)
 	}
-	runSandboxedDarwinIPCWorker(t, ctx, image, dir, socketPath)
+	t.Run("confined worker tree", func(t *testing.T) {
+		t.Setenv("SYSENG_FIXTURE_BROKER_AUTHORITY", "must not reach worker")
+		t.Setenv("SYSENG_FIXTURE_ENGINEER_AUTHORITY", "must not reach worker")
+		runSandboxedDarwinIPCWorker(t, ctx, image, dir, socketPath)
+	})
 	if gotHost, gotEngineer := hostRequests.Load(), engineerRequests.Load(); gotHost != 1 || gotEngineer != 1 {
 		t.Fatalf("sandboxed worker dispatched a handler: got %d agent and %d engineer requests", gotHost, gotEngineer)
 	}
@@ -182,22 +185,17 @@ func runSandboxedDarwinIPCWorker(t *testing.T, ctx context.Context, image, proje
 	}
 	marker := filepath.Join(scratch, "observed")
 	pin := sha256Hex(contents)
-	var output bytes.Buffer
-	worker, err := broker.StartWorker(ctx, broker.WorkerLaunch{
+	workerCtx, cancel := context.WithCancel(ctx)
+	defer cancel()
+	worker, err := broker.StartWorker(workerCtx, broker.WorkerLaunch{
 		Executable: image, SHA256: pin, Grant: grant,
-		Args:   []string{"-test.run=^TestNativeWorkerFixture$", "--", "scope", marker, protected, socket},
-		Stdout: &output, Stderr: &output,
+		Args:   []string{"-test.run=^TestNativeWorkerFixture$", "--", "scope-tree", marker, protected, socket},
+		Stdout: os.Stdout, Stderr: os.Stderr,
 	})
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := worker.Wait(); err != nil {
-		t.Fatalf("worker passed to active protected route: %v\n%s", err, output.String())
-	}
-	observed, err := os.ReadFile(marker)
-	if err != nil || string(observed) != fmt.Sprintf("%d %s", worker.PID(), pin) {
-		t.Fatalf("worker observation %q, %v", observed, err)
-	}
+	verifyConfinedTree(t, worker, cancel, marker, pin)
 	if data, err := os.ReadFile(protected); err != nil || string(data) != "unchanged" {
 		t.Fatalf("protected project file changed: %q, %v", data, err)
 	}
