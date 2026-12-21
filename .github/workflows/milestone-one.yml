@@ -9,7 +9,7 @@ permissions:
 
 jobs:
   verify:
-    if: github.event.pull_request.head.repo.full_name == github.repository && (github.head_ref == 'codex/m1-broker-services' || github.head_ref == 'codex/lc-173-macos-broker-ipc' || (github.head_ref == 'codex/m2-gateway-deployment' || github.head_ref == 'codex/m3-design-planning'))
+    if: github.event.pull_request.head.repo.full_name == github.repository && (github.head_ref == 'codex/m1-broker-services' || github.head_ref == 'codex/lc-173-macos-broker-ipc' || (github.head_ref == 'codex/m2-gateway-deployment' || github.head_ref == 'codex/m3-design-planning' || github.head_ref == 'codex/m4-scaffold-contracts'))
     strategy:
       fail-fast: false
       matrix:
@@ -105,7 +105,7 @@ jobs:
           PY
 
       - name: Verify protected engineer channels
-        if: runner.os == 'macOS' && (github.head_ref == 'codex/m2-gateway-deployment' || github.head_ref == 'codex/m3-design-planning')
+        if: runner.os == 'macOS' && (github.head_ref == 'codex/m2-gateway-deployment' || github.head_ref == 'codex/m3-design-planning' || github.head_ref == 'codex/m4-scaffold-contracts')
         shell: bash
         env:
           TMPDIR: /private/tmp
@@ -134,7 +134,7 @@ jobs:
           PY
 
       - name: Verify ordinary macOS IPC and worker confinement
-        if: runner.os == 'macOS' && (github.head_ref == 'codex/lc-173-macos-broker-ipc' || (github.head_ref == 'codex/m2-gateway-deployment' || github.head_ref == 'codex/m3-design-planning'))
+        if: runner.os == 'macOS' && (github.head_ref == 'codex/lc-173-macos-broker-ipc' || (github.head_ref == 'codex/m2-gateway-deployment' || github.head_ref == 'codex/m3-design-planning' || github.head_ref == 'codex/m4-scaffold-contracts'))
         shell: bash
         env:
           TMPDIR: /private/tmp
@@ -169,7 +169,7 @@ jobs:
           PY
           go vet ./tests/Syseng/broker ./src/Syseng/broker/internal/workerlaunch
       - name: Check managed enrollment without installing services
-        if: runner.os == 'macOS' && (github.head_ref == 'codex/m2-gateway-deployment' || github.head_ref == 'codex/m3-design-planning')
+        if: runner.os == 'macOS' && (github.head_ref == 'codex/m2-gateway-deployment' || github.head_ref == 'codex/m3-design-planning' || github.head_ref == 'codex/m4-scaffold-contracts')
         shell: bash
         env:
           TMPDIR: /private/tmp
@@ -191,3 +191,27 @@ jobs:
           PY
           go vet -tags syseng_enrollment -overlay "$overlay" ./src/Syseng/nativeSetup/... ./tests/Syseng/nativeSetup
           python3 -B tests/Syseng/broker/managed/verify.py --race --count 3
+
+      - name: Observe read-only generation and protected artifact setup
+        if: runner.os == 'macOS' && github.head_ref == 'codex/m4-scaffold-contracts'
+        shell: bash
+        env:
+          TMPDIR: /private/tmp
+          SYSENG_ENABLE_MACOS_WORKER: '1'
+        run: |
+          go test -mod=readonly -count=1 -json ./tests/Syseng/broker/artifactGeneration/UC03 ./tests/Syseng/broker/gateway/UC15 \
+            -run '^(TestVCUC0303|TestArtifactSetup|TestArtifactContract)' | tee "$RUNNER_TEMP/artifacts.jsonl"
+          python3 - "$RUNNER_TEMP/artifacts.jsonl" <<'PY'
+          import json, sys
+          required = {"TestArtifactSetupStructure", "TestArtifactSetupScaffold", "TestArtifactContractBlockers"}
+          required.update(f"TestVCUC0303/{mode}/{result}" for mode in ("setup", "comparison")
+                          for result in ("structureReturned", "failureReported"))
+          required.update(f"TestVCUC0303WriteControls/{file}/{op}" for file in ("model.json", "inventory")
+                          for op in ("create", "modify", "rename", "delete"))
+          with open(sys.argv[1]) as stream:
+              for event in map(json.loads, stream):
+                  if event["Action"] == "pass":
+                      required.discard(event.get("Test"))
+          if required:
+              sys.exit(f"Missing artifact verification: {sorted(required)}")
+          PY
