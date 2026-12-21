@@ -252,7 +252,12 @@ func validatePlanningRead(ctx context.Context, scope bc.EvidenceScope, key bc.Pl
 		strings.TrimSpace(key.PlanningRequestId) == "" || strings.TrimSpace(key.Exchange.InvocationId) == "" || strings.TrimSpace(key.Exchange.RequestId) == "" {
 		return errors.New("Planning evidence read is outside the authenticated host scope")
 	}
-	if key.PinnedRevisionKey != nil && *key.PinnedRevisionKey != scope.SnapshotId {
+	// A restarted host can certify absence of an older requested pin.
+	expected := scope.SnapshotId
+	if key.Kind == bc.PlanningInputReadKindRequestedRevision && key.RevisionKey != nil {
+		expected = *key.RevisionKey
+	}
+	if key.PinnedRevisionKey != nil && *key.PinnedRevisionKey != expected {
 		return errors.New("Planning evidence read requested a conflicting immutable pin")
 	}
 	return nil

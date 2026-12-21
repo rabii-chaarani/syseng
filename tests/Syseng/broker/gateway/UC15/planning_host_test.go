@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"path/filepath"
+	"slices"
 	"testing"
 	"time"
 
@@ -185,5 +186,63 @@ func TestPlanningHostKeepsAdmissionDisabledByDefault(t *testing.T) {
 	})
 	if err == nil || called {
 		t.Fatalf("disabled Planning host was constructed: called=%t, err=%v", called, err)
+	}
+}
+
+func TestLivePlanningHostPinnedAbsenceAcrossRestart(t *testing.T) {
+	t.Setenv("SYSENG_ENABLE_PLAN_START", "1")
+	t.Setenv("SYSENG_ENABLE_PLANNING_SAVE_RECEIPTS", "1")
+	ctx := t.Context()
+	path := filepath.Join(t.TempDir(), "planning.sqlite")
+	caller := api.AuthenticatedCaller{ProjectId: "project", PrincipalId: "engineer", Role: api.CallerRoleEngineer}
+	outcome := "complete"
+	config := func(revisionKey string, absent []string) broker.PlanningHostConfig {
+		scope := bc.EvidenceScope{ProjectId: caller.ProjectId, SnapshotId: revisionKey}
+		return broker.PlanningHostConfig{
+			Profile:       "test",
+			ToolAvailable: func(context.Context, string) (bool, error) { return true, nil },
+			Evidence: &modeladapter.PlanningEvidenceProjection{
+				Scope: scope,
+				Revision: pc.PlanningRevision{
+					RevisionKey:     revisionKey,
+					ScenarioNames:   []string{"Plan"},
+					TasksByIdentity: []bc.ImplementationTask{{SourceElement: "Plan", ObservableOutcome: &outcome}},
+				},
+				AbsentRevisionKeys: absent,
+			},
+		}
+	}
+	call := func(h *broker.PlanningHost, request api.EngineerCall) (api.PlanningReply, error) {
+		requests := make(chan api.EngineerCall, 1)
+		replies := make(chan api.WorkflowReply, 1)
+		requests <- request
+		if err := h.Engineer(ctx, api.EngineerWorkflowPort{Request: requests, Reply: replies}, caller, make(chan api.PlanningReply)); err != nil {
+			return api.PlanningReply{}, err
+		}
+		return (<-replies).(api.PlanningReply), nil
+	}
+	var id string
+	if err := broker.WithPlanningHost(ctx, path, config("v1", nil), func(_ context.Context, h *broker.PlanningHost) error {
+		open, err := call(h, api.StartPlanning{ModelRevision: "v1", ScenarioSelections: []string{"Plan"}})
+		if err != nil || open.Outcome != "configureRules" || open.RequestId == "" {
+			return fmt.Errorf("open request: %+v %v", open, err)
+		}
+		id = open.RequestId
+		return nil
+	}); err != nil {
+		t.Fatal(err)
+	}
+	if err := broker.WithPlanningHost(ctx, path, config("v2", []string{"v1"}), func(_ context.Context, h *broker.PlanningHost) error {
+		absent, err := call(h, api.ContinuePlanning{RequestId: id})
+		if err != nil || absent.RequestId != id || absent.Outcome != "unavailableRevision" || !slices.Equal(absent.Details, []string{"v1"}) || absent.ReturnedPlan != nil {
+			return fmt.Errorf("authoritatively absent v1 did not close original request: %+v %v", absent, err)
+		}
+		closed, err := call(h, api.ContinuePlanning{RequestId: id})
+		if err != nil || closed.Outcome != "refused" {
+			return fmt.Errorf("absent request remained open: %+v %v", closed, err)
+		}
+		return nil
+	}); err != nil {
+		t.Fatal(err)
 	}
 }

@@ -82,6 +82,15 @@ func TestProtectedPlanningReaders(t *testing.T) {
 	if err != nil || absent != nil || absentReceipt.Status != bc.PlanningInputReadStatusVerifiedAbsent || !reflect.DeepEqual(absentReceipt.Read, wantAbsentKey) || absentReceipt.EstablishedPin != nil || absentReceipt.PayloadIdentity != nil {
 		t.Fatalf("authoritative absence was not distinguished: %+v, %+v, %v", absent, absentReceipt, err)
 	}
+	key.PinnedRevisionKey = &requested
+	if _, _, err := revisionReader(t.Context(), key); err == nil {
+		t.Error("accepted absence for a different pin")
+	}
+	key.PinnedRevisionKey = &missing
+	if _, r, err := revisionReader(t.Context(), key); err != nil || r.Status != bc.PlanningInputReadStatusVerifiedAbsent {
+		t.Errorf("lost verified absence for exact pin: %+v %v", r, err)
+	}
+	key.PinnedRevisionKey = nil
 	unlisted := "not-enrolled"
 	key.RevisionKey = &unlisted
 	if _, _, err := revisionReader(context.Background(), key); err == nil {
