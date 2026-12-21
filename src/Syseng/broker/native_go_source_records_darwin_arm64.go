@@ -74,11 +74,6 @@ func runNativeGoSourcePlanningServices(parent context.Context, cfg NativeGoSourc
 		if _, err := bindNativePlanningHost(ctx, cfg, owner, policy); err != nil {
 			return err
 		}
-		owner.ToolAvailable = func(check context.Context, tool string) (bool, error) {
-			available := tool == nativeGoSourceTool || cfg.DesignEnabled && tool == observationwire.DesignOperation ||
-				tool == nativePlanningStartTool || tool == nativePlanningContinueTool
-			return available && ctx.Err() == nil && check.Err() == nil, check.Err()
-		}
 		scope := CodexAttemptSession{Caller: cfg.Caller, ProfileID: cfg.ProfileID, SessionID: cfg.SessionID}
 		attempts := &CodexAttemptRoutes{
 			lifetime: ctx, scope: scope, owner: owner, slots: make(map[string]*codexAttemptSlot),
@@ -129,7 +124,7 @@ func bindNativePlanningHost(ctx context.Context, cfg NativeGoSourceConfig, owner
 
 func bindNativeSourcePlanningCall(call contracts.AgentCall) (string, string, error) {
 	switch call.(type) {
-	case contracts.StartPlanning, contracts.ContinuePlanning:
+	case contracts.StartPlanning, *contracts.StartPlanning, contracts.ContinuePlanning, *contracts.ContinuePlanning:
 		return operationgateway.BindCatalogCall(call)
 	default:
 		return bindNativeSourceCall(call)

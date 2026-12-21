@@ -71,6 +71,20 @@ func TestNativePlanningHostBindsProtectedReadersToSharedOwner(t *testing.T) {
 	if err != nil || operation != "syseng_plan_start" || fingerprint == "" {
 		t.Fatalf("existing Planning caller binding failed: %q %q %v", operation, fingerprint, err)
 	}
+	retry := api.ContinuePlanning{RequestId: "existing"}
+	for _, call := range []api.AgentCall{&start, retry, &retry} {
+		want, hash, err := operationgateway.BindCatalogCall(call)
+		if err != nil {
+			t.Fatal(err)
+		}
+		op, fp, err := owner.BindAgentCall(call)
+		if err != nil || op != want || fp != hash {
+			t.Errorf("%T binding: %q, %v", call, op, err)
+		}
+		if enabled, err := owner.ToolAvailable(t.Context(), want); err != nil || !enabled {
+			t.Errorf("%s unavailable: %v", want, err)
+		}
+	}
 	source := api.GenerateSource{Model: api.ModelSelection{ModelEntry: "model/system_model.sysml", SnapshotKey: scope.SnapshotId}, TargetLanguage: "go"}
 	sourceOperation, sourceFingerprint, err := owner.BindAgentCall(source)
 	if err != nil || sourceOperation != nativeGoSourceTool || sourceFingerprint == "" {
