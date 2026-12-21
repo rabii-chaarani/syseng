@@ -1,5 +1,7 @@
 package SysengUC01ReviewInterface {
     private import ScalarValues::String;
+    private import ScalarValues::Boolean;
+    private import SysengUC01FinalContract::UC01FinalOffer;
     private import ControlFunctions::*;
     private import SequenceFunctions::*;
     private import SysengUC01ScenarioReviewPayloads::*;
@@ -19,6 +21,13 @@ package SysengUC01ReviewInterface {
         attribute stageName : String;
     }
 
+    item def UC01FinalConfirmation {
+        doc /* Three explicit engineer observations on the exact final presentation. */
+        attribute architectureReviewed : Boolean;
+        attribute expectedBehaviourConfirmed : Boolean;
+        attribute simplicityConfirmed : Boolean;
+    }
+
     item def DecideReviewOffer :> ReviewCommand {
         doc /* The engineer's decision on the identified offer and draft.
                Design Control checks the stored fingerprint and validated
@@ -27,6 +36,7 @@ package SysengUC01ReviewInterface {
         attribute draftId : String;
         attribute choice : UC01Decision;
         item scenarioDecision : UC01ProtectedScenarioDecision[0..1] default = ();
+        item finalConfirmation : UC01FinalConfirmation[0..1] default = ();
     }
 
     item def ReopenApprovedStage :> ReviewCommand {
@@ -40,6 +50,7 @@ package SysengUC01ReviewInterface {
         attribute outcome : UC01Outcome;
         attribute reason : String;
         item offer : UC01ApprovalOffer[0..1];
+        item finalOffer : UC01FinalOffer[0..1] default = ();
         item proposedScenario : UC01ProtectedScenarioTerms[0..1] default = ();
         attribute scenarioOutcome : UC01ScenarioAgreementOutcome[0..1] default = ();
     }
@@ -52,7 +63,7 @@ package SysengUC01ReviewInterface {
         in item reviewer : AuthenticatedCaller;
         in item currentOffer : UC01ApprovalOffer[0..1];
         return item reply : UC01ApprovalReply[0..1] =
-            if reviewer.role == CallerRole::engineer and currentOffer->exists {
+            if command.finalConfirmation->isEmpty() and reviewer.role == CallerRole::engineer and currentOffer->exists {
                 in offer : UC01ApprovalOffer;
                 command.offerId == offer.offerId and command.draftId == offer.draft.draftId
             } ?
