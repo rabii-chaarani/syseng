@@ -1,6 +1,8 @@
 name: Windows worker R3 Green
 
 on:
+  pull_request:
+    branches: [dev]
   push:
     branches: [codex/windows-worker-r3-green]
 
@@ -9,6 +11,7 @@ permissions:
 
 jobs:
   worker-r3-green:
+    if: github.event_name == 'push' || (github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'codex/m2-gateway-deployment')
     runs-on: windows-2022
     timeout-minutes: 12
     env:
@@ -20,12 +23,46 @@ jobs:
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
           fetch-depth: 2
           persist-credentials: false
       - uses: actions/setup-go@44694675825211faa026b3c33043df3e48a5fa00
         with:
           go-version: '1.27.4'
           cache: false
+      - name: Verify the pinned Windows worker and protected pipe
+        if: github.event_name == 'pull_request'
+        shell: pwsh
+        env:
+          EXPECTED_HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          if ((git rev-parse HEAD) -ne $env:EXPECTED_HEAD) { throw 'Unexpected checkout' }
+          Write-Output "Testing $env:EXPECTED_HEAD"
+          $archive = Join-Path $env:RUNNER_TEMP 'opensysml.zip'
+          $tools = Join-Path $env:RUNNER_TEMP 'opensysml'
+          Invoke-WebRequest https://github.com/Open-MBEE/OpenSysML/releases/download/v0.13.0/sysml-windows-amd64.zip -OutFile $archive
+          if ((Get-FileHash $archive).Hash -ne 'f2b4f37dd47bd112d949ebb6aa57dacabc1e23d6aab3d73d6446e7792723ba00') { throw 'Archive pin mismatch' }
+          Expand-Archive $archive -DestinationPath $tools
+          $env:SYSENG_WINDOWS_TEST_CLI = Join-Path $tools 'sysml-windows-amd64.exe'
+          if ((Get-FileHash $env:SYSENG_WINDOWS_TEST_CLI).Hash -ne 'a91a577842370b08daf3f4fd3a1c76e5f59a7010399281bcffe2952dd5e233a6') { throw 'CLI pin mismatch' }
+          function Test-NativePackage($package, $pattern, $cases) {
+            $lines = @(go test -count=1 -json $package -run $pattern)
+            $result = $LASTEXITCODE
+            $lines | Write-Output
+            if ($result -ne 0) { throw "Failed $package" }
+            $passed = ($lines | ConvertFrom-Json | Where-Object Action -eq 'pass').Test
+            foreach ($case in $cases) {
+              if ($case -notin $passed) { throw "Missing native pass for $case" }
+            }
+          }
+          Test-NativePackage './src/Syseng/broker/modelAdapter' '^TestWindowsWorkerImage' @('TestWindowsWorkerImagePin')
+          Test-NativePackage './tests/Syseng/broker' '^TestWindowsPipe' @(
+            'TestWindowsPipeLocalDispatch', 'TestWindowsPipeWrongRole', 'TestWindowsPipeRemoteRefusal',
+            'TestWindowsPipeExecutableIdentity', 'TestWindowsPipeDisabled', 'TestWindowsPipeCancellation',
+            'TestWindowsPipeReplyLifetime', 'TestWindowsPipeDisconnectCancelsHandler', 'TestWindowsPipeConnectCancelRace')
+          go vet ./src/Syseng/broker ./tests/Syseng/broker
+          if ($LASTEXITCODE -ne 0) { throw 'Windows broker vet failed' }
       - name: Verify the Windows worker and teardown
         shell: pwsh
         run: |
@@ -45,7 +82,7 @@ jobs:
             $actual = (Get-FileHash -LiteralPath "$fixture/$file" -Algorithm SHA256).Hash.ToLowerInvariant()
             if ($actual -ne $hashes[$file]) { throw "Submitted R3 file differs from Red: $file" }
           }
-          Write-Output "R3_GREEN_SOURCE $env:GITHUB_SHA"
+          Write-Output "R3_GREEN_SOURCE $(git rev-parse HEAD)"
           Write-Output "R3_ACCEPTED_RED $acceptedRed"
           Write-Output "R3_GO $version"
           & go mod download
