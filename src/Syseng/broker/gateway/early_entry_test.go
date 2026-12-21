@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"testing"
+	"testing/synctest"
 
 	bc "github.com/rabii-chaarani/syseng/src/Syseng/broker/contracts"
 	api "github.com/rabii-chaarani/syseng/src/Syseng/contracts"
@@ -47,4 +48,34 @@ func TestEarlyEntryNeedsBothLiveAuthorities(t *testing.T) {
 			t.Fatalf("changed %s, entered %v, err %v", changed, entered, err)
 		}
 	}
+}
+
+func TestEarlyCanceledEntryWaitsForRunner(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		ctx, cancel := context.WithCancel(t.Context())
+		defer cancel()
+		accepted, finish, returned := make(chan struct{}), make(chan struct{}), make(chan struct{})
+		session := newEarlyModelEvidenceSession(ctx, func(ctx context.Context, port bc.ModelEvidencePort) error {
+			<-port.Request
+			close(accepted)
+			<-ctx.Done()
+			<-finish
+			return ctx.Err()
+		})
+		defer session.close()
+		go func() {
+			defer close(returned)
+			_, _ = session.exchange(ctx, bc.ModelEvidenceCall{Operation: bc.ModelEvidenceOperationLaunchEarlySimulation})
+		}()
+		<-accepted
+		cancel()
+		synctest.Wait()
+		select {
+		case <-returned:
+			t.Error("guard released before the canceled runner stopped")
+		default:
+		}
+		close(finish)
+		<-returned
+	})
 }

@@ -33,7 +33,15 @@ func (w DraftWriter) WithScenarioAgreement(ctx context.Context, caller api.Authe
 	if !s.live || s.db == nil {
 		return errDraftDenied
 	}
-	tx, err := s.db.BeginTx(ctx, &sql.TxOptions{ReadOnly: true})
+	// Waiting for the connection and all reads remain cancellable. The
+	// transaction itself must survive cancellation until the guarded
+	// runner has acknowledged termination and use has returned.
+	conn, err := s.db.Conn(ctx)
+	if err != nil {
+		return err
+	}
+	defer conn.Close()
+	tx, err := conn.BeginTx(context.WithoutCancel(ctx), &sql.TxOptions{ReadOnly: true})
 	if err != nil {
 		return err
 	}

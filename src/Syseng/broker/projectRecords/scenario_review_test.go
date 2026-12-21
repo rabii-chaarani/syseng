@@ -1,7 +1,9 @@
 package projectRecords
 
 import (
+	"context"
 	"testing"
+	"time"
 
 	bc "github.com/rabii-chaarani/syseng/src/Syseng/broker/contracts"
 	dc "github.com/rabii-chaarani/syseng/src/Syseng/broker/designControl"
@@ -127,6 +129,24 @@ func TestScenarioReview(t *testing.T) {
 				}
 				if err := w.WithScenarioAgreement(ctx, caller, target, check); err != nil || !entered {
 					t.Fatal("current entry unavailable", err)
+				}
+				entry, cancel := context.WithCancel(ctx)
+				defer cancel()
+				if err := w.WithScenarioAgreement(entry, caller, target, func(*bc.UC01ScenarioAgreementRecord) error {
+					cancel()
+					wait, stop := context.WithTimeout(ctx, 50*time.Millisecond)
+					defer stop()
+					conn, err := store.db.Conn(wait)
+					if err == nil {
+						conn.Close()
+						t.Fatal("canceled transaction released before entry stopped")
+					}
+					if wait.Err() != context.DeadlineExceeded {
+						t.Fatal(err)
+					}
+					return nil
+				}); err != nil {
+					t.Fatal(err)
 				}
 				entered = false
 				reopened, err := handle(ctx, caller, api.ReopenApprovedStage{ApprovedRevision: src.Revision})

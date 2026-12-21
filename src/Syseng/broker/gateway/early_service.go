@@ -382,6 +382,9 @@ func (session *earlyModelEvidenceSession) exchange(ctx context.Context, call bro
 	}
 	select {
 	case <-ctx.Done():
+		// The handoff is already in progress. Join the runner while the
+		// caller still holds both launch guards.
+		session.close()
 		return brokercontracts.ModelEvidenceResult{}, ctx.Err()
 	case result, ok := <-session.results:
 		if !ok {
