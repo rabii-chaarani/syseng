@@ -25,10 +25,11 @@ func validateSourceGenerationFields(tool string, fields map[string]json.RawMessa
 }
 
 func SourceGenerationFingerprint(request contracts.GenerateSource) (string, error) {
-	return catalogFingerprint(SourceGenerationOperation, request)
+	return CatalogFingerprint(SourceGenerationOperation, request)
 }
 
-func catalogFingerprint(operation string, request contracts.AgentCall) (string, error) {
+// CatalogFingerprint binds an independently decoded typed call to its catalog operation.
+func CatalogFingerprint(operation string, request contracts.AgentCall) (string, error) {
 	encoded, err := json.Marshal(request)
 	if err != nil {
 		return "", err

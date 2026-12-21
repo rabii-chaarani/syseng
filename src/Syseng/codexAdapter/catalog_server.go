@@ -3,7 +3,6 @@ package codexAdapter
 import (
 	"context"
 	"encoding/json"
-	"encoding/json/jsontext"
 	"errors"
 	"fmt"
 	"strings"
@@ -19,7 +18,6 @@ import (
 type CatalogBinding func(context.Context, any, string) (contracts.AgentAttempt, contracts.AgentDispatchPortPeer, error)
 
 type catalog struct {
-	server  *mcp.Server
 	profile string
 	bind    CatalogBinding
 }
@@ -34,45 +32,35 @@ func NewCatalogServer(enabled bool, profile string, bind CatalogBinding) (*mcp.S
 	if bind == nil || strings.TrimSpace(profile) == "" {
 		return nil, errors.New("MCP catalog requires a trusted profile and broker binding")
 	}
-	registerCatalog(catalog{server, profile, bind})
+	c := catalog{profile, bind}
+	for name, tool := range observationwire.CatalogTools() {
+		server.AddTool(&mcp.Tool{Name: name, InputSchema: json.RawMessage(tool.Schema)}, func(ctx context.Context, req *mcp.CallToolRequest) (*mcp.CallToolResult, error) {
+			return c.call(ctx, req, name, tool)
+		})
+	}
 	return server, nil
 }
 
-func addCatalogTool[In contracts.AgentCall, Out contracts.WorkflowReply](c catalog, name string, schema any) {
-	mcp.AddTool(c.server, &mcp.Tool{Name: name, InputSchema: schema}, func(ctx context.Context, req *mcp.CallToolRequest, request In) (*mcp.CallToolResult, any, error) {
-		raw := req.Params.Arguments
-		if !jsontext.Value(raw).IsValid() {
-			return nil, nil, errors.New("invalid JSON tool arguments")
-		}
-		if err := validateNativeInput(name, raw); err != nil {
-			return nil, nil, err
-		}
-		reply, err := c.exchange(ctx, req.GetID().Raw(), name, request)
-		if err != nil {
-			return nil, nil, err
-		}
-		typed, ok := reply.(Out)
-		if !ok {
-			return nil, nil, fmt.Errorf("wrong reply for %s: %T", name, reply)
-		}
-		if err := validateCatalogReply(typed); err != nil {
-			return nil, nil, err
-		}
-		// The SDK serializes one object into both structuredContent and the text block.
-		return nil, typed, nil
-	})
-}
-
-func validateNativeInput(name string, raw json.RawMessage) error {
-	switch name {
-	case observationwire.DesignOperation:
-		_, err := observationwire.DecodeOpeningDesignCall(raw)
-		return err
-	case sourceGenerationTool:
-		_, err := decodeSourceGenerationRequest(name, raw)
-		return err
+func (c catalog) call(ctx context.Context, req *mcp.CallToolRequest, name string, tool observationwire.CatalogTool) (*mcp.CallToolResult, error) {
+	request, err := observationwire.DecodeCatalogCall(name, req.Params.Arguments)
+	if err != nil {
+		return designToolError(err), nil
 	}
-	return nil
+	reply, err := c.exchange(ctx, req.GetID().Raw(), name, request)
+	if err != nil {
+		return designToolError(err), nil
+	}
+	if !tool.Accepts(reply) {
+		return designToolError(fmt.Errorf("wrong reply for %s: %T", name, reply)), nil
+	}
+	if err := validateCatalogReply(reply); err != nil {
+		return designToolError(err), nil
+	}
+	body, err := json.Marshal(reply)
+	if err != nil {
+		return designToolError(err), nil
+	}
+	return &mcp.CallToolResult{StructuredContent: json.RawMessage(body), Content: []mcp.Content{&mcp.TextContent{Text: string(body)}}}, nil
 }
 
 func validateCatalogReply(reply contracts.WorkflowReply) error {

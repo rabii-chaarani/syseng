@@ -27,5 +27,5 @@ func DesignFingerprint(request contracts.DesignCall) (string, error) {
 	if err := validateOpeningDesignCall(request); err != nil {
 		return "", err
 	}
-	return catalogFingerprint(DesignOperation, request)
+	return CatalogFingerprint(DesignOperation, request)
 }

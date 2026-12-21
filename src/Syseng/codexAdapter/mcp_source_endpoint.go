@@ -5,12 +5,14 @@ import (
 	"encoding/json"
 	"errors"
 
+	"github.com/rabii-chaarani/syseng/src/Syseng/internal/observationwire"
+
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
 const sourceGenerationProtocolVersion = "2025-11-25"
 
-const sourceGenerationInputSchema = `{"type":"object","properties":{"model":{"type":"object","properties":{"modelEntry":{"type":"string"},"snapshotKey":{"type":"string"}},"required":["modelEntry","snapshotKey"],"additionalProperties":false},"targetLanguage":{"type":"string"}},"required":["model","targetLanguage"],"additionalProperties":false}`
+const sourceGenerationInputSchema = observationwire.SourceGenerationInputSchema
 
 func serveSourceGenerationMCP(lifetime context.Context, enabled bool, dispatch sourceGenerationDispatch, designEnabled bool) error {
 	if lifetime == nil || enabled && dispatch == nil {
