@@ -14,6 +14,12 @@ func structureCandidates(key string, model bc.SubmittedModel) bc.SubmittedModel 
 	if os.Getenv("SYSENG_ENABLE_ARTIFACT_SETUP") != "1" || key == "" || strings.Contains(key, "::") {
 		return model
 	}
+	// A top-level canonical key takes precedence over all suffix aliases.
+	for _, c := range model.Components {
+		if c.SelectionKey == key {
+			return model
+		}
+	}
 	model.Components = slices.Clone(model.Components)
 	for i, c := range model.Components {
 		if strings.HasSuffix(c.SelectionKey, "::"+key) {

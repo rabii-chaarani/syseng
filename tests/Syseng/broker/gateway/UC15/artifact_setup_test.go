@@ -213,3 +213,27 @@ func TestArtifactSetupIndependentCategories(t *testing.T) {
 		}
 	}
 }
+
+func TestArtifactSetupExactBeforeAlias(t *testing.T) {
+	t.Setenv("SYSENG_ENABLE_ARTIFACT_SETUP", "1")
+	a := setupAdapter(t, `part def Pump {
+ attribute folders : ScalarValues::String[*] = ();
+ attribute modules : ScalarValues::String[*] = ();
+ }
+ package Plant {
+ part def Pump {
+ attribute folders : ScalarValues::String[*] = ("sub");
+ attribute modules : ScalarValues::String[*] = ();
+ }
+ }`)
+	for key, want := range map[string][]string{"Pump": {}, "Plant::Pump": {"sub"}} {
+		got, err := runSetup(t, a, api.GenerateComponentStructure{Model: setupSelection, Selection: &key, IntendedUse: "comparison"}, 0)
+		if err != nil {
+			t.Fatal(err)
+		}
+		r := got.(api.ComponentStructureReply)
+		if r.Failure != nil || r.Structure == nil || !slices.Equal(r.Structure.Folders, want) {
+			t.Errorf("exact %s: structure %+v failure %+v", key, r.Structure, r.Failure)
+		}
+	}
+}
