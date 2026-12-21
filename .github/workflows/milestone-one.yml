@@ -160,3 +160,26 @@ jobs:
               sys.exit(f"Missing passing test events: {sorted(required)}")
           PY
           go vet ./tests/Syseng/broker ./src/Syseng/broker/internal/workerlaunch
+      - name: Check managed enrollment without installing services
+        if: runner.os == 'macOS' && github.head_ref == 'codex/m2-gateway-deployment'
+        shell: bash
+        env:
+          TMPDIR: /private/tmp
+        run: |
+          overlay=$(mktemp)
+          printf '{"Replace":{"%s/src/Syseng/nativeSetup/cmd/enroll/adapter_test.go":"%s/tests/Syseng/nativeSetup/adapter_test.go.txt"}}\n' "$PWD" "$PWD" > "$overlay"
+          go test -count=1 -race -json -tags syseng_enrollment -overlay "$overlay" ./src/Syseng/nativeSetup/... ./tests/Syseng/nativeSetup | tee "$RUNNER_TEMP/enroll.jsonl"
+          python3 - "$RUNNER_TEMP/enroll.jsonl" <<'PY'
+          import json, sys
+          required = {"TestAllRolesAndRetirement", "TestReplayAfterRestart", "TestSpendOnceEvenIfAckLost",
+                      "TestLostExecutionIdentity", "TestGrantContextIsAuthenticated", "TestConnectedRouteIdentity",
+                      "TestRouteBarrier"}
+          with open(sys.argv[1]) as stream:
+              for event in map(json.loads, stream):
+                  if event["Action"] == "pass":
+                      required.discard(event.get("Test"))
+          if required:
+              sys.exit(f"Missing enrollment checks: {sorted(required)}")
+          PY
+          go vet -tags syseng_enrollment -overlay "$overlay" ./src/Syseng/nativeSetup/... ./tests/Syseng/nativeSetup
+          python3 -B tests/Syseng/broker/managed/verify.py --race --count 3
