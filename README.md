@@ -109,7 +109,7 @@ separator, and the binary SHA-256 digest of the file.
 | Broker owner | Workflows |
 |---|---|
 | [Design Control and Planning](model/architecture/subsystems/design_and_planning.sysml) | UC01 design workflow and UC02 continuing planning requests |
-| [Artifact Generation](model/architecture/subsystems/artifact_generation.sysml) | UC03 component structure, UC04 repository scaffold, UC05 source generation |
+| [Artifact Generation](model/architecture/subsystems/artifact_generation.sysml) | UC03 component structure, UC04 repository scaffold, UC05 source generation · [Read-only setup](docs/artifact-setup.md) |
 | [Model Review and Execution](model/architecture/subsystems/model_review_and_execution.sysml) | UC07 design review, UC08 scenario exercise, UC10 linked verification |
 | [Code Evidence](model/architecture/subsystems/code_evidence.sysml) | UC06 investigation, UC09 traces, UC11 test selection, UC12 change impact, UC13 edit targets, UC14 codebase modelling |
 | [Operation Gateway](model/architecture/subsystems/operation_gateway.sysml) | UC15 admission and authorization of each effect |
