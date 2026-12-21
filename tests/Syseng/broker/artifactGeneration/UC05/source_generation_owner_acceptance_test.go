@@ -391,3 +391,33 @@ func uc05CompileAndRun(t *testing.T, files modelvalue.List[brokercontracts.Sourc
 	}
 	return string(output)
 }
+
+func TestContractRequiresAdmittedSelection(t *testing.T) {
+	t.Setenv("SYSENG_ENABLE_ARTIFACT_SETUP", "1")
+	for _, fault := range []string{"attempt", "snapshot", "entry", "repository"} {
+		p := newUC05OwnerPorts()
+		bound := uc05BoundSelection()
+		d := uc05Dispatch("setup", "Go", bound, &bound.Scope)
+		q := d.Request.(sysengcontracts.GenerateSource)
+		q.Model = sysengcontracts.ModelSelection{SnapshotKey: bound.Scope.SnapshotId, ModelEntry: bound.ModelEntry}
+		d.Attempt = &sysengcontracts.AgentAttempt{Caller: d.Caller}
+		switch fault {
+		case "attempt":
+			d.Attempt = nil
+		case "snapshot":
+			q.Model.SnapshotKey = "unexpected"
+		case "entry":
+			q.Model.ModelEntry = "unexpected"
+		case "repository":
+			d.RepositoryEvidenceScope = nil
+		}
+		d.Request = q
+		p.dispatch <- d
+		allocator := uc05ExchangeAllocator{invocationID: d.InvocationId}
+		p.modelEvidence <- uc05ModelResult(bound, brokercontracts.EvidenceExchange{InvocationId: d.InvocationId, RequestId: "trusted-request-1"})
+		err := artifactgeneration.RunContractOwner(t.Context(), p.port, allocator.allocate)
+		if err == nil || len(p.modelRequests) != 0 || len(p.staged) != 0 {
+			t.Errorf("%s: unauthorized evidence access or reply, err %v", fault, err)
+		}
+	}
+}
