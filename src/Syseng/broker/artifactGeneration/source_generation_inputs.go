@@ -2,6 +2,8 @@ package artifactgeneration
 
 import (
 	"context"
+	bc "github.com/rabii-chaarani/syseng/src/Syseng/broker/contracts"
+	api "github.com/rabii-chaarani/syseng/src/Syseng/contracts"
 
 	agcontracts "github.com/rabii-chaarani/syseng/src/Syseng/broker/artifactGeneration/contracts"
 )
@@ -36,4 +38,10 @@ func sourceRustMainInput(partName string) agcontracts.SourceInvocationInput {
 		},
 		Emission: &agcontracts.SourceEmission{Files: sourceRustMainFiles()},
 	}
+}
+
+type sourceInputProvider func(context.Context, *sourceEvidenceSession, bc.WorkflowDispatch, api.GenerateSource) (agcontracts.SourceInvocationInput, error)
+
+func prepareSourceInput(ctx context.Context, s *sourceEvidenceSession, _ bc.WorkflowDispatch, q api.GenerateSource) (agcontracts.SourceInvocationInput, error) {
+	return s.prepare(ctx, q.TargetLanguage)
 }

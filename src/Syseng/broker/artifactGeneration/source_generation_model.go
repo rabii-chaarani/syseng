@@ -3,7 +3,9 @@ package artifactgeneration
 import (
 	"context"
 	"errors"
+
 	brokercontracts "github.com/rabii-chaarani/syseng/src/Syseng/broker/contracts"
+	"github.com/rabii-chaarani/syseng/src/Syseng/broker/internal/contractproof"
 )
 
 func (session *sourceEvidenceSession) readModel(ctx context.Context) ([]brokercontracts.SourceGenerationUnit, bool, error) {
@@ -29,6 +31,9 @@ func (session *sourceEvidenceSession) readModel(ctx context.Context) ([]brokerco
 	observed, err := receiveSourceValue(ctx, session.port.ModelEvidence, "model evidence")
 	if err != nil {
 		return nil, false, err
+	}
+	if session.contractsOnly && !contractproof.Consume(ctx, observed) {
+		return nil, false, errors.New("missing declaration-only provider proof")
 	}
 	return boundSourceFacts(selection, exchange, observed)
 }

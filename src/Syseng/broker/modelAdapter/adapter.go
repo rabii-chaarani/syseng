@@ -179,26 +179,7 @@ func (a *Adapter) handle(ctx context.Context, call contracts.ModelEvidenceCall) 
 		return blocked(call.Scope, "draft files are only supported for validation operations")
 	}
 
-	switch call.Operation {
-	case contracts.ModelEvidenceOperationInspectFeatures:
-		return a.inspectFeatures(ctx, call)
-	case contracts.ModelEvidenceOperationLoad:
-		return a.load(ctx, call)
-	case contracts.ModelEvidenceOperationValidate:
-		return a.validate(ctx, call)
-	case contracts.ModelEvidenceOperationPrepareExercise:
-		return a.prepareExercise(ctx, call)
-	case contracts.ModelEvidenceOperationExercise:
-		return a.exercise(ctx, call)
-	case contracts.ModelEvidenceOperationLaunchEarlySimulation:
-		return a.launchEarlySimulation(ctx, call)
-	case contracts.ModelEvidenceOperationObserveEarlySimulation:
-		return a.observeEarlySimulation(ctx, call)
-	case contracts.ModelEvidenceOperationInspectSourceGeneration:
-		return a.inspectSourceGeneration(ctx, call)
-	default:
-		return blocked(call.Scope, "unsupported model evidence operation")
-	}
+	return a.dispatchModelOperation(ctx, call)
 }
 
 func (a Adapter) load(ctx context.Context, call contracts.ModelEvidenceCall) contracts.ModelEvidenceResult {

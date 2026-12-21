@@ -8,6 +8,7 @@ import (
 )
 
 type sourceEvidenceSession struct {
+	contractsOnly        bool
 	port                 brokercontracts.WorkflowDispatchPort
 	invocationID         string
 	selection            brokercontracts.BoundModelSelection
@@ -20,6 +21,10 @@ type sourceEvidenceSession struct {
 // RunSourceGenerationOwner handles one admitted source generation call. Only
 // the gateway assigns evidence exchanges and authorizes reply publication.
 func RunSourceGenerationOwner(ctx context.Context, port brokercontracts.WorkflowDispatchPort, allocate func() (brokercontracts.EvidenceExchange, error)) error {
+	return runSourceOwner(ctx, port, allocate, prepareSourceInput)
+}
+
+func runSourceOwner(ctx context.Context, port brokercontracts.WorkflowDispatchPort, allocate func() (brokercontracts.EvidenceExchange, error), prepare sourceInputProvider) error {
 	if ctx == nil || port.Staged == nil || allocate == nil {
 		return errors.New("UC05 source generation owner is not configured")
 	}
@@ -35,7 +40,7 @@ func RunSourceGenerationOwner(ctx context.Context, port brokercontracts.Workflow
 		return err
 	}
 	session := newSourceEvidenceSession(port, dispatch, allocate)
-	input, err := session.prepare(ctx, request.TargetLanguage)
+	input, err := prepare(ctx, &session, dispatch, request)
 	if err != nil {
 		return err
 	}

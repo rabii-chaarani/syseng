@@ -9,13 +9,19 @@ import (
 func (service nativeSourceModelProvider) resolveSourceSelection(ctx context.Context, invocationID string,
 	caller contracts.AuthenticatedCaller, scope brokercontracts.EvidenceScope, entry string,
 ) (*brokercontracts.BoundModelSelection, *brokercontracts.SourceGenerationSelectionReadFailure, error) {
+	return service.resolveSelection(ctx, invocationID, caller, scope, entry, brokercontracts.ModelEvidenceOperationInspectSourceGeneration)
+}
+
+func (service nativeSourceModelProvider) resolveSelection(ctx context.Context, invocationID string,
+	caller contracts.AuthenticatedCaller, scope brokercontracts.EvidenceScope, entry string, operation brokercontracts.ModelEvidenceOperation,
+) (*brokercontracts.BoundModelSelection, *brokercontracts.SourceGenerationSelectionReadFailure, error) {
 	exchange, err := nativeSourceEvidenceExchange(invocationID)
 	if err != nil {
 		return nil, nil, err
 	}
 	request := &brokercontracts.ModelSelectionResolutionCall{
 		Exchange: exchange, Caller: caller, SnapshotKey: scope.SnapshotId, ModelEntry: entry,
-		Operation: brokercontracts.ModelEvidenceOperationInspectSourceGeneration,
+		Operation: operation,
 	}
 	select {
 	case <-ctx.Done():
