@@ -2,6 +2,7 @@ package verification_test
 
 import (
 	"context"
+	"errors"
 	"reflect"
 	"slices"
 	"testing"
@@ -107,6 +108,22 @@ func TestMilestone5UC12OwnerAppliesCompletedDeltaOnlyForBoundBaseAndHead(t *test
 	}
 	if !reflect.DeepEqual(reply.Direct, modelvalue.List[string]{"A", "B"}) || !reflect.DeepEqual(reply.Downstream, wantPaths) || reply.Incomplete || len(reply.UnresolvedTargets) != 0 || len(reply.UnresolvedRelations) != 0 {
 		t.Fatalf("completed delta reply = %+v, want direct A/B and paths from B through the current head", reply)
+	}
+}
+
+func TestMilestone5UC12OwnerStagesPartialWhenOnlyChangeEvidenceIsMissing(t *testing.T) {
+	dispatch := milestone5ImpactDispatch("inv-change-evidence-gap", "head-r1", modelvalue.List[string]{"A"})
+	dependencies := brokercontracts.RepositoryEvidence{
+		Elements:  modelvalue.List[string]{"A", "B"},
+		Relations: modelvalue.List[brokercontracts.ImpactRelation]{milestone5Relation("ab", "A", "B")},
+	}
+	_, reply := runMilestone5ImpactOwner(t, dispatch, dependencies, "graph-head-r1", nil)
+	wantPaths := modelvalue.List[codecontracts.ImpactPath]{
+		{Effect: "B", Nodes: modelvalue.Nonempty[string]{"A", "B"}, RelationIds: modelvalue.List[string]{"ab"}},
+	}
+	if !reflect.DeepEqual(reply.Direct, modelvalue.List[string]{"A"}) || !reflect.DeepEqual(reply.Downstream, wantPaths) ||
+		len(reply.UnresolvedTargets) != 0 || !reflect.DeepEqual(reply.UnresolvedRelations, modelvalue.List[string]{"change delta evidence unavailable"}) || !reply.Incomplete {
+		t.Fatalf("owner did not stage the trace with its unresolved change evidence: %+v", reply)
 	}
 }
 
@@ -287,6 +304,46 @@ func TestMilestone5UC12OwnerRejectsRepositoryEvidenceWithMismatchedExchange(t *t
 	}
 	if len(staged) != 0 {
 		t.Fatalf("owner staged impact from another repository exchange: %+v", <-staged)
+	}
+}
+
+func TestMilestone5UC12OwnerCancellationDoesNotStageReply(t *testing.T) {
+	dispatch := milestone5ImpactDispatch("inv-canceled", "head-r1", modelvalue.List[string]{"A"})
+	dispatches := make(chan brokercontracts.WorkflowDispatch, 1)
+	dispatches <- dispatch
+	close(dispatches)
+	requests := make(chan *brokercontracts.RepositoryEvidenceCall, 1)
+	responses := make(chan *brokercontracts.RepositoryEvidenceResult)
+	staged := make(chan *brokercontracts.StagedWorkflowResult, 1)
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	done := make(chan error, 1)
+	go func() {
+		done <- codeevidence.RunImpactOwner(ctx, brokercontracts.WorkflowDispatchPort{
+			Dispatch: dispatches, Staged: staged, RepositoryRequest: requests, RepositoryEvidence: responses,
+		})
+	}()
+	select {
+	case call := <-requests:
+		if call == nil {
+			t.Fatal("UC12 owner sent a nil repository evidence request")
+		}
+		cancel()
+	case err := <-done:
+		t.Fatalf("UC12 owner returned before waiting for repository evidence: %v", err)
+	case <-time.After(3 * time.Second):
+		t.Fatal("UC12 owner did not request repository evidence")
+	}
+	select {
+	case err := <-done:
+		if !errors.Is(err, context.Canceled) {
+			t.Fatalf("UC12 owner error = %v, want context cancellation", err)
+		}
+	case <-time.After(3 * time.Second):
+		t.Fatal("UC12 owner did not stop after cancellation")
+	}
+	if len(staged) != 0 {
+		t.Fatalf("UC12 owner staged a reply after cancellation: %+v", <-staged)
 	}
 }
 
