@@ -13,6 +13,7 @@ from tempfile import TemporaryDirectory
 from check_workflow_complexity import check_mci, report_complexity
 
 
+EXPORT_TIMEOUT_SECONDS = 300
 CHECKS = Path("tests/model/UC01_checks.sysml.txt")
 IMPORT_KINDS = {"MembershipImport", "NamespaceImport"}
 EXPORT_BOOKKEEPING = {
@@ -65,10 +66,13 @@ def check_open_sysml(sysml, root, snapshot, sources):
 def export_graph(sysml, root, snapshot, sources):
     output = snapshot / "resolved.json"
     output.unlink(missing_ok=True)
-    run = subprocess.run(
-        [sysml, "-no-record-cache", "-convert", "api-json", "-o", str(output), *map(str, sources)],
-        cwd=root, capture_output=True, text=True, timeout=30,
-    )
+    try:
+        run = subprocess.run(
+            [sysml, "-no-record-cache", "-convert", "api-json", "-o", str(output), *map(str, sources)],
+            cwd=root, capture_output=True, text=True, timeout=EXPORT_TIMEOUT_SECONDS,
+        )
+    except subprocess.TimeoutExpired as error:
+        raise RuntimeError(f"OpenSysML export exceeded {error.timeout} seconds.") from None
     if run.returncode or not output.is_file():
         detail = (run.stderr or run.stdout).strip().replace(str(snapshot) + "/", "")
         raise RuntimeError(f"Could not export the resolved model.\n{detail}")
