@@ -361,6 +361,10 @@ def main():
                        concrete_provider_sites=concrete_sites)
         if current is not None:
             print(f'Current evidence for {current["model"]}, runtime {current["reviewedRuntime"]}')
+            print(f'Handwritten owner operations exercised: {len(current["ownerOperations"])} '
+                  f'of {len(current["unmatchedActions"])} outside the installed tables.')
+            for action in current["actionsWithoutOwnerEvidence"]:
+                print(f"  No separate execution witness: {action}")
             for gap in current_gaps(current):
                 print(f"- {gap}")
                 result = 1

@@ -1,8 +1,8 @@
 """Report current lifecycle call sites against the installed Go tables.
 
 Run from the repository root with pinned sysml and go on PATH. This diagnostic
-does not replace check_traceability.py or prove guard feasibility, handwritten
-entry points, or execution beyond the explicitly witnessed callbacks.
+supplies the current default gate. Owner test observations are separate from
+table matches, deployed entry points and general guard feasibility.
 """
 
 from collections import Counter, defaultdict
@@ -16,6 +16,7 @@ import sys
 from tempfile import TemporaryDirectory
 
 import owner_evidence
+from check_owner_actions import assess_owners, OWNER_INPUTS
 from check_traceability import action_package, model_digest, name, verification_packages
 from check_uc01_final_contracts import compare
 from check_uc02_provider_binding import SITE as SAVE, verify_uc02_provider_binding
@@ -199,13 +200,17 @@ def run(root, scratch, *, go="go", sysml="sysml", snapshot=None):
         witnesses.append((sites, partial(owner_evidence.verify_callbacks, root, str(go), callbacks, sites)))
     report = assess(previous, current, actions, witnesses)
     report["callbackEvidence"] = callbacks
+    evidence = assess_owners(root, str(go), actions, report["unmatchedActions"], sysml=sysml)
+    report["ownerInputs"] = OWNER_INPUTS
+    report["ownerOperations"] = evidence
+    report["actionsWithoutOwnerEvidence"] = sorted(set(report["unmatchedActions"]) - evidence.keys())
     report["goBuild"] = json.loads(verifier._run(
         [str(go), "env", "-json", "GOOS", "GOARCH", "CGO_ENABLED", "GOFLAGS", "GOWORK"], root))
     report["reviewedRuntime"] = runtime_digest
     require_snapshot(scratch, revision, sources)
     if input_digest(root) != before or current_runtime(root, revision)[0] != runtime_digest:
         raise ValueError("Inputs changed during the binding audit")
-    report.update(scope="Static table correspondence and scoped callback execution. Handwritten actions and guard feasibility unassessed.",
+    report.update(scope="Static table correspondence and scoped operation witnesses. No claim of deployed route or guard parity.",
                   model=revision, installedModel=manifest["model"], inputs=before,
                   go=manifest["go"], openSysML=manifest["openSysML"],
                   productionActions=len(actions), lifecycleGraphs=len(graphs),

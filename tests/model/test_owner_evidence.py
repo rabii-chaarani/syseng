@@ -81,3 +81,60 @@ class OwnerEvidenceTest(unittest.TestCase):
         with patch.object(audit.verifier, "read", substituted):
             with self.assertRaisesRegex(ValueError, "provider_bindings.gen.go"):
                 audit.installed(audit.ROOT)
+
+    def test_coverage_of_a_condition_does_not_prove_the_return(self):
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp).resolve()
+            path = root / evidence.BROKER / "owner.go"
+            path.parent.mkdir(parents=True)
+            path.write_text("package owner\nfunc run() {\n\tif blocked {\n\t\treturn\n\t}\n}\n")
+            key = evidence.MODULE + evidence.BROKER + "/owner.go:"
+            header = f"mode: count\n{key}3.2,3.14 1 1\n{key}4.3,5.2 1 "
+            with self.assertRaises(ValueError):
+                evidence.operation(root, header + "0", "owner.go", "if blocked {\nreturn")
+            proof = evidence.operation(root, header + "1", "owner.go", "if blocked {\nreturn")
+            self.assertEqual(proof["line"], 4)
+
+    def test_handwritten_operations_require_unique_live_action_identity(self):
+        import check_owner_actions as owners
+        action = owners.EDIT
+        self.assertEqual(owners.identity({"id": action}, action), "id")
+        for invalid in ({}, {"id": action + "::missing"}, {"first": action, "second": action}):
+            with self.assertRaises(ValueError):
+                owners.identity(invalid, action)
+
+    def test_owner_evidence_rejects_changed_source_or_test_before_execution(self):
+        import check_owner_actions as owners
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp).resolve()
+            values = [("owner.go", "observe()")]
+            cases = {("tests/owner", "TestOwner"): [("Action", *values[0])]}
+            with patch.object(owners, "CASES", cases), patch.object(owners, "run_case") as invoke:
+                files = ["src/Syseng/broker/owner.go", owners.UC12 + "/milestone5_impact_owner_test.go"]
+                for name in files + [owners.RECORDS + "/" + n + "_test.go" for n in
+                                     ("draft_effect_outcome", "draft_flow", "draft_gateway", "scenario_review")]:
+                    path = root / name
+                    path.parent.mkdir(parents=True, exist_ok=True)
+                    path.write_text("original")
+                with patch.object(owners, "OWNER_INPUTS", owners.owner_inputs(root)):
+                    for name in files:
+                        (root / name).write_text("different")
+                        with self.assertRaisesRegex(ValueError, "Unreviewed owner"):
+                            owners.assess_owners(root, "go", {"id": "Action"}, ["Action"], sysml="unused")
+                        (root / name).write_text("original")
+                invoke.assert_not_called()
+
+    def test_explicit_sysml_reaches_owner_even_with_another_filename(self):
+        import shutil
+        with TemporaryDirectory() as temp:
+            tool = Path(temp).resolve() / "pinned-cli"
+            tool.touch(mode=0o700)
+
+            def observe(*args, **kwargs):
+                found = shutil.which("sysml", path=kwargs["env"]["PATH"])
+                self.assertTrue(found and Path(found).samefile(tool))
+                raise InterruptedError("verified selection")
+
+            with patch("owner_evidence.subprocess.run", side_effect=observe):
+                with self.assertRaisesRegex(InterruptedError, "verified selection"):
+                    evidence.run_case(audit.ROOT, "go", "src", "TestRun", ["src"], sysml=tool)

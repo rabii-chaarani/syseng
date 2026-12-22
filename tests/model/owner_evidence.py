@@ -60,7 +60,7 @@ def managed_overlay(root):
     return {"Replace": replacements}
 
 
-def run_case(root, go, package, test, owners, overlay=None):
+def run_case(root, go, package, test, owners, overlay=None, *, sysml=None):
     with TemporaryDirectory(prefix="syseng-owner-") as directory:
         profile = Path(directory) / "run.cover"
         pattern = "/".join(f"^{part}$" for part in test.split("/"))
@@ -71,8 +71,13 @@ def run_case(root, go, package, test, owners, overlay=None):
             file = Path(directory) / "managed.json"
             file.write_text(json.dumps(overlay))
             cmd.extend(["-overlay", str(file)])
+        env = dict(os.environ, TMPDIR="/private/tmp")
+        if sysml is not None:
+            # The Go owner fixture locates the pinned CLI by name.
+            (Path(directory) / "sysml").symlink_to(sysml)
+            env["PATH"] = directory + os.pathsep + env.get("PATH", os.defpath)
         result = subprocess.run([*cmd, "./" + package], cwd=root, capture_output=True, text=True,
-                                env=dict(os.environ, TMPDIR="/private/tmp"), timeout=360)
+                                env=env, timeout=360)
         if result.returncode:
             raise ValueError(f"Owner test failed: {test}\n{result.stderr or result.stdout[-1200:]}")
         require_pass(result.stdout, MODULE + package, test)
@@ -124,9 +129,12 @@ def verify_callbacks(root, go, evidence, sites, rows):
 def operation(root, profile, file, statement):
     path = BROKER + "/" + file
     data = (root / path).read_bytes()
+    # A preceding line can disambiguate a repeated return. Check the return itself.
+    lines = data.decode().splitlines()
+    expected = statement.splitlines()
     matches = [(n, len(line) - len(line.lstrip()) + 1)
-               for n, line in enumerate(data.decode().splitlines(), 1)
-               if line.strip() == statement]
+               for n, line in enumerate(lines, 1)
+               if n >= len(expected) and [s.strip() for s in lines[n-len(expected):n]] == expected]
     if len(matches) != 1:
         raise ValueError(f"Expected one reviewed operation in {path}: {statement}")
     count = hits(profile, MODULE + path, matches[0])
