@@ -84,3 +84,20 @@ func TestMilestone5ReviewSelection(t *testing.T) {
 	c.Caller.Role = identity.CallerRoleAgent
 	assertSelectionBlocked(t, resolveModelSelection(t, a, c), c.Exchange)
 }
+
+func TestMilestone5ReviewAssembly(t *testing.T) {
+	t.Setenv("SYSENG_ENABLE_REVIEW_EVIDENCE", "1")
+	root := writeEvidenceFixture(t, map[string]string{
+		"model/entry.sysml":    "package Entry { public import Design; public import Criteria; private import Hidden; }",
+		"model/packages.sysml": "package Design { part def Pump; port def Flow; dependency from Pump to Criteria::Safe; } package Criteria { requirement Safe; } package Other { part def Extra; } package Hidden { port def PrivatePort; }",
+	})
+	scope := bc.EvidenceScope{ProjectId: "plant", SnapshotId: "v1"}
+	r := runEvidenceCall(t, root, scope, bc.ModelEvidenceCall{Scope: scope, Exchange: &bc.EvidenceExchange{InvocationId: "i", RequestId: "r"}, ModelEntry: "model/entry.sysml", Operation: bc.ModelEvidenceOperationInspectDesignReview})
+	if r.DesignReview == nil {
+		t.Fatal(r.Blocker)
+	}
+	m := r.DesignReview.Selected.Resolved
+	if !slices.Equal(m.Architecture, []string{"Design::Pump"}) || !slices.Equal(m.Interfaces, []string{"Design::Flow"}) || !slices.Equal(m.Requirements, []string{"Criteria::Safe"}) || !slices.Equal(m.EstablishedLinks, []string{"Design::Pump -> Criteria::Safe"}) {
+		t.Fatalf("assembly: %+v", m)
+	}
+}

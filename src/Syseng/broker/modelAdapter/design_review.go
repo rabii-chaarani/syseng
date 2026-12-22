@@ -56,6 +56,7 @@ func (export modelAPIExport) reviewFacts(inventory *sourceGenerationProjector, e
 	if err := reviewExpectations(&facts, export.elements, index, selected); err != nil {
 		return facts, err
 	}
+	includeReviewImports(export.elements, index, selected)
 	facts.Resolved = reviewMaterial(export.elements, index, selected)
 	return facts, nil
 }

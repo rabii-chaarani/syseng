@@ -110,3 +110,43 @@ func reviewMaterial(elements []apiElement, index map[string]apiElement, selected
 	}
 	return m
 }
+
+// Follow resolved public imports only for review material. Trace identities
+// and review expectations remain bound to the selected document.
+func includeReviewImports(elements []apiElement, index map[string]apiElement, selected map[string]bool) {
+	children := make(map[string][]string)
+	var pending []string
+	for _, e := range elements {
+		if e.IsLibraryElement {
+			continue
+		}
+		children[e.Owner.ID] = append(children[e.Owner.ID], e.ID)
+		if selected[e.ID] && e.Visibility == "public" {
+			pending = append(pending, e.ID)
+		}
+	}
+	for len(pending) > 0 {
+		id := pending[0]
+		pending = pending[1:]
+		e := index[id]
+		target := ""
+		if e.Visibility == "public" {
+			switch e.Type {
+			case "MembershipImport":
+				target = index[e.ImportedMembership.ID].MemberElement.ID
+			case "NamespaceImport":
+				target = e.ImportedNamespace.ID
+			}
+		}
+		if imported, ok := index[target]; ok && !imported.IsLibraryElement && !selected[target] {
+			selected[target] = true
+			pending = append(pending, target)
+		}
+		for _, child := range children[id] {
+			if !selected[child] {
+				selected[child] = true
+				pending = append(pending, child)
+			}
+		}
+	}
+}

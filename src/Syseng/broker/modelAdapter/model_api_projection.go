@@ -9,6 +9,9 @@ import (
 )
 
 type apiElement struct {
+	Visibility          string          `json:"visibility"`
+	ImportedMembership  apiReference    `json:"importedMembership"`
+	ImportedNamespace   apiReference    `json:"importedNamespace"`
 	Subject             apiReference    `json:"subject"`
 	IsNegated           bool            `json:"isNegated"`
 	Type                string          `json:"@type"`
