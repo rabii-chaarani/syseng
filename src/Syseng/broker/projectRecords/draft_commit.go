@@ -29,6 +29,8 @@ type preparedDraft struct {
 	Attempt     api.AgentAttempt
 	Observation DraftObservation
 	Authority   bc.UC01DraftPolicyIdentity
+	Effect      *bc.UC01DraftEffectReceipt
+	Ledger      *bc.UC01ReviewLedger
 }
 
 func (w DraftWriter) fence(ctx context.Context, a api.AgentAttempt, check firstCheck, use func(*sql.Tx) error) error {
@@ -52,7 +54,7 @@ func (w DraftWriter) Prepare(ctx context.Context, a api.AgentAttempt, o DraftObs
 		return nil, errDraftDenied
 	}
 	err = w.fence(ctx, a, check, func(tx *sql.Tx) error {
-		id, err := w.authorize(ctx, tx, p.Observation.Work)
+		id, err := w.authorize(ctx, tx, p.Observation.Work, nil)
 		p.Authority = id
 		return err
 	})
@@ -74,8 +76,11 @@ func consistentDraft(o DraftObservation) bool {
 		slices.Equal(d.Slices, o.Work.CandidateSlices) && slices.Equal(d.Inputs, s.ObservedInputs) && slices.Equal(d.Inputs, o.Work.ReadInputs)
 }
 
-func (w DraftWriter) authorize(ctx context.Context, tx *sql.Tx, work bc.UC01AffectedDraft) (bc.UC01DraftPolicyIdentity, error) {
+func (w DraftWriter) authorize(ctx context.Context, tx *sql.Tx, work bc.UC01AffectedDraft, effect *bc.UC01DraftEffectReceipt) (bc.UC01DraftPolicyIdentity, error) {
 	id, r, err := currentDraftRules(ctx, tx, w.Path, w.Anchor, work)
+	if effect != nil && !sameScenarioValue(effect.ProposedEffect.RuleEvidence.Rules, r) {
+		return id, errDraftDenied
+	}
 	if err != nil || !draftAllowed(r) {
 		if err != nil {
 			return id, errDraftDenied
@@ -99,6 +104,10 @@ func (w DraftWriter) commitWithDisposition(ctx context.Context, a api.AgentAttem
 }
 
 func (w DraftWriter) commitWithDispositionUsing(ctx context.Context, a api.AgentAttempt, p *preparedDraft, check firstCheck, finish func(*draftWriteTracker) error) (bc.UC01DraftWriteDisposition, error) {
+	return w.commitVersion(ctx, a, p, check, finish, rand.Text())
+}
+
+func (w DraftWriter) commitVersion(ctx context.Context, a api.AgentAttempt, p *preparedDraft, check firstCheck, finish func(*draftWriteTracker) error, version string) (bc.UC01DraftWriteDisposition, error) {
 	if p == nil || !reflect.DeepEqual(a, p.Attempt) {
 		return bc.UC01DraftWriteDispositionNoAttempt, errDraftDenied
 	}
@@ -106,13 +115,20 @@ func (w DraftWriter) commitWithDispositionUsing(ctx context.Context, a api.Agent
 		return bc.UC01DraftWriteDispositionNoAttempt, errDraftDenied
 	}
 	return w.Store.firstFenceDraft(ctx, a, check, func(write *draftWriteTracker) error {
-		id, err := w.authorize(ctx, write.tx, p.Observation.Work)
+		id, err := w.authorize(ctx, write.tx, p.Observation.Work, p.Effect)
 		if id != p.Authority {
 			return errDraftDenied
 		}
 		if err != nil {
 			return err
 		}
-		return persistDraft(ctx, write, *p, rand.Text())
+		if p.Effect != nil {
+			current, err := readRecord[bc.UC01ReviewLedger](ctx, write.tx, a.Caller.ProjectId, "", "", designRecord, "current")
+			validation := p.Effect.ProposedEffect.Validation
+			if err != nil || current == nil || validation.Sequence <= current.LastValidationSequence || slices.Contains(current.AttemptIds, validation.AttemptId) {
+				return errDraftDenied
+			}
+		}
+		return persistDraft(ctx, write, *p, version)
 	}, finish)
 }

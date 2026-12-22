@@ -5,7 +5,7 @@ from hashlib import sha256
 from owner_evidence import BROKER, operation, run_case
 
 
-OWNER_INPUTS = "93c5e90b6361690b8a1855f77f779b8ba59d360d8f4c1a144925010c5619b8f7"
+OWNER_INPUTS = "4e8f4a421858efcbe3425e691eba2338d38c166052598a6e886ddad499f36531"
 REVIEW = "SysengUC01ScenarioAgreementOwner::ProcessProtectedScenarioReview"
 PROJECTION = "SysengUC01ScenarioAgreementRetirement::ProjectScenario"
 RETIREMENT = "SysengUC01ScenarioRetirementOwner::"
@@ -80,7 +80,7 @@ CASES = {
     (RECORDS, "TestDesignFlow/edited"): [
         (EDIT, DESIGN, "src, disposition, err := editDraftWithDisposition(d.Records, o, ctx, a, check)"),
         (EDIT + "::prepareSuccessor", DESIGN, "o.Reassessed = &state.Ledger"),
-        (EDIT + "::establishPreparation", DESIGN, "o, err := observeDraft(ctx, h, call, exchange(), session)"),
+        (EDIT + "::establishPreparation", DESIGN, "o, err := observeDraft(ctx, h, call, affected, session)"),
         (EDIT + "::continueScheduledReview", DESIGN, "stage, state := CheckRegisteredReview(ctx, *read, exchange(), session.Validation)"),
         (REPLY, "gateway/submit_design.go", "err = g.runDesignEffect(ctx, host, d, func(a api.AgentAttempt, check func() first.Check) (string, error) {"),
         (REPLY + "::processDraft", "gateway/submit_design.go", "stage, review, disposition, err = design.SubmitWithDisposition(ctx, a, frozen, check)"),
@@ -101,7 +101,7 @@ CASES = {
     ],
     (RECORDS, "TestDraftGateway/allow"): [
         (EDIT + "::compareAndCommit", "projectRecords/draft_commit.go",
-         "return persistDraft(ctx, write, *p, rand.Text())"),
+         "return persistDraft(ctx, write, *p, version)"),
         (EDIT + "::recheckEffect", "gateway/first_needs_policy.go", "decision, err := a.checkCurrentPublication(ctx, p)"),
         (EDIT + "::readBackCommittedSource", "projectRecords/draft_settlement.go",
          "source, err = readRecord[bc.UC01WorkingDraftSource](ctx, tx, project, \"\", \"\", draftSource, o.Draft.Revision.StageName)"),

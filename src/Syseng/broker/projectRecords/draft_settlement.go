@@ -59,6 +59,9 @@ func persistDraft(ctx context.Context, write *draftWriteTracker, p preparedDraft
 	if err := replaceAfterDecision(ctx, tx, p, ledger, schedule); err != nil {
 		return errDraftDenied
 	}
+	if p.Effect != nil && !sameScenarioValue(p.Ledger, ledger) {
+		return errDraftDenied
+	}
 	if err := retireSupersededScenarios(ctx, write, project, o.Commit.ExpectedPrevious, o.Reassessment, before, *ledger, schedule.Schedule.EffectiveOrder); err != nil {
 		return err
 	}
@@ -104,6 +107,10 @@ func writeDesignRows(ctx context.Context, tx designRowWriter, project string, ro
 // Reconcile reads the independently stored source and ledger before clearing
 // the durable project fence. A missing or inconsistent row leaves it intact.
 func (w DraftWriter) Reconcile(ctx context.Context, a api.AgentAttempt, id string, check firstCheck) (*bc.UC01WorkingDraftSource, error) {
+	return w.reconcile(ctx, a, id, check, nil, nil)
+}
+
+func (w DraftWriter) reconcile(ctx context.Context, a api.AgentAttempt, id string, check firstCheck, receipt *bc.UC01DraftEffectReceipt, observed *bc.UC01ReviewLedger) (*bc.UC01WorkingDraftSource, error) {
 	project := a.Caller.ProjectId
 	var source *bc.UC01WorkingDraftSource
 	err := w.fence(ctx, a, check, func(tx *sql.Tx) error {
@@ -119,6 +126,13 @@ func (w DraftWriter) Reconcile(ctx context.Context, a api.AgentAttempt, id strin
 		source, err = readRecord[bc.UC01WorkingDraftSource](ctx, tx, project, "", "", draftSource, o.Draft.Revision.StageName)
 		if err != nil || !reflect.DeepEqual(source, &o.Commit.Source) {
 			return errDraftDenied
+		}
+		if receipt != nil {
+			if receipt.CommittedDesignVersion == nil || r.Version != *receipt.CommittedDesignVersion ||
+				!sameScenarioValue(receipt, r.Prepared.Effect) || !sameScenarioValue(r.Prepared.Ledger, ledger) {
+				return errDraftDenied
+			}
+			*observed = *ledger
 		}
 		result, err := tx.ExecContext(ctx, "DELETE FROM project_records WHERE project_id=? AND principal_id='' AND role='' AND record_type=? AND record_key='current'", project, pendingDraft)
 		if err != nil {

@@ -29,9 +29,10 @@ type DraftRecords interface {
 // GovernedDesign is scoped to one authenticated invocation. The broker
 // supplies the observer, gateway checks and an invocation-local validation port.
 type GovernedDesign struct {
-	Enabled bool
-	Records DraftRecords
-	Open    designwork.Open
+	Enabled   bool
+	Admission *designwork.DraftAdmission
+	Records   DraftRecords
+	Open      designwork.Open
 }
 
 var errDesignUnavailable = errors.New("governed draft input or authority unavailable")
@@ -49,6 +50,12 @@ func (d GovernedDesign) SubmitWithDisposition(ctx context.Context, a api.AgentAt
 		return empty, nil, disposition, errDesignUnavailable
 	}
 	invocation := rand.Text()
+	if d.Admission != nil {
+		invocation = d.Admission.Invocation
+		if invocation == "" || d.Admission.Forward == nil {
+			return empty, nil, disposition, errDesignUnavailable
+		}
+	}
 	exchange := func() bc.EvidenceExchange {
 		return bc.EvidenceExchange{InvocationId: invocation, RequestId: rand.Text()}
 	}
@@ -72,7 +79,8 @@ func (d GovernedDesign) SubmitWithDisposition(ctx context.Context, a api.AgentAt
 		return empty, nil, disposition, err
 	}
 	defer session.Close()
-	o, err := observeDraft(ctx, h, call, exchange(), session)
+	affected := exchange()
+	o, err := observeDraft(ctx, h, call, affected, session)
 	if err != nil {
 		return empty, nil, disposition, err
 	}
@@ -85,6 +93,14 @@ func (d GovernedDesign) SubmitWithDisposition(ctx context.Context, a api.AgentAt
 			return empty, nil, disposition, err
 		}
 	}
+	if d.Admission != nil {
+		return d.runDraft(ctx, a, call, h, o, affected, exchange, session, check)
+	}
+	return d.editAndReview(ctx, a, h, o, exchange, session, check)
+}
+
+func (d GovernedDesign) editAndReview(ctx context.Context, a api.AgentAttempt, h designwork.Head, o designwork.Observation, exchange func() bc.EvidenceExchange, session designwork.Session, check func() first.Check) (owner.UC01StageReview, ReviewTransaction, bc.UC01DraftWriteDisposition, error) {
+	var empty owner.UC01StageReview
 	src, disposition, err := editDraftWithDisposition(d.Records, o, ctx, a, check)
 	if err != nil {
 		return empty, nil, disposition, err

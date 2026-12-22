@@ -17,7 +17,7 @@ import (
 )
 
 func TestDesignFlow(t *testing.T) {
-	for _, variant := range []string{"edited", "unchanged", "removed", "clarify", "upstream", "upstream scenario", "open scenario", "withheld scenario", "registration failure"} {
+	for _, variant := range []string{"edited", "unchanged", "removed", "clarify", "upstream", "upstream scenario", "open scenario", "withheld scenario", "registration failure", "provider ack loss", "provider stale read", "provider forged rules", "provider invalid validation", "provider rollback", "provider suppressed", "provider wrong key", "provider missing version"} {
 		t.Run(variant, func(t *testing.T) { designFlow(t, variant) })
 	}
 }
@@ -54,6 +54,9 @@ func designFlow(t *testing.T, variant string) {
 		return inv, nil
 	})}
 	o.Commit.Source.Overlay[0].Contents = "package Pump { part def Motor; }"
+	if variant == "provider invalid validation" {
+		o.Commit.Source.Overlay[0].Contents = "package Pump { part def Motor; part def Motor; }"
+	}
 	if variant == "removed" {
 		o.Commit.Source.Overlay[0].Contents = "package Pump { part def Motor; part def Operator; }"
 	}
@@ -77,17 +80,51 @@ func designFlow(t *testing.T, variant string) {
 	results := make(chan *bc.ProjectRecordsResult, 1)
 	results <- &bc.ProjectRecordsResult{Policy: &bc.StoredAttemptPolicy{ProjectId: "proj", AttemptId: a.AttemptId, Operation: a.Operation, PolicyRevision: "p1", Workflow: "NativeDesign", Step: "Design", RequiredTool: a.Operation, RequiredStep: "Design", StepPermits: true}}
 	g := gateway.OperationGateway{Records: bc.ProjectRecordsPortPeer{Selection: make(chan *bc.RecordSelection, 1), Records: results}, BindAgentCall: gateway.BindDesignDraft, ToolAvailable: func(context.Context, string) (bool, error) { return true, nil }}
+	if variant == "provider rollback" || variant == "provider suppressed" {
+		design.Admission = &designwork.DraftAdmission{Invocation: "original", Forward: func(effect bc.StagedEffect, _ bc.ProjectRecordUpdate) (*bc.UC01DraftWriteKey, error) {
+			if variant == "provider suppressed" {
+				if err := saveRecord(t.Context(), s.db, "proj", "", "", "design-version", "current", "changed"); err != nil {
+					t.Fatal(err)
+				}
+			} else if _, err := s.db.Exec(`CREATE TRIGGER reject_draft BEFORE INSERT ON project_records WHEN NEW.record_type='uc01-draft-source' BEGIN SELECT RAISE(ABORT,'refused'); END`); err != nil {
+				t.Fatal(err)
+			}
+			return &bc.UC01DraftWriteKey{Exchange: bc.EvidenceExchange{InvocationId: "original", RequestId: "record-write"}, EffectId: effect.EffectId}, nil
+		}}
+		stage, review, write, err := design.SubmitWithDisposition(t.Context(), a, call, designCheck)
+		want, outcome := bc.UC01DraftWriteDispositionFailed, api.UC01OutcomeFailed
+		if variant == "provider suppressed" {
+			want, outcome = bc.UC01DraftWriteDispositionNoAttempt, api.UC01OutcomeBlocked
+		}
+		var count int
+		if dbErr := s.db.QueryRow("SELECT COUNT(*) FROM project_records WHERE record_type IN ('uc01-validation-registration','uc01-draft-pending','uc01-draft-source')").Scan(&count); dbErr != nil || count != 0 || err == nil || write != want || stage.Outcome != outcome || review != nil {
+			t.Fatalf("write=%s outcome=%s count=%d err=%v", write, stage.Outcome, count, err)
+		}
+		return
+	}
 	if variant == "registration failure" {
 		if _, err := s.db.Exec(`CREATE TRIGGER fail_registration BEFORE INSERT ON project_records
 			WHEN NEW.record_type='uc01-validation-registration' BEGIN SELECT RAISE(ABORT, 'registration failed'); END`); err != nil {
 			t.Fatal(err)
 		}
 	}
+	lost := &lostRegistrationAck{DraftWriter: w, t: t, variant: variant}
+	badReceipt := variant == "provider wrong key" || variant == "provider missing version"
+	if badReceipt || variant == "provider ack loss" || variant == "provider stale read" || variant == "provider forged rules" || variant == "provider invalid validation" {
+		t.Setenv("SYSENG_ENABLE_GOVERNED_DRAFT", "1")
+		design.Records = lost
+	}
 	stage, review, err := g.SubmitDesign(t.Context(), host, api.AgentDispatch{Attempt: a, Request: call}, design)
 	if len(reports) != 1 {
 		t.Fatalf("missing report: %v", err)
 	}
 	report := <-reports
+	if badReceipt || variant == "provider forged rules" {
+		if err == nil || len(report.EffectOutcomes) != 0 || lost.writes != 0 || lost.settlements != 0 || review != nil {
+			t.Fatalf("uncorrelated evidence reached settlement or claimed effect: %+v", report)
+		}
+		return
+	}
 	if len(report.EffectOutcomes) != 1 || report.EffectOutcomes[0] != "effect produced" {
 		t.Fatalf("unsuccessful submission: %+v %v", report, err)
 	}
@@ -102,10 +139,29 @@ func designFlow(t *testing.T, variant string) {
 		}
 		return
 	}
+	if variant == "provider stale read" {
+		if err == nil || lost.writes != 1 || lost.reads != 1 || review != nil || stage.Offered != nil {
+			t.Fatal("stale readback continued or retried")
+		}
+		return
+	}
+	if variant == "provider invalid validation" {
+		if err != nil || stage.Outcome != api.UC01OutcomeFailed || stage.CheckEvidence == nil || len(stage.CheckEvidence.Findings) == 0 || len(stage.CheckEvidence.Recipients) != 2 || stage.EditEvidence == nil || !stage.EditEvidence.Committed || len(stage.Current.Working) != 1 || stage.Current.LastValidationSequence != 1 || review != nil || stage.Offered != nil {
+			t.Fatalf("missing failed validation evidence: %+v %v", stage, err)
+		}
+		return
+	}
 	if err != nil || stage.Offered == nil || review == nil {
 		t.Fatalf("submission %+v %v", stage, err)
 	}
 	caller := api.AuthenticatedCaller{Role: api.CallerRoleEngineer, PrincipalId: "engineer", ProjectId: "proj"}
+	if variant == "provider ack loss" {
+		got, err := dc.NewCheckedReviewHandler(review)(t.Context(), caller, api.ReadReviewOffer{StageName: "Needs"})
+		if err != nil || lost.writes != 1 || lost.reads != 1 || got.Offer == nil || got.Offer.OfferId != lost.id || got.Offer.OfferId != stage.Offered.OfferId {
+			t.Fatalf("lost acknowledgement replay or wrong offer: %+v %+v %v", lost, got, err)
+		}
+		return
+	}
 	upstreamScenario := variant == "upstream scenario"
 	withheld := variant == "withheld scenario"
 	if upstreamScenario || variant == "open scenario" || withheld {
@@ -551,4 +607,78 @@ func TestFinalReviewRouteAcceptsOrderedGappedPendingStages(t *testing.T) {
 			}
 		})
 	}
+}
+
+type lostRegistrationAck struct {
+	DraftWriter
+	t                    *testing.T
+	variant              string
+	binding              bc.UC01DraftEffectBinding
+	key                  bc.UC01DraftWriteKey
+	commits, settlements int
+	writes, reads        int
+	id                   string
+}
+
+func (l *lostRegistrationAck) Register(ctx context.Context, a api.AgentAttempt, r bc.UC01DraftValidationRegistration, check firstCheck) error {
+	l.writes++
+	if l.commits != 1 || l.settlements != 1 || l.binding.Validation != r.Validation || l.key.Exchange.InvocationId != r.Exchange.InvocationId || l.key.EffectId == r.EffectId || l.key.Exchange == r.Exchange {
+		l.t.Fatal("registration lost prepared identity or order")
+	}
+	l.id = r.Validation.AttemptId
+	if err := l.DraftWriter.Register(ctx, a, r, check); err != nil {
+		return err
+	}
+	return context.DeadlineExceeded
+}
+
+func (l *lostRegistrationAck) ReadRegistration(ctx context.Context, a api.AgentAttempt, q bc.UC01DraftRegistrationRead, check firstCheck) (*bc.UC01DraftRegistrationObservation, error) {
+	l.reads++
+	read, err := l.DraftWriter.ReadRegistration(ctx, a, q, check)
+	if err == nil && l.variant == "provider stale read" {
+		stale := "stale"
+		read.CurrentDesignVersion = &stale
+	}
+	return read, err
+}
+
+func (l *lostRegistrationAck) CommitObserved(ctx context.Context, a api.AgentAttempt, o DraftObservation, b bc.UC01DraftEffectBinding, u bc.ProjectRecordUpdate, check func() firstCheck) (bc.UC01DraftEffectReceipt, error) {
+	l.commits++
+	if u.DraftWrite == nil || b.Validation.AttemptId == "" || b.Validation.Sequence != 1 || b.RuleEvidence.AgentAttemptId != a.AttemptId {
+		l.t.Fatal("missing original effect or attempt")
+	}
+	l.binding, l.key = b, *u.DraftWrite
+	ids := map[string]bool{}
+	for _, x := range []bc.EvidenceExchange{b.Preparation, b.RuleEvidence.AffectedWork, b.RuleEvidence.PolicyRead, l.key.Exchange} {
+		if x.InvocationId == "" || x.InvocationId != b.Preparation.InvocationId || x.RequestId == "" || ids[x.RequestId] {
+			l.t.Fatal("mixed or repeated exchange")
+		}
+		ids[x.RequestId] = true
+	}
+	if l.variant == "provider forged rules" {
+		b.RuleEvidence.Rules.Exceptions = []string{"not-issued"}
+	}
+	receipt, err := l.DraftWriter.CommitObserved(ctx, a, o, b, u, check)
+	if l.variant == "provider wrong key" {
+		key := l.key
+		key.EffectId = "other"
+		receipt.RecordWrite = &key
+	}
+	if l.variant == "provider missing version" {
+		receipt.CommittedDesignVersion = nil
+	}
+	return receipt, err
+}
+
+func (l *lostRegistrationAck) ReadCommitted(ctx context.Context, a api.AgentAttempt, id string, r bc.UC01DraftEffectReceipt, check firstCheck) (*bc.UC01WorkingDraftSource, bc.UC01ReviewLedger, error) {
+	l.settlements++
+	if r.RecordWrite == nil || *r.RecordWrite != l.key || r.CommittedDesignVersion == nil || !sameScenarioValue(r.ProposedEffect, l.binding) {
+		l.t.Fatal("mismatched write receipt")
+	}
+	changed := r
+	changed.ProposedEffect.Validation.AttemptId = "stale"
+	if _, _, err := l.DraftWriter.ReadCommitted(ctx, a, id, changed, designCheck()); err == nil {
+		l.t.Fatal("accepted stale validation on readback")
+	}
+	return l.DraftWriter.ReadCommitted(ctx, a, id, r, check)
 }

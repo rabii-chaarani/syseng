@@ -361,3 +361,25 @@ func TestDraftRejectsOmittedDependentRetirement(t *testing.T) {
 		}
 	}
 }
+
+func TestPreparedRuleChangeCannotClaimDenial(t *testing.T) {
+	_, a, w, o := draftFixture(t)
+	id, rules, err := w.DraftRules(t.Context(), a, o.Work, designCheck())
+	if err != nil {
+		t.Fatal(err)
+	}
+	x := func(q string) bc.EvidenceExchange { return bc.EvidenceExchange{InvocationId: "original", RequestId: q} }
+	b := bc.UC01DraftEffectBinding{Preparation: x("read"), Candidate: o.Work.Candidate, Successor: o.Draft.Revision, Validation: bc.UC01DraftValidationIdentity{AttemptId: "check", Sequence: 1},
+		RuleEvidence: bc.UC01DraftRuleEvidence{AgentAttemptId: a.AttemptId, Authority: id, Rules: rules, AffectedWork: x("work"), PolicyRead: x("policy")}}
+	u := bc.ProjectRecordUpdate{Caller: a.Caller, Design: &bc.UC01ReviewLedger{Working: []api.UC01Draft{o.Draft}}, DraftWrite: &bc.UC01DraftWriteKey{EffectId: "edit", Exchange: x("write")}, WorkingDraftSourceCommit: &o.Commit, DraftRuleAuthority: &id}
+	store, path, anchor := installedRules(t, []installedDraftRule{{"prohibition", "prohibit", "element", "Pump", ""}})
+	w = DraftWriter{Store: store, Path: path, Anchor: anchor}
+	replacement := designAttempt(t, store)
+	if replacement.AttemptId != a.AttemptId || replacement.Caller != a.Caller {
+		t.Fatal("attempt changed")
+	}
+	receipt, err := w.CommitObserved(t.Context(), replacement, o, b, u, designCheck)
+	if err == nil || errors.Is(err, designwork.ErrDraftPermissionDenied) || receipt.Write != bc.UC01DraftWriteDispositionNoAttempt {
+		t.Fatalf("changed policy became a permission verdict: %s %v", receipt.Write, err)
+	}
+}

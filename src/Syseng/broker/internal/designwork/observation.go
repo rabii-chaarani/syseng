@@ -76,3 +76,9 @@ type Session struct {
 }
 
 type Open func(context.Context, []bc.UC01WorkingDraftSource, []bc.SourceFile) (Session, error)
+
+// DraftAdmission issues the Records write key only at Gateway forwarding.
+type DraftAdmission struct {
+	Invocation string
+	Forward    func(bc.StagedEffect, bc.ProjectRecordUpdate) (*bc.UC01DraftWriteKey, error)
+}

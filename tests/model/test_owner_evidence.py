@@ -11,6 +11,15 @@ import owner_evidence as evidence
 
 
 class OwnerEvidenceTest(unittest.TestCase):
+    def test_governed_witness_requires_each_installed_callback(self):
+        rows, _ = audit.installed(audit.ROOT)
+        sites = tuple(r["site"]["scope"] for r in rows if r["kind"] == "provider-dispatch"
+                      and r["site"]["scope"].startswith("SysengUC01Governed"))
+        self.assertEqual(len(sites), 11)
+        self.assertCountEqual(sites, getattr(evidence, "DRAFT", ()))
+        with self.assertRaisesRegex(ValueError, "ambiguous"):
+            evidence.verify_callbacks(audit.ROOT, "unused", {}, evidence.DRAFT, rows + rows)
+
     def test_only_unique_exact_passing_run_counts(self):
         event = {"Package": "p", "Test": "TestRun/complete", "Action": "pass"}
         line = json.dumps(event)

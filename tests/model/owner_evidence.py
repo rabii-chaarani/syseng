@@ -20,6 +20,14 @@ FIRST = (
 )
 
 
+DRAFT = tuple("SysengUC01Governed" + scope + "::" + step for scope, steps in (
+    ("DraftPreparation::RunGovernedDraftContinuation", ("readPreparation", "evaluateRules", "prepareEffect")),
+    ("DraftWrite::CommitGovernedDraft", ("commit", "readCommitted")),
+    ("ValidationRegistration::SettlePreparedDraftRegistration", ("identify", "register", "selectRead", "readRegistration")),
+    ("ValidationRun::RegisterAndObserveDraftValidation", ("identifyValidation", "observe")),
+) for step in steps)
+
+
 def require_pass(stdout, package, test):
     events = [json.loads(line) for line in stdout.splitlines()]
     actions = [e["Action"] for e in events if e["Package"] == package and e.get("Test") == test]
@@ -90,26 +98,45 @@ EARLY_POINTS = (("early_providers", 60, 65, 69), ("early_providers", 73, 79, 83)
                 ("early_effects", 65, 71, 81))
 FIRST_POINTS = (("first_needs_providers", 12, 15, 18), ("first_needs_providers", 22, 26, 29),
                 ("first_needs_providers", 33, 36, 39), ("first_needs_providers", 40, 43, 46))
+DRAFT_POINTS = (
+    ("governed_providers", 15, 21, 27), ("governed_providers", 28, 35, 43),
+    ("governed_providers", 44, 53, 56), ("governed_providers", 80, 99, 106),
+    ("governed_providers", 107, 126, 129), ("governed_validation", 12, 19, 23),
+    ("governed_validation", 24, 32, 35), ("governed_validation", 36, 43, 46),
+    ("governed_validation", 47, 58, 61), ("governed_validation", 64, 72, 75),
+    ("governed_validation", 76, 89, 92),
+)
 PIN = {
+    "governed_providers": "ffdbf08cb53bdf914962c9b7b3e1c6d7265d7d95ab7159080256eabe8c9b8d92",
+    "governed_validation": "94bf0aa5cd1c4bbbdd151fd16d09cd28c1e40c98ca001e7db12d833080482af3",
+    "governed_invocation": "865c724275852722e9bf5f43dfe0ab182feeeaac7e6512b870e516d713bb63ee",
+    "governed_effect": "46e0a3561eaff089b56ca9e62c4f77e8b2d53cedfa110ef141b84ab678e3f28e",
+    "draft_flow_test": "4bc73d041cecc1343644fbf5df5e53266ef78ab62296d35ba3a7c786d0cf4a7a",
+    "registered_draft": "9d2c9919fe0a129114a39fa08bd691334ee5c903019e1a38e06c4a021484708e",
     "early_effects": "45d382b37ce46a3070d31e23400b3f66a31e8ab5877f7feea46e3ce658e6043f",
     "early_providers": "8007dc36f70baf8ec16af9b4e51793dee8e719f8a069a508043fa25671b331ce",
     "first_needs_providers": "7cfdd08b074bbfe2cb64e344dd85b1e5541feab3573d6dd8fca343ca1c3d1915",
 }
 
 
-def verify_callbacks(root, go, evidence, sites, rows):
+def verify_callbacks(root, go, evidence, sites, rows, *, sysml=None):
     if sites == EARLY:
         package, test, points, overlay = DESIGN, "TestAuthenticatedEarlySimulationUsesTypedPortAndRetainsStartOnTerminalLoss", EARLY_POINTS, None
         pinned(root, DESIGN + "/early_providers_test.go", "9f9e383edc5c9542a274cf2467bccc3cab38418545adb4a98aa16c3e698233cb")
     elif sites == FIRST:
         package, test, points, overlay = BROKER, "TestManagedFirstUse/commit_and_recheck", FIRST_POINTS, managed_overlay(root)
+    elif sites == DRAFT:
+        package, test, points, overlay = BROKER + "/projectRecords", "TestDesignFlow/provider_ack_loss", DRAFT_POINTS, None
+        for folder, stem in ((DESIGN, "governed_invocation"), (DESIGN, "registered_draft"),
+                             (package, "governed_effect"), (package, "draft_flow_test")):
+            pinned(root, f"{folder}/{stem}.go", PIN[stem])
     else:
         raise ValueError("Unknown UC01 provider family")
     if len(points) != len(sites) or any(
             sum(row["kind"] == "provider-dispatch" and row["site"]["scope"] == site
                 for row in rows) != 1 for site in sites):
         raise ValueError("Missing or ambiguous UC01 provider")
-    profile = run_case(root, go, package, test, [DESIGN], overlay)
+    profile = run_case(root, go, package, test, [DESIGN], overlay, sysml=sysml)
     for site, (stem, binder, body, install) in zip(sites, points):
         path = f"{DESIGN}/{stem}.go"
         lines = pinned(root, path, PIN[stem]).read_text().splitlines()

@@ -196,8 +196,8 @@ def run(root, scratch, *, go="go", sysml="sysml", snapshot=None):
     witnesses = [((SAVE,), partial(verify_uc02_provider_binding, root, str(go))),
                  (SITES, partial(verify_uc08_provider_bindings, root, str(go)))]
     callbacks = {}
-    for sites in (owner_evidence.EARLY, owner_evidence.FIRST):
-        witnesses.append((sites, partial(owner_evidence.verify_callbacks, root, str(go), callbacks, sites)))
+    for sites in (owner_evidence.EARLY, owner_evidence.FIRST, owner_evidence.DRAFT):
+        witnesses.append((sites, partial(owner_evidence.verify_callbacks, root, str(go), callbacks, sites, sysml=sysml)))
     report = assess(previous, current, actions, witnesses)
     report["callbackEvidence"] = callbacks
     evidence = assess_owners(root, str(go), actions, report["unmatchedActions"], sysml=sysml)
