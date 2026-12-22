@@ -15,6 +15,7 @@ import subprocess
 import sys
 from tempfile import TemporaryDirectory
 
+import owner_evidence
 from check_traceability import action_package, name, verification_packages
 from check_uc02_provider_binding import SITE as SAVE, verify_uc02_provider_binding
 from check_uc08_provider_bindings import SITES, verify_uc08_provider_bindings
@@ -39,6 +40,9 @@ def checked_bytes(root, path, expected):
 
 def installed(root):
     manifest = json.loads(checked_bytes(root, verifier.MANIFEST, HISTORY))
+    for name, expected in manifest["files"].items():
+        if name.endswith("/workflow/provider_bindings.gen.go"):
+            checked_bytes(root, name, expected)
     rows = manifest["actionBindings"]
     sources, locations = {}, defaultdict(dict)
     for row in rows:
@@ -119,7 +123,7 @@ def assess(previous, current, actions, witnesses):
 def input_digest(root):
     files = [root / p for p in ("go.mod", "go.sum", verifier.MANIFEST, "planning/go_binding_parser.go.txt")]
     for directory, pattern in (("model", "*.sysml"), ("src", "*.go"), ("tests", "*.go"),
-                               ("tests/model", "*.py"), ("planning", "go_compiler*.py")):
+                               ("tests/model", "*.py"), ("tests/Syseng/broker/managed", "*.go.txt"), ("planning", "go_compiler*.py")):
         files.extend((root / directory).rglob(pattern))
     return verifier.digest(b"".join(p.relative_to(root).as_posix().encode() + b"\0" +
                             verifier.digest(p.read_bytes()).encode() for p in sorted(files)))
@@ -150,7 +154,13 @@ def run(root, scratch):
         raise ValueError("No current production actions or lifecycle routes")
     witnesses = [((SAVE,), partial(verify_uc02_provider_binding, root, str(go))),
                  (SITES, partial(verify_uc08_provider_bindings, root, str(go)))]
+    callbacks = {}
+    for sites in (owner_evidence.EARLY, owner_evidence.FIRST):
+        witnesses.append((sites, partial(owner_evidence.verify_callbacks, root, str(go), callbacks, sites)))
     report = assess(previous, current, actions, witnesses)
+    report["callbackEvidence"] = callbacks
+    report["goBuild"] = json.loads(verifier._run(
+        [str(go), "env", "-json", "GOOS", "GOARCH", "CGO_ENABLED", "GOFLAGS", "GOWORK"], root))
     try:
         verifier._reviewed_runtime(root, revision)
     except ValueError as error:
@@ -159,7 +169,7 @@ def run(root, scratch):
         report["runtimeFinding"] = str(error)
     if input_digest(root) != before:
         raise ValueError("Inputs changed during the binding audit")
-    report.update(scope="Static lifecycle call sites only. Handwritten paths and guard feasibility unassessed.",
+    report.update(scope="Static table correspondence and scoped callback execution. Handwritten actions and guard feasibility unassessed.",
                   model=revision, installedModel=manifest["model"], inputs=before,
                   go=manifest["go"], openSysML=manifest["openSysML"],
                   productionActions=len(actions), lifecycleGraphs=len(graphs),
