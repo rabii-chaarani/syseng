@@ -12,3 +12,9 @@ the private link check, tests and evidence. A cold standalone export
 took 101 seconds. Keep all other validation deadlines and diagnostics.
 Require real full-model evidence, negative controls and independent review.
 No native, production or milestone acceptance is implied.
+
+After [PC-13 reproduced a duplicate host route](https://linear.app/loopconnect/issue/LC-252#comment-7d813eaf-143a-4ba0-b561-99d9880a9bb0),
+m6open confirmed that A2 covers the exact instance paths of all 23 outer
+connections in the same approved revision. Preserve the declared routes in
+system.sysml and broker.sysml as the expected wiring. A shared port
+definition cannot identify which host instance is connected.

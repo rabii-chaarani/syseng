@@ -1,7 +1,7 @@
 # LC-252 verification
 
 The baseline is dev `3440826ae03ae3736ef097208d3ff3b7c4bfbb72`.
-The tested checker revision is `51396de20d2a547ce46cacdaf79228f850b9e692`.
+The tested checker revision is `fa66bed5a3ad342f206f82dcb0ae38aa5a6cf5c3`.
 The unchanged model tree is `8449cd51069760ea2e65d0df2ea4ca1106f16eed`.
 See the [approved brief](spec.md), [decision](approval.md) and
 [Linear evidence](https://linear.app/loopconnect/issue/LC-252).
@@ -30,11 +30,15 @@ find model -type f -name '*.sysml' -print0 |
 | A2 | The saved full export yielded 23 links. Deleting, duplicating, exposing or redirecting the private link escaped detection. A first repair still accepted changing launch to an output or a cancel payload. | 24 distinct typed links passed. The controls rejected invalid ownership paths, visibility, orientation and native item changes. |
 | A3 | The export timeout prevented the complete interface run. | The standalone checker verified four provider exchanges, 19 caller types, 15 boundary checks and four planning dispatches. The document queries returned 11 and 56 rows. |
 
-The independent Linux replay of the six controls completed in 104.838
-seconds. Both document queries passed independently. Scoped AST lint
-passed on all three Python files. The adversarial review of the tested
-checker revision found no confirmed P0–P3 defects. Final review and any
-hosted checks are tracked on the issue.
+Independent verification passed the initial six tests and both document
+queries at 51396de. PC-13 then found a P2 on bbbd1ba. Both moving the Codex
+MCP link to Claude's pair of instances and moving only its target passed
+the old checker. Both mutations now fail as required. The seven tests
+passed on a fresh full export in 115.726 seconds. Independent replay of
+the full interface checker passed in 130.520 seconds. The adversarial reviewer
+compared all eight system and fifteen broker paths with the model and
+reported no remaining P0–P3 defects. Scoped AST lint passed on all three
+Python files. Final review and hosted check results are tracked on LC-252.
 
 ## Remaining qualification
 
@@ -42,7 +46,9 @@ The commands above exercise model contracts. They do not qualify installed
 macOS or Windows processes. The 44-package baseline Go suite passed. The
 48 pre-existing Python model tests reported the same six failures and four
 errors before and after the change. Five failures require the excluded MCI
-extension. The other failure and four errors concern model and reviewed
+extension. Whole-model validation completed 151,817 checks on 16,542
+elements with zero violations or unevaluated checks, then stopped at MCI
+with exit 2. The other failure and four errors concern model and reviewed
 runtime fingerprints. The default production audit rejects the Darwin
 manifest on this Linux host. These observations stay open under
 [LC-237](https://linear.app/loopconnect/issue/LC-237). No model, manifest,
