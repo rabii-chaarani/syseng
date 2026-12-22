@@ -1,0 +1,185 @@
+"""Report current lifecycle call sites against the installed Go tables.
+
+Run from the repository root with pinned sysml and go on PATH. This diagnostic
+does not replace check_traceability.py or prove guard feasibility, handwritten
+entry points, or execution beyond the explicitly witnessed callbacks.
+"""
+
+from collections import Counter, defaultdict
+from functools import partial
+import json
+import os
+from pathlib import Path
+import re
+import subprocess
+import sys
+from tempfile import TemporaryDirectory
+
+from check_traceability import action_package, name, verification_packages
+from check_uc02_provider_binding import SITE as SAVE, verify_uc02_provider_binding
+from check_uc08_provider_bindings import SITES, verify_uc08_provider_bindings
+
+ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "planning"))
+import go_compiler_binding_check as verifier
+from go_compiler_action_bindings import route_bindings
+from go_compiler_graphs import definitions, export_behaviors
+from go_compiler_model import discover, export_model, snapshot_model
+
+
+HISTORY = "c7bb70e7712af755244af3d30b0e27f493878a6a824268c44610cdd4994a7a10"
+
+
+def checked_bytes(root, path, expected):
+    data = verifier.read(root, path)
+    if data is None or verifier.digest(data) != expected:
+        raise ValueError(f"Missing or changed evidence: {path}")
+    return data
+
+
+def installed(root):
+    manifest = json.loads(checked_bytes(root, verifier.MANIFEST, HISTORY))
+    rows = manifest["actionBindings"]
+    sources, locations = {}, defaultdict(dict)
+    for row in rows:
+        table = row["table"]
+        path = table["path"]
+        if path in sources:
+            continue
+        owner = Path(path).parent.parent
+        for file in (path, (owner / "behavior_program.gen.go").as_posix(),
+                     (owner / "behavior_api.gen.go").as_posix()):
+            if file not in sources:
+                sources[file] = checked_bytes(root, file, manifest["files"][file]).decode()
+        # Only parse the exact, digest-checked table literal format of this inventory.
+        literal = re.search(rf"^const {table['symbol']} = `(.*?)`\n", sources[path], re.M | re.S)
+        if not literal:
+            raise ValueError(f"Missing table literal in {path}")
+        key = json.loads(literal[1].replace('` + "`" + `', '`'))["name"]
+        if key in locations[owner]:
+            raise ValueError(f"Ambiguous table for {key}")
+        locations[owner][key] = table
+    verifier._validate_bindings(rows, sources)
+    return rows, locations
+
+
+def live_rows(model, components, graphs, locations):
+    records = definitions(graphs)
+    actions = {key: value for (kind, key), value in records.items() if kind == "actions"}
+    if any(a["kind"] != "actionDef" for a in actions.values()):
+        raise ValueError("Unassessed action alias in lifecycle export")
+    tables = {"actions": actions, "aliases": {},
+              "providers": [k for k, a in actions.items() if not a.get("nodes")],
+              "machines": {k: v for (kind, k), v in records.items() if kind == "states"}}
+    for component in components:
+        # An absent table must remain visible as an unmatched current site.
+        index = defaultdict(dict, locations.get(Path("src", *component.path), {}))
+        for behavior in component.behaviors:
+            if behavior.kind == "state":
+                yield from route_bindings(model, component.occurrence, behavior, tables,
+                                          index, index[behavior.qualified])
+
+
+def by_site(rows):
+    groups = defaultdict(list)
+    for row in rows:
+        key = (tuple(row["occurrence"]), row["route"], row["site"]["graph"],
+               tuple(row["site"]["location"]), row["site"]["scope"])
+        groups[key].append(row)
+    return groups
+
+
+def providers(rows):
+    return Counter(row["site"]["scope"] for row in rows if row["kind"] == "provider-dispatch")
+
+
+def assess(previous, current, actions, witnesses):
+    old, live = by_site(previous), by_site(current)
+    matched, differences = [], []
+    for key in sorted(old.keys() | live.keys()):
+        if old[key] == live[key]:
+            matched.extend(live[key])
+        else:
+            differences.append({"installed": old[key], "current": live[key]})
+    counts = [providers(rows) for rows in (previous, current, matched)]
+    observed = []
+    for sites, witness in witnesses:
+        if all(count[site] == 1 for count in counts for site in sites):
+            result = witness(matched)
+            if result and tuple(result) != sites:
+                raise ValueError("Unexpected callback witness")
+            observed.extend(result)
+    covered = {row["model"] for row in matched}
+    return {"matchedRows": matched, "unmatchedSites": differences,
+            "unmatchedActions": sorted(actions[k] for k in actions.keys() - covered),
+            "witnessedCallbacks": sorted(observed),
+            "unassessedCallbacks": sorted((counts[0].keys() | counts[1].keys()) - set(observed))}
+
+
+def input_digest(root):
+    files = [root / p for p in ("go.mod", "go.sum", verifier.MANIFEST, "planning/go_binding_parser.go.txt")]
+    for directory, pattern in (("model", "*.sysml"), ("src", "*.go"), ("tests", "*.go"),
+                               ("tests/model", "*.py"), ("planning", "go_compiler*.py")):
+        files.extend((root / directory).rglob(pattern))
+    return verifier.digest(b"".join(p.relative_to(root).as_posix().encode() + b"\0" +
+                            verifier.digest(p.read_bytes()).encode() for p in sorted(files)))
+
+
+def run(root, scratch):
+    go = verifier._executable("go", root)
+    sysml = verifier._executable("sysml", root)
+    before = input_digest(root)
+    previous, locations = installed(root)
+    manifest = json.loads(checked_bytes(root, verifier.MANIFEST, HISTORY))
+    if (verifier._run([str(go), "version"], root) != manifest["go"]
+            or verifier.digest(sysml.read_bytes()) != manifest["openSysML"]):
+        raise ValueError("Expected the pinned Darwin arm64 Go and OpenSysML tools")
+    runtime = {path: verifier.read(root, path) for path in verifier.RUNTIME_FILES}
+    verifier._parse_runtime(go, root, runtime, scratch)
+    revision, sources = snapshot_model(scratch, root=root)
+    model = export_model(str(sysml), scratch, sources)
+    components = discover(model)
+    graphs = export_behaviors(str(sysml), scratch, sources, model, components)
+    current = list(live_rows(model, components, graphs, locations))
+    packages = verification_packages(scratch, sources)
+    actions = {key: name(e) for key, e in model.elements.items()
+               if e["@type"] in {"ActionDefinition", "ActionUsage"} and e.get("sysx:sourceLine")
+               and (e.get("declaredName") or e.get("declaredShortName"))
+               and action_package(e) not in packages}
+    if not actions or not current:
+        raise ValueError("No current production actions or lifecycle routes")
+    witnesses = [((SAVE,), partial(verify_uc02_provider_binding, root, str(go))),
+                 (SITES, partial(verify_uc08_provider_bindings, root, str(go)))]
+    report = assess(previous, current, actions, witnesses)
+    try:
+        verifier._reviewed_runtime(root, revision)
+    except ValueError as error:
+        if str(error) != "Source differs from the reviewed Go runtime fingerprint":
+            raise
+        report["runtimeFinding"] = str(error)
+    if input_digest(root) != before:
+        raise ValueError("Inputs changed during the binding audit")
+    report.update(scope="Static lifecycle call sites only. Handwritten paths and guard feasibility unassessed.",
+                  model=revision, installedModel=manifest["model"], inputs=before,
+                  go=manifest["go"], openSysML=manifest["openSysML"],
+                  productionActions=len(actions), lifecycleGraphs=len(graphs),
+                  matchedActionCount=len({r["model"] for r in report["matchedRows"]}))
+    return report
+
+
+def main():
+    # Keep user workspace overrides and source overlays out of both Go witnesses.
+    os.environ.update(GOENV="off", GOWORK="off", GOFLAGS="", GOTOOLCHAIN="local")
+    try:
+        with TemporaryDirectory(prefix="syseng-current-bindings-") as directory:
+            report = run(ROOT, Path(directory))
+    except (OSError, KeyError, ValueError, TypeError, subprocess.TimeoutExpired) as error:
+        print(f"Invalid binding evidence: {error}", file=sys.stderr)
+        return 2
+    print(json.dumps(report, indent=2))
+    return int(any(report.get(k) for k in ("unmatchedActions", "unmatchedSites",
+                                          "runtimeFinding", "unassessedCallbacks")))
+
+
+if __name__ == "__main__":
+    sys.exit(main())
