@@ -333,6 +333,20 @@ func (a Adapter) validate(ctx context.Context, call contracts.ModelEvidenceCall)
 		result.Blocker = stringPointer(commandFailure("OpenSysML validation report", stderr, err))
 		return result
 	}
+	applyValidationReport(&result, report, root, draftRoot, stderr, runErr)
+	if result.Diagnostics != nil || result.Blocker != nil {
+		return result
+	}
+	if call.RegisteredDraftValidation != nil {
+		result.Diagnostics, err = architectureChecks(ctx, validationRoot, sysml, sources)
+		if err != nil {
+			result.Blocker = stringPointer(err.Error())
+		}
+	}
+	return result
+}
+
+func applyValidationReport(result *contracts.ModelEvidenceResult, report validationReport, root, draftRoot string, stderr []byte, runErr error) {
 	diagnostics := make(modelvalue.List[contracts.ModelDiagnostic], 0, len(report.Diagnostics))
 	for _, diagnostic := range report.Diagnostics {
 		var location *string
@@ -348,7 +362,12 @@ func (a Adapter) validate(ctx context.Context, call contracts.ModelEvidenceCall)
 	}
 	if len(diagnostics) > 0 {
 		result.Diagnostics = &contracts.ModelDiagnostics{Entries: diagnostics}
-		return result
+		for _, d := range diagnostics {
+			switch strings.ToLower(strings.TrimSpace(d.Severity)) {
+			case "error", "fatal", "violation":
+				return
+			}
+		}
 	}
 	if runErr != nil || report.Status != "holds" {
 		result.Blocker = stringPointer(commandFailure("OpenSysML validation", stderr, runErr))
@@ -356,13 +375,6 @@ func (a Adapter) validate(ctx context.Context, call contracts.ModelEvidenceCall)
 			result.Blocker = stringPointer("OpenSysML could not validate the selected model")
 		}
 	}
-	if call.RegisteredDraftValidation != nil {
-		result.Diagnostics, err = architectureChecks(ctx, validationRoot, sysml, sources)
-		if err != nil {
-			result.Blocker = stringPointer(err.Error())
-		}
-	}
-	return result
 }
 
 func tempParentOutsideSnapshot(root string) (string, error) {
