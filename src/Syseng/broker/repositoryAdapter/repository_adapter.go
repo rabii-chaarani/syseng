@@ -11,15 +11,15 @@ type SelectionResolver func(context.Context, contracts.RepositorySelectionResolu
 
 // Run serves scoped repository evidence requests using the supplied provider observation.
 func Run(ctx context.Context, port contracts.RepositoryEvidencePort, observe func(context.Context, contracts.RepositoryEvidenceCall) (contracts.RepositoryEvidenceResult, error)) {
-	run(ctx, port, observe, nil)
+	RunWithTraceResolver(ctx, port, observe, nil, nil)
 }
 
 // RunWithSelectionResolver also resolves typed selections through the configured trusted resolver.
 func RunWithSelectionResolver(ctx context.Context, port contracts.RepositoryEvidencePort, observe func(context.Context, contracts.RepositoryEvidenceCall) (contracts.RepositoryEvidenceResult, error), resolve SelectionResolver) {
-	run(ctx, port, observe, resolve)
+	RunWithTraceResolver(ctx, port, observe, resolve, nil)
 }
 
-func run(ctx context.Context, port contracts.RepositoryEvidencePort, observe func(context.Context, contracts.RepositoryEvidenceCall) (contracts.RepositoryEvidenceResult, error), resolve SelectionResolver) {
+func RunWithTraceResolver(ctx context.Context, port contracts.RepositoryEvidencePort, observe func(context.Context, contracts.RepositoryEvidenceCall) (contracts.RepositoryEvidenceResult, error), resolve SelectionResolver, graph GraphResolver) {
 	resolveRequests := port.ResolveSelection
 	if port.ResolvedSelection == nil {
 		resolveRequests = nil
@@ -33,7 +33,7 @@ func run(ctx context.Context, port contracts.RepositoryEvidencePort, observe fun
 				resolveRequests = nil
 				continue
 			}
-			if !deliver(ctx, port.ResolvedSelection, resolveSelection(ctx, call, resolve)) {
+			if !deliver(ctx, port.ResolvedSelection, resolveTraceScope(ctx, call, resolve, graph)) {
 				return
 			}
 		case call, ok := <-port.Request:

@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"github.com/rabii-chaarani/syseng/src/Syseng/broker/internal/draftcontext"
 	"io"
 	"io/fs"
 	"os"
@@ -141,6 +142,10 @@ func (a Adapter) resolveSelection(ctx context.Context, call *contracts.ModelSele
 		return blocked(err.Error())
 	}
 	entryRel, err := canonicalModelEntry(root, call.ModelEntry)
+	if a.missingReviewEntry(ctx, root, call, err) {
+		result.ReadFailure = &contracts.ModelSelectionReadFailure{Scope: a.Scope, Reason: "Selected model entry is missing: " + call.ModelEntry}
+		return result
+	}
 	if err != nil {
 		return blocked(err.Error())
 	}
@@ -293,7 +298,17 @@ func (a Adapter) validate(ctx context.Context, call contracts.ModelEvidenceCall)
 				result.Blocker = stringPointer(fmt.Sprintf("create staged draft path: %v", err))
 				return result
 			}
-			if index, exists := sourceIndexes[rel]; exists {
+			// UC14 supplies bytes only. A fresh directory cannot shadow a
+			// pinned source, including on case-insensitive filesystems.
+			if draftcontext.IsSubmission(ctx) {
+				dir, err := os.MkdirTemp(tempDir, "submission-")
+				if err != nil {
+					result.Blocker = stringPointer(err.Error())
+					return result
+				}
+				staged = filepath.Join(dir, filepath.Base(rel))
+			}
+			if index, exists := sourceIndexes[rel]; exists && !draftcontext.IsSubmission(ctx) {
 				if err := os.WriteFile(staged, []byte(draft.Contents), 0o400); err != nil {
 					result.Blocker = stringPointer(fmt.Sprintf("write staged draft: %v", err))
 					return result
@@ -329,6 +344,20 @@ func (a Adapter) validate(ctx context.Context, call contracts.ModelEvidenceCall)
 		result.Blocker = stringPointer(commandFailure("OpenSysML validation report", stderr, err))
 		return result
 	}
+	applyValidationReport(&result, report, root, draftRoot, stderr, runErr)
+	if result.Diagnostics != nil || result.Blocker != nil {
+		return result
+	}
+	if call.RegisteredDraftValidation != nil {
+		result.Diagnostics, err = architectureChecks(ctx, validationRoot, sysml, sources)
+		if err != nil {
+			result.Blocker = stringPointer(err.Error())
+		}
+	}
+	return result
+}
+
+func applyValidationReport(result *contracts.ModelEvidenceResult, report validationReport, root, draftRoot string, stderr []byte, runErr error) {
 	diagnostics := make(modelvalue.List[contracts.ModelDiagnostic], 0, len(report.Diagnostics))
 	for _, diagnostic := range report.Diagnostics {
 		var location *string
@@ -344,7 +373,12 @@ func (a Adapter) validate(ctx context.Context, call contracts.ModelEvidenceCall)
 	}
 	if len(diagnostics) > 0 {
 		result.Diagnostics = &contracts.ModelDiagnostics{Entries: diagnostics}
-		return result
+		for _, d := range diagnostics {
+			switch strings.ToLower(strings.TrimSpace(d.Severity)) {
+			case "error", "fatal", "violation":
+				return
+			}
+		}
 	}
 	if runErr != nil || report.Status != "holds" {
 		result.Blocker = stringPointer(commandFailure("OpenSysML validation", stderr, runErr))
@@ -352,13 +386,6 @@ func (a Adapter) validate(ctx context.Context, call contracts.ModelEvidenceCall)
 			result.Blocker = stringPointer("OpenSysML could not validate the selected model")
 		}
 	}
-	if call.RegisteredDraftValidation != nil {
-		result.Diagnostics, err = architectureChecks(ctx, validationRoot, sysml, sources)
-		if err != nil {
-			result.Blocker = stringPointer(err.Error())
-		}
-	}
-	return result
 }
 
 func tempParentOutsideSnapshot(root string) (string, error) {

@@ -11,12 +11,21 @@ func repositoryObservation(ctx context.Context, call contracts.RepositoryEvidenc
 		return repositoryCallGap(call, err.Error())
 	}
 	if observe == nil {
-		return repositoryCallGap(call, "repository evidence provider is unavailable")
+		return observationUnavailable(call, "repository evidence provider is unavailable")
 	}
 	call = cloneRepositoryEvidenceCall(call)
 	observed, err := observe(ctx, cloneRepositoryEvidenceCall(call))
 	if err != nil {
-		return repositoryCallGap(call, "repository evidence observation failed")
+		return observationUnavailable(call, "repository evidence observation failed")
 	}
 	return scopedRepositoryResult(call, observed)
+}
+
+// A resolved endpoint still has an identity during a link observer
+// outage. Supply no counterparts. Invalid observations never take this path.
+func observationUnavailable(call contracts.RepositoryEvidenceCall, reason string) contracts.RepositoryEvidenceResult {
+	if call.UseCaseId == "UC09" && call.TraceLinks != nil {
+		return contracts.RepositoryEvidenceResult{Scope: call.Scope, Exchange: cloneEvidenceValue(call.Exchange), GraphGeneration: cloneEvidenceValue(call.TraceLinks.PinnedSelection.Graph.Generation), TraceLinks: &contracts.TraceRepositoryLinkResult{ForEndpoint: *cloneEvidenceValue(call.TraceLinks)}}
+	}
+	return repositoryCallGap(call, reason)
 }

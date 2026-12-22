@@ -6,6 +6,10 @@ import (
 	"errors"
 )
 
+type modelLoadError struct{ file, message string }
+
+func (e modelLoadError) Error() string { return e.message }
+
 type validationReport struct {
 	Status      string `json:"status"`
 	Diagnostics []struct {
@@ -28,6 +32,13 @@ func validateModelAPI(ctx context.Context, root, sysml string, sources []string)
 		return errors.New(commandFailure("OpenSysML model resolution report", stderr, err))
 	}
 	if commandErr != nil || report.Status != "holds" {
+		if ctx.Err() == nil && report.Status == "unresolved" {
+			for _, d := range report.Diagnostics {
+				if d.Severity == "error" && d.File != "" && d.Message != "" {
+					return modelLoadError{d.File, d.Message}
+				}
+			}
+		}
 		return errors.New(commandFailure("OpenSysML model resolution", stderr, commandErr))
 	}
 	return nil
