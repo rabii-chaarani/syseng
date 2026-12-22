@@ -17,7 +17,7 @@ import (
 )
 
 func TestDesignFlow(t *testing.T) {
-	for _, variant := range []string{"edited", "unchanged", "removed", "clarify", "upstream"} {
+	for _, variant := range []string{"edited", "unchanged", "removed", "clarify", "upstream", "registration failure"} {
 		t.Run(variant, func(t *testing.T) { designFlow(t, variant) })
 	}
 }
@@ -77,6 +77,12 @@ func designFlow(t *testing.T, variant string) {
 	results := make(chan *bc.ProjectRecordsResult, 1)
 	results <- &bc.ProjectRecordsResult{Policy: &bc.StoredAttemptPolicy{ProjectId: "proj", AttemptId: a.AttemptId, Operation: a.Operation, PolicyRevision: "p1", Workflow: "NativeDesign", Step: "Design", RequiredTool: a.Operation, RequiredStep: "Design", StepPermits: true}}
 	g := gateway.OperationGateway{Records: bc.ProjectRecordsPortPeer{Selection: make(chan *bc.RecordSelection, 1), Records: results}, BindAgentCall: gateway.BindDesignDraft, ToolAvailable: func(context.Context, string) (bool, error) { return true, nil }}
+	if variant == "registration failure" {
+		if _, err := s.db.Exec(`CREATE TRIGGER fail_registration BEFORE INSERT ON project_records
+			WHEN NEW.record_type='uc01-validation-registration' BEGIN SELECT RAISE(ABORT, 'registration failed'); END`); err != nil {
+			t.Fatal(err)
+		}
+	}
 	stage, review, err := g.SubmitDesign(t.Context(), host, api.AgentDispatch{Attempt: a, Request: call}, design)
 	if len(reports) != 1 {
 		t.Fatalf("missing report: %v", err)
@@ -84,6 +90,17 @@ func designFlow(t *testing.T, variant string) {
 	report := <-reports
 	if len(report.EffectOutcomes) != 1 || report.EffectOutcomes[0] != "effect produced" {
 		t.Fatalf("unsuccessful submission: %+v %v", report, err)
+	}
+	if variant == "registration failure" {
+		var count int
+		if queryErr := s.db.QueryRow("SELECT COUNT(*) FROM project_records WHERE record_type IN ('uc01-validation-registration', 'uc01-draft-pending')").Scan(&count); queryErr != nil {
+			t.Fatal(queryErr)
+		}
+		src, readErr := readRecord[bc.UC01WorkingDraftSource](t.Context(), s.db, "proj", "", "", draftSource, "Needs")
+		if err == nil || review != nil || stage.Offered != nil || count != 0 || readErr != nil || src == nil || src.Overlay[0].Contents != o.Commit.Source.Overlay[0].Contents {
+			t.Fatalf("registration failure lost committed source or published review: %v %v %+v", err, readErr, src)
+		}
+		return
 	}
 	if err != nil || stage.Offered == nil || review == nil {
 		t.Fatalf("submission %+v %v", stage, err)

@@ -15,12 +15,32 @@ const pendingDraft = "uc01-draft-pending"
 const draftInventory = "uc01-draft-inventory"
 const draftSource = "uc01-draft-source"
 
+type designRowWriter interface {
+	rowQuerier
+	ExecContext(context.Context, string, ...any) (sql.Result, error)
+}
+
+type draftWriteTracker struct {
+	tx        *sql.Tx
+	attempted bool
+}
+
+func (w *draftWriteTracker) ExecContext(ctx context.Context, query string, args ...any) (sql.Result, error) {
+	w.attempted = true
+	return w.tx.ExecContext(ctx, query, args...)
+}
+
+func (w *draftWriteTracker) QueryRowContext(ctx context.Context, query string, args ...any) *sql.Row {
+	return w.tx.QueryRowContext(ctx, query, args...)
+}
+
 type draftSettlement struct {
 	Prepared preparedDraft
 	Version  string
 }
 
-func persistDraft(ctx context.Context, tx *sql.Tx, p preparedDraft, version string) error {
+func persistDraft(ctx context.Context, write *draftWriteTracker, p preparedDraft, version string) error {
+	tx := write.tx
 	project := p.Attempt.Caller.ProjectId
 	o := p.Observation
 	previous := o.Commit.ExpectedDesignVersion
@@ -35,7 +55,7 @@ func persistDraft(ctx context.Context, tx *sql.Tx, p preparedDraft, version stri
 	if err != nil || ledger == nil || !currentInputs(ledger, schedule.Schedule, o.Draft) || replaceAfterDecision(ctx, tx, p, ledger, schedule) != nil {
 		return errDraftDenied
 	}
-	if err := retireSupersededScenarios(ctx, tx, project, o.Commit.ExpectedPrevious, ledger); err != nil {
+	if err := retireSupersededScenarios(ctx, write, project, o.Commit.ExpectedPrevious, ledger); err != nil {
 		return err
 	}
 	if o.Inventory != nil {
@@ -44,12 +64,12 @@ func persistDraft(ctx context.Context, tx *sql.Tx, p preparedDraft, version stri
 			return errDraftDenied
 		}
 		record := designwork.RevisionInventory{Revision: o.Draft.Revision, Verified: *i}
-		if err := writeDesignRows(ctx, tx, project, []designRow{{draftInventory, record.Revision.StageName, record}}); err != nil {
+		if err := writeDesignRows(ctx, write, project, []designRow{{draftInventory, record.Revision.StageName, record}}); err != nil {
 			return err
 		}
 	}
 	schedule.Version = version
-	return writeDesignRows(ctx, tx, project, []designRow{
+	return writeDesignRows(ctx, write, project, []designRow{
 		{designRecord, "current", ledger}, {"design-version", "current", version},
 		{"uc01-draft-stage-schedule", "current", schedule},
 		{draftSource, o.Draft.Revision.StageName, o.Commit.Source}, {pendingDraft, "current", draftSettlement{p, version}},
@@ -61,7 +81,7 @@ type designRow struct {
 	value     any
 }
 
-func writeDesignRows(ctx context.Context, tx *sql.Tx, project string, rows []designRow) error {
+func writeDesignRows(ctx context.Context, tx designRowWriter, project string, rows []designRow) error {
 	for _, r := range rows {
 		b, err := encode(r.value)
 		if err != nil {

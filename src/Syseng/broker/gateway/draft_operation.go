@@ -5,6 +5,7 @@ import (
 	"errors"
 
 	bc "github.com/rabii-chaarani/syseng/src/Syseng/broker/contracts"
+	"github.com/rabii-chaarani/syseng/src/Syseng/broker/internal/designwork"
 	first "github.com/rabii-chaarani/syseng/src/Syseng/broker/internal/firstneeds"
 	api "github.com/rabii-chaarani/syseng/src/Syseng/contracts"
 )
@@ -21,13 +22,22 @@ func (g *OperationGateway) HandleDraft(ctx context.Context, host api.HostObserva
 		return nil, errors.New("governed design disabled")
 	}
 	var src *bc.UC01WorkingDraftSource
-	err := g.runDesignEffect(ctx, host, d, func(a api.AgentAttempt, check func() first.Check) error {
+	err := g.runDesignEffect(ctx, host, d, func(a api.AgentAttempt, check func() first.Check) (string, error) {
 		var err error
 		src, err = op.Apply(ctx, a, check)
-		if err == nil && src == nil {
-			return errors.New("missing committed source")
+		if errors.Is(err, designwork.ErrDraftCommittedUnread) {
+			return sourceEffectProduced, err
 		}
-		return err
+		if errors.Is(err, designwork.ErrDraftPermissionDenied) {
+			return "independent denial", err
+		}
+		if err != nil {
+			return "", err
+		}
+		if src == nil {
+			return "", errors.New("missing committed source")
+		}
+		return sourceEffectProduced, nil
 	})
 	if err != nil {
 		return nil, err
@@ -35,7 +45,7 @@ func (g *OperationGateway) HandleDraft(ctx context.Context, host api.HostObserva
 	return src, nil
 }
 
-func (g *OperationGateway) runDesignEffect(ctx context.Context, host api.HostObservationPort, d api.AgentDispatch, apply func(api.AgentAttempt, func() first.Check) error) error {
+func (g *OperationGateway) runDesignEffect(ctx context.Context, host api.HostObservationPort, d api.AgentDispatch, apply func(api.AgentAttempt, func() first.Check) (string, error)) error {
 	_, design := d.Request.(api.DesignCall)
 	if ctx == nil || g == nil || host.Report == nil || host.Observed == nil || !design || d.Attempt.Operation != "syseng_design" {
 		return errors.New("governed design operation unavailable")
@@ -51,12 +61,11 @@ func (g *OperationGateway) runDesignEffect(ctx context.Context, host api.HostObs
 
 	if a != nil {
 		run := firstRun{authority: a}
-		err = apply(copiedAttempt(a.attempt), func() first.Check { return first.Policy(run.checkPolicy) })
-		outcome := "independent denial"
-		if err == nil {
-			outcome = sourceEffectProduced
+		var outcome string
+		outcome, err = apply(copiedAttempt(a.attempt), func() first.Check { return first.Policy(run.checkPolicy) })
+		if outcome != "" {
+			report.EffectOutcomes = append(report.EffectOutcomes, outcome)
 		}
-		report.EffectOutcomes = append(report.EffectOutcomes, outcome)
 	}
 	if a == nil && err == nil {
 		err = errors.New("governed design operation denied")

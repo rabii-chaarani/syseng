@@ -95,7 +95,7 @@ func TestManagedFeedback(t *testing.T) {
 			t.Fatal(err)
 		}
 		defer tx.Rollback()
-		return persistDraft(ctx, tx, preparedDraft{Attempt: a, Observation: o}, "new-version")
+		return persistDraft(ctx, &draftWriteTracker{tx: tx}, preparedDraft{Attempt: a, Observation: o}, "new-version")
 	}
 	if err := prepare(); err != nil {
 		t.Fatalf("valid candidate before feedback: %v", err)

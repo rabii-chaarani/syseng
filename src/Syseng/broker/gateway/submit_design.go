@@ -5,8 +5,10 @@ import (
 	"encoding/json"
 	"errors"
 
+	bc "github.com/rabii-chaarani/syseng/src/Syseng/broker/contracts"
 	dc "github.com/rabii-chaarani/syseng/src/Syseng/broker/designControl"
 	owner "github.com/rabii-chaarani/syseng/src/Syseng/broker/designControl/contracts"
+	"github.com/rabii-chaarani/syseng/src/Syseng/broker/internal/designwork"
 	first "github.com/rabii-chaarani/syseng/src/Syseng/broker/internal/firstneeds"
 	api "github.com/rabii-chaarani/syseng/src/Syseng/contracts"
 	"github.com/rabii-chaarani/syseng/src/Syseng/internal/observationwire"
@@ -41,13 +43,20 @@ func (g *OperationGateway) SubmitDesign(ctx context.Context, host api.HostObserv
 		return stage, nil, err
 	}
 	d.Request = frozen
-	err = g.runDesignEffect(ctx, host, d, func(a api.AgentAttempt, check func() first.Check) error {
+	err = g.runDesignEffect(ctx, host, d, func(a api.AgentAttempt, check func() first.Check) (string, error) {
 		op, fp, err := BindDesignDraft(frozen)
 		if err != nil || a.RequestFingerprint == nil || op != a.Operation || fp != *a.RequestFingerprint {
-			return errors.New("unbound design proposal")
+			return "", errors.New("unbound design proposal")
 		}
-		stage, review, err = design.Submit(ctx, a, frozen, check)
-		return err
+		var disposition bc.UC01DraftWriteDisposition
+		stage, review, disposition, err = design.SubmitWithDisposition(ctx, a, frozen, check)
+		if disposition == bc.UC01DraftWriteDispositionCommitted {
+			return sourceEffectProduced, err
+		}
+		if errors.Is(err, designwork.ErrDraftPermissionDenied) {
+			return "independent denial", err
+		}
+		return "", err
 	})
 	if err != nil {
 		return owner.UC01StageReview{}, nil, err
