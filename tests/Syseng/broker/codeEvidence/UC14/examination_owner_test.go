@@ -80,6 +80,37 @@ func TestMilestone5UC14PartialExaminationKeepsSupportedCitationsAndGaps(t *testi
 	}
 }
 
+func TestMilestone5UC14ExaminationRejectsUnqualifiedCitationsAndPreservesProviderGaps(t *testing.T) {
+	dispatch, scope := milestone5UC14ExaminationDispatch("invocation-citation-boundary", "services/billing")
+	generation := "graph-generation-42"
+	examined := brokercontracts.Examination{
+		SnapshotId: scope.SnapshotId,
+		Scope:      "services/billing",
+		Accessible: true,
+		ClearScope: true,
+		CitedEvidence: modelvalue.List[string]{
+			"snapshot-42:services/billing/src/handler.go:9 routes billing requests through the policy check",
+			"snapshot-42:services/billing/../secrets.go:1 unrelated source outside billing",
+			"snapshot-42:services/billing/src/missing-line.go: citation without a source line",
+			"snapshot-42:services/billing/:1 citation without a source path",
+		},
+		Gaps: modelvalue.List[string]{"runtime retry behavior is unresolved; provide deployed configuration and an execution trace"},
+	}
+	providerGap := "test evidence is incomplete; provide the missing test execution receipt"
+	reply, _, _ := runMilestone5UC14Examination(t, dispatch, brokercontracts.RepositoryEvidenceResult{
+		Scope: scope, GraphGeneration: &generation, Examination: &examined,
+		Gaps: modelvalue.List[string]{providerGap},
+	}, true)
+	wantEvidence := modelvalue.List[string]{examined.CitedEvidence[0]}
+	wantGaps := modelvalue.List[string]{
+		examined.Gaps[0], providerGap,
+		"An evidence item lacked a source reference for the requested snapshot and scope; provide a qualified source citation.",
+	}
+	if !slices.Equal(reply.CitedEvidence, wantEvidence) || !slices.Equal(reply.Gaps, wantGaps) {
+		t.Fatalf("citation-qualified examination evidence=%v gaps=%v, want evidence=%v gaps=%v", reply.CitedEvidence, reply.Gaps, wantEvidence, wantGaps)
+	}
+}
+
 func TestMilestone5UC14BlockedExaminationWithholdsUnsupportedEvidence(t *testing.T) {
 	for _, sample := range []struct {
 		name        string

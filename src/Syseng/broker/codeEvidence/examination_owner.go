@@ -8,6 +8,7 @@ import (
 	"errors"
 	"fmt"
 	"slices"
+	"strconv"
 	"strings"
 
 	codecontracts "github.com/rabii-chaarani/syseng/src/Syseng/broker/codeEvidence/contracts"
@@ -127,6 +128,11 @@ func handleUC14CodebaseExamination(ctx context.Context, port brokercontracts.Wor
 	examined := *result.Examination
 	examined.CitedEvidence = slices.Clone(examined.CitedEvidence)
 	examined.Gaps = slices.Clone(examined.Gaps)
+	for _, gap := range result.Gaps {
+		if gap = strings.TrimSpace(gap); gap != "" {
+			examined.Gaps = appendUC14Gap(examined.Gaps, gap)
+		}
+	}
 	if examined.SnapshotId != scope.SnapshotId {
 		examined.Accessible = false
 		examined.CitedEvidence = nil
@@ -162,6 +168,7 @@ func handleUC14CodebaseExamination(ctx context.Context, port brokercontracts.Wor
 	reply := contracts.ExaminationReply{
 		SnapshotId:    stringPointer(scope.SnapshotId),
 		Scope:         uc14ReplyScope(request.Scope, examined.Scope),
+		Gaps:          slices.Clone(examined.Gaps),
 		Clarification: slices.Clone(run.Clarification),
 	}
 	if run.Evidence != nil {
@@ -490,14 +497,45 @@ func qualifyUC14Citations(examined brokercontracts.Examination, citations modelv
 
 func uc14CitationMatches(citation, prefix string) bool {
 	citation = strings.TrimSpace(citation)
-	if !strings.HasPrefix(citation, prefix) {
+	if prefix == "" || !strings.HasPrefix(citation, prefix) {
 		return false
 	}
-	reference := strings.TrimSpace(strings.TrimPrefix(citation, prefix))
-	if end := strings.IndexAny(reference, " \t"); end >= 0 {
-		reference = reference[:end]
+	remainder := strings.TrimPrefix(citation, prefix)
+	separator := strings.IndexAny(remainder, " \t\r\n")
+	if separator <= 0 || strings.TrimSpace(remainder[separator:]) == "" {
+		return false
 	}
-	return reference != "" && strings.Contains(reference, ":")
+	reference := remainder[:separator]
+	colon := strings.LastIndex(reference, ":")
+	if colon <= 0 || colon == len(reference)-1 {
+		return false
+	}
+	path, line := reference[:colon], reference[colon+1:]
+	if strings.Contains(path, "\\") || strings.Contains(path, ":") || strings.HasPrefix(path, "/") || !uc14LineReference(line) {
+		return false
+	}
+	for _, segment := range strings.Split(path, "/") {
+		if segment == "" || segment == "." || segment == ".." {
+			return false
+		}
+	}
+	return true
+}
+
+func uc14LineReference(line string) bool {
+	parts := strings.Split(line, "-")
+	if len(parts) == 0 || len(parts) > 2 {
+		return false
+	}
+	first, err := strconv.Atoi(parts[0])
+	if err != nil || first <= 0 {
+		return false
+	}
+	if len(parts) == 1 {
+		return true
+	}
+	last, err := strconv.Atoi(parts[1])
+	return err == nil && last >= first
 }
 
 func uc14ReplyScope(requested *string, observed string) *string {
