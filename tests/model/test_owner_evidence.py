@@ -95,6 +95,22 @@ class OwnerEvidenceTest(unittest.TestCase):
             proof = evidence.operation(root, header + "1", "owner.go", "if blocked {\nreturn")
             self.assertEqual(proof["line"], 4)
 
+    def test_retirement_requires_both_causes_invalidation_and_delivery(self):
+        import check_owner_actions as owners
+        projection = "SysengUC01ScenarioAgreementRetirement::ProjectScenario"
+        owner = "SysengUC01ScenarioRetirementOwner::"
+        expected = set()
+        for cause, qualifier in (("Reopening", "Authorized"), ("Supersession", "Committed")):
+            expected.update(projection + cause + step for step in ("", "::observe" + cause))
+            expected.update(owner + "Apply" + qualifier + "Scenario" + cause + step
+                            for step in ("", "::project", "::invalidate"))
+        for action, step in (("DispatchWitnessedScenarioRetirement", "deliverNotice"),
+                             ("InvalidateWitnessedAuthority", "invalidateAuthority")):
+            expected.update((owner + action, owner + action + "::" + step))
+        actions = [action for rows in owners.CASES.values() for action, _, _ in rows
+                   if action.startswith((projection, owner))]
+        self.assertCountEqual(expected, actions)
+
     def test_handwritten_operations_require_unique_live_action_identity(self):
         import check_owner_actions as owners
         action = owners.EDIT

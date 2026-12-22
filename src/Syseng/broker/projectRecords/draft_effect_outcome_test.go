@@ -3,6 +3,7 @@ package projectRecords
 import (
 	"context"
 	"errors"
+	"strings"
 	"testing"
 
 	bc "github.com/rabii-chaarani/syseng/src/Syseng/broker/contracts"
@@ -69,7 +70,14 @@ func TestDraftWriteDispositionFailedRollback(t *testing.T) {
 	if err != nil || version == nil {
 		t.Fatalf("version: %v %v", version, err)
 	}
-	record := bc.UC01ScenarioAgreementRecord{Review: bc.UC01ScenarioReviewScope{Offer: api.UC01ApprovalOffer{Draft: o.Draft}}}
+	reviewer := api.AuthenticatedCaller{Role: api.CallerRoleEngineer, ProjectId: "proj", PrincipalId: "engineer"}
+	scope := bc.UC01ScenarioReviewScope{Reviewer: reviewer, Offer: api.UC01ApprovalOffer{OfferId: "offer", Draft: o.Draft}}
+	terms := bc.UC01EarlyScenarioTerms{Base: source.Base, OverlaySnapshotId: "overlay", ClosureFingerprint: "closure",
+		Request: api.SimulationRequest{ScenarioName: "Pump::Start"}, BoundInputs: "speed=2", ExpectedBehaviour: "running"}
+	checked := bc.UC01CheckedScenarioOffer{Scope: scope, ValidationSequence: 1,
+		Proposal: bc.UC01EarlyScenarioProposal{Reviewer: reviewer, Terms: terms},
+		Verified: bc.UC01VerifiedEarlyScenario{Revision: source.Revision, Terms: terms}}
+	record := bc.UC01ScenarioAgreementRecord{Review: scope, CheckedOffer: &checked}
 	if err := saveRecord(ctx, store.db, "proj", "", "", scenarioReviewKind, "Needs", record); err != nil {
 		t.Fatal(err)
 	}
@@ -87,8 +95,21 @@ BEGIN SELECT RAISE(ABORT, 'injected retirement failure'); END`); err != nil {
 	next.Commit.Source.Revision = next.Draft.Revision
 	next.Work.Candidate.Fingerprint = next.Draft.Revision.Fingerprint
 
+	before, err := readRecord[bc.UC01ReviewLedger](ctx, store.db, "proj", "", "", designRecord, "current")
+	if err != nil || before == nil {
+		t.Fatal("missing committed ledger", err)
+	}
+	after, ok := designwork.WorkingSuccessor(*before, next)
+	if !ok {
+		t.Fatal("invalid replacement")
+	}
+	notice := bc.UC01ScenarioAgreementRetirement{Previous: scope, Cause: bc.UC01ScenarioRetirementCauseSuperseded}
+	next.Reassessment = &designwork.Reassessment{Before: *before, After: after, ScenarioUpdates: &bc.UC01ScenarioAgreementUpdates{
+		Changes:       []bc.UC01ScenarioAgreementChange{{Expected: &scope, RetireAgreement: &notice}},
+		CheckedOffers: []bc.UC01CheckedScenarioOffer{checked}, RetirementWitnesses: []bc.UC01ScenarioAgreementRetirement{notice},
+	}}
 	updated, disposition, err := w.EditWithDisposition(next)(ctx, a, designCheck)
-	if disposition != bc.UC01DraftWriteDispositionFailed || err == nil || updated != nil {
+	if disposition != bc.UC01DraftWriteDispositionFailed || err == nil || !strings.Contains(err.Error(), "injected retirement failure") || updated != nil {
 		t.Fatalf("retirement failure = (%v, %q, %v)", updated, disposition, err)
 	}
 	retained, err := readRecord[bc.UC01ScenarioAgreementRecord](ctx, store.db, "proj", "", "", scenarioReviewKind, "Needs")
@@ -317,5 +338,26 @@ func TestDraftWriteMismatchSuppressesPermissionClaim(t *testing.T) {
 	}
 	if got, err := readRecord[string](t.Context(), replacement.db, "proj", "", "", "design-version", "current"); err != nil || got == nil || *got != "original" {
 		t.Fatal("suppressed attempt changed the design version")
+	}
+}
+
+func TestDraftRejectsOmittedDependentRetirement(t *testing.T) {
+	store, _, _, o := draftFixture(t)
+	dependent := o.Draft
+	dependent.Revision.StageName = "Use cases"
+	scope := bc.UC01ScenarioReviewScope{Offer: api.UC01ApprovalOffer{OfferId: "live", Draft: dependent}}
+	record := bc.UC01ScenarioAgreementRecord{Review: scope}
+	if err := saveRecord(t.Context(), store.db, "proj", "", "", scenarioReviewKind, "Use cases", record); err != nil {
+		t.Fatal(err)
+	}
+	before := bc.UC01ReviewLedger{Working: []api.UC01Draft{o.Draft, dependent}, CommittedKeys: []string{"r1"}}
+	after := before
+	after.CommittedKeys = []string{"r1", "r2"}
+	after.Revalidate = []string{"Use cases"}
+	for _, projection := range []*designwork.Reassessment{nil, {Before: before, After: after}} {
+		err := retireSupersededScenarios(t.Context(), store.db, "proj", &o.Draft.Revision, projection, before, after, []string{"Needs", "Use cases"})
+		if err == nil {
+			t.Fatalf("accepted omission of a newly revalidated dependent: %+v", projection)
+		}
 	}
 }

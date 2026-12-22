@@ -80,6 +80,10 @@ func (d GovernedDesign) SubmitWithDisposition(ctx context.Context, a api.AgentAt
 		if err := reassessProposal(ctx, h, &o); err != nil {
 			return empty, nil, disposition, err
 		}
+	} else if h.Previous != nil {
+		if err := projectPendingRetirement(h, &o); err != nil {
+			return empty, nil, disposition, err
+		}
 	}
 	src, disposition, err := editDraftWithDisposition(d.Records, o, ctx, a, check)
 	if err != nil {
@@ -162,13 +166,17 @@ func observeDraft(ctx context.Context, h designwork.Head, call api.DesignCall, x
 // The proposed reassessment stays private until Records verifies the
 // independently retained decision and publishes the matching edit.
 func reassessProposal(ctx context.Context, h designwork.Head, o *designwork.Observation) error {
-	var state CheckedReview
-	if err := json.Unmarshal(h.Correction.Decision, &state); err != nil {
+	var previous registeredReviewState
+	if err := json.Unmarshal(h.Correction.Decision, &previous); err != nil {
 		return err
 	}
+	state := previous.CheckedReview
+	state.scenarioUpdates = previous.ScenarioUpdates
+	state.scenarioRecords = h.ScenarioAgreements
 	state.Ledger = h.Ledger
 	order := h.Read.Schedule.EffectiveOrder
-	if _, err := state.ReassessCommit(ctx, order, o.Draft); err != nil {
+	affected, err := state.ReassessCommit(ctx, order, o.Draft)
+	if err != nil {
 		return err
 	}
 	schedule, err := projectSchedule(order, state.Ledger)
@@ -177,6 +185,28 @@ func reassessProposal(ctx context.Context, h designwork.Head, o *designwork.Obse
 	}
 	o.Correction = h.Correction
 	o.Reassessed = &state.Ledger
+	o.Reassessment = &designwork.Reassessment{Before: h.Ledger, After: state.Ledger, AffectedStages: slices.Clone(affected), ScenarioUpdates: state.scenarioUpdates}
 	o.Pending = schedule.PendingStages
+	return nil
+}
+
+// Replacing an undecided proposal has no withholding decision to reassess.
+func projectPendingRetirement(h designwork.Head, o *designwork.Observation) error {
+	for i := range h.ScenarioAgreements {
+		record := &h.ScenarioAgreements[i]
+		if record.RetiredBy != nil || record.Review.Offer.Draft.Revision != h.Previous.Revision {
+			continue
+		}
+		next, ok := designwork.WorkingSuccessor(h.Ledger, *o)
+		if !ok {
+			return errDesignUnavailable
+		}
+		updates := projectScenarioSupersession(record, record.Review.Reviewer, h.Ledger, next, nil)
+		if updates == nil {
+			return errDesignUnavailable
+		}
+		o.Reassessment = &designwork.Reassessment{Before: h.Ledger, After: next, ScenarioUpdates: updates}
+		return nil
+	}
 	return nil
 }

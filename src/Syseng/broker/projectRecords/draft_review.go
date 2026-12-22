@@ -4,6 +4,7 @@ import (
 	"context"
 	"crypto/rand"
 	"database/sql"
+	"encoding/json"
 	"reflect"
 	"slices"
 
@@ -86,6 +87,31 @@ func settleRegistered(ctx context.Context, tx *sql.Tx, p string, authority bc.UC
 				return errDraftDenied
 			}
 		}
+	}
+	stages := make([]string, 0, len(ledger.Approved)+len(ledger.Working))
+	for _, approved := range ledger.Approved {
+		stages = append(stages, approved.ReviewedOffer.Draft.Revision.StageName)
+	}
+	for _, draft := range ledger.Working {
+		stages = append(stages, draft.Revision.StageName)
+	}
+	records, err := readScenarioAgreements(ctx, tx, p, stages)
+	if err != nil {
+		return err
+	}
+	state := map[string]json.RawMessage{}
+	if previous != nil {
+		if err := json.Unmarshal(previous, &state); err != nil {
+			return errDraftDenied
+		}
+	}
+	state["scenarioRecords"], err = json.Marshal(records)
+	if err != nil {
+		return err
+	}
+	previous, err = json.Marshal(state)
+	if err != nil {
+		return err
 	}
 	count := len(ledger.Approved)
 	next, err := apply(ledger, previous, slices.Clone(schedule.Schedule.EffectiveOrder))

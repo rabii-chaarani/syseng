@@ -17,7 +17,7 @@ import (
 )
 
 func TestDesignFlow(t *testing.T) {
-	for _, variant := range []string{"edited", "unchanged", "removed", "clarify", "upstream", "registration failure"} {
+	for _, variant := range []string{"edited", "unchanged", "removed", "clarify", "upstream", "upstream scenario", "open scenario", "withheld scenario", "registration failure"} {
 		t.Run(variant, func(t *testing.T) { designFlow(t, variant) })
 	}
 }
@@ -106,16 +106,73 @@ func designFlow(t *testing.T, variant string) {
 		t.Fatalf("submission %+v %v", stage, err)
 	}
 	caller := api.AuthenticatedCaller{Role: api.CallerRoleEngineer, PrincipalId: "engineer", ProjectId: "proj"}
+	upstreamScenario := variant == "upstream scenario"
+	withheld := variant == "withheld scenario"
+	if upstreamScenario || variant == "open scenario" || withheld {
+		if upstreamScenario {
+			variant = "upstream"
+		}
+		terms := bc.UC01EarlyScenarioTerms{
+			Base: o.Commit.Source.Base, OverlaySnapshotId: "overlay", ClosureFingerprint: "closure",
+			Request: api.SimulationRequest{ScenarioName: "Pump::Start"}, BoundInputs: "speed=2", ExpectedBehaviour: "running",
+		}
+		review = dc.WithScenarioOffer(review, bc.UC01CheckedScenarioOffer{
+			Scope:              bc.UC01ScenarioReviewScope{Reviewer: caller, Offer: *stage.Offered},
+			ValidationSequence: stage.Current.LastValidationSequence,
+			Proposal:           bc.UC01EarlyScenarioProposal{Reviewer: caller, Terms: terms},
+			Verified:           bc.UC01VerifiedEarlyScenario{Revision: stage.Offered.Draft.Revision, Terms: terms},
+		})
+	}
 	handler := dc.NewCheckedReviewHandler(review)
 	got, err := handler(t.Context(), caller, api.ReadReviewOffer{StageName: "Needs"})
 	if err != nil || got.Offer == nil || got.Offer.Draft.NeedsBasis == nil || *got.Offer.Draft.NeedsBasis.Statement.Text != problem {
 		t.Fatalf("missing interview: %+v %v", got, err)
 	}
+	if variant == "open scenario" || withheld {
+		if got.ProposedScenario == nil {
+			t.Fatal("missing checked scenario before replacement")
+		}
+		if withheld {
+			vote := api.DecideReviewOffer{OfferId: got.Offer.OfferId, DraftId: got.Offer.Draft.DraftId, Choice: "withhold",
+				ScenarioDecision: &api.UC01ProtectedScenarioDecision{Agreed: true, ReviewedTerms: *got.ProposedScenario}}
+			held, voteErr := handler(t.Context(), caller, vote)
+			if voteErr != nil || held.Outcome != api.UC01OutcomeQuestion || held.ScenarioOutcome != api.UC01ScenarioAgreementOutcomeRecorded {
+				t.Fatalf("missing withheld agreement: %+v %v", held, voteErr)
+			}
+		}
+		call.Draft.Files[0].Contents = "package Pump { part def Motor; part def Spare; }"
+		a.AttemptId = "replace"
+		changed, fresh, submitErr := design.Submit(t.Context(), a, call, designCheck)
+		if submitErr != nil || fresh == nil || changed.Offered == nil || changed.Offered.OfferId == got.Offer.OfferId {
+			t.Fatalf("replace undecided draft: %+v %v", changed, submitErr)
+		}
+		record, readErr := readRecord[bc.UC01ScenarioAgreementRecord](t.Context(), s.db, "proj", "", "", scenarioReviewKind, "Needs")
+		if readErr != nil || record == nil || record.Accepted != nil || record.RetiredBy == nil ||
+			record.RetiredBy.Cause != bc.UC01ScenarioRetirementCauseSuperseded ||
+			!sameScenarioValue(&record.RetiredBy.Previous.Offer, got.Offer) || record.RetiredBy.Previous.Reviewer != caller {
+			t.Fatalf("unsettled supersession: %+v %v", record, readErr)
+		}
+		target := bc.UC01EarlyTarget{AttemptId: "early", Revision: got.Offer.Draft.Revision, ScenarioId: "Pump::Start"}
+		if live, _ := w.ReadScenarioAgreement(t.Context(), caller, target); live != nil {
+			t.Fatal("superseded scenario remained available")
+		}
+		return
+	}
 	mixed, err := handler(t.Context(), caller, api.DecideReviewOffer{OfferId: got.Offer.OfferId, DraftId: got.Offer.Draft.DraftId, Choice: "approve", FinalConfirmation: &api.UC01FinalConfirmation{}})
 	if err != nil || mixed.Outcome != api.UC01OutcomeRejected {
 		t.Fatal("ordinary review accepted a final confirmation")
 	}
-	result, err := handler(t.Context(), caller, api.DecideReviewOffer{OfferId: got.Offer.OfferId, DraftId: got.Offer.Draft.DraftId, Choice: "approve"})
+	approvalCall := api.DecideReviewOffer{OfferId: got.Offer.OfferId, DraftId: got.Offer.Draft.DraftId, Choice: "approve"}
+	if upstreamScenario {
+		if got.ProposedScenario == nil {
+			t.Fatal("earlier offer did not carry a checked scenario")
+		}
+		approvalCall.ScenarioDecision = &api.UC01ProtectedScenarioDecision{Agreed: true, ReviewedTerms: *got.ProposedScenario}
+	}
+	result, err := handler(t.Context(), caller, approvalCall)
+	if upstreamScenario && result.ScenarioOutcome != api.UC01ScenarioAgreementOutcomeRecorded {
+		t.Fatalf("earlier agreement was not retained: %+v %v", result, err)
+	}
 	if err != nil || result.Outcome != api.UC01OutcomeAccepted {
 		t.Fatalf("approval: %+v %v", result, err)
 	}
@@ -166,6 +223,14 @@ func designFlow(t *testing.T, variant string) {
 			reopened, err := h(t.Context(), caller, api.ReopenApprovedStage{ApprovedRevision: *held.EarlierRevision})
 			if err != nil || reopened.Outcome != api.UC01OutcomeAccepted {
 				t.Fatal("explicit reopen", err)
+			}
+			if upstreamScenario {
+				record, readErr := readRecord[bc.UC01ScenarioAgreementRecord](t.Context(), s.db, "proj", "", "", scenarioReviewKind, "Needs")
+				if readErr != nil || record == nil || record.Accepted != nil || record.RetiredBy == nil ||
+					record.RetiredBy.Cause != bc.UC01ScenarioRetirementCauseReopened ||
+					!sameScenarioValue(&record.RetiredBy.Previous.Offer, got.Offer) || record.RetiredBy.Previous.Reviewer != caller {
+					t.Fatalf("earlier scenario did not retire against its own offer: %+v %v", record, readErr)
+				}
 			}
 			earlier = nil
 			call.Draft.Files[0].Contents = "package Pump { part def Motor; part def Spare; }"

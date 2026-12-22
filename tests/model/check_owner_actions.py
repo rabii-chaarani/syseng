@@ -5,8 +5,14 @@ from hashlib import sha256
 from owner_evidence import BROKER, operation, run_case
 
 
-OWNER_INPUTS = "978a6fc1e7b12db181c760d49c0f6332d8147b028c17b077dac62efa392a91d6"
+OWNER_INPUTS = "93c5e90b6361690b8a1855f77f779b8ba59d360d8f4c1a144925010c5619b8f7"
 REVIEW = "SysengUC01ScenarioAgreementOwner::ProcessProtectedScenarioReview"
+PROJECTION = "SysengUC01ScenarioAgreementRetirement::ProjectScenario"
+RETIREMENT = "SysengUC01ScenarioRetirementOwner::"
+REOPEN = RETIREMENT + "ApplyAuthorizedScenarioReopening"
+SUPERSEDE = RETIREMENT + "ApplyCommittedScenarioSupersession"
+INVALIDATE = RETIREMENT + "InvalidateWitnessedAuthority"
+DELIVER = RETIREMENT + "DispatchWitnessedScenarioRetirement"
 EDIT = "SysengUC01GovernedDraftEffectOrder::OrderGovernedDraftEdit"
 REPLY = "SysengUC01GovernedDraftReplyOrder::OrderGovernedDraftEditAndReply"
 IMPACT = "SysengUC12ChangeEvidence::AssessChangeImpactWithEvidence"
@@ -18,6 +24,8 @@ TERMINAL = "codeEvidence/impact_assessment.go"
 IMPACT_FILE = "codeEvidence/impact_owner.go"
 SCENARIO = "projectRecords/scenario_review.go"
 DESIGN = "designControl/governed_design.go"
+PROJECT = "designControl/scenario_review.go"
+UPDATES = "projectRecords/scenario_updates.go"
 
 # A concrete call or branch, and the behavioral test that checks its result.
 CASES = {
@@ -40,7 +48,34 @@ CASES = {
          "return api.ReviewReceipt{Outcome: api.UC01OutcomeAccepted, ScenarioOutcome: scenario}"),
         (REVIEW + "::observeProtectedResult", "designControl/scenario_review.go", "s.Scenario.Accepted = &accepted"),
         (REVIEW + "::publishReview", SCENARIO,
-         "return writeDesignRows(ctx, tx, p, []designRow{{scenarioReviewKind, stage, record}})"),
+         "return writeDesignRows(ctx, write, p, []designRow{{scenarioReviewKind, stage, record}})"),
+    ],
+    (RECORDS, "TestDesignFlow/upstream_scenario"): [
+        (REOPEN, "designControl/checked_review.go", "s.scenarioUpdates = updates"),
+        (REOPEN + "::project", "designControl/checked_review.go",
+         "updates := s.scenarioReopeningUpdates(c.ApprovedRevision)"),
+        (PROJECTION + "Reopening", PROJECT, "for _, approval := range slices.Backward(s.Ledger.Approved) {"),
+        (PROJECTION + "Reopening::observeReopening", PROJECT,
+         "return scenarioRetirementUpdates(scenario.Review, scenario.CheckedOffer, bc.UC01ScenarioRetirementCauseReopened)"),
+        (REOPEN + "::invalidate", SCENARIO, "return applyScenarioRetirementUpdates(ctx, write, p, after.ScenarioUpdates)"),
+    ],
+    (RECORDS, "TestDesignFlow/open_scenario"): [
+        (SUPERSEDE, DESIGN, "o.Reassessment = &designwork.Reassessment{Before: h.Ledger, After: next, ScenarioUpdates: updates}"),
+        (SUPERSEDE + "::project", DESIGN,
+         "updates := projectScenarioSupersession(record, record.Review.Reviewer, h.Ledger, next, nil)"),
+        (PROJECTION + "Supersession", PROJECT, "retire = true"),
+        (PROJECTION + "Supersession::observeSupersession", PROJECT,
+         "return scenarioRetirementUpdates(scope, scenario.CheckedOffer, bc.UC01ScenarioRetirementCauseSuperseded)"),
+        (SUPERSEDE + "::invalidate", SCENARIO,
+         "return applyScenarioRetirementUpdates(ctx, write, project, updates)"),
+    ],
+    # Invalidation and delivery share one transaction. Require the real
+    # correction and its owner-projected witness, including the handoff.
+    (RECORDS, "TestDesignFlow/withheld_scenario"): [
+        (INVALIDATE, PROJECT, "updates.RetirementWitnesses = append(updates.RetirementWitnesses, projected.RetirementWitnesses[0])"),
+        (INVALIDATE + "::invalidateAuthority", UPDATES, "records[i].RetiredBy = &change.notice"),
+        (DELIVER, DESIGN, "o.Reassessment = &designwork.Reassessment{Before: h.Ledger, After: state.Ledger, AffectedStages: slices.Clone(affected), ScenarioUpdates: state.scenarioUpdates}"),
+        (DELIVER + "::deliverNotice", UPDATES, "records[i].Accepted = nil"),
     ],
     (RECORDS, "TestDesignFlow/edited"): [
         (EDIT, DESIGN, "src, disposition, err := editDraftWithDisposition(d.Records, o, ctx, a, check)"),

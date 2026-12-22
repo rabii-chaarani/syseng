@@ -55,7 +55,13 @@ func (w DraftWriter) DraftHead(ctx context.Context, a api.AgentAttempt, q bc.UC0
 			return errDraftDenied
 		}
 		h = designwork.Head{Correction: change, Version: schedule.Version, Ledger: *ledger, Read: bc.UC01DraftReadSet{Request: q, CurrentStage: q.StageName, Schedule: &schedule.Schedule, Base: key.Base}}
-		return readHeadSource(ctx, tx, &h, *key)
+		if err := readHeadSource(ctx, tx, &h, *key); err != nil {
+			return err
+		}
+		if h.Correction != nil || h.Previous != nil {
+			h.ScenarioAgreements, err = readScenarioAgreements(ctx, tx, p, schedule.Schedule.EffectiveOrder)
+		}
+		return err
 	})
 	if err != nil {
 		return designwork.Head{}, err

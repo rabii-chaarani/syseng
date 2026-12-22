@@ -52,10 +52,14 @@ func persistDraft(ctx context.Context, write *draftWriteTracker, p preparedDraft
 		return errDraftDenied
 	}
 	ledger, err := readRecord[bc.UC01ReviewLedger](ctx, tx, project, "", "", designRecord, "current")
-	if err != nil || ledger == nil || !currentInputs(ledger, schedule.Schedule, o.Draft) || replaceAfterDecision(ctx, tx, p, ledger, schedule) != nil {
+	if err != nil || ledger == nil || !currentInputs(ledger, schedule.Schedule, o.Draft) {
 		return errDraftDenied
 	}
-	if err := retireSupersededScenarios(ctx, write, project, o.Commit.ExpectedPrevious, ledger); err != nil {
+	before := *ledger
+	if err := replaceAfterDecision(ctx, tx, p, ledger, schedule); err != nil {
+		return errDraftDenied
+	}
+	if err := retireSupersededScenarios(ctx, write, project, o.Commit.ExpectedPrevious, o.Reassessment, before, *ledger, schedule.Schedule.EffectiveOrder); err != nil {
 		return err
 	}
 	if o.Inventory != nil {
@@ -95,34 +99,6 @@ func writeDesignRows(ctx context.Context, tx designRowWriter, project string, ro
 		}
 	}
 	return nil
-}
-
-func replaceWorking(l *bc.UC01ReviewLedger, o DraftObservation) bool {
-	d := o.Draft
-	if slices.Contains(l.CommittedKeys, d.Revision.RevisionKey) {
-		return false
-	}
-	var previous *api.UC01RevisionBinding
-	index := len(l.Working)
-	for i, old := range l.Working {
-		if old.Revision.StageName == d.Revision.StageName {
-			if previous != nil {
-				return false
-			}
-			previous = &old.Revision
-			index = i
-		}
-	}
-	if !reflect.DeepEqual(previous, o.Commit.ExpectedPrevious) {
-		return false
-	}
-	if index == len(l.Working) {
-		l.Working = append(l.Working, d)
-	} else {
-		l.Working[index] = d
-	}
-	l.CommittedKeys = append(l.CommittedKeys, d.Revision.RevisionKey)
-	return true
 }
 
 // Reconcile reads the independently stored source and ledger before clearing
