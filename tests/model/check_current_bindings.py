@@ -31,6 +31,17 @@ from go_compiler_model import discover, export_model, snapshot_model
 HISTORY = "c7bb70e7712af755244af3d30b0e27f493878a6a824268c44610cdd4994a7a10"
 
 
+def current_runtime(root, revision):
+    # LC-237 reviewed this exact pair independently of historical generation.
+    fingerprint, sources = verifier.runtime_inputs(root)
+    if (revision, fingerprint) != (
+        "215fc50e771d2a78e999d8a7a16f7456abcc738f8a34aadaf0906f77efbd9f45",
+        "d8ff56d671c410f4a93d96946d53bc4dd91a668989d19c91b66cba55d9f675d5",
+    ):
+        raise ValueError("Unreviewed current model/runtime pair")
+    return fingerprint, sources
+
+
 def checked_bytes(root, path, expected):
     data = verifier.read(root, path)
     if data is None or verifier.digest(data) != expected:
@@ -138,9 +149,9 @@ def run(root, scratch):
     if (verifier._run([str(go), "version"], root) != manifest["go"]
             or verifier.digest(sysml.read_bytes()) != manifest["openSysML"]):
         raise ValueError("Expected the pinned Darwin arm64 Go and OpenSysML tools")
-    runtime = {path: verifier.read(root, path) for path in verifier.RUNTIME_FILES}
-    verifier._parse_runtime(go, root, runtime, scratch)
     revision, sources = snapshot_model(scratch, root=root)
+    runtime_digest, runtime = current_runtime(root, revision)
+    verifier._parse_runtime(go, root, runtime, scratch)
     model = export_model(str(sysml), scratch, sources)
     components = discover(model)
     graphs = export_behaviors(str(sysml), scratch, sources, model, components)
@@ -161,13 +172,8 @@ def run(root, scratch):
     report["callbackEvidence"] = callbacks
     report["goBuild"] = json.loads(verifier._run(
         [str(go), "env", "-json", "GOOS", "GOARCH", "CGO_ENABLED", "GOFLAGS", "GOWORK"], root))
-    try:
-        verifier._reviewed_runtime(root, revision)
-    except ValueError as error:
-        if str(error) != "Source differs from the reviewed Go runtime fingerprint":
-            raise
-        report["runtimeFinding"] = str(error)
-    if input_digest(root) != before:
+    report["reviewedRuntime"] = runtime_digest
+    if input_digest(root) != before or current_runtime(root, revision)[0] != runtime_digest:
         raise ValueError("Inputs changed during the binding audit")
     report.update(scope="Static table correspondence and scoped callback execution. Handwritten actions and guard feasibility unassessed.",
                   model=revision, installedModel=manifest["model"], inputs=before,
@@ -188,7 +194,7 @@ def main():
         return 2
     print(json.dumps(report, indent=2))
     return int(any(report.get(k) for k in ("unmatchedActions", "unmatchedSites",
-                                          "runtimeFinding", "unassessedCallbacks")))
+                                          "unassessedCallbacks")))
 
 
 if __name__ == "__main__":

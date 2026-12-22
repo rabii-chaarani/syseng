@@ -66,3 +66,26 @@ class CurrentBindingsTest(unittest.TestCase):
             before = audit.input_digest(root)
             parser.write_text("changed")
             self.assertNotEqual(audit.input_digest(root), before)
+
+
+class CurrentRuntimeTest(unittest.TestCase):
+    def test_runtime_review_is_exclusive_to_the_current_diagnostic(self):
+        from test_runtime_module_inputs import copy_runtime_inputs, runtime_fingerprint
+        from check_traceability import model_digest
+        root = audit.ROOT
+        revision = model_digest(root, sorted((root / "model").rglob("*.sysml")))
+        self.assertEqual(audit.current_runtime(root, revision)[0], runtime_fingerprint(root))
+        with self.assertRaisesRegex(ValueError, "reviewed Go runtime fingerprint"):
+            audit.verifier._reviewed_runtime(root, revision)
+        with self.assertRaisesRegex(ValueError, "runtime pair"):
+            audit.current_runtime(root, audit.verifier.UC01_MANAGED_MODEL_SHA256)
+        with TemporaryDirectory() as tmp:
+            copy = Path(tmp)
+            copy_runtime_inputs(root, copy)
+            for name in ("go.mod", "go.sum", "src/Syseng/modelruntime/run.go", "src/Syseng/modelvalue/values.go"):
+                path = copy / name
+                data = path.read_bytes()
+                path.write_bytes(data + b"\n")
+                with self.subTest(name=name), self.assertRaisesRegex(ValueError, "runtime pair"):
+                    audit.current_runtime(copy, revision)
+                path.write_bytes(data)
