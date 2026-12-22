@@ -11,6 +11,10 @@ from check_uc02_lifecycle import StateTrace, dispatch
 ROOT = Path(__file__).resolve().parents[2]
 SYSTEM = "SysengSystem::Syseng"
 BROKER = "SysengBrokerArchitecture::LocalBroker"
+ADAPTER = "SysengProjectServices::ModelAdapter"
+PROVIDER = "SysengDesktopDeployment::UC08ScenarioExecutionProvider"
+NATIVE = "SysengUC08NativeExecutionInterface::"
+NATIVE_PORT = NATIVE + "NativeScenarioExecutionPort"
 CLI = "SysengHostArchitecture::EngineerCli"
 CONTRACTS = "SysengWorkflowContracts::"
 DELEGATED = {
@@ -21,15 +25,81 @@ AGENT_UCS = {1, 2, 3, 4, 5, 11, 12, 13, 14}
 ENGINEER_UCS = {2, 6, 7, 8, 9, 10}
 
 
+# Instance paths from the approved system.sysml and broker.sysml. Hosts
+# share port definitions, so the terminal port alone cannot identify a peer.
+OUTER_PATHS = {
+    SYSTEM: {
+        "codexMcp": ("codexProfile.mcp", "codexAdapter.client"),
+        "claudeCodeMcp": ("claudeCodeProfile.mcp", "claudeCodeAdapter.client"),
+        "codexDispatch": ("codexAdapter.broker", "broker.codexTools"),
+        "claudeCodeDispatch": ("claudeCodeAdapter.broker", "broker.claudeCodeTools"),
+        "codexObservation": ("codexProfile.observation", "broker.codexObservations"),
+        "claudeCodeObservation": ("claudeCodeProfile.observation", "broker.claudeCodeObservations"),
+        "engineerReview": ("engineerCli.broker", "broker.engineerDecisions"),
+        "engineerWorkflow": ("engineerCli.workflows", "broker.engineerWorkflows"),
+    },
+    BROKER: {
+        "codexRequests": ("codexTools", "gateway.agentTools"),
+        "claudeCodeRequests": ("claudeCodeTools", "gateway.agentTools"),
+        "codexAttempts": ("codexObservations", "gateway.hostObservations"),
+        "claudeCodeAttempts": ("claudeCodeObservations", "gateway.hostObservations"),
+        "humanDecisions": ("engineerDecisions", "designControl.reviews"),
+        "engineerRequests": ("engineerWorkflows", "gateway.engineerWork"),
+        "designOperations": ("gateway.design", "designControl.work"),
+        "planningOperations": ("gateway.plans", "planning.work"),
+        "generationOperations": ("gateway.generation", "artifactGeneration.work"),
+        "reviewOperations": ("gateway.review", "modelReviewAndExecution.work"),
+        "evidenceOperations": ("gateway.evidence", "codeEvidence.work"),
+        "governedRecords": ("gateway.records", "projectRecords.access"),
+        "governedModelAccess": ("gateway.modelAccess", "modelAdapter.access"),
+        "governedRepositoryAccess": ("gateway.repositoryAccess", "repositoryAdapter.access"),
+        "governedCheckExecution": ("gateway.checks", "testRunner.execute"),
+    },
+}
+
+
+def outer_path(by_id, connector, side, port, owner):
+    end, = ref_ids(connector, side)
+    if end == port["@id"]:
+        assert by_id[reference(port, "owner")]["qualifiedName"] == owner
+        return port["declaredName"]
+    path = ref_ids(by_id[end], "chainingFeature")
+    assert len(path) == 2 and path[1] == port["@id"], connector["qualifiedName"]
+    instance = by_id[path[0]]
+    assert by_id[reference(instance, "owner")]["qualifiedName"] == owner
+    assert ref_ids(instance, "partDefinition") == [reference(port, "owner")], instance["qualifiedName"]
+    return instance["declaredName"] + "." + port["declaredName"]
+
+
 def ref_ids(node, field):
     return [ref["@id"] for ref in node.get(field, [])]
+
+
+def check_native_route(by_id, connector, source, target, port_type):
+    """Require the private adapter path, including the selected provider instance."""
+    assert connector["qualifiedName"] == f"{ADAPTER}::nativeExecution"
+    assert source["qualifiedName"] == f"{ADAPTER}::nativeScenario"
+    assert target["qualifiedName"] == f"{PROVIDER}::execute"
+    assert by_id[port_type]["qualifiedName"] == NATIVE_PORT
+    assert ref_ids(target, "portDefinition") == [port_type]
+    for node in (connector, source):
+        membership = by_id[reference(node, "owningMembership")]
+        assert membership["visibility"] == "private", node["qualifiedName"]
+
+    assert ref_ids(connector, "source") == [source["@id"]]
+    chain = by_id[ref_ids(connector, "target")[0]]
+    path = ref_ids(chain, "chainingFeature")
+    assert len(path) == 2 and path[1] == target["@id"], path
+    instance = by_id[path[0]]
+    assert instance["qualifiedName"] == f"{ADAPTER}::scenarioExecution"
+    assert ref_ids(instance, "partDefinition") == [reference(target, "owner")]
 
 
 def check_connections(by_id):
     conjugate = {reference(node, "conjugatedPortDefinition"): node["@id"]
                  for node in by_id.values() if node["@type"] == "PortDefinition"}
     topology = [node for node in by_id.values() if node["@type"] == "ConnectionUsage"
-                and by_id[reference(node, "owner")].get("qualifiedName") in {SYSTEM, BROKER}]
+                and by_id[reference(node, "owner")].get("qualifiedName") in {SYSTEM, BROKER, ADAPTER}]
 
     def endpoint(connector, side):
         end, = ref_ids(connector, side)
@@ -54,19 +124,40 @@ def check_connections(by_id):
         delegated = owner == BROKER and connector["declaredName"] in DELEGATED
         assert source_type == target_type, connector["qualifiedName"]
         assert (source_conjugated == target_conjugated) == delegated, connector["qualifiedName"]
+        if owner == ADAPTER:
+            check_native_route(by_id, connector, source, target, source_type)
+        else:
+            paths = (outer_path(by_id, connector, "source", source, owner),
+                     outer_path(by_id, connector, "target", target, owner))
+            assert connector["qualifiedName"] == owner + "::" + connector["declaredName"]
+            assert OUTER_PATHS[owner].get(connector["declaredName"]) == paths, (connector["qualifiedName"], paths)
+        assert connector["qualifiedName"] not in routes, connector["qualifiedName"]
         routes[connector["qualifiedName"]] = (source["qualifiedName"], target["qualifiedName"])
 
-    assert len(topology) == 23, len(topology)
+    assert f"{ADAPTER}::nativeExecution" in routes
+    assert len(routes) == 24, len(routes)
     assert routes[f"{SYSTEM}::engineerReview"] == (f"{CLI}::broker", f"{BROKER}::engineerDecisions")
     assert routes[f"{SYSTEM}::engineerWorkflow"] == (f"{CLI}::workflows", f"{BROKER}::engineerWorkflows")
     assert routes[f"{BROKER}::engineerRequests"] == (
         f"{BROKER}::engineerWorkflows", "SysengOperationGateway::OperationGateway::engineerWork")
-    print("23 typed connections use compatible peer or delegation directions.")
 
     def item_ports(name):
         definition, = (node for node in by_id.values() if node.get("qualifiedName") == name)
         return {member["declaredName"]: member for member in
                 (by_id[key] for key in ref_ids(definition, "ownedMember")) if member["@type"] == "ItemUsage"}
+
+    native_fields = item_ports(NATIVE_PORT)
+    expected = {
+        "launch": ("in", "NativeScenarioLaunch"),
+        "cancel": ("in", "NativeScenarioCancel"),
+        "evidence": ("out", "NativeScenarioFrame"),
+    }
+    assert native_fields.keys() == expected.keys(), native_fields.keys()
+    for name, (direction, item_type) in expected.items():
+        field = native_fields[name]
+        assert field["direction"] == direction, field["qualifiedName"]
+        definition, = ref_ids(field, "itemDefinition")
+        assert by_id[definition]["qualifiedName"] == NATIVE + item_type, field["qualifiedName"]
 
     workflow_fields = item_ports("SysengWorkflowDispatchInterface::WorkflowDispatchPort")
     exchanges = {
@@ -99,6 +190,7 @@ def check_connections(by_id):
     attempt = item_ports("SysengRecordsInterface::RecordSelection")["attempt"]
     attempt_type, = ref_ids(attempt, "itemDefinition")
     assert by_id[attempt_type]["qualifiedName"] == "SysengUC15Interface::AgentAttempt"
+    print("24 typed connections use compatible peer or delegation directions.")
     print("Workflow owners exchange typed requests and evidence with all four providers through the gateway.")
 
 
