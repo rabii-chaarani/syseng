@@ -25,6 +25,52 @@ AGENT_UCS = {1, 2, 3, 4, 5, 11, 12, 13, 14}
 ENGINEER_UCS = {2, 6, 7, 8, 9, 10}
 
 
+# Instance paths from the approved system.sysml and broker.sysml. Hosts
+# share port definitions, so the terminal port alone cannot identify a peer.
+OUTER_PATHS = {
+    SYSTEM: {
+        "codexMcp": ("codexProfile.mcp", "codexAdapter.client"),
+        "claudeCodeMcp": ("claudeCodeProfile.mcp", "claudeCodeAdapter.client"),
+        "codexDispatch": ("codexAdapter.broker", "broker.codexTools"),
+        "claudeCodeDispatch": ("claudeCodeAdapter.broker", "broker.claudeCodeTools"),
+        "codexObservation": ("codexProfile.observation", "broker.codexObservations"),
+        "claudeCodeObservation": ("claudeCodeProfile.observation", "broker.claudeCodeObservations"),
+        "engineerReview": ("engineerCli.broker", "broker.engineerDecisions"),
+        "engineerWorkflow": ("engineerCli.workflows", "broker.engineerWorkflows"),
+    },
+    BROKER: {
+        "codexRequests": ("codexTools", "gateway.agentTools"),
+        "claudeCodeRequests": ("claudeCodeTools", "gateway.agentTools"),
+        "codexAttempts": ("codexObservations", "gateway.hostObservations"),
+        "claudeCodeAttempts": ("claudeCodeObservations", "gateway.hostObservations"),
+        "humanDecisions": ("engineerDecisions", "designControl.reviews"),
+        "engineerRequests": ("engineerWorkflows", "gateway.engineerWork"),
+        "designOperations": ("gateway.design", "designControl.work"),
+        "planningOperations": ("gateway.plans", "planning.work"),
+        "generationOperations": ("gateway.generation", "artifactGeneration.work"),
+        "reviewOperations": ("gateway.review", "modelReviewAndExecution.work"),
+        "evidenceOperations": ("gateway.evidence", "codeEvidence.work"),
+        "governedRecords": ("gateway.records", "projectRecords.access"),
+        "governedModelAccess": ("gateway.modelAccess", "modelAdapter.access"),
+        "governedRepositoryAccess": ("gateway.repositoryAccess", "repositoryAdapter.access"),
+        "governedCheckExecution": ("gateway.checks", "testRunner.execute"),
+    },
+}
+
+
+def outer_path(by_id, connector, side, port, owner):
+    end, = ref_ids(connector, side)
+    if end == port["@id"]:
+        assert by_id[reference(port, "owner")]["qualifiedName"] == owner
+        return port["declaredName"]
+    path = ref_ids(by_id[end], "chainingFeature")
+    assert len(path) == 2 and path[1] == port["@id"], connector["qualifiedName"]
+    instance = by_id[path[0]]
+    assert by_id[reference(instance, "owner")]["qualifiedName"] == owner
+    assert ref_ids(instance, "partDefinition") == [reference(port, "owner")], instance["qualifiedName"]
+    return instance["declaredName"] + "." + port["declaredName"]
+
+
 def ref_ids(node, field):
     return [ref["@id"] for ref in node.get(field, [])]
 
@@ -80,6 +126,11 @@ def check_connections(by_id):
         assert (source_conjugated == target_conjugated) == delegated, connector["qualifiedName"]
         if owner == ADAPTER:
             check_native_route(by_id, connector, source, target, source_type)
+        else:
+            paths = (outer_path(by_id, connector, "source", source, owner),
+                     outer_path(by_id, connector, "target", target, owner))
+            assert connector["qualifiedName"] == owner + "::" + connector["declaredName"]
+            assert OUTER_PATHS[owner].get(connector["declaredName"]) == paths, (connector["qualifiedName"], paths)
         assert connector["qualifiedName"] not in routes, connector["qualifiedName"]
         routes[connector["qualifiedName"]] = (source["qualifiedName"], target["qualifiedName"])
 

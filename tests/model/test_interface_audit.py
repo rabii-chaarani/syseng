@@ -66,6 +66,20 @@ class InterfaceAudit(unittest.TestCase):
             with self.subTest(duplicate=duplicate), self.assertRaises(AssertionError):
                 check_connections(nodes)
 
+    def test_peer_links_cannot_duplicate_or_cross_host_instances(self):
+        links = {n.get("qualifiedName"): n for n in self.nodes.values()
+                 if n["@type"] == "ConnectionUsage"}
+        codex = links["SysengSystem::Syseng::codexMcp"]
+        claude = links["SysengSystem::Syseng::claudeCodeMcp"]
+        for sides in (("source", "target"), ("target",)):
+            nodes = self.nodes.copy()
+            for side in sides:
+                key = ref_ids(codex, side)[0]
+                other = nodes[ref_ids(claude, side)[0]]
+                nodes[key] = dict(nodes[key], chainingFeature=other["chainingFeature"])
+            with self.subTest(sides=sides), self.assertRaises(AssertionError):
+                check_connections(nodes)
+
     def test_reject_invalid_native_route(self):
         source = self.nodes[ref_ids(self.link, "source")[0]]
         target = self.nodes[ref_ids(self.link, "target")[0]]
