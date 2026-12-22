@@ -37,7 +37,7 @@ func TestMilestone5ProtectedTrace(t *testing.T) {
 	}
 	adapter := model.Adapter{Scope: bc.EvidenceScope{ProjectId: "p", SnapshotId: "m"}, SnapshotRoot: root, SysML: cli}
 	caller := api.AuthenticatedCaller{PrincipalId: "engineer", ProjectId: "p", Role: api.CallerRoleEngineer}
-	for _, mode := range []string{"action", "function", "missing", "graph unavailable", "ambiguous", "outside", "no proof", "contradiction", "wrong proof"} {
+	for _, mode := range []string{"observer down", "action", "function", "missing", "graph unavailable", "ambiguous", "outside", "no proof", "contradiction", "wrong proof"} {
 		t.Run(mode, func(t *testing.T) {
 			ctx, stop := context.WithTimeout(t.Context(), 20*time.Second)
 			defer stop()
@@ -118,6 +118,9 @@ func traceRepository(mode string) func(context.Context, bc.RepositoryEvidencePor
 					}
 				}
 			} else {
+				if mode == "observer down" {
+					return bc.RepositoryEvidenceResult{}, context.DeadlineExceeded
+				}
 				links := []bc.TraceLinkCandidate{{FunctionId: "app.run", ActionId: "Demo::Work"}}
 				if mode == "action" {
 					links = append(links, bc.TraceLinkCandidate{FunctionId: "app.log", ActionId: "Demo::Work"})
