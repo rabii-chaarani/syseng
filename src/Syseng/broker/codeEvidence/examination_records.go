@@ -57,7 +57,12 @@ func stageUC14Blocker(ctx context.Context, port brokercontracts.WorkflowDispatch
 }
 
 func qualifyUC14Citations(examined brokercontracts.Examination, citations modelvalue.List[string], gaps *modelvalue.List[string]) modelvalue.List[string] {
-	prefix := strings.TrimSpace(examined.SnapshotId) + ":" + strings.TrimSpace(examined.Scope) + "/"
+	prefix := strings.TrimSpace(examined.SnapshotId) + ":"
+	// A qualified element is bound by the trusted observer's exact scope
+	// receipt. Its source and tests can live in different directories.
+	if scope := strings.TrimSpace(examined.Scope); !strings.Contains(scope, "::") {
+		prefix += scope + "/"
+	}
 	qualified := make(modelvalue.List[string], 0, len(citations))
 	for _, citation := range citations {
 		if uc14CitationMatches(citation, prefix) {

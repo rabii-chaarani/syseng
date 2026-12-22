@@ -5,6 +5,7 @@ import (
 	records "github.com/rabii-chaarani/syseng/src/Syseng/broker/projectRecords"
 	"os"
 	"path/filepath"
+	"slices"
 	"testing"
 	"time"
 
@@ -195,5 +196,42 @@ func TestMilestone5UnavailableRevision(t *testing.T) {
 	r := got.(api.ExaminationReply)
 	if r.ExaminationId != nil || len(r.CitedEvidence) > 0 || len(r.Clarification) == 0 || r.SnapshotId == nil || *r.SnapshotId != "v1" {
 		t.Fatal(r)
+	}
+}
+
+func TestMilestone5NamedScopeRevisions(t *testing.T) {
+	db := filepath.Join(t.TempDir(), "records.db")
+	for _, revision := range []string{"v1", "v2"} {
+		root := t.TempDir()
+		var want []string
+		files := []string{"api.go", "api_test.go"}
+		for i, file := range files {
+			line := []string{"func API_" + revision + "() {}", "func TestAPI_" + revision + "(t *testing.T) {}"}[i]
+			if err := os.WriteFile(filepath.Join(root, file), []byte(line), 0600); err != nil {
+				t.Fatal(err)
+			}
+			want = append(want, revision+":src/app/"+file+":1 "+line)
+		}
+		p := broker.EvidenceProviders{Scope: bc.EvidenceScope{ProjectId: "project-1", SnapshotId: revision},
+			Records: func(ctx context.Context, port bc.ProjectRecordsPort) error { return records.Run(ctx, db, port) },
+			Observe: func(ctx context.Context, c bc.RepositoryEvidenceCall) (bc.RepositoryEvidenceResult, error) {
+				exam := bc.Examination{SnapshotId: c.Scope.SnapshotId, Scope: "App::API", Accessible: true, ClearScope: true}
+				for _, file := range files {
+					line, err := os.ReadFile(filepath.Join(root, file))
+					if err != nil {
+						return bc.RepositoryEvidenceResult{}, err
+					}
+					exam.CitedEvidence = append(exam.CitedEvidence, c.Scope.SnapshotId+":src/app/"+file+":1 "+string(line))
+				}
+				return bc.RepositoryEvidenceResult{Scope: c.Scope, Exchange: c.Exchange, GraphGeneration: new("g"), Examination: &exam}, nil
+			}}
+		got, err := protectedEvidenceCall(t, api.ExamineCodebase{Repository: api.SnapshotSelection{SnapshotKey: revision}, Scope: new("App::API")}, 0, p)
+		if err != nil {
+			t.Fatal(err)
+		}
+		r := got.(api.ExaminationReply)
+		if r.ExaminationId == nil || !slices.Equal(r.CitedEvidence, want) {
+			t.Errorf("%s: %+v", revision, r)
+		}
 	}
 }
