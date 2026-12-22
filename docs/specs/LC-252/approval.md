@@ -1,0 +1,14 @@
+# LC-252 approval
+
+The user explicitly authorized standalone OpenSysML in place of Scryer
+for Milestone 6 and delegated all approvals to the engineer decision agent.
+[Linear decision context](https://linear.app/loopconnect/issue/LC-252#comment-eb575b24-f492-40ec-9bcf-03b26a14abfe).
+
+The delegated engineering decision agent m6open approved
+[docs/specs/LC-252/spec.md at 567623b030592663f6f7b0e1710925528a003af6](https://github.com/rabii-chaarani/syseng/blob/567623b030592663f6f7b0e1710925528a003af6/docs/specs/LC-252/spec.md)
+for A1–A3 on dev 3440826ae03ae3736ef097208d3ff3b7c4bfbb72.
+The decision permits a 300-second limit on resolved-model export only,
+the private link check, tests and evidence. A cold standalone export
+took 101 seconds. Keep all other validation deadlines and diagnostics.
+Require real full-model evidence, negative controls and independent review.
+No native, production or milestone acceptance is implied.
