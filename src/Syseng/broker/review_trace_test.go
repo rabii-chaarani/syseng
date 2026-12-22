@@ -28,18 +28,21 @@ func TestMilestone5ProtectedTrace(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(root, "model/demo.sysml"), []byte("package Demo { action def Work; }"), 0600); err != nil {
 		t.Fatal(err)
 	}
+	if err := os.WriteFile(filepath.Join(root, "model/other.sysml"), []byte("package Other { action def Work; action def Missing; }"), 0600); err != nil {
+		t.Fatal(err)
+	}
 	cli, err := exec.LookPath("sysml")
 	if err != nil {
 		t.Fatal(err)
 	}
 	adapter := model.Adapter{Scope: bc.EvidenceScope{ProjectId: "p", SnapshotId: "m"}, SnapshotRoot: root, SysML: cli}
 	caller := api.AuthenticatedCaller{PrincipalId: "engineer", ProjectId: "p", Role: api.CallerRoleEngineer}
-	for _, mode := range []string{"action", "function", "missing", "graph unavailable", "ambiguous"} {
+	for _, mode := range []string{"action", "function", "missing", "graph unavailable", "ambiguous", "outside", "no proof", "contradiction", "wrong proof"} {
 		t.Run(mode, func(t *testing.T) {
 			ctx, stop := context.WithTimeout(t.Context(), 20*time.Second)
 			defer stop()
 			request := api.TraceCorrespondences{Model: api.ModelSelection{SnapshotKey: "m", ModelEntry: "model/demo.sysml"}, Repository: api.SnapshotSelection{SnapshotKey: "alias"}, Selection: "Work", EndpointKind: bc.EndpointKindActionEndpoint}
-			if mode == "function" || mode == "ambiguous" {
+			if mode == "function" || mode == "ambiguous" || mode == "outside" || mode == "no proof" || mode == "contradiction" || mode == "wrong proof" {
 				request.Selection = "run"
 				request.EndpointKind = bc.EndpointKindFunctionEndpoint
 			}
@@ -47,6 +50,12 @@ func TestMilestone5ProtectedTrace(t *testing.T) {
 			verified, retire := engineeradmission.WithVerifiedIngress(ctx, caller, payload)
 			defer retire()
 			raw, err := broker.NewTraceHandler(adapter.Run, traceRepository(mode))(verified, caller, payload)
+			if mode == "contradiction" || mode == "wrong proof" {
+				if err == nil {
+					t.Fatal("accepted inconsistent evidence", string(raw))
+				}
+				return
+			}
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -61,6 +70,14 @@ func TestMilestone5ProtectedTrace(t *testing.T) {
 				}
 			case "function":
 				if !slices.Equal(r.Counterparts, []string{"Demo::Work"}) {
+					t.Fatal(r)
+				}
+			case "outside":
+				if r.OutsideScopeFor == nil || len(r.Counterparts) > 0 {
+					t.Fatal(r)
+				}
+			case "no proof":
+				if r.TraceGapFor == nil || r.OutsideScopeFor != nil {
 					t.Fatal(r)
 				}
 			case "ambiguous":
@@ -94,6 +111,12 @@ func traceRepository(mode string) func(context.Context, bc.RepositoryEvidencePor
 					ids = append(ids, "other.run")
 				}
 				r.TraceSelection = &bc.TraceEndpointLookupResult{PinnedSelection: *c.TraceSelection, EstablishedEndpointIds: ids, Complete: true}
+				if mode == "outside" || mode == "contradiction" || mode == "wrong proof" {
+					r.TraceSelection.OutsideScope = &bc.TraceOutsideScopeProof{EndpointId: "app.run", ScopeEvidenceId: "proof"}
+					if mode == "wrong proof" {
+						r.TraceSelection.OutsideScope.EndpointId = "different"
+					}
+				}
 			} else {
 				links := []bc.TraceLinkCandidate{{FunctionId: "app.run", ActionId: "Demo::Work"}}
 				if mode == "action" {
@@ -102,7 +125,7 @@ func traceRepository(mode string) func(context.Context, bc.RepositoryEvidencePor
 				if mode == "function" {
 					links = append(links, bc.TraceLinkCandidate{FunctionId: "app.run", ActionId: "Other::Missing"})
 				}
-				if mode == "missing" {
+				if mode == "missing" || mode == "outside" || mode == "no proof" {
 					links = nil
 				}
 				r.TraceLinks = &bc.TraceRepositoryLinkResult{ForEndpoint: *c.TraceLinks, Links: links}

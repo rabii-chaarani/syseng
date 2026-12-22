@@ -154,10 +154,33 @@ func (a Adapter) traceModelExport(ctx context.Context, call contracts.ModelEvide
 	if filepath.ToSlash(entry) != binding.Model.ModelEntry {
 		return modelAPIExport{}, errors.New("UC09 canonical model entry does not match the bound selection")
 	}
-	export, err := a.openModelAPI(ctx, root, entry)
+	sources, err := modelSources(root, entry)
+	if err != nil {
+		return modelAPIExport{}, err
+	}
+	inventory := sourceGenerationProjector{root: root, inventory: make(map[string]string)}
+	if err = inventory.recordInventory(sources); err != nil {
+		return modelAPIExport{}, err
+	}
+	export, err := a.openModelAPIWithSources(ctx, root, sources)
 	if err != nil {
 		return modelAPIExport{}, fmt.Errorf("read bound model trace actions: %w", err)
 	}
+	index, err := export.structureElementIndex()
+	if err != nil {
+		return modelAPIExport{}, err
+	}
+	selected, err := export.entryMembers(&inventory, entry, index)
+	if err != nil {
+		return modelAPIExport{}, err
+	}
+	scoped := export.elements[:0]
+	for _, e := range export.elements {
+		if selected[e.ID] {
+			scoped = append(scoped, e)
+		}
+	}
+	export.elements = scoped
 	return export, nil
 }
 

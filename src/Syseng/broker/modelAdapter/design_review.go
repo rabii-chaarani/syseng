@@ -42,6 +42,20 @@ func (export modelAPIExport) reviewFacts(inventory *sourceGenerationProjector, e
 	if err != nil {
 		return facts, err
 	}
+	selected, err := export.entryMembers(inventory, entry, index)
+	if err != nil {
+		return facts, err
+	}
+	if err := reviewExpectations(&facts, export.elements, index, selected); err != nil {
+		return facts, err
+	}
+	facts.Resolved = reviewMaterial(export.elements, index, selected)
+	return facts, nil
+}
+
+// entryMembers attributes nested facts to their owning document. Siblings
+// loaded for reference resolution cannot enlarge the selected inventory.
+func (export modelAPIExport) entryMembers(inventory *sourceGenerationProjector, entry string, index map[string]apiElement) (map[string]bool, error) {
 	selected := map[string]bool{}
 	roots := map[string]bool{}
 	for _, e := range export.elements {
@@ -50,7 +64,7 @@ func (export modelAPIExport) reviewFacts(inventory *sourceGenerationProjector, e
 		}
 		source, err := inventory.sourceDocumentPath(e.SourceDocument)
 		if err != nil {
-			return facts, err
+			return nil, err
 		}
 		roots[e.ID] = source == entry
 	}
@@ -61,7 +75,7 @@ func (export modelAPIExport) reviewFacts(inventory *sourceGenerationProjector, e
 		current := e
 		for steps := 0; ; steps++ {
 			if steps > len(index) {
-				return facts, errors.New("cyclic design ownership")
+				return nil, errors.New("cyclic design ownership")
 			}
 			if included, known := roots[current.ID]; known {
 				selected[e.ID] = included
@@ -75,9 +89,5 @@ func (export modelAPIExport) reviewFacts(inventory *sourceGenerationProjector, e
 			current = owner
 		}
 	}
-	if err := reviewExpectations(&facts, export.elements, index, selected); err != nil {
-		return facts, err
-	}
-	facts.Resolved = reviewMaterial(export.elements, index, selected)
-	return facts, nil
+	return selected, nil
 }

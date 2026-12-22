@@ -80,10 +80,7 @@ func requestRepositoryTraceSelection(ctx context.Context, port brokercontracts.W
 		return nil, false, errors.New("UC09 repository lookup response does not match the bound request")
 	}
 	if len(result.Gaps) != 0 {
-		if result.TraceSelection != nil || result.TraceLinks != nil || result.GraphGeneration != nil {
-			return nil, false, errors.New("UC09 repository lookup returned both a gap and trace evidence")
-		}
-		return nil, false, nil
+		return nil, false, errors.New("UC09 repository operation returned no typed receipt")
 	}
 	if result.TraceSelection == nil || result.TraceLinks != nil || !reflect.DeepEqual(result.TraceSelection.PinnedSelection, binding) {
 		return nil, false, errors.New("UC09 repository lookup omitted or mismatched its typed receipt")
