@@ -1,0 +1,49 @@
+# LC-252 verification
+
+The baseline is dev `3440826ae03ae3736ef097208d3ff3b7c4bfbb72`.
+The tested checker revision is `51396de20d2a547ce46cacdaf79228f850b9e692`.
+The unchanged model tree is `8449cd51069760ea2e65d0df2ea4ca1106f16eed`.
+See the [approved brief](spec.md), [decision](approval.md) and
+[Linear evidence](https://linear.app/loopconnect/issue/LC-252).
+
+## Reproduction
+
+Run from the repository root on Linux amd64 with Python 3.12.14 and standalone
+OpenSysML 0.13.0 on PATH. The binary SHA-256 was
+`5306c9fc65b8491f428daa1a2e0d38c5a276cbe11bb10bdb2169b8b5ef2d8a60`.
+Run the large exports serially. The direct cold export took 101 seconds and
+produced 526,177,752 bytes on the test machine.
+
+```sh
+python3 -m unittest discover -s tests/model -p test_interface_audit.py
+python3 tests/model/check_interface_contracts.py
+find model -type f -name '*.sysml' -print0 |
+  xargs -0 sysml -no-record-cache -warnings-as-errors \
+    -run-query 'SysengUC01Queries::RequirementCoverage root=SysengUC01Requirements' \
+    -run-query 'SysengUC01Queries::PositiveSatisfactions root=SysengModel' \
+    tests/model/UC01_checks.sysml.txt
+```
+
+| Criterion | Red on the prior checker | Green on the tested revision |
+| --- | --- | --- |
+| A1 | The 30-second export expired. A timeout also printed the full input list. | The real export completed within 300 seconds. Timeout, nonzero exit, missing file, malformed JSON and empty-array controls refused unusable output. |
+| A2 | The saved full export yielded 23 links. Deleting, duplicating, exposing or redirecting the private link escaped detection. A first repair still accepted changing launch to an output or a cancel payload. | 24 distinct typed links passed. The controls rejected invalid ownership paths, visibility, orientation and native item changes. |
+| A3 | The export timeout prevented the complete interface run. | The standalone checker verified four provider exchanges, 19 caller types, 15 boundary checks and four planning dispatches. The document queries returned 11 and 56 rows. |
+
+The independent Linux replay of the six controls completed in 104.838
+seconds. Both document queries passed independently. Scoped AST lint
+passed on all three Python files. The adversarial review of the tested
+checker revision found no confirmed P0–P3 defects. Final review and any
+hosted checks are tracked on the issue.
+
+## Remaining qualification
+
+The commands above exercise model contracts. They do not qualify installed
+macOS or Windows processes. The 44-package baseline Go suite passed. The
+48 pre-existing Python model tests reported the same six failures and four
+errors before and after the change. Five failures require the excluded MCI
+extension. The other failure and four errors concern model and reviewed
+runtime fingerprints. The default production audit rejects the Darwin
+manifest on this Linux host. These observations stay open under
+[LC-237](https://linear.app/loopconnect/issue/LC-237). No model, manifest,
+runtime or generated artifact was changed.
