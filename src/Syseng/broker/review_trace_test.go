@@ -37,12 +37,12 @@ func TestMilestone5ProtectedTrace(t *testing.T) {
 	}
 	adapter := model.Adapter{Scope: bc.EvidenceScope{ProjectId: "p", SnapshotId: "m"}, SnapshotRoot: root, SysML: cli}
 	caller := api.AuthenticatedCaller{PrincipalId: "engineer", ProjectId: "p", Role: api.CallerRoleEngineer}
-	for _, mode := range []string{"observer down", "action", "function", "missing", "graph unavailable", "ambiguous", "outside", "no proof", "contradiction", "wrong proof"} {
+	for _, mode := range []string{"reverse outage", "observer down", "action", "function", "missing", "graph unavailable", "ambiguous", "outside", "no proof", "contradiction", "wrong proof"} {
 		t.Run(mode, func(t *testing.T) {
 			ctx, stop := context.WithTimeout(t.Context(), 20*time.Second)
 			defer stop()
 			request := api.TraceCorrespondences{Model: api.ModelSelection{SnapshotKey: "m", ModelEntry: "model/demo.sysml"}, Repository: api.SnapshotSelection{SnapshotKey: "alias"}, Selection: "Work", EndpointKind: bc.EndpointKindActionEndpoint}
-			if mode == "function" || mode == "ambiguous" || mode == "outside" || mode == "no proof" || mode == "contradiction" || mode == "wrong proof" {
+			if mode == "reverse outage" || mode == "function" || mode == "ambiguous" || mode == "outside" || mode == "no proof" || mode == "contradiction" || mode == "wrong proof" {
 				request.Selection = "run"
 				request.EndpointKind = bc.EndpointKindFunctionEndpoint
 			}
@@ -118,7 +118,7 @@ func traceRepository(mode string) func(context.Context, bc.RepositoryEvidencePor
 					}
 				}
 			} else {
-				if mode == "observer down" {
+				if mode == "reverse outage" || mode == "observer down" {
 					return bc.RepositoryEvidenceResult{}, context.DeadlineExceeded
 				}
 				links := []bc.TraceLinkCandidate{{FunctionId: "app.run", ActionId: "Demo::Work"}}

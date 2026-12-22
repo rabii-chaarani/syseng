@@ -21,10 +21,10 @@ func repositoryObservation(ctx context.Context, call contracts.RepositoryEvidenc
 	return scopedRepositoryResult(call, observed)
 }
 
-// A resolved model action still has an identity during a link observer
+// A resolved endpoint still has an identity during a link observer
 // outage. Supply no counterparts. Invalid observations never take this path.
 func observationUnavailable(call contracts.RepositoryEvidenceCall, reason string) contracts.RepositoryEvidenceResult {
-	if call.UseCaseId == "UC09" && call.TraceLinks != nil && call.TraceLinks.PinnedSelection.EndpointKind == contracts.EndpointKindActionEndpoint {
+	if call.UseCaseId == "UC09" && call.TraceLinks != nil {
 		return contracts.RepositoryEvidenceResult{Scope: call.Scope, Exchange: cloneEvidenceValue(call.Exchange), GraphGeneration: cloneEvidenceValue(call.TraceLinks.PinnedSelection.Graph.Generation), TraceLinks: &contracts.TraceRepositoryLinkResult{ForEndpoint: *cloneEvidenceValue(call.TraceLinks)}}
 	}
 	return repositoryCallGap(call, reason)
