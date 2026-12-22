@@ -54,11 +54,11 @@ func TestUC05MaterializeModelInputProductionAcceptance(t *testing.T) {
 	assertMaterializedModelInput(t, inputB, fixture.scope, parentB, fixture.repository.workTree, rows)
 
 	outputA, outputB := t.TempDir(), t.TempDir()
-	resultA, err := runProtectedModelAdapterProbe(t, inputA.SnapshotRoot, fixture.scope, outputA)
+	resultA, err := runMaterializationWorkerProbe(t, inputA.SnapshotRoot, outputA, fixture.scope)
 	if err != nil {
-		t.Fatalf("protected provider A did not load commit A: %v", err)
+		t.Fatalf("production worker policy probe for provider A failed: %v", err)
 	}
-	t.Logf("provider A native protection observation: %s", resultA)
+	t.Logf("provider A native worker protection observation: %s", resultA)
 	if err := inputA.Close(); err != nil {
 		t.Fatalf("retire provider A input after its adapter and descendants stopped: %v", err)
 	}
@@ -69,11 +69,11 @@ func TestUC05MaterializeModelInputProductionAcceptance(t *testing.T) {
 	if _, err := os.Stat(inputB.SnapshotRoot); err != nil {
 		t.Fatalf("closing provider A retired provider B input: %v", err)
 	}
-	resultB, err := runProtectedModelAdapterProbe(t, inputB.SnapshotRoot, fixture.scope, outputB)
+	resultB, err := runMaterializationWorkerProbe(t, inputB.SnapshotRoot, outputB, fixture.scope)
 	if err != nil {
-		t.Fatalf("protected provider B did not load commit A: %v", err)
+		t.Fatalf("production worker policy probe for provider B failed: %v", err)
 	}
-	t.Logf("provider B native protection observation: %s", resultB)
+	t.Logf("provider B native worker protection observation: %s", resultB)
 	if err := inputB.Close(); err != nil {
 		t.Fatalf("retire provider B input after its adapter and descendants stopped: %v", err)
 	}
@@ -401,33 +401,22 @@ func TestUC05MaterializeModelInputCloseRefusesReplacedRoot(t *testing.T) {
 	}
 }
 
-func TestUC05MaterializeModelInputSandboxedChild(t *testing.T) {
-	if os.Getenv("SYSENG_UC05_MATERIALIZATION_CHILD") != "1" {
-		return
-	}
-	scope := contracts.EvidenceScope{ProjectId: os.Getenv("SYSENG_UC05_PROJECT"), SnapshotId: os.Getenv("SYSENG_UC05_SNAPSHOT")}
-	if err := loadMaterializedModel(t, os.Getenv("SYSENG_UC05_ROOT"), scope); err != nil {
-		t.Fatal(err)
-	}
-	if os.TempDir() != os.Getenv("SYSENG_UC05_OUTPUT") {
-		t.Fatalf("provider output scratch = %q, want isolated output %q (TMPDIR=%q)", os.TempDir(), os.Getenv("SYSENG_UC05_OUTPUT"), os.Getenv("TMPDIR"))
-	}
-	if err := os.WriteFile(filepath.Join(os.Getenv("SYSENG_UC05_OUTPUT"), "provider-output-writable"), []byte("separate output scratch"), 0o600); err != nil {
-		t.Fatalf("provider output scratch is not writable: %v", err)
-	}
-}
-
-func runProtectedModelAdapterProbe(t *testing.T, inputRoot string, scope contracts.EvidenceScope, output string) (string, error) {
+func runMaterializationWorkerProbe(t *testing.T, inputRoot, output string, scope contracts.EvidenceScope) (string, error) {
 	t.Helper()
 	workingDirectory, err := os.Getwd()
 	if err != nil {
 		return "", err
 	}
+	testBinary, err := os.Executable()
+	if err != nil {
+		return "", err
+	}
 	ctx, cancel := context.WithTimeout(context.Background(), 75*time.Second)
 	defer cancel()
-	cmd := exec.CommandContext(ctx, "/usr/bin/python3", filepath.Join(workingDirectory, "uc05_materialization_protection_probe.py"),
-		inputRoot, output, os.Args[0], "^TestUC05MaterializeModelInputSandboxedChild$", scope.ProjectId, scope.SnapshotId)
-	cmd.Env = append(os.Environ(), "TMPDIR="+output)
+	cmd := exec.CommandContext(ctx, "/usr/bin/python3", "-I", filepath.Join(workingDirectory, "uc05_materialization_protection_probe.py"),
+		inputRoot, output, testBinary, "^TestUC05MaterializationProtectionParent$")
+	cmd.Env = append(os.Environ(), "TMPDIR="+output, "SYSENG_UC05_PROJECT="+scope.ProjectId,
+		"SYSENG_UC05_SNAPSHOT="+scope.SnapshotId, "SYSENG_UC05_ROOT="+inputRoot)
 	result, err := cmd.CombinedOutput()
 	if err != nil {
 		return string(result), fmt.Errorf("native protection probe: %w\n%s", err, result)
