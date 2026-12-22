@@ -261,6 +261,24 @@ def audit(graph, source_files, action_bindings=None, model_sources=(), root=None
     return 1 if gaps else 0
 
 
+def use_current_evidence(revision, pr1_baseline):
+    if pr1_baseline:
+        return False
+    from check_current_bindings import CURRENT_MODEL
+    return revision == CURRENT_MODEL
+
+
+def current_gaps(report):
+    gaps = []
+    if report["unmatchedSites"]:
+        gaps.append(f'{len(report["unmatchedSites"])} lifecycle sites differ from the installed tables.')
+    if report["unassessedCallbacks"]:
+        gaps.append(f'{len(report["unassessedCallbacks"])} provider callbacks lack execution evidence.')
+    if report["unmatchedActions"]:
+        gaps.append(f'{len(report["unmatchedActions"])} actions are outside the installed binding inventory.')
+    return gaps
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--sysml", default="sysml", help="OpenSysML executable")
@@ -311,28 +329,42 @@ def main():
                     current_model_sha256, pr1_metadata, PR1_BASELINE_MODEL_SHA256):
                 print("The PR #1 disposition applies only to its exact approved model and disposition hashes.", file=sys.stderr)
                 return 2
-            action_bindings = audit_go_bindings(
-                root, args.sysml, args.go, pr1_baseline=args.pr1_baseline,
-                required_model_sha256=current_model_sha256,
-            )
-            concrete_sites = ()
-            if not args.pr1_baseline:
-                from check_uc02_provider_binding import verify_uc02_provider_binding
-                from check_uc08_provider_bindings import verify_uc08_provider_bindings
-                concrete_sites = (verify_uc08_provider_bindings(root, args.go, action_bindings)
-                                  + verify_uc02_provider_binding(root, args.go, action_bindings))
-                observed_model_sha256, _ = snapshot_model(scratch / "witness-model", root=root)
-                if observed_model_sha256 != current_model_sha256:
-                    raise ValueError("The model changed during traceability verification")
-        except (ImportError, OSError, ValueError, subprocess.TimeoutExpired) as error:
+            current = None
+            if use_current_evidence(current_model_sha256, args.pr1_baseline):
+                from check_current_bindings import run
+                current = run(root, model_root, go=args.go, sysml=args.sysml,
+                              snapshot=(current_model_sha256, sources))
+                action_bindings = current["matchedRows"]
+                concrete_sites = tuple(current["witnessedCallbacks"])
+            else:
+                action_bindings = audit_go_bindings(
+                    root, args.sysml, args.go, pr1_baseline=args.pr1_baseline,
+                    required_model_sha256=current_model_sha256,
+                )
+                concrete_sites = ()
+                if not args.pr1_baseline:
+                    from check_uc02_provider_binding import verify_uc02_provider_binding
+                    from check_uc08_provider_bindings import verify_uc08_provider_bindings
+                    concrete_sites = (verify_uc08_provider_bindings(root, args.go, action_bindings)
+                                      + verify_uc02_provider_binding(root, args.go, action_bindings))
+                    observed_model_sha256, _ = snapshot_model(scratch / "witness-model", root=root)
+                    if observed_model_sha256 != current_model_sha256:
+                        raise ValueError("The model changed during traceability verification")
+        except (ImportError, OSError, ValueError, KeyError, TypeError, subprocess.SubprocessError) as error:
             print(f"Could not verify Go action binding evidence: {error}", file=sys.stderr)
             return 2
         sources_under_src = [path for path in (root / "src").rglob("*")
                              if path.is_file() and path.name != ".gitkeep"]
         print(f"Whole-model traceability audit of {len(sources)} SysML files")
-        return audit(graph, sources_under_src, action_bindings, sources, root,
-                     pr1_metadata, current_model_sha256, model_root=model_root,
-                     concrete_provider_sites=concrete_sites)
+        result = audit(graph, sources_under_src, action_bindings, sources, root,
+                       pr1_metadata, current_model_sha256, model_root=model_root,
+                       concrete_provider_sites=concrete_sites)
+        if current is not None:
+            print(f'Current evidence for {current["model"]}, runtime {current["reviewedRuntime"]}')
+            for gap in current_gaps(current):
+                print(f"- {gap}")
+                result = 1
+        return result
 
 
 if __name__ == "__main__":

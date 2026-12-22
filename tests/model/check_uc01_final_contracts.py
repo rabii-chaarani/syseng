@@ -28,6 +28,11 @@ def check(generated):
     base = json.loads((ROOT / ".opensysml-go.json").read_text())["model"]
     with TemporaryDirectory() as temp:
         revision, _ = snapshot_model(Path(temp))
+    compare(standalone, product, owner, base, revision)
+    print("Verified three final review declarations and three Design Control types")
+
+
+def compare(standalone, product, owner, base, revision):
     if f"// Model SHA-256: {revision}\n" not in standalone:
         raise ValueError("Regenerate standalone contracts for the current model")
     if (f"// Base model SHA-256: {base}\n" not in product or
@@ -45,7 +50,6 @@ def check(generated):
             expected = re.sub(rf"(?<![.\w]){symbol}\b", f"{package}.{symbol}", expected)
         if expected != declaration(product, name):
             raise ValueError(f"Standalone and integrated contracts differ for {name}")
-    print("Verified three final review declarations and three Design Control types")
 
 
 if __name__ == "__main__":

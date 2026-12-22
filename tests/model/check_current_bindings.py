@@ -16,7 +16,8 @@ import sys
 from tempfile import TemporaryDirectory
 
 import owner_evidence
-from check_traceability import action_package, name, verification_packages
+from check_traceability import action_package, model_digest, name, verification_packages
+from check_uc01_final_contracts import compare
 from check_uc02_provider_binding import SITE as SAVE, verify_uc02_provider_binding
 from check_uc08_provider_bindings import SITES, verify_uc08_provider_bindings
 
@@ -25,17 +26,38 @@ sys.path.insert(0, str(ROOT / "planning"))
 import go_compiler_binding_check as verifier
 from go_compiler_action_bindings import route_bindings
 from go_compiler_graphs import definitions, export_behaviors
-from go_compiler_model import discover, export_model, snapshot_model
+from go_compiler_model import discover, export_model, resolve_connections, snapshot_model
+from go_compiler_contracts import Catalog
 
 
 HISTORY = "c7bb70e7712af755244af3d30b0e27f493878a6a824268c44610cdd4994a7a10"
+
+
+CURRENT_MODEL = "215fc50e771d2a78e999d8a7a16f7456abcc738f8a34aadaf0906f77efbd9f45"
+PUBLIC = "src/Syseng/contracts/types.gen.go"
+PROJECTION = "e97bdda34b51680aadf78282d18ac7febca29b4954d9da86481fd5cdf678c2b6"
+
+
+def require_snapshot(root, revision, sources):
+    if model_digest(root, sources) != revision:
+        raise ValueError("Model snapshot changed during verification")
+
+
+def verify_projection(root, model, components, revision, base, go):
+    catalog = Catalog(model, components, {}, resolve_connections(model, components))
+    source, = (text for path, text in catalog.render(revision) if "/".join(path) == PUBLIC)
+    formatted = subprocess.run([go.with_name("gofmt")], input=source, capture_output=True,
+                               text=True, timeout=30, check=True)
+    owner = "src/Syseng/broker/designControl/contracts/types.gen.go"
+    compare(formatted.stdout, verifier.read(root, PUBLIC).decode(),
+            verifier.read(root, owner).decode(), base, revision)
 
 
 def current_runtime(root, revision):
     # LC-237 reviewed this exact pair independently of historical generation.
     fingerprint, sources = verifier.runtime_inputs(root)
     if (revision, fingerprint) != (
-        "215fc50e771d2a78e999d8a7a16f7456abcc738f8a34aadaf0906f77efbd9f45",
+        CURRENT_MODEL,
         "d8ff56d671c410f4a93d96946d53bc4dd91a668989d19c91b66cba55d9f675d5",
     ):
         raise ValueError("Unreviewed current model/runtime pair")
@@ -52,8 +74,10 @@ def checked_bytes(root, path, expected):
 def installed(root):
     manifest = json.loads(checked_bytes(root, verifier.MANIFEST, HISTORY))
     for name, expected in manifest["files"].items():
-        if name.endswith("/workflow/provider_bindings.gen.go"):
-            checked_bytes(root, name, expected)
+        checked_bytes(root, name, PROJECTION if name == PUBLIC else expected)
+    generated = {p.relative_to(root).as_posix() for p in (root / "src").rglob("*.gen.go")}
+    if generated - manifest["files"].keys():
+        raise ValueError("Unreviewed generated Go files outside the installed inventory")
     rows = manifest["actionBindings"]
     sources, locations = {}, defaultdict(dict)
     for row in rows:
@@ -140,20 +164,25 @@ def input_digest(root):
                             verifier.digest(p.read_bytes()).encode() for p in sorted(files)))
 
 
-def run(root, scratch):
-    go = verifier._executable("go", root)
-    sysml = verifier._executable("sysml", root)
+def run(root, scratch, *, go="go", sysml="sysml", snapshot=None):
+    # Both entry points must exclude ambient Go overlays and workspaces.
+    os.environ.update(GOENV="off", GOWORK="off", GOFLAGS="", GOTOOLCHAIN="local")
+    go = verifier._executable(go, root)
+    sysml = verifier._executable(sysml, root)
     before = input_digest(root)
     previous, locations = installed(root)
     manifest = json.loads(checked_bytes(root, verifier.MANIFEST, HISTORY))
     if (verifier._run([str(go), "version"], root) != manifest["go"]
             or verifier.digest(sysml.read_bytes()) != manifest["openSysML"]):
         raise ValueError("Expected the pinned Darwin arm64 Go and OpenSysML tools")
-    revision, sources = snapshot_model(scratch, root=root)
+    revision, sources = snapshot if snapshot is not None else snapshot_model(scratch, root=root)
+    require_snapshot(scratch, revision, sources)
+    require_snapshot(root, revision, sorted((root / "model").rglob("*.sysml")))
     runtime_digest, runtime = current_runtime(root, revision)
     verifier._parse_runtime(go, root, runtime, scratch)
     model = export_model(str(sysml), scratch, sources)
     components = discover(model)
+    verify_projection(root, model, components, revision, manifest["model"], go)
     graphs = export_behaviors(str(sysml), scratch, sources, model, components)
     current = list(live_rows(model, components, graphs, locations))
     packages = verification_packages(scratch, sources)
@@ -173,6 +202,7 @@ def run(root, scratch):
     report["goBuild"] = json.loads(verifier._run(
         [str(go), "env", "-json", "GOOS", "GOARCH", "CGO_ENABLED", "GOFLAGS", "GOWORK"], root))
     report["reviewedRuntime"] = runtime_digest
+    require_snapshot(scratch, revision, sources)
     if input_digest(root) != before or current_runtime(root, revision)[0] != runtime_digest:
         raise ValueError("Inputs changed during the binding audit")
     report.update(scope="Static table correspondence and scoped callback execution. Handwritten actions and guard feasibility unassessed.",
@@ -184,12 +214,10 @@ def run(root, scratch):
 
 
 def main():
-    # Keep user workspace overrides and source overlays out of both Go witnesses.
-    os.environ.update(GOENV="off", GOWORK="off", GOFLAGS="", GOTOOLCHAIN="local")
     try:
         with TemporaryDirectory(prefix="syseng-current-bindings-") as directory:
             report = run(ROOT, Path(directory))
-    except (OSError, KeyError, ValueError, TypeError, subprocess.TimeoutExpired) as error:
+    except (OSError, KeyError, ValueError, TypeError, subprocess.SubprocessError) as error:
         print(f"Invalid binding evidence: {error}", file=sys.stderr)
         return 2
     print(json.dumps(report, indent=2))
