@@ -24,9 +24,6 @@ func (a Adapter) missingReviewEntry(ctx context.Context, root string, c *bc.Mode
 	}
 	dir := root
 	parts := strings.Split(path, string(filepath.Separator))
-	if len(parts) < 2 {
-		return false
-	}
 	for _, part := range parts[:len(parts)-1] {
 		name, err := storedModelPathName(dir, part)
 		if err != nil || name != part {

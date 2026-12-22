@@ -86,7 +86,7 @@ func TestMilestone5TraceRejectsSubstitution(t *testing.T) {
 func TestMilestone5UnreadableReview(t *testing.T) {
 	t.Setenv("SYSENG_ENABLE_REVIEW_EVIDENCE", "1")
 	t.Setenv("SYSENG_ENABLE_MACOS_WORKER", "1")
-	for _, name := range []string{"missing", "invalid"} {
+	for _, name := range []string{"missing", "invalid", "root"} {
 		t.Run(name, func(t *testing.T) {
 			root := t.TempDir()
 			if err := os.Mkdir(filepath.Join(root, "model"), 0700); err != nil {
@@ -99,7 +99,11 @@ func TestMilestone5UnreadableReview(t *testing.T) {
 			}
 			adapter := model.Adapter{Scope: bc.EvidenceScope{ProjectId: "p", SnapshotId: "m"}, SnapshotRoot: root, SysML: "sysml"}
 			caller := api.AuthenticatedCaller{PrincipalId: "engineer", ProjectId: "p", Role: api.CallerRoleEngineer}
-			payload, _ := json.Marshal(api.ReviewDesign{Model: api.ModelSelection{ModelEntry: "model/demo.sysml", SnapshotKey: "m"}})
+			entry := "model/demo.sysml"
+			if name == "root" {
+				entry = "demo.sysml"
+			}
+			payload, _ := json.Marshal(api.ReviewDesign{Model: api.ModelSelection{ModelEntry: entry, SnapshotKey: "m"}})
 			ctx, retire := engineeradmission.WithVerifiedIngress(t.Context(), caller, payload)
 			defer retire()
 			raw, err := broker.NewDesignReviewHandler(adapter.Run)(ctx, caller, payload)
