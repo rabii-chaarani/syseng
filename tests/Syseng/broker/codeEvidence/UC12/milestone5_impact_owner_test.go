@@ -233,7 +233,7 @@ func TestMilestone5UC12OwnerRejectsRepositoryEvidenceOutsideAdmittedSnapshot(t *
 	exchange := *call.Exchange
 	generation := "graph-other-head"
 	responses <- &brokercontracts.RepositoryEvidenceResult{
-		Scope: brokercontracts.EvidenceScope{ProjectId: call.Scope.ProjectId, SnapshotId: "other-head"},
+		Scope:    brokercontracts.EvidenceScope{ProjectId: call.Scope.ProjectId, SnapshotId: "other-head"},
 		Exchange: &exchange, GraphGeneration: &generation,
 		Dependencies: &brokercontracts.RepositoryEvidence{Elements: modelvalue.List[string]{"A", "X"}, Relations: modelvalue.List[brokercontracts.ImpactRelation]{milestone5Relation("ax", "A", "X")}},
 	}
@@ -419,4 +419,30 @@ func milestone5Relation(identity, origin, affected string) brokercontracts.Impac
 
 func containsMilestone5String(values modelvalue.List[string], expected string) bool {
 	return slices.Contains(values, expected)
+}
+
+func TestMilestone5UC12PreservesSubmittedEvidence(t *testing.T) {
+	dispatch := milestone5ImpactDispatch("pinned", "head", []string{"A"})
+	dependencies := brokercontracts.RepositoryEvidence{Elements: []string{"A", "B", "C"}, Relations: []brokercontracts.ImpactRelation{milestone5Relation("ab", "A", "B")}}
+	provider := milestone5ImpactDeltaProvider(func(_ context.Context, input codeevidence.ImpactDeltaRequest) (codeevidence.ImpactDeltaReceipt, error) {
+		input.Call.Targets[0] = "C"
+		*input.Repository.Relations[0].Affected = "C"
+		return milestone5ImpactReceipt(input, codeevidence.ImpactDeltaKindProposed, codecontracts.SubmittedChange{}), nil
+	})
+	_, got := runMilestone5ImpactOwner(t, dispatch, dependencies, "g", provider)
+	if !slices.Equal(got.Direct, []string{"A"}) || len(got.Downstream) != 1 || got.Downstream[0].Effect != "B" || *dependencies.Relations[0].Affected != "B" {
+		t.Fatalf("provider changed submitted evidence %+v", got)
+	}
+}
+
+func TestMilestone5UC12ConflictingProposal(t *testing.T) {
+	dispatch := milestone5ImpactDispatch("conflict", "head", []string{"A"})
+	dependencies := brokercontracts.RepositoryEvidence{Elements: []string{"A", "B", "C"}}
+	provider := milestone5ImpactDeltaProvider(func(_ context.Context, input codeevidence.ImpactDeltaRequest) (codeevidence.ImpactDeltaReceipt, error) {
+		return milestone5ImpactReceipt(input, codeevidence.ImpactDeltaKindProposed, codecontracts.SubmittedChange{Relations: []brokercontracts.ImpactRelation{milestone5Relation("collision", "A", "B"), milestone5Relation("collision", "A", "C")}}), nil
+	})
+	_, got := runMilestone5ImpactOwner(t, dispatch, dependencies, "g", provider)
+	if !got.Incomplete || len(got.Downstream) != 0 || len(got.UnresolvedRelations) == 0 {
+		t.Fatalf("published a conflicting path %+v", got)
+	}
 }
