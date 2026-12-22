@@ -141,6 +141,10 @@ func (a Adapter) resolveSelection(ctx context.Context, call *contracts.ModelSele
 		return blocked(err.Error())
 	}
 	entryRel, err := canonicalModelEntry(root, call.ModelEntry)
+	if a.missingReviewEntry(ctx, root, call, err) {
+		result.ReadFailure = &contracts.ModelSelectionReadFailure{Scope: a.Scope, Reason: "Selected model entry is missing: " + call.ModelEntry}
+		return result
+	}
 	if err != nil {
 		return blocked(err.Error())
 	}

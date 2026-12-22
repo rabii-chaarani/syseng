@@ -27,6 +27,13 @@ func (a Adapter) inspectDesignReview(ctx context.Context, c bc.ModelEvidenceCall
 	}
 	export, err := a.openModelAPIWithSources(ctx, root, sources)
 	if err != nil {
+		var failure modelLoadError
+		if errors.As(err, &failure) {
+			if source, e := inventory.sourceDocumentPath(failure.file); e == nil && source == entry {
+				reason := "Cannot resolve " + entry + ": " + failure.message
+				return bc.ModelEvidenceResult{Scope: c.Scope, DesignReview: &bc.DesignReviewEvidenceReceipt{ModelEntry: entry, Selected: bc.SelectedModelEvidence{ReadBlocker: &reason}}}
+			}
+		}
 		return blocked(c.Scope, err.Error())
 	}
 	facts, err := export.reviewFacts(&inventory, entry)

@@ -82,3 +82,34 @@ func TestMilestone5TraceRejectsSubstitution(t *testing.T) {
 		t.Fatal("incorrect resolution", err)
 	}
 }
+
+func TestMilestone5UnreadableReview(t *testing.T) {
+	t.Setenv("SYSENG_ENABLE_REVIEW_EVIDENCE", "1")
+	t.Setenv("SYSENG_ENABLE_MACOS_WORKER", "1")
+	for _, name := range []string{"missing", "invalid"} {
+		t.Run(name, func(t *testing.T) {
+			root := t.TempDir()
+			if err := os.Mkdir(filepath.Join(root, "model"), 0700); err != nil {
+				t.Fatal(err)
+			}
+			if name == "invalid" {
+				if err := os.WriteFile(filepath.Join(root, "model/demo.sysml"), []byte("package Demo { part p : Unresolved; }"), 0600); err != nil {
+					t.Fatal(err)
+				}
+			}
+			adapter := model.Adapter{Scope: bc.EvidenceScope{ProjectId: "p", SnapshotId: "m"}, SnapshotRoot: root, SysML: "sysml"}
+			caller := api.AuthenticatedCaller{PrincipalId: "engineer", ProjectId: "p", Role: api.CallerRoleEngineer}
+			payload, _ := json.Marshal(api.ReviewDesign{Model: api.ModelSelection{ModelEntry: "model/demo.sysml", SnapshotKey: "m"}})
+			ctx, retire := engineeradmission.WithVerifiedIngress(t.Context(), caller, payload)
+			defer retire()
+			raw, err := broker.NewDesignReviewHandler(adapter.Run)(ctx, caller, payload)
+			if err != nil {
+				t.Fatal(err)
+			}
+			var reply api.DesignReviewReply
+			if json.Unmarshal(raw, &reply) != nil || reply.Material != nil || reply.Blocker == nil || *reply.Blocker == "" {
+				t.Fatalf("missing read reason %s", raw)
+			}
+		})
+	}
+}
