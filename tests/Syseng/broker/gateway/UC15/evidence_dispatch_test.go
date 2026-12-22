@@ -202,7 +202,10 @@ func TestMilestone5UnavailableRevision(t *testing.T) {
 func TestMilestone5NamedScopeRevisions(t *testing.T) {
 	db := filepath.Join(t.TempDir(), "records.db")
 	for _, revision := range []string{"v1", "v2"} {
-		root := t.TempDir()
+		root := filepath.Join(t.TempDir(), "src", "app")
+		if err := os.MkdirAll(root, 0700); err != nil {
+			t.Fatal(err)
+		}
 		var want []string
 		files := []string{"api.go", "api_test.go"}
 		for i, file := range files {
