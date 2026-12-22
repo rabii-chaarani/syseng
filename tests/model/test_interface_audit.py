@@ -81,3 +81,15 @@ class InterfaceAudit(unittest.TestCase):
             nodes[key] = {**nodes[key], **changes}
             with self.subTest(element=key), self.assertRaises(AssertionError):
                 check_connections(nodes)
+
+    def test_native_commands_cannot_swap_direction_or_type(self):
+        fields = {node["declaredName"]: node for node in self.nodes.values()
+                  if (node.get("qualifiedName") or "").startswith(
+                      "SysengUC08NativeExecutionInterface::NativeScenarioExecutionPort::")
+                  and node["@type"] == "ItemUsage"}
+        launch = fields["launch"]
+        for changes in ({"direction": "out"}, {"itemDefinition": fields["cancel"]["itemDefinition"]}):
+            nodes = self.nodes.copy()
+            nodes[launch["@id"]] = {**launch, **changes}
+            with self.subTest(change=changes), self.assertRaises(AssertionError):
+                check_connections(nodes)

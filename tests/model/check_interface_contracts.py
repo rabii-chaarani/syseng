@@ -13,7 +13,8 @@ SYSTEM = "SysengSystem::Syseng"
 BROKER = "SysengBrokerArchitecture::LocalBroker"
 ADAPTER = "SysengProjectServices::ModelAdapter"
 PROVIDER = "SysengDesktopDeployment::UC08ScenarioExecutionProvider"
-NATIVE_PORT = "SysengUC08NativeExecutionInterface::NativeScenarioExecutionPort"
+NATIVE = "SysengUC08NativeExecutionInterface::"
+NATIVE_PORT = NATIVE + "NativeScenarioExecutionPort"
 CLI = "SysengHostArchitecture::EngineerCli"
 CONTRACTS = "SysengWorkflowContracts::"
 DELEGATED = {
@@ -88,12 +89,24 @@ def check_connections(by_id):
     assert routes[f"{SYSTEM}::engineerWorkflow"] == (f"{CLI}::workflows", f"{BROKER}::engineerWorkflows")
     assert routes[f"{BROKER}::engineerRequests"] == (
         f"{BROKER}::engineerWorkflows", "SysengOperationGateway::OperationGateway::engineerWork")
-    print("24 typed connections use compatible peer or delegation directions.")
 
     def item_ports(name):
         definition, = (node for node in by_id.values() if node.get("qualifiedName") == name)
         return {member["declaredName"]: member for member in
                 (by_id[key] for key in ref_ids(definition, "ownedMember")) if member["@type"] == "ItemUsage"}
+
+    native_fields = item_ports(NATIVE_PORT)
+    expected = {
+        "launch": ("in", "NativeScenarioLaunch"),
+        "cancel": ("in", "NativeScenarioCancel"),
+        "evidence": ("out", "NativeScenarioFrame"),
+    }
+    assert native_fields.keys() == expected.keys(), native_fields.keys()
+    for name, (direction, item_type) in expected.items():
+        field = native_fields[name]
+        assert field["direction"] == direction, field["qualifiedName"]
+        definition, = ref_ids(field, "itemDefinition")
+        assert by_id[definition]["qualifiedName"] == NATIVE + item_type, field["qualifiedName"]
 
     workflow_fields = item_ports("SysengWorkflowDispatchInterface::WorkflowDispatchPort")
     exchanges = {
@@ -126,6 +139,7 @@ def check_connections(by_id):
     attempt = item_ports("SysengRecordsInterface::RecordSelection")["attempt"]
     attempt_type, = ref_ids(attempt, "itemDefinition")
     assert by_id[attempt_type]["qualifiedName"] == "SysengUC15Interface::AgentAttempt"
+    print("24 typed connections use compatible peer or delegation directions.")
     print("Workflow owners exchange typed requests and evidence with all four providers through the gateway.")
 
 
