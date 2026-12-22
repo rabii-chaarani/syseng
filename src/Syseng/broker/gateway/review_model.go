@@ -5,6 +5,7 @@ import (
 	"crypto/rand"
 	"errors"
 	"slices"
+	"strings"
 
 	bc "github.com/rabii-chaarani/syseng/src/Syseng/broker/contracts"
 	api "github.com/rabii-chaarani/syseng/src/Syseng/contracts"
@@ -57,4 +58,19 @@ func (p ReviewProviders) reviewModel(ctx context.Context, d bc.WorkflowDispatch,
 		return errors.New("unmatched review provider")
 	}
 	return sendEngineerPort(ctx, peer.ModelEvidence, &result)
+}
+
+// reviewTarget selects the model operation before any provider sees the request.
+func reviewTarget(request api.WorkflowCall) (api.ModelSelection, bc.ModelEvidenceOperation, error) {
+	switch r := request.(type) {
+	case api.ReviewDesign:
+		return r.Model, bc.ModelEvidenceOperationInspectDesignReview, nil
+	case api.TraceCorrespondences:
+		if strings.TrimSpace(r.Selection) == "" || strings.TrimSpace(r.Repository.SnapshotKey) == "" || (r.EndpointKind != bc.EndpointKindActionEndpoint && r.EndpointKind != bc.EndpointKindFunctionEndpoint) {
+			return api.ModelSelection{}, "", errors.New("invalid trace endpoint")
+		}
+		return r.Model, bc.ModelEvidenceOperationResolveTraceAction, nil
+	default:
+		return api.ModelSelection{}, "", errors.New("unknown review operation")
+	}
 }

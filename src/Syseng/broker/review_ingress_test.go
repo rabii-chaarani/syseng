@@ -113,3 +113,20 @@ func TestMilestone5UnreadableReview(t *testing.T) {
 		})
 	}
 }
+
+func TestMilestone5SelectionExchangeMutation(t *testing.T) {
+	t.Setenv("SYSENG_ENABLE_REVIEW_EVIDENCE", "1")
+	caller := api.AuthenticatedCaller{PrincipalId: "engineer", ProjectId: "p", Role: api.CallerRoleEngineer}
+	payload, _ := json.Marshal(api.ReviewDesign{Model: api.ModelSelection{ModelEntry: "model/demo.sysml", SnapshotKey: "m"}})
+	ctx, retire := engineeradmission.WithVerifiedIngress(t.Context(), caller, payload)
+	defer retire()
+	handler := broker.NewDesignReviewHandler(func(ctx context.Context, port bc.ModelEvidencePort) error {
+		c := <-port.ResolveSelection
+		c.Exchange.RequestId = "substituted"
+		port.ResolvedSelection <- &bc.ModelSelectionResolutionResult{Exchange: c.Exchange, ReadFailure: &bc.ModelSelectionReadFailure{Scope: bc.EvidenceScope{ProjectId: "p", SnapshotId: "m"}, Reason: "missing"}}
+		return nil
+	})
+	if _, err := handler(ctx, caller, payload); err == nil {
+		t.Fatal("accepted substituted exchange")
+	}
+}

@@ -5,6 +5,7 @@ import (
 	"crypto/rand"
 	"errors"
 	"reflect"
+	"strings"
 
 	bc "github.com/rabii-chaarani/syseng/src/Syseng/broker/contracts"
 	api "github.com/rabii-chaarani/syseng/src/Syseng/contracts"
@@ -60,4 +61,24 @@ func copyTracePin(b *bc.TraceEvidenceBinding) *bc.TraceEvidenceBinding {
 		clone.Graph.Unavailable = new(*u)
 	}
 	return &clone
+}
+
+// Only the original exchange can establish a binding. A read failure has no
+// canonical alias resolution, so it must identify the exact requested snapshot.
+func bindReviewResult(d *bc.WorkflowDispatch, req bc.ModelSelectionResolutionCall, r *bc.ModelSelectionResolutionResult) error {
+	if r == nil || r.Exchange != req.Exchange || r.Blocker != nil || (r.Bound == nil) == (r.ReadFailure == nil) {
+		return errors.New("unmatched review selection")
+	}
+	if r.ReadFailure != nil {
+		if req.Operation != bc.ModelEvidenceOperationInspectDesignReview || r.ReadFailure.Scope.ProjectId != d.Caller.ProjectId || r.ReadFailure.Scope.SnapshotId != req.SnapshotKey {
+			return errors.New("unbound review read failure")
+		}
+		d.DesignReviewReadFailure = new(*r.ReadFailure)
+		return nil
+	}
+	if r.Bound.Scope.ProjectId != d.Caller.ProjectId || strings.TrimSpace(r.Bound.Scope.SnapshotId) == "" || strings.TrimSpace(r.Bound.ModelEntry) == "" {
+		return errors.New("unresolved review selection")
+	}
+	d.ModelEvidenceSelection = new(*r.Bound)
+	return nil
 }
