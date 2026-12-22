@@ -20,7 +20,15 @@ class Stage9Links(unittest.TestCase):
                     definitions[case] = f"../{path.relative_to(ROOT).as_posix()}#L{number}"
 
         ledger = (ROOT / "docs/stage-9-verification.md").read_text(encoding="utf-8")
-        links = re.findall(r"^\|\s*\[`(VC-[^`]+)`\]\(([^)]+)\)", ledger, re.MULTILINE)
+        links = []
+        for row in ledger.splitlines():
+            cell = row.lstrip().removeprefix("|").partition("|")[0].strip()
+            if "VC-UC" not in cell or "|" not in row:
+                continue
+            link = re.fullmatch(r"\[(`?)(VC-UC[\w-]+)\1\]\(([^)]+)\)", cell)
+            self.assertIsNotNone(link, cell)
+            links.append((link[2], link[3]))
+
         self.assertEqual(len(definitions), 63)
         self.assertCountEqual([case for case, _ in links], definitions.keys())
         for case, target in links:
