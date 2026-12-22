@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"github.com/rabii-chaarani/syseng/src/Syseng/broker/internal/draftcontext"
 	"io"
 	"io/fs"
 	"os"
@@ -297,7 +298,17 @@ func (a Adapter) validate(ctx context.Context, call contracts.ModelEvidenceCall)
 				result.Blocker = stringPointer(fmt.Sprintf("create staged draft path: %v", err))
 				return result
 			}
-			if index, exists := sourceIndexes[rel]; exists {
+			// UC14 supplies bytes only. A fresh directory cannot shadow a
+			// pinned source, including on case-insensitive filesystems.
+			if draftcontext.IsSubmission(ctx) {
+				dir, err := os.MkdirTemp(tempDir, "submission-")
+				if err != nil {
+					result.Blocker = stringPointer(err.Error())
+					return result
+				}
+				staged = filepath.Join(dir, filepath.Base(rel))
+			}
+			if index, exists := sourceIndexes[rel]; exists && !draftcontext.IsSubmission(ctx) {
 				if err := os.WriteFile(staged, []byte(draft.Contents), 0o400); err != nil {
 					result.Blocker = stringPointer(fmt.Sprintf("write staged draft: %v", err))
 					return result

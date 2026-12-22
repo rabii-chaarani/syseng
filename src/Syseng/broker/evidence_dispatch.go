@@ -49,7 +49,8 @@ func (e CatalogEndpoint) EvidenceDispatcher(p EvidenceProviders) (CatalogDispatc
 			return errors.New("invalid evidence request")
 		}
 		request, _, key := p.evidenceRequest(call.Request)
-		if request == nil || key != p.Scope.SnapshotId {
+		_, examination := request.(api.ExamineCodebase)
+		if request == nil || strings.TrimSpace(key) == "" || (!examination && key != p.Scope.SnapshotId) {
 			return errors.New("unbound evidence selection")
 		}
 		call.Request = request
@@ -99,7 +100,11 @@ func (p EvidenceProviders) evidenceRequest(call api.AgentCall) (api.AgentCall, s
 }
 
 func (p EvidenceProviders) assess(ctx context.Context, call api.AgentDispatch) (api.WorkflowReply, error) {
-	_, uc, _ := p.evidenceRequest(call.Request)
+	request, uc, key := p.evidenceRequest(call.Request)
+	if exam, ok := request.(api.ExamineCodebase); ok && key != p.Scope.SnapshotId {
+		const gap = "The requested revision is unavailable. Provide access to that revision or select an accessible snapshot."
+		return api.ExaminationReply{SnapshotId: &key, Scope: exam.Scope, Gaps: []string{gap}, Clarification: []string{gap}}, nil
+	}
 	owner := ReviewEvidenceOwner(uc)
 	if owner == nil {
 		return nil, errors.New("no evidence owner")

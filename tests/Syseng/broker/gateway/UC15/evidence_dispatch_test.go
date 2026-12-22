@@ -3,6 +3,7 @@ package verification_test
 import (
 	"context"
 	records "github.com/rabii-chaarani/syseng/src/Syseng/broker/projectRecords"
+	"os"
 	"path/filepath"
 	"testing"
 	"time"
@@ -125,6 +126,9 @@ func TestMilestone5ProtectedEvidence(t *testing.T) {
 
 func TestMilestone5ExaminationAcrossCalls(t *testing.T) {
 	adapter := setupAdapter(t, "package Origin;")
+	if err := os.WriteFile(filepath.Join(adapter.SnapshotRoot, "model/SubmittedDraft.sysml"), []byte("package ModelBase { part def Component; }"), 0600); err != nil {
+		t.Fatal(err)
+	}
 	db := filepath.Join(t.TempDir(), "evidence.db")
 	p := broker.EvidenceProviders{Scope: adapter.Scope, Entry: "model/entry.sysml", Model: adapter.Run,
 		Records: func(ctx context.Context, port bc.ProjectRecordsPort) error { return records.Run(ctx, db, port) },
@@ -141,7 +145,7 @@ func TestMilestone5ExaminationAcrossCalls(t *testing.T) {
 	if exam.ExaminationId == nil || len(exam.CitedEvidence) != 1 {
 		t.Fatal(exam)
 	}
-	q := api.ValidateDrafts{ExaminationId: *exam.ExaminationId, Drafts: []string{"package App { part p : Missing; }", "package App { part p; }", "package App { part p; }"}}
+	q := api.ValidateDrafts{ExaminationId: *exam.ExaminationId, Drafts: []string{"package App { part p : Missing; }", "package App { part p : ModelBase::Component; }", "package App { part p : ModelBase::Component; }"}}
 	got, err = protectedEvidenceCall(t, q, 0, p)
 	if err != nil {
 		t.Fatal(err)
@@ -176,6 +180,20 @@ func TestMilestone5ExaminationAcrossCalls(t *testing.T) {
 	}
 	r = got.(api.DraftValidationReply)
 	if len(r.Receipts) != 0 || len(r.Clarification) == 0 {
+		t.Fatal(r)
+	}
+}
+func TestMilestone5UnavailableRevision(t *testing.T) {
+	p := broker.EvidenceProviders{Scope: bc.EvidenceScope{ProjectId: "project-1", SnapshotId: "v2"}, Observe: func(context.Context, bc.RepositoryEvidenceCall) (bc.RepositoryEvidenceResult, error) {
+		t.Error("read alternate revision")
+		return bc.RepositoryEvidenceResult{}, nil
+	}}
+	got, err := protectedEvidenceCall(t, api.ExamineCodebase{Repository: api.SnapshotSelection{SnapshotKey: "v1"}, Scope: new("app")}, 0, p)
+	if err != nil {
+		t.Fatal(err)
+	}
+	r := got.(api.ExaminationReply)
+	if r.ExaminationId != nil || len(r.CitedEvidence) > 0 || len(r.Clarification) == 0 || r.SnapshotId == nil || *r.SnapshotId != "v1" {
 		t.Fatal(r)
 	}
 }

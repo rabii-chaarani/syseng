@@ -4,6 +4,7 @@ import (
 	"context"
 	"crypto/rand"
 	"errors"
+	"github.com/rabii-chaarani/syseng/src/Syseng/broker/internal/draftcontext"
 	"slices"
 
 	bc "github.com/rabii-chaarani/syseng/src/Syseng/broker/contracts"
@@ -32,7 +33,7 @@ func (p EvidenceProviders) checkDraft(ctx context.Context, d bc.WorkflowDispatch
 	ex := bc.EvidenceExchange{InvocationId: d.InvocationId, RequestId: rand.Text()}
 	c.Exchange = new(ex)
 	req := bc.ModelEvidenceCall{Scope: p.Scope, ModelEntry: p.Entry, Operation: c.Operation, Draft: slices.Clone(c.Draft), Exchange: new(ex)}
-	result, err := evidenceExchange(ctx, p.Model, func(q chan bc.ModelEvidenceCall, a chan bc.ModelEvidenceResult) bc.ModelEvidencePort {
+	result, err := evidenceExchange(draftcontext.WithSubmission(ctx), p.Model, func(q chan bc.ModelEvidenceCall, a chan bc.ModelEvidenceResult) bc.ModelEvidencePort {
 		return bc.ModelEvidencePort{Request: q, Result: a}
 	}, req)
 	if err != nil {
