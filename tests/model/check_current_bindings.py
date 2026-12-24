@@ -16,6 +16,7 @@ import sys
 from tempfile import TemporaryDirectory
 
 import owner_evidence
+import check_uc12_execution as uc12_execution
 from check_owner_actions import assess_owners, CASES, OWNER_INPUTS, RECORDS
 from check_traceability import action_package, model_digest, name, verification_packages
 from check_uc01_final_contracts import compare, declaration
@@ -233,13 +234,20 @@ def run(root, scratch, *, go="go", sysml="sysml", snapshot=None):
     report["callbackEvidence"] = callbacks
     evidence = assess_owners(root, str(go), actions, report["unmatchedActions"], sysml=sysml)
     report["ownerInputs"] = OWNER_INPUTS
-    report["ownerOperations"] = evidence
     owners = qualified_owners(evidence)
+    typed, route = uc12_execution.verify(root, str(go), report, actions)
+    report["legacyImpactOperations"] = {k: evidence[k] for k in typed}
+    for action, proof in typed.items():
+        if proof["model"] in owners:
+            raise ValueError("Duplicate impact action credit")
+        owners[proof["model"]] = action
+    report["enrichedImpact"] = route
+    report["ownerOperations"] = evidence | typed
     report["qualifiedOwners"] = owners
     report["unresolvedActions"] = sorted(set(report["unmatchedActions"]) - set(owners.values()))
     report["currentBindingCount"] = len({row["model"] for row in report["matchedRows"]} | owners.keys())
     report["branchLimits"] = {"settleReply": "Authorized terminal no-write reply only."}
-    report["actionsWithoutOwnerEvidence"] = sorted(set(report["unmatchedActions"]) - evidence.keys())
+    report["actionsWithoutOwnerEvidence"] = sorted(set(report["unmatchedActions"]) - report["ownerOperations"].keys())
     report["goBuild"] = json.loads(verifier._run(
         [str(go), "env", "-json", "GOOS", "GOARCH", "CGO_ENABLED", "GOFLAGS", "GOWORK"], root))
     report["reviewedRuntime"] = runtime_digest
@@ -262,7 +270,8 @@ def main():
         print(f"Invalid binding evidence: {error}", file=sys.stderr)
         return 2
     print(json.dumps(report, indent=2))
-    return int(any(report[k] for k in ("unresolvedActions", "unmatchedSites", "unassessedCallbacks")))
+    from check_traceability import current_gaps
+    return int(bool(current_gaps(report)))
 
 
 if __name__ == "__main__":

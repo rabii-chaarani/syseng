@@ -280,7 +280,12 @@ def use_current_evidence(revision, pr1_baseline):
 def current_gaps(report):
     gaps = []
     if report["unmatchedSites"]:
-        gaps.append(f'{len(report["unmatchedSites"])} lifecycle sites differ from the installed tables.')
+        from check_uc12_execution import SITE_SIGNATURE, signature
+        sites = report["unmatchedSites"]
+        receipt = report.get("enrichedImpact", {})
+        if (signature(sites) != SITE_SIGNATURE or receipt.get("siteDigest") != SITE_SIGNATURE
+                or receipt.get("sites") != [signature(group) for group in sites]):
+            gaps.append(f"{len(sites)} lifecycle sites lack current execution evidence.")
     if report["unassessedCallbacks"]:
         gaps.append(f'{len(report["unassessedCallbacks"])} provider callbacks lack execution evidence.')
     missing = report.get("unresolvedActions", report["unmatchedActions"])
@@ -374,6 +379,9 @@ def main():
             print(f'Current evidence for {current["model"]}, runtime {current["reviewedRuntime"]}')
             print(f'Handwritten owner operations exercised: {len(current["ownerOperations"])} '
                   f'of {len(current["unmatchedActions"])} outside the installed tables.')
+            print(f'Installed inventory differences: {len(current["unmatchedSites"])} lifecycle sites, '
+                  f'{len(current["unmatchedActions"])} absent actions.')
+            print(f'Enriched UC12 occurrence groups witnessed: {len(current["enrichedImpact"]["sites"])}.')
             for action, limit in current["branchLimits"].items():
                 print(f"  {action}: {limit}")
             for action in current["actionsWithoutOwnerEvidence"]:
