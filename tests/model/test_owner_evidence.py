@@ -11,6 +11,12 @@ import owner_evidence as evidence
 
 
 class OwnerEvidenceTest(unittest.TestCase):
+    def test_terminal_draft_reply_has_its_own_publication_witness(self):
+        import check_owner_actions as owners
+        sites = [(case, file) for (_, case), rows in owners.CASES.items()
+                 for action, file, _ in rows if action == owners.REPLY + "::settleReply"]
+        self.assertEqual(sites, [("TestNativeMissingInventoryPreservesHead", "gateway/source_publication_write.go")])
+
     def test_governed_witness_requires_each_installed_callback(self):
         rows, _ = audit.installed(audit.ROOT)
         sites = tuple(r["site"]["scope"] for r in rows if r["kind"] == "provider-dispatch"
@@ -135,7 +141,14 @@ class OwnerEvidenceTest(unittest.TestCase):
             values = [("owner.go", "observe()")]
             cases = {("tests/owner", "TestOwner"): [("Action", *values[0])]}
             with patch.object(owners, "CASES", cases), patch.object(owners, "run_case") as invoke:
-                files = ["src/Syseng/broker/owner.go", owners.UC12 + "/milestone5_impact_owner_test.go"]
+                files = ["src/Syseng/broker/owner.go", owners.UC12 + "/milestone5_impact_owner_test.go",
+                         owners.NATIVE + "/native_draft_test.go", "tests/Syseng/nativeGo/verify_native_design_route.py"]
+                files.extend(evidence.BROKER + "/" + name for name in (
+                    "native_design_invocation_darwin_arm64.go", "native_draft_darwin_arm64.go",
+                    "gateway/design_publication_admission.go", "gateway/native_draft.go", "gateway/source_publication_evidence.go",
+                    "gateway/draft_publication_payload.go", "gateway/native_draft_binding.go",
+                    "gateway/native_draft_policy.go", "projectRecords/native_draft_test.go",
+                    "internal/sourcepublication/design_proposal.go"))
                 for name in files + [owners.RECORDS + "/" + n + "_test.go" for n in
                                      ("draft_effect_outcome", "draft_flow", "draft_gateway", "scenario_review")]:
                     path = root / name

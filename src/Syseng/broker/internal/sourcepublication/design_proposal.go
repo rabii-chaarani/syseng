@@ -17,3 +17,10 @@ func ForDesignReply(invocationID string, reply contracts.DesignReply) (brokercon
 	}
 	return encodeReply(invocationID, reply)
 }
+
+// DraftUnavailable has no caller-supplied reason, offer, ledger or findings.
+func DraftUnavailable(invocationID string) (contracts.DesignReply, brokercontracts.StagedEffect, []byte, error) {
+	reply := contracts.DesignReply{Outcome: contracts.UC01OutcomeUnavailable, Reason: "current draft preparation is unavailable"}
+	effect, body, err := encodeReply(invocationID, reply)
+	return reply, effect, body, err
+}

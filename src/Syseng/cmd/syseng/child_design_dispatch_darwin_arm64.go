@@ -8,7 +8,7 @@ import (
 
 func encodeNativeAgentCall(call contracts.AgentCall) (string, json.RawMessage, error) {
 	if request, ok := call.(contracts.DesignCall); ok {
-		if _, err := observationwire.DesignFingerprint(request); err != nil {
+		if _, err := observationwire.NativeDesignFingerprint(request); err != nil {
 			return "", nil, err
 		}
 		encoded, err := json.Marshal(request)

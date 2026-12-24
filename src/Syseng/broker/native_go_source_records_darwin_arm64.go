@@ -53,7 +53,7 @@ func runNativeGoSourceServices(parent context.Context, cfg NativeGoSourceConfig,
 		lifetime: ctx, scope: scope, owner: owner, slots: make(map[string]*codexAttemptSlot),
 		observationPairTimeout: cfg.InvocationTimeout,
 	}
-	routes := nativeGoSourceRoutes{attempts: attempts, providers: providers, policy: policy, timeout: cfg.InvocationTimeout}
+	routes := nativeGoSourceRoutes{attempts: attempts, providers: providers, policy: policy, timeout: cfg.InvocationTimeout, draftWriter: nativeDraftWriter(cfg, policy)}
 	socketsDone := make(chan error, 1)
 	go func() { socketsDone <- serveNativeGoSourceSockets(ctx, cfg, routes, ready) }()
 	return settleNativeGoServices(cancel, socketsDone, recordsDone)
@@ -79,7 +79,7 @@ func runNativeGoSourcePlanningServices(parent context.Context, cfg NativeGoSourc
 			lifetime: ctx, scope: scope, owner: owner, slots: make(map[string]*codexAttemptSlot),
 			observationPairTimeout: cfg.InvocationTimeout,
 		}
-		routes := nativeGoSourceRoutes{attempts: attempts, providers: providers, policy: policy, timeout: cfg.InvocationTimeout}
+		routes := nativeGoSourceRoutes{attempts: attempts, providers: providers, policy: policy, timeout: cfg.InvocationTimeout, draftWriter: nativeDraftWriter(cfg, policy)}
 		return serveNativeGoSourceSockets(ctx, cfg, routes, ready)
 	})
 }
@@ -129,4 +129,15 @@ func bindNativeSourcePlanningCall(call contracts.AgentCall) (string, string, err
 	default:
 		return bindNativeSourceCall(call)
 	}
+}
+
+func nativeDraftWriter(cfg NativeGoSourceConfig, store *projectrecords.PolicyStore) *projectrecords.DraftWriter {
+	if !cfg.DesignEnabled || !observationwire.NativeDraftEnabled() || cfg.DraftRuleAnchor == nil || cfg.Caller.ProjectId != cfg.DraftRuleAnchor.Project {
+		return nil
+	}
+	path, err := nativeSourceRecordsPath(cfg.RecordsPath)
+	if err != nil || path != cfg.RecordsPath {
+		return nil
+	}
+	return &projectrecords.DraftWriter{Store: store, Path: path, Anchor: *cfg.DraftRuleAnchor}
 }

@@ -5,7 +5,7 @@ from hashlib import sha256
 from owner_evidence import BROKER, operation, run_case
 
 
-OWNER_INPUTS = "4e8f4a421858efcbe3425e691eba2338d38c166052598a6e886ddad499f36531"
+OWNER_INPUTS = "d97523d09fb3efbdd56cc35bfca4431d83f02ed414f0e588eb4df674bf322422"
 REVIEW = "SysengUC01ScenarioAgreementOwner::ProcessProtectedScenarioReview"
 PROJECTION = "SysengUC01ScenarioAgreementRetirement::ProjectScenario"
 RETIREMENT = "SysengUC01ScenarioRetirementOwner::"
@@ -19,6 +19,7 @@ IMPACT = "SysengUC12ChangeEvidence::AssessChangeImpactWithEvidence"
 ASSESS = "SysengUC12ChangeEvidenceLifecycle::UC12EvidenceInvocationLifecycle::assessing::evaluate::"
 
 RECORDS = BROKER + "/projectRecords"
+NATIVE = "tests/Syseng/broker/gateway/UC15"
 UC12 = "tests/Syseng/broker/codeEvidence/UC12"
 TERMINAL = "codeEvidence/impact_assessment.go"
 IMPACT_FILE = "codeEvidence/impact_owner.go"
@@ -29,6 +30,10 @@ UPDATES = "projectRecords/scenario_updates.go"
 
 # A concrete call or branch, and the behavioral test that checks its result.
 CASES = {
+    # Only the no-write, unavailable reply has a qualified native branch.
+    (RECORDS, "TestNativeMissingInventoryPreservesHead"): [
+        (REPLY + "::settleReply", "gateway/source_publication_write.go", "return sourceEffectProduced, nil"),
+    ],
     (UC12, "TestMilestone5UC12OwnerStagesPartialWhenOnlyChangeEvidenceIsMissing"): [
         (IMPACT + "::reportPartial", TERMINAL,
          "return impactTerminal{state: impactPartialReported, assessment: assessment}"),
@@ -120,6 +125,18 @@ def owner_inputs(root):
     files = {BROKER + "/" + path for entries in CASES.values() for _, path, _ in entries}
     files.update({
         UC12 + "/milestone5_impact_owner_test.go",
+        NATIVE + "/native_draft_test.go",
+        RECORDS + "/native_draft_test.go",
+        BROKER + "/native_design_invocation_darwin_arm64.go",
+        BROKER + "/native_draft_darwin_arm64.go",
+        BROKER + "/gateway/design_publication_admission.go",
+        BROKER + "/gateway/native_draft.go",
+        BROKER + "/gateway/source_publication_evidence.go",
+        BROKER + "/gateway/draft_publication_payload.go",
+        BROKER + "/gateway/native_draft_binding.go",
+        BROKER + "/gateway/native_draft_policy.go",
+        BROKER + "/internal/sourcepublication/design_proposal.go",
+        "tests/Syseng/nativeGo/verify_native_design_route.py",
         RECORDS + "/draft_effect_outcome_test.go",
         RECORDS + "/draft_flow_test.go",
         RECORDS + "/draft_gateway_test.go",

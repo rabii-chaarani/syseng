@@ -24,13 +24,13 @@ func nativeAgentDecoder(designEnabled bool) func(string, json.RawMessage) (contr
 		if !designEnabled {
 			return nil, errors.New("native design is disabled")
 		}
-		return observationwire.DecodeOpeningDesignCall(arguments)
+		return observationwire.DecodeNativeDesignCall(arguments)
 	}
 }
 
 func bindNativeSourceCall(call contracts.AgentCall) (string, string, error) {
 	if design, ok := call.(contracts.DesignCall); ok {
-		fingerprint, err := observationwire.DesignFingerprint(design)
+		fingerprint, err := observationwire.NativeDesignFingerprint(design)
 		return observationwire.DesignOperation, fingerprint, err
 	}
 	return bindNativeGenerateSource(call)

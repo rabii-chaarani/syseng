@@ -48,11 +48,12 @@ const (
 )
 
 type nativeGoSourceRoutes struct {
-	managed   *gateway.ManagedFirstUse
-	attempts  *CodexAttemptRoutes
-	providers nativeGoProviders
-	policy    *projectrecords.PolicyStore
-	timeout   time.Duration
+	managed     *gateway.ManagedFirstUse
+	draftWriter *projectrecords.DraftWriter
+	attempts    *CodexAttemptRoutes
+	providers   nativeGoProviders
+	policy      *projectrecords.PolicyStore
+	timeout     time.Duration
 }
 
 func validateNativeSourcePolicies(cfg NativeGoSourceConfig) error {

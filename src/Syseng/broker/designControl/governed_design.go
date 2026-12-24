@@ -46,8 +46,11 @@ func (d GovernedDesign) SubmitWithDisposition(ctx context.Context, a api.AgentAt
 	var empty owner.UC01StageReview
 	disposition := bc.UC01DraftWriteDispositionNoAttempt
 	p := call.Draft
-	if !d.Enabled || d.Records == nil || d.Open == nil || check == nil || p == nil || len(p.Files) == 0 || call.Simulation != nil {
+	if !d.Enabled || check == nil || p == nil || len(p.Files) == 0 || call.Simulation != nil {
 		return empty, nil, disposition, errDesignUnavailable
+	}
+	if d.Records == nil || (d.Open == nil && d.Admission == nil) {
+		return empty, nil, disposition, designwork.ErrDraftPrerequisiteMissing
 	}
 	invocation := rand.Text()
 	if d.Admission != nil {
@@ -73,6 +76,9 @@ func (d GovernedDesign) SubmitWithDisposition(ctx context.Context, a api.AgentAt
 	}
 	if p.BaseRevision != h.Read.Base.Scope.SnapshotId || h.Read.CurrentStage != p.StageName {
 		return empty, nil, disposition, errDesignUnavailable
+	}
+	if d.Open == nil {
+		return empty, nil, disposition, designwork.ErrDraftPrerequisiteMissing
 	}
 	session, err := d.Open(ctx, h.Sources, p.Files)
 	if err != nil {

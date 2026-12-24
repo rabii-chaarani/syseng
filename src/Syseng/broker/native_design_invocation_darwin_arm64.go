@@ -8,14 +8,6 @@ import (
 	"github.com/rabii-chaarani/syseng/src/Syseng/contracts"
 )
 
-func (routes nativeGoSourceRoutes) runNativeInvocation(ctx context.Context, call contracts.AgentDispatch,
-	observed contracts.AgentAttempt, invocationID string, writer *nativeSourceWriter) (contracts.AttemptReport, error) {
-	if _, ok := call.Request.(contracts.DesignCall); ok {
-		return routes.runDesignInvocation(ctx, call, observed, invocationID, writer)
-	}
-	return routes.runInvocation(ctx, call, observed, invocationID, writer)
-}
-
 func (routes nativeGoSourceRoutes) runDesignInvocation(ctx context.Context, call contracts.AgentDispatch,
 	observed contracts.AgentAttempt, invocationID string, writer *nativeSourceWriter) (contracts.AttemptReport, error) {
 	admitted, report, err := routes.attempts.owner.AdmitDesignPublication(ctx, observed, call, invocationID)
@@ -24,6 +16,9 @@ func (routes nativeGoSourceRoutes) runDesignInvocation(ctx context.Context, call
 	}
 	if admitted == nil {
 		return report, sourceRefusal(report.Decision)
+	}
+	if request := call.Request.(contracts.DesignCall); request.Draft != nil {
+		return routes.runNativeDraft(ctx, admitted, request, report, writer)
 	}
 	dispatch := brokercontracts.WorkflowDispatch{InvocationId: invocationID, Caller: call.Attempt.Caller,
 		Attempt: &call.Attempt, Request: call.Request.(contracts.DesignCall)}

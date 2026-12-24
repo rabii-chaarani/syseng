@@ -29,3 +29,18 @@ func DesignFingerprint(request contracts.DesignCall) (string, error) {
 	}
 	return CatalogFingerprint(DesignOperation, request)
 }
+
+func NativeDesignFingerprint(call contracts.DesignCall) (string, error) {
+	if call.Draft == nil {
+		return DesignFingerprint(call)
+	}
+	raw, err := json.Marshal(call)
+	if err != nil {
+		return "", err
+	}
+	checked, err := DecodeNativeDesignCall(raw)
+	if err != nil {
+		return "", err
+	}
+	return CatalogFingerprint(DesignOperation, checked)
+}

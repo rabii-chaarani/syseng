@@ -37,7 +37,7 @@ func DecodeCatalogCall(name string, raw json.RawMessage) (contracts.AgentCall, e
 	}
 	switch name {
 	case DesignOperation:
-		call, err := DecodeOpeningDesignCall(raw)
+		call, err := DecodeNativeDesignCall(raw)
 		if err != nil {
 			return nil, err
 		}
