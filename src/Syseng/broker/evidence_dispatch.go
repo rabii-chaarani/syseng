@@ -11,6 +11,7 @@ import (
 	evidence "github.com/rabii-chaarani/syseng/src/Syseng/broker/codeEvidence"
 	bc "github.com/rabii-chaarani/syseng/src/Syseng/broker/contracts"
 	"github.com/rabii-chaarani/syseng/src/Syseng/broker/gateway"
+	repository "github.com/rabii-chaarani/syseng/src/Syseng/broker/repositoryAdapter"
 	api "github.com/rabii-chaarani/syseng/src/Syseng/contracts"
 )
 
@@ -18,6 +19,8 @@ import (
 // Records serves an isolated lane per call against the same protected store.
 type EvidenceProviders struct {
 	Scope   bc.EvidenceScope
+	Resolve repository.SelectionResolver
+	Graph   repository.GraphResolver
 	Observe func(context.Context, bc.RepositoryEvidenceCall) (bc.RepositoryEvidenceResult, error)
 	Delta   evidence.ImpactDeltaProvider
 	Model   func(context.Context, bc.ModelEvidencePort) error
@@ -50,13 +53,14 @@ func (e CatalogEndpoint) EvidenceDispatcher(p EvidenceProviders) (CatalogDispatc
 		}
 		request, _, key := p.evidenceRequest(call.Request)
 		_, examination := request.(api.ExamineCodebase)
-		if request == nil || strings.TrimSpace(key) == "" || (!examination && key != p.Scope.SnapshotId) {
+		_, impact := request.(api.AssessChangeImpactWithEvidenceCall)
+		if request == nil || strings.TrimSpace(key) == "" || (!examination && !impact && key != p.Scope.SnapshotId) {
 			return errors.New("unbound evidence selection")
 		}
 		call.Request = request
 		published := false
 		err := dispatch(ctx, h, call, func(fence context.Context, r api.WorkflowReply) error {
-			if r == nil || !evidenceEnabled() || fence.Err() != nil {
+			if r == nil || !evidenceEnabled() || fence.Err() != nil || (impact && !bc.ImpactEvidenceEnabled()) {
 				return errors.New("evidence publication unavailable")
 			}
 			published = true
