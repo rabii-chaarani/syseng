@@ -18,7 +18,8 @@ from tempfile import TemporaryDirectory
 import owner_evidence
 from check_owner_actions import assess_owners, OWNER_INPUTS
 from check_traceability import action_package, model_digest, name, verification_packages
-from check_uc01_final_contracts import compare
+from check_uc01_final_contracts import compare, declaration
+import check_uc12_contracts as uc12
 from check_uc02_provider_binding import SITE as SAVE, verify_uc02_provider_binding
 from check_uc08_provider_bindings import SITES, verify_uc08_provider_bindings
 
@@ -35,8 +36,10 @@ HISTORY = "c7bb70e7712af755244af3d30b0e27f493878a6a824268c44610cdd4994a7a10"
 
 
 CURRENT_MODEL = "215fc50e771d2a78e999d8a7a16f7456abcc738f8a34aadaf0906f77efbd9f45"
-PUBLIC = "src/Syseng/contracts/types.gen.go"
-PROJECTION = "e97bdda34b51680aadf78282d18ac7febca29b4954d9da86481fd5cdf678c2b6"
+PROJECTIONS = {
+    uc12.PUBLIC: "3d9f3f87ec59e0ee4dc6dc37c0ffa75cd17568043ca5ae1df21275a2448f1324",
+    uc12.BROKER: "79d605d96f0dfa640162b31e3194a870949db925a1c431651ac7044fe08643ac",
+}
 
 
 def require_snapshot(root, revision, sources):
@@ -46,11 +49,21 @@ def require_snapshot(root, revision, sources):
 
 def verify_projection(root, model, components, revision, base, go):
     catalog = Catalog(model, components, {}, resolve_connections(model, components))
-    source, = (text for path, text in catalog.render(revision) if "/".join(path) == PUBLIC)
-    formatted = subprocess.run([go.with_name("gofmt")], input=source, capture_output=True,
-                               text=True, timeout=30, check=True)
+    gofmt = go.with_name("gofmt")
+    rendered = {"/".join(path): uc12.formatted(gofmt, text)
+                for path, text in catalog.render(revision) if "/".join(path) in PROJECTIONS}
+    if not any(name(e) == "SysengUC12Interface::ChangeImpactEvidenceDispatch::completedBaseScope"
+               for e in model.elements.values()):
+        raise ValueError("Missing UC12 specialized dispatch base scope")
+    historical = json.loads(checked_bytes(root, verifier.MANIFEST, HISTORY))
+    for path, expected in PROJECTIONS.items():
+        prior = uc12.PUBLIC_BASE if path == uc12.PUBLIC else historical["files"][path]
+        uc12.verify(gofmt, path, checked_bytes(root, path, expected).decode(), rendered[path], revision, prior)
+    public = rendered[uc12.PUBLIC]
+    if declaration(public, "ImpactPath") != declaration(verifier.read(root, uc12.IMPACT).decode(), "ImpactPath"):
+        raise ValueError("The UC12 path type differs from its Code Evidence owner")
     owner = "src/Syseng/broker/designControl/contracts/types.gen.go"
-    compare(formatted.stdout, verifier.read(root, PUBLIC).decode(),
+    compare(public, verifier.read(root, uc12.PUBLIC).decode(),
             verifier.read(root, owner).decode(), base, revision)
 
 
@@ -75,7 +88,7 @@ def checked_bytes(root, path, expected):
 def installed(root):
     manifest = json.loads(checked_bytes(root, verifier.MANIFEST, HISTORY))
     for name, expected in manifest["files"].items():
-        checked_bytes(root, name, PROJECTION if name == PUBLIC else expected)
+        checked_bytes(root, name, PROJECTIONS.get(name, expected))
     generated = {p.relative_to(root).as_posix() for p in (root / "src").rglob("*.gen.go")}
     if generated - manifest["files"].keys():
         raise ValueError("Unreviewed generated Go files outside the installed inventory")

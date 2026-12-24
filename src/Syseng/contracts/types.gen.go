@@ -678,3 +678,78 @@ type WorkflowCall = contractbase.WorkflowCall
 
 // WorkflowReply represents SysengWorkflowContracts::WorkflowReply.
 type WorkflowReply = contractbase.WorkflowReply
+
+// UC12 R3 projection SHA-256: 215fc50e771d2a78e999d8a7a16f7456abcc738f8a34aadaf0906f77efbd9f45
+// AssessChangeImpactWithEvidenceCall represents SysengUC12Interface::AssessChangeImpactWithEvidenceCall.
+type AssessChangeImpactWithEvidenceCall struct {
+	Repository    SnapshotSelection       `json:"repository"`
+	Targets       modelvalue.List[string] `json:"targets"`
+	Kind          ImpactChangeKind        `json:"kind"`
+	Proposal      *ProposedImpactFacts    `json:"proposal,omitempty"`
+	CompletedBase *SnapshotSelection      `json:"completedBase,omitempty"`
+}
+
+func (AssessChangeImpactWithEvidenceCall) ModelType() string {
+	return "SysengUC12Interface::AssessChangeImpactWithEvidenceCall"
+}
+func (AssessChangeImpactWithEvidenceCall) IsAgentCall()    {}
+func (AssessChangeImpactWithEvidenceCall) IsWorkflowCall() {}
+
+// ChangeImpactEvidenceReply represents SysengUC12Interface::ChangeImpactEvidenceReply.
+type ChangeImpactEvidenceReply struct {
+	Kind                     ImpactChangeKind                                              `json:"kind"`
+	SnapshotId               *string                                                       `json:"snapshotId,omitempty"`
+	BaseSnapshotId           *string                                                       `json:"baseSnapshotId,omitempty"`
+	AppliedProposal          *ProposedImpactFacts                                          `json:"appliedProposal,omitempty"`
+	UnresolvedChangeEvidence modelvalue.List[string]                                       `json:"unresolvedChangeEvidence"`
+	Direct                   modelvalue.List[string]                                       `json:"direct"`
+	Downstream               modelvalue.List[contractsSysengBrokerCodeEvidence.ImpactPath] `json:"downstream"`
+	UnresolvedTargets        modelvalue.List[string]                                       `json:"unresolvedTargets"`
+	UnresolvedRelations      modelvalue.List[string]                                       `json:"unresolvedRelations"`
+	Incomplete               bool                                                          `json:"incomplete"`
+}
+
+func (ChangeImpactEvidenceReply) ModelType() string {
+	return "SysengUC12Interface::ChangeImpactEvidenceReply"
+}
+func (ChangeImpactEvidenceReply) IsWorkflowReply() {}
+
+// ImpactChangeKind represents SysengUC12Interface::ImpactChangeKind.
+type ImpactChangeKind string
+
+const (
+	ImpactChangeKindProposed  ImpactChangeKind = "proposed"
+	ImpactChangeKindCompleted ImpactChangeKind = "completed"
+)
+
+// ProposedImpactFacts represents SysengUC12Interface::ProposedImpactFacts.
+type ProposedImpactFacts struct {
+	IntroducedElements modelvalue.List[string]                    `json:"introducedElements"`
+	RemovedElements    modelvalue.List[string]                    `json:"removedElements"`
+	RemovedRelations   modelvalue.List[string]                    `json:"removedRelations"`
+	AddedRelations     modelvalue.List[ProposedImpactRelation]    `json:"addedRelations"`
+	Replacements       modelvalue.List[ProposedImpactReplacement] `json:"replacements"`
+}
+
+func (ProposedImpactFacts) ModelType() string { return "SysengUC12Interface::ProposedImpactFacts" }
+
+// ProposedImpactRelation represents SysengUC12Interface::ProposedImpactRelation.
+type ProposedImpactRelation struct {
+	Identity string `json:"identity"`
+	Origin   string `json:"origin"`
+	Affected string `json:"affected"`
+}
+
+func (ProposedImpactRelation) ModelType() string {
+	return "SysengUC12Interface::ProposedImpactRelation"
+}
+
+// ProposedImpactReplacement represents SysengUC12Interface::ProposedImpactReplacement.
+type ProposedImpactReplacement struct {
+	Supersedes  string                 `json:"supersedes"`
+	Replacement ProposedImpactRelation `json:"replacement"`
+}
+
+func (ProposedImpactReplacement) ModelType() string {
+	return "SysengUC12Interface::ProposedImpactReplacement"
+}
