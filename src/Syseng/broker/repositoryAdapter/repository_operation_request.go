@@ -7,6 +7,9 @@ import (
 )
 
 func validateRepositoryOperation(call contracts.RepositoryEvidenceCall) error {
+	if call.Uc12 != nil {
+		return validateImpactRequest(call)
+	}
 	if call.UseCaseId == goModuleUseCase || call.GoPackageDirectory != nil {
 		return validateGoModuleRequest(call)
 	}
