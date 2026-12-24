@@ -61,6 +61,7 @@ func catalogSession(t *testing.T, enabled bool, profile string, bind func(contex
 }
 
 func TestCatalogProfiles(t *testing.T) {
+	t.Setenv("SYSENG_ENABLE_UC12_EVIDENCE", "0")
 	for _, profile := range []string{"codex-desktop", "codex-cli", "claude-code"} {
 		t.Run(profile, func(t *testing.T) {
 			cases := catalogCases()
@@ -114,6 +115,7 @@ func TestCatalogProfiles(t *testing.T) {
 }
 
 func TestCatalogRejectsBeforeDispatch(t *testing.T) {
+	t.Setenv("SYSENG_ENABLE_UC12_EVIDENCE", "0")
 	cs := catalogSession(t, true, "claude-code", func(context.Context, any, string) (contracts.AgentAttempt, contracts.AgentDispatchPortPeer, error) {
 		t.Error("invalid request reached trusted binder")
 		return contracts.AgentAttempt{}, contracts.AgentDispatchPortPeer{}, fmt.Errorf("invalid")

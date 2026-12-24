@@ -21,7 +21,7 @@ type CatalogTool struct {
 	decode  func(json.RawMessage) (contracts.AgentCall, error)
 }
 
-var catalog = sync.OnceValue(newCatalog)
+var baseCatalog = sync.OnceValue(newCatalog)
 
 func CatalogTools() map[string]CatalogTool { return maps.Clone(catalog()) }
 
