@@ -16,7 +16,7 @@ import sys
 from tempfile import TemporaryDirectory
 
 import owner_evidence
-from check_owner_actions import assess_owners, OWNER_INPUTS
+from check_owner_actions import assess_owners, CASES, OWNER_INPUTS, RECORDS
 from check_traceability import action_package, model_digest, name, verification_packages
 from check_uc01_final_contracts import compare, declaration
 import check_uc12_contracts as uc12
@@ -169,6 +169,24 @@ def assess(previous, current, actions, witnesses):
             "unassessedCallbacks": sorted((counts[0].keys() | counts[1].keys()) - set(observed))}
 
 
+def qualified_owners(evidence):
+    # Only the reviewed UC01 operation witnesses apply to their current route.
+    # The old UC12 caller cannot establish the enriched invocation.
+    sites = sorted((package, case, *row) for (package, case), rows in CASES.items()
+                   if package == RECORDS for row in rows)
+    if verifier.digest(json.dumps(sites, separators=(",", ":")).encode()) != (
+            "5433c7d8fe7c10638cdfb84550cf92e2321a33b00db0861c4c1572f952b72826"):
+        raise ValueError("Unreviewed current owner operation or test selection")
+    eligible = {action for _, _, action, _, _ in sites}
+    result = {}
+    for action, proof in evidence.items():
+        if action in eligible:
+            if proof["model"] in result:
+                raise ValueError("Duplicate current owner action ID")
+            result[proof["model"]] = action
+    return result
+
+
 def input_digest(root):
     files = [root / p for p in ("go.mod", "go.sum", verifier.MANIFEST, "planning/go_binding_parser.go.txt")]
     for directory, pattern in (("model", "*.sysml"), ("src", "*.go"), ("tests", "*.go"),
@@ -216,6 +234,11 @@ def run(root, scratch, *, go="go", sysml="sysml", snapshot=None):
     evidence = assess_owners(root, str(go), actions, report["unmatchedActions"], sysml=sysml)
     report["ownerInputs"] = OWNER_INPUTS
     report["ownerOperations"] = evidence
+    owners = qualified_owners(evidence)
+    report["qualifiedOwners"] = owners
+    report["unresolvedActions"] = sorted(set(report["unmatchedActions"]) - set(owners.values()))
+    report["currentBindingCount"] = len({row["model"] for row in report["matchedRows"]} | owners.keys())
+    report["branchLimits"] = {"settleReply": "Authorized terminal no-write reply only."}
     report["actionsWithoutOwnerEvidence"] = sorted(set(report["unmatchedActions"]) - evidence.keys())
     report["goBuild"] = json.loads(verifier._run(
         [str(go), "env", "-json", "GOOS", "GOARCH", "CGO_ENABLED", "GOFLAGS", "GOWORK"], root))
@@ -239,8 +262,7 @@ def main():
         print(f"Invalid binding evidence: {error}", file=sys.stderr)
         return 2
     print(json.dumps(report, indent=2))
-    return int(any(report.get(k) for k in ("unmatchedActions", "unmatchedSites",
-                                          "unassessedCallbacks")))
+    return int(any(report[k] for k in ("unresolvedActions", "unmatchedSites", "unassessedCallbacks")))
 
 
 if __name__ == "__main__":

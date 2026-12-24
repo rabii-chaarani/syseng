@@ -69,3 +69,44 @@ class CurrentGateTest(unittest.TestCase):
             self.assertEqual(verify.call_args.kwargs["go"], "pinned-go")
             self.assertEqual(verify.call_args.kwargs["sysml"], "pinned-sysml")
             self.assertEqual(verify.call_args.kwargs["snapshot"][0], current.CURRENT_MODEL)
+
+
+class CurrentOwnerCreditTest(unittest.TestCase):
+    def setUp(self):
+        import check_owner_actions as owners
+        self.actions = {"a": {"qualifiedName": owners.REPLY + "::settleReply"},
+                        "b": {"qualifiedName": owners.IMPACT},
+                        "c": {"qualifiedName": "Other::alreadyBound"}}
+        self.rows = [{"kind": "interpreted", "model": "c"}]
+        self.evidence = {trace.name(e): {"model": key} for key, e in self.actions.items() if key != "c"}
+
+    def test_count_only_reviewed_current_owner_ids(self):
+        bindings = current.qualified_owners(self.evidence)
+        self.assertEqual(set(bindings), {"a"})
+        findings = trace.binding_findings(self.actions, self.rows, set(), model_sha256=current.CURRENT_MODEL,
+                                          owner_bindings=bindings)
+        self.assertEqual(len(findings), 1)
+        self.assertIn("1 production action", findings[0])
+        self.assertIn(trace.name(self.actions["b"]), findings[0])
+        self.assertNotIn("settleReply", findings[0])
+
+    def test_reject_retargeted_duplicate_or_historical_credit(self):
+        for model, key in ((current.CURRENT_MODEL, "b"), (current.CURRENT_MODEL, "c"),
+                           (current.CURRENT_MODEL, "stale"), ("old", "a")):
+            with self.subTest(model=model, key=key):
+                findings = trace.binding_findings(self.actions, self.rows, set(), model_sha256=model,
+                                                  owner_bindings={key: trace.name(self.actions["a"])})
+                self.assertTrue(any("invalid" in f.lower() for f in findings))
+
+    def test_unresolved_credit_does_not_clear_site_or_callback_findings(self):
+        report = {"unmatchedActions": ["old"], "unresolvedActions": [],
+                  "unmatchedSites": [{"installed": [], "current": [{}]}], "unassessedCallbacks": ["site"]}
+        self.assertEqual(len(trace.current_gaps(report)), 2)
+        report["unresolvedActions"] = ["still missing"]
+        self.assertEqual(len(trace.current_gaps(report)), 3)
+
+    def test_operation_must_match_reviewed_branch_and_test(self):
+        with patch.object(current, "CASES", {(current.RECORDS, "TestOther"): [
+                (trace.name(self.actions["a"]), "other.go", "return nil")]}):
+            with self.assertRaisesRegex(ValueError, "Unreviewed"):
+                current.qualified_owners(self.evidence)

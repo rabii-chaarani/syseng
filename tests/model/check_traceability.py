@@ -86,7 +86,7 @@ def action_package(element):
 
 
 def binding_findings(actions, bindings, verification_package_names, pr1_metadata=None, model_sha256=None,
-                     concrete_provider_sites=()):
+                     concrete_provider_sites=(), owner_bindings=None):
     findings = []
     rows = bindings or []
     action_ids = set(actions)
@@ -110,6 +110,15 @@ def binding_findings(actions, bindings, verification_package_names, pr1_metadata
         findings.append(f"{len(bound_ids & verification_ids)} verification-only action(s) have a production Go binding.")
 
     product_missing = production_ids - bound_ids
+    if owner_bindings:
+        if (not use_current_evidence(model_sha256, pr1_metadata is not None)
+                or not owner_bindings.keys() <= product_missing
+                or any(name(actions[k]) != value for k, value in owner_bindings.items())):
+            findings.append("Invalid current owner binding identity or revision.")
+        else:
+            product_missing.difference_update(owner_bindings)
+            print(f"Current implementation bindings: {len(production_ids - product_missing)}/{len(production_ids)} "
+                  f"including {len(owner_bindings)} reviewed owner operations.")
     if pr1_metadata is None:
         if product_missing:
             names = sorted(name(actions[key]) for key in product_missing)
@@ -170,7 +179,7 @@ def binding_findings(actions, bindings, verification_package_names, pr1_metadata
 
 
 def audit(graph, source_files, action_bindings=None, model_sources=(), root=None,
-          pr1_metadata=None, model_sha256=None, model_root=None, concrete_provider_sites=()):
+          pr1_metadata=None, model_sha256=None, model_root=None, concrete_provider_sites=(), owner_bindings=None):
     def authored(*types):
         return {
             key: element for key, element in graph.items()
@@ -250,7 +259,7 @@ def audit(graph, source_files, action_bindings=None, model_sources=(), root=None
             source_root = pr1_metadata["verificationOnlyDisposition"]["sourceRoot"]
         verification_owned = verification_packages(model_root or root, model_sources, source_root)
         gaps.extend(binding_findings(actions, action_bindings, verification_owned, pr1_metadata,
-                                     model_sha256, concrete_provider_sites))
+                                     model_sha256, concrete_provider_sites, owner_bindings))
 
     if gaps:
         print(f"\nOpen traceability findings: {len(gaps)}")
@@ -274,8 +283,9 @@ def current_gaps(report):
         gaps.append(f'{len(report["unmatchedSites"])} lifecycle sites differ from the installed tables.')
     if report["unassessedCallbacks"]:
         gaps.append(f'{len(report["unassessedCallbacks"])} provider callbacks lack execution evidence.')
-    if report["unmatchedActions"]:
-        gaps.append(f'{len(report["unmatchedActions"])} actions are outside the installed binding inventory.')
+    missing = report.get("unresolvedActions", report["unmatchedActions"])
+    if missing:
+        gaps.append(f'{len(missing)} production actions lack current binding evidence.')
     return gaps
 
 
@@ -358,11 +368,14 @@ def main():
         print(f"Whole-model traceability audit of {len(sources)} SysML files")
         result = audit(graph, sources_under_src, action_bindings, sources, root,
                        pr1_metadata, current_model_sha256, model_root=model_root,
-                       concrete_provider_sites=concrete_sites)
+                       concrete_provider_sites=concrete_sites,
+                       **({"owner_bindings": current["qualifiedOwners"]} if current is not None else {}))
         if current is not None:
             print(f'Current evidence for {current["model"]}, runtime {current["reviewedRuntime"]}')
             print(f'Handwritten owner operations exercised: {len(current["ownerOperations"])} '
                   f'of {len(current["unmatchedActions"])} outside the installed tables.')
+            for action, limit in current["branchLimits"].items():
+                print(f"  {action}: {limit}")
             for action in current["actionsWithoutOwnerEvidence"]:
                 print(f"  No separate execution witness: {action}")
             for gap in current_gaps(current):
