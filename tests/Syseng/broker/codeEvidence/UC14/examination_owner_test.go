@@ -284,7 +284,7 @@ func runMilestone5UC14Examination(t *testing.T, dispatch brokercontracts.Workflo
 	evidence := make(chan *brokercontracts.RepositoryEvidenceResult, 1)
 	updates := make(chan *brokercontracts.ProjectRecordUpdate, 1)
 	commits := make(chan *brokercontracts.StoreReceipt, 1)
-	staged := make(chan *brokercontracts.StagedWorkflowResult, 1)
+	staged := make(chan *brokercontracts.StagedWorkflowResult)
 	done := make(chan error, 1)
 	go func() {
 		done <- codeevidence.RunExaminationOwner(ctx, brokercontracts.WorkflowDispatchPort{
@@ -374,7 +374,7 @@ func runMilestone5UC14Validation(t *testing.T, dispatch brokercontracts.Workflow
 	records := make(chan *brokercontracts.ProjectRecordsResult, 1)
 	modelRequests := make(chan *brokercontracts.ModelEvidenceCall, len(observations)+1)
 	modelResults := make(chan *brokercontracts.ModelEvidenceResult, len(observations)+1)
-	staged := make(chan *brokercontracts.StagedWorkflowResult, 1)
+	staged := make(chan *brokercontracts.StagedWorkflowResult)
 	done := make(chan error, 1)
 	go func() {
 		done <- codeevidence.RunExaminationOwner(ctx, brokercontracts.WorkflowDispatchPort{
