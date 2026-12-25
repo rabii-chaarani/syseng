@@ -8,6 +8,7 @@ import (
 	"net"
 	"os"
 	"path/filepath"
+	"sync/atomic"
 
 	first "github.com/rabii-chaarani/syseng/src/Syseng/broker/internal/firstneeds"
 	"golang.org/x/sys/unix"
@@ -16,8 +17,14 @@ import (
 // The role images and directories are installed independently of the handoff.
 // A launch never takes an identity, inventory path or authority from argv.
 func (fs n1AuthorityFiles) installedRoles() ([3]n1RoleFile, error) {
+	if !excludedN1Directory(fs.controller) {
+		return [3]n1RoleFile{}, errInstallation
+	}
+	return fs.publicRoles()
+}
+func (fs n1AuthorityFiles) publicRoles() ([3]n1RoleFile, error) {
 	var hashes [3]n1RoleFile
-	if !excludedN1Directory(fs.authority) || !excludedN1Directory(fs.controller) {
+	if !excludedN1Directory(fs.authority) {
 		return hashes, errInstallation
 	}
 	for _, parent := range []string{"/", "/private", "/private/var", "/private/var/db", fs.install} {
@@ -91,23 +98,32 @@ func (fs n1AuthorityFiles) inventory() ([]byte, error) {
 
 // SuperviseN1Enrollment runs only in the one-shot installer, after directly
 // launching the controller. Its inherited descriptor is not a peer credential.
-func SuperviseN1Enrollment(ctx context.Context, pipe *net.UnixConn, child int) error {
+func SuperviseN1Enrollment(ctx context.Context, pipe *net.UnixConn, child int) (*N1InstallGrant, error) {
 	if ctx == nil || ctx.Err() != nil || pipe == nil || os.Geteuid() != 0 || os.Getegid() != 0 {
-		return errInstallation
+		return nil, errInstallation
 	}
 	fs := installedN1Files()
 	live, err := fs.pinLaunch(os.Getpid(), child)
 	if err != nil {
-		return err
+		return nil, err
 	}
 	inventory, err := fs.inventory()
 	if err != nil {
-		return err
+		return nil, err
 	}
 	if err = bindN1Lifetime(ctx, pipe); err != nil {
-		return err
+		return nil, err
 	}
-	return fs.supervise(ctx, pipe, inventory, live)
+	if err = fs.supervise(ctx, pipe, inventory, live); err != nil {
+		return nil, err
+	}
+	h := n1Handoff{pipe, ctx, live}
+	c, err := fs.readCurrent(inventory)
+	if err != nil || !h.active() {
+		return nil, errInstallation
+	}
+	current := func() bool { return h.active() && fs.verifySupplied(c, inventory) == nil }
+	return &N1InstallGrant{controller: h, requested: new(atomic.Bool), bound: new(atomic.Pointer[N1Launch]), used: new(atomic.Bool), child: child, receipt: c.Anchor.TransitionDigest, current: current}, nil
 }
 
 func bindN1Lifetime(ctx context.Context, pipe *net.UnixConn) error {

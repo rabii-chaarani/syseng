@@ -1,6 +1,7 @@
 package firstneeds
 
 import (
+	"context"
 	"database/sql"
 	"sync"
 )
@@ -14,4 +15,5 @@ type Controller struct {
 	peers            [2]Endpoint
 	control, journal *sql.DB
 	mu               sync.Mutex
+	acquire          func(context.Context) (func(), error)
 }

@@ -31,11 +31,18 @@ func (s *PolicyStore) firstFenceDraft(ctx context.Context, a api.AgentAttempt, c
 		return bc.UC01DraftWriteDispositionNoAttempt, err
 	}
 	defer tx.Rollback()
+	if err := s.checkHead(ctx, tx, false); err != nil {
+		return bc.UC01DraftWriteDispositionNoAttempt, err
+	}
 	if err := firstPolicy(ctx, tx, a, check); err != nil {
 		return bc.UC01DraftWriteDispositionNoAttempt, err
 	}
 	write := &draftWriteTracker{tx: tx}
-	if err := use(write); err != nil {
+	err = use(write)
+	if err == nil {
+		err = s.checkHead(ctx, tx, true)
+	}
+	if err != nil {
 		rollbackErr := tx.Rollback()
 		if !write.attempted {
 			return bc.UC01DraftWriteDispositionNoAttempt, err

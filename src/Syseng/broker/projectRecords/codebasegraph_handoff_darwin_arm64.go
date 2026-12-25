@@ -76,10 +76,10 @@ func (h n1Handoff) expect(kind byte, data []byte) bool {
 
 type n1LiveCommission struct {
 	n1Handoff
-	files       n1AuthorityFiles
-	nonce       [32]byte
-	publishOnce atomic.Bool
-	key         ed25519.PrivateKey
+	files                             n1AuthorityFiles
+	nonce                             [32]byte
+	publishOnce, published, confirmed atomic.Bool
+	key                               ed25519.PrivateKey
 }
 
 // An installer connection alone cannot reestablish lost or partial state.
@@ -182,5 +182,6 @@ func (c *N1Commission) Publish(ctx context.Context, candidate N1Candidate, peer 
 	if err != nil || !bytes.Equal(saved.Package, candidate.Package) {
 		return errInstallation
 	}
+	l.published.Store(true)
 	return nil
 }

@@ -25,6 +25,11 @@ func (c *Controller) Renew(ctx context.Context, root ed25519.PublicKey, r Renewa
 		return err
 	}
 	defer tx.Rollback()
+	release, err := c.effect(ctx)
+	if err != nil {
+		return err
+	}
+	defer release()
 	if err = c.verifyRenewal(ctx, tx, root, r); err != nil {
 		return err
 	}

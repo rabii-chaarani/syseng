@@ -5,7 +5,7 @@ from hashlib import sha256
 from owner_evidence import BROKER, operation, run_case
 
 
-OWNER_INPUTS = "03f14610ad6f85639b7d49ee810d4cb7bd8eef2ceece07cfa47e4f4340809d67"
+OWNER_INPUTS = "07a7e86d351acdc56d5b97648743224359327cb418b00c55855952c61d5ca73c"
 REVIEW = "SysengUC01ScenarioAgreementOwner::ProcessProtectedScenarioReview"
 PROJECTION = "SysengUC01ScenarioAgreementRetirement::ProjectScenario"
 RETIREMENT = "SysengUC01ScenarioRetirementOwner::"

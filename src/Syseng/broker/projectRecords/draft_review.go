@@ -31,6 +31,9 @@ func (w DraftWriter) Review(ctx context.Context, caller api.AuthenticatedCaller,
 		return err
 	}
 	defer tx.Rollback()
+	if err := s.checkHead(ctx, tx, false); err != nil {
+		return err
+	}
 	id, _, err := currentDraftRules(ctx, tx, w.Path, w.Anchor, bc.UC01AffectedDraft{Candidate: bc.UC01DraftCandidate{Base: r.Source.Base}})
 	if err != nil || id.EngineerPrincipalId != caller.PrincipalId {
 		return errDraftDenied
@@ -39,7 +42,7 @@ func (w DraftWriter) Review(ctx context.Context, caller api.AuthenticatedCaller,
 	if err != nil || row == nil || !reflect.DeepEqual(row.Receipt.Registration, r) || row.Receipt.RegisteredLedger == nil || row.Receipt.RegisteredDesignVersion == nil {
 		return errDraftDenied
 	}
-	return settleRegistered(ctx, tx, p, id, row.Receipt, apply)
+	return s.settleRegistered(ctx, tx, p, id, row.Receipt, apply)
 }
 
 // A consumed review can record a protected reopening only against the
@@ -50,7 +53,7 @@ type approvalCheckpoint struct {
 	Ledger  bc.UC01ReviewLedger
 }
 
-func settleRegistered(ctx context.Context, tx *sql.Tx, p string, authority bc.UC01DraftPolicyIdentity, r bc.UC01DraftValidationRegistrationReceipt, apply func(*bc.UC01ReviewLedger, []byte, []string) ([]byte, error)) error {
+func (s *PolicyStore) settleRegistered(ctx context.Context, tx *sql.Tx, p string, authority bc.UC01DraftPolicyIdentity, r bc.UC01DraftValidationRegistrationReceipt, apply func(*bc.UC01ReviewLedger, []byte, []string) ([]byte, error)) error {
 	const kind = "uc01-managed-review"
 	reg := r.Registration
 	schedule, err := readRecord[firstSchedule](ctx, tx, p, "", "", "uc01-draft-stage-schedule", "current")
@@ -139,6 +142,9 @@ func settleRegistered(ctx context.Context, tx *sql.Tx, p string, authority bc.UC
 		rows = append(rows, designRow{correctionRecord, "current", *change})
 	}
 	if err := writeDesignRows(ctx, tx, p, rows); err != nil {
+		return err
+	}
+	if err := s.checkHead(ctx, tx, true); err != nil {
 		return err
 	}
 	return tx.Commit()

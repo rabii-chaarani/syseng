@@ -22,6 +22,9 @@ func (c *Controller) verifyRenewal(ctx context.Context, tx *sql.Tx, root ed25519
 	if err = tx.QueryRowContext(ctx, "SELECT receipt FROM activation WHERE project=?", c.spec.Caller.ProjectId).Scan(&receipt); err != nil {
 		return err
 	}
+	if (c.acquire != nil || n1Scoped(c.spec)) && (!receipt.Valid || receipt.String == "") {
+		return ErrUnverified
+	}
 	if receipt.String != r.Receipt {
 		return ErrUnverified
 	}

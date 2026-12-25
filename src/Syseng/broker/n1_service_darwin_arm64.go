@@ -22,7 +22,10 @@ func ServeN1Enrollment(ctx context.Context, listener *net.UnixListener) error {
 	}
 	defer permit.Close()
 	controller := n1Controller{permit: permit, read: pr.CurrentN1Receipt, publish: permit.Publish}
-	return controller.accept(ctx, listener)
+	if err := controller.accept(ctx, listener); err != nil {
+		return err
+	}
+	return permit.ConfirmLaunch()
 }
 
 // ServeN1Readback is a distinct operation. It never opens the controller's

@@ -3,9 +3,11 @@
 package projectRecords
 
 import (
+	"context"
 	"crypto/ed25519"
 	"crypto/rand"
 	"encoding/json"
+	first "github.com/rabii-chaarani/syseng/src/Syseng/broker/internal/firstneeds"
 	"os"
 	"path/filepath"
 
@@ -13,6 +15,8 @@ import (
 )
 
 type n1AuthorityFiles struct {
+	stores                                             func() (n1StorePins, error)
+	lock                                               func(context.Context, first.N1LockID, bool) (func(), error)
 	images                                             func() ([3]n1RoleFile, error)
 	install, authority, controller                     string
 	adminID, adminGroup, controllerID, controllerGroup int
@@ -27,6 +31,8 @@ func installedN1Files() n1AuthorityFiles {
 		controller:   "/private/var/db/syseng-codebasegraph-controller",
 		controllerID: 462, controllerGroup: 462, boot: n1BootID}
 	fs.images = fs.installedRoles
+	fs.stores = fs.storagePins
+	fs.lock = first.LockN1Effect
 	return fs
 }
 
@@ -34,6 +40,7 @@ const n1PatchDigest = "3208e7e94605be9368e612c06e6e8d28091195b2cf635a938158fcc3e
 const n1EntryDigest = "1a455f81f17afc54976ffd388bc3fb238005e5ee294d6f5b083af5d1b146e49f"
 
 type n1PermitRecord struct {
+	Stores                                        n1StorePins
 	Images                                        [3]n1RoleFile
 	EntryDigest, PatchDigest                      string
 	ID, Boot, Project, Snapshot, Entry, Inventory string
@@ -75,7 +82,11 @@ func (fs n1AuthorityFiles) createPermit(root ed25519.PublicKey, inventory []byte
 	if err != nil {
 		return err
 	}
-	p := n1PermitRecord{Images: images, EntryDigest: n1EntryDigest, PatchDigest: n1PatchDigest, ID: rand.Text(), Boot: boot, Project: pilotProject, Snapshot: pilotSnapshot, Entry: pilotEntry,
+	pins, err := fs.stores()
+	if err != nil {
+		return err
+	}
+	p := n1PermitRecord{Stores: pins, Images: images, EntryDigest: n1EntryDigest, PatchDigest: n1PatchDigest, ID: rand.Text(), Boot: boot, Project: pilotProject, Snapshot: pilotSnapshot, Entry: pilotEntry,
 		Generation: 1, Device: metadata.Dev, Inode: metadata.Ino, Inventory: pilotInventory, Root: root}
 	data, err := json.Marshal(p)
 	if err != nil {
@@ -92,7 +103,7 @@ func (fs n1AuthorityFiles) createPermit(root ed25519.PublicKey, inventory []byte
 	return publishN1File(filepath.Join(fs.authority, "permit"), data, 0444, check)
 }
 
-func (fs n1AuthorityFiles) permit() (n1PermitRecord, string, error) {
+func (fs n1AuthorityFiles) registered() (n1PermitRecord, string, error) {
 	var empty n1PermitRecord
 	st, err := fs.ready()
 	if err != nil {
@@ -112,9 +123,17 @@ func (fs n1AuthorityFiles) permit() (n1PermitRecord, string, error) {
 	if err != nil || boot == "" || p.Boot != boot {
 		return empty, "", errInstallation
 	}
+	return p, draftDigest(data), nil
+}
+
+func (fs n1AuthorityFiles) permit() (n1PermitRecord, string, error) {
+	p, digest, err := fs.registered()
+	if err != nil {
+		return n1PermitRecord{}, "", err
+	}
 	images, err := fs.images()
 	if err != nil || p.Images != images || p.EntryDigest != n1EntryDigest || p.PatchDigest != n1PatchDigest {
-		return empty, "", errInstallation
+		return n1PermitRecord{}, "", errInstallation
 	}
-	return p, draftDigest(data), nil
+	return p, digest, nil
 }

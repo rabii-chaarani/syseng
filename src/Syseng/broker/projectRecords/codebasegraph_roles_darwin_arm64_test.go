@@ -11,7 +11,7 @@ func TestN1NoAmbientInstaller(t *testing.T) {
 	if _, err := AcceptN1Commission(t.Context()); err == nil {
 		t.Fatal("ambient process obtained installer authority")
 	}
-	if SuperviseN1Enrollment(t.Context(), nil, 0) == nil {
+	if grant, err := SuperviseN1Enrollment(t.Context(), nil, 0); err == nil || grant != nil {
 		t.Fatal("missing private handoff accepted")
 	}
 	if _, err := CurrentN1Receipt(t.Context()); err == nil {

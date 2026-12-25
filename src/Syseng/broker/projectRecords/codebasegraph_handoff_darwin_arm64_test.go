@@ -6,6 +6,7 @@ import (
 	"bytes"
 	"context"
 	"crypto/ed25519"
+	first "github.com/rabii-chaarani/syseng/src/Syseng/broker/internal/firstneeds"
 	"golang.org/x/sys/unix"
 	"net"
 	"os"
@@ -30,9 +31,10 @@ func TestN1PrivateHandoff(t *testing.T) {
 }
 
 func n1TestDirs(t *testing.T) n1AuthorityFiles {
-	fs := n1AuthorityFiles{images: func() ([3]n1RoleFile, error) {
-		return [3]n1RoleFile{{Hash: "installer"}, {Hash: "controller"}, {Hash: "engineer"}}, nil
-	}, install: t.TempDir(), authority: t.TempDir(), controller: t.TempDir(), adminID: os.Geteuid(), controllerID: os.Geteuid(), adminGroup: os.Getegid(), controllerGroup: os.Getegid(), boot: n1BootID}
+	fs := n1AuthorityFiles{stores: func() (n1StorePins, error) { return n1StorePins{Lock: first.N1LockID{Ino: 1}}, nil },
+		lock: func(context.Context, first.N1LockID, bool) (func(), error) { return func() {}, nil }, images: func() ([3]n1RoleFile, error) {
+			return [3]n1RoleFile{{Hash: "installer"}, {Hash: "controller"}, {Hash: "engineer"}}, nil
+		}, install: t.TempDir(), authority: t.TempDir(), controller: t.TempDir(), adminID: os.Geteuid(), controllerID: os.Geteuid(), adminGroup: os.Getegid(), controllerGroup: os.Getegid(), boot: n1BootID}
 	for _, dir := range []string{fs.install, fs.authority, fs.controller} {
 		if err := os.Chown(dir, -1, os.Getegid()); err != nil {
 			t.Fatal(err)

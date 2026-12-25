@@ -18,6 +18,11 @@ func (c *Controller) withLease(ctx context.Context, q Request, g Grant, use func
 		}
 		defer end()
 		defer tx.Rollback()
+		release, err := c.effect(ctx)
+		if err != nil {
+			return err
+		}
+		defer release()
 		if err = c.inspect(ctx, tx); err != nil {
 			return err
 		}
@@ -28,6 +33,15 @@ func (c *Controller) withLease(ctx context.Context, q Request, g Grant, use func
 		return err
 	}
 	defer endLease(&tx)
+	release, err := c.effect(ctx)
+	if err != nil {
+		return err
+	}
+	defer func() {
+		if release != nil {
+			release()
+		}
+	}()
 	if err = c.inspect(ctx, tx); err != nil {
 		return err
 	}
@@ -39,9 +53,15 @@ func (c *Controller) withLease(ctx context.Context, q Request, g Grant, use func
 			if err := c.spend(ctx, tx, q, k); err != nil {
 				return err
 			}
+			release()
+			release = nil
 			// Reacquire and recheck after the independent durable commit. A
 			// revocation in this gap must suppress the Records writer.
 			tx, err = c.control.BeginTx(ctx, nil)
+			if err != nil {
+				return err
+			}
+			release, err = c.effect(ctx)
 			if err != nil {
 				return err
 			}

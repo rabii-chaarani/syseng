@@ -54,15 +54,38 @@ func (fs n1AuthorityFiles) readCandidate(inventory []byte) (N1Candidate, []byte,
 	if err != nil {
 		return empty, nil, err
 	}
-	permit, err := fs.validCandidate(c, inventory)
-	if err != nil {
-		return empty, nil, err
-	}
-	record, err := json.Marshal(n1ReceiptRecord{permit, draftDigest(data), c.Anchor.TransitionDigest})
+	record, err := fs.receiptFor(c, inventory)
 	return c, record, err
 }
 
+func (fs n1AuthorityFiles) receiptFor(c N1Candidate, inventory []byte) ([]byte, error) {
+	permit, err := fs.validCandidate(c, inventory)
+	if err != nil {
+		return nil, err
+	}
+	data, err := json.Marshal(c)
+	if err != nil {
+		return nil, err
+	}
+	return json.Marshal(n1ReceiptRecord{permit, draftDigest(data), c.Anchor.TransitionDigest})
+}
+
+// The broker receives a public candidate on its private handoff. It
+// cannot traverse the controller's private directory to read one.
+func (fs n1AuthorityFiles) verifySupplied(c N1Candidate, inventory []byte) error {
+	want, err := fs.receiptFor(c, inventory)
+	if err != nil {
+		return err
+	}
+	return fs.matchCurrent(want)
+}
+
 func (fs n1AuthorityFiles) commit(ctx context.Context, challenge [32]byte, inv []byte, live func() bool) error {
+	release, err := fs.exclusive(ctx)
+	if err != nil {
+		return err
+	}
+	defer release()
 	c, receipt, err := fs.readCandidate(inv)
 	if err != nil || c.Consent.Challenge != challenge {
 		return errInstallation
@@ -87,16 +110,23 @@ func (fs n1AuthorityFiles) readCurrent(inventory []byte) (N1Candidate, error) {
 	if err != nil {
 		return N1Candidate{}, err
 	}
-	got, err := fs.readPublic("current")
-	if err != nil || !bytes.Equal(want, got) {
-		return N1Candidate{}, errInstallation
-	}
-	witness, err := fs.readPublic("synced")
-	if err != nil || string(witness) != draftDigest(got) {
-		return N1Candidate{}, errInstallation
-	}
-	if _, _, err = fs.permit(); err != nil {
+	if err := fs.matchCurrent(want); err != nil {
 		return N1Candidate{}, err
 	}
 	return candidate, nil
+}
+
+func (fs n1AuthorityFiles) matchCurrent(want []byte) error {
+	got, err := fs.readPublic("current")
+	if err != nil || !bytes.Equal(want, got) {
+		return errInstallation
+	}
+	witness, err := fs.readPublic("synced")
+	if err != nil || string(witness) != draftDigest(got) {
+		return errInstallation
+	}
+	if _, _, err = fs.permit(); err != nil {
+		return err
+	}
+	return nil
 }

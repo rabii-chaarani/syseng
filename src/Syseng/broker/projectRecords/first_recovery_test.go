@@ -46,12 +46,16 @@ func provisionFirstOnBase(t *testing.T, s *PolicyStore, a api.AgentAttempt, base
 	if err := saveRecord(t.Context(), s.db, a.Caller.ProjectId, "", "", "uc01-first-state", "current", st); err != nil {
 		t.Fatal(err)
 	}
+	return st, firstTestCreation(st, a)
+}
+
+func firstTestCreation(st firstState, a api.AgentAttempt) bc.UC01FirstNeedsCreate {
 	pending := []string{"Needs", "Use cases", "Requirements and verification planning", "Behaviour, architecture and interfaces", "Completed verification cases"}
 	schedule := bc.UC01DraftStageSchedule{EffectiveOrder: append(pending, "Final validation"), PendingStages: pending, FinalStage: "Final validation"}
 	k := bc.UC01FirstNeedsEffectKey{Exchange: bc.EvidenceExchange{InvocationId: "start", RequestId: "create"}, Caller: a.Caller, EffectId: "effect", AdmittedAttemptId: a.AttemptId, InterviewFingerprint: *a.RequestFingerprint, Schedule: schedule, Base: st.Base, ProofId: st.ProofID, ProofRevision: st.ProofRevision, PolicyRevision: st.PolicyRevision, ReservationId: "slot"}
 	ad := bc.UC01FirstNeedsWriterAdmission{Key: k, ExpectedFirstStateVersion: st.Version}
 	ad.ManagedSession.Exchange = k.Exchange
-	return st, bc.UC01FirstNeedsCreate{Admission: ad}
+	return bc.UC01FirstNeedsCreate{Admission: ad}
 }
 
 func TestFirstRecovery(t *testing.T) {

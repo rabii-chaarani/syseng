@@ -26,7 +26,13 @@ func TestN1RegisteredInventoryAndCommit(t *testing.T) {
 		t.Fatal("registered inventory rejected", err)
 	}
 	checkStaleConsent(t, w, c, b, inv)
-	raw, err := os.ReadFile(filepath.Join(dir, "proposal.json"))
+	a, o := pilotObservation(t, w, pilotFiles(t))
+	checkN1Transaction(t, w, a, o)
+}
+
+func pilotFiles(t *testing.T) []bc.SourceFile {
+	t.Helper()
+	raw, err := os.ReadFile(filepath.Join(os.Getenv("SYSENG_TEST_N1_DIR"), "proposal.json"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -34,8 +40,7 @@ func TestN1RegisteredInventoryAndCommit(t *testing.T) {
 	if err := json.Unmarshal(raw, &call); err != nil || call.Draft == nil {
 		t.Fatal("missing draft", err)
 	}
-	a, o := pilotObservation(t, w, []bc.SourceFile(call.Draft.Files))
-	checkN1Transaction(t, w, a, o)
+	return []bc.SourceFile(call.Draft.Files)
 }
 
 func checkStaleConsent(t *testing.T, w DraftWriter, c CodebaseGraphConsent, b, inv []byte) {
@@ -102,7 +107,12 @@ func pilotObservation(t *testing.T, w DraftWriter, files []bc.SourceFile) (api.A
 	if err != nil {
 		t.Fatal(err)
 	}
+	return a, pilotN1Draft(files, *receipt.CommittedDesignVersion)
+}
+
+func pilotN1Draft(files []bc.SourceFile, version string) DraftObservation {
+	work := pilotTestWork()
 	rev := api.UC01RevisionBinding{StageName: "Needs", RevisionKey: "n1", Fingerprint: expectedOverlay}
-	source := bc.UC01WorkingDraftSource{Base: state.Base, Revision: rev, Overlay: files}
-	return a, DraftObservation{Work: work, Draft: api.UC01Draft{DraftId: "n1", Revision: rev, Slices: work.CandidateSlices, InputsObserved: true}, Commit: bc.UC01WorkingDraftSourceCommit{ExpectedDesignVersion: *receipt.CommittedDesignVersion, Source: source}}
+	source := bc.UC01WorkingDraftSource{Base: work.Candidate.Base, Revision: rev, Overlay: files}
+	return DraftObservation{Work: work, Draft: api.UC01Draft{DraftId: "n1", Revision: rev, Slices: work.CandidateSlices, InputsObserved: true}, Commit: bc.UC01WorkingDraftSourceCommit{ExpectedDesignVersion: version, Source: source}}
 }

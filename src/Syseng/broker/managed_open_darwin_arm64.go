@@ -14,6 +14,7 @@ import (
 )
 
 type managedInstallation struct {
+	lifetime         context.Context
 	spec             first.InstallSpec
 	reader           *repo.ImmutableGitReader
 	serving          sync.Mutex

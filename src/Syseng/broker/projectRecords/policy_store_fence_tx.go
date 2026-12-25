@@ -32,6 +32,9 @@ func runCurrentPolicyFence(
 			err = errors.Join(err, rollbackErr)
 		}
 	}()
+	if err := store.checkHead(ctx, tx, false); err != nil {
+		return false, err
+	}
 	policy, err := readCurrentAttemptPolicy(ctx, tx, attempt.Caller, attempt.Operation)
 	if err != nil || policy == nil {
 		return false, err
