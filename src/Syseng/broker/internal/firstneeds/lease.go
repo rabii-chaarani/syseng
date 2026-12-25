@@ -45,3 +45,11 @@ func endLease(tx **sql.Tx) {
 		(*tx).Rollback()
 	}
 }
+
+// WithActive serializes engineer settlement with revocation and renewal.
+// Agent submissions still require WithVerified and both live role proofs.
+func (c *Controller) WithActive(ctx context.Context, use func() error) error {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	return c.withLease(ctx, Request{}, Grant{}, func(Grant) error { return use() })
+}

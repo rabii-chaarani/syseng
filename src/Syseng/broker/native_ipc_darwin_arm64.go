@@ -27,6 +27,7 @@ type UnixHandlers struct {
 	EngineerReview   unixHandler
 
 	dedicatedAgentDispatch bool
+	dedicatedNeedsReview   bool
 	liveSourceDispatch     bool
 }
 

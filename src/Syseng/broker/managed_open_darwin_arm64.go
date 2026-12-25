@@ -15,6 +15,8 @@ import (
 
 type managedInstallation struct {
 	spec             first.InstallSpec
+	reader           *repo.ImmutableGitReader
+	serving          sync.Mutex
 	store            *pr.PolicyStore
 	controller       *first.Controller
 	journal, control *sql.DB
@@ -35,8 +37,10 @@ func openManaged(ctx context.Context, root ed25519.PublicKey, s first.InstallSpe
 	if err != nil {
 		control.Close()
 		journal.Close()
+		return nil, err
 	}
-	return inst, err
+	inst.reader = reader
+	return inst, nil
 }
 
 func activateManaged(ctx context.Context, s first.InstallSpec, peers [2]first.Peer, control, journal *sql.DB) (*managedInstallation, error) {

@@ -26,7 +26,7 @@ type sourcePublicationAuthority struct {
 	used         atomic.Bool
 	firstStarted atomic.Bool
 	draft        bool
-	draftSettled atomic.Bool
+	draftSettled atomic.Pointer[contracts.DesignReply]
 	evidence     atomic.Pointer[SourcePublicationEvidence]
 }
 

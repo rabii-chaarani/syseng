@@ -49,6 +49,7 @@ const (
 
 type nativeGoSourceRoutes struct {
 	managed     *gateway.ManagedFirstUse
+	needs       *nativeNeeds
 	draftWriter *projectrecords.DraftWriter
 	attempts    *CodexAttemptRoutes
 	providers   nativeGoProviders

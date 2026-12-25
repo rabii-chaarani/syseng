@@ -14,17 +14,25 @@ func serveNativeGoSourceSockets(parent context.Context, cfg NativeGoSourceConfig
 		cancel()
 		listeners.Wait()
 	}()
-	started, stopped := make(chan struct{}, 2), make(chan error, 2)
-	markReady := func() { started <- struct{}{} }
-	listeners.Go(func() {
-		handlers := UnixHandlers{HostObservation: NewCodexObservationHandler(routes.attempts.Observe)}
-		stopped <- serveUnix(ctx, cfg.ObservationSocket, enrolledSourcePeer("host", cfg.HostPID, cfg.UID, cfg.Caller), handlers, markReady)
-	})
-	listeners.Go(func() {
-		stopped <- serveUnix(ctx, cfg.DispatchSocket, enrolledSourcePeer("adapter", cfg.AdapterPID, cfg.UID, cfg.Caller), routes.dispatchHandlers(cfg), markReady)
-	})
-	if err := awaitNativeSourceSockets(ctx, started, stopped); err != nil {
+	peers, err := routes.nativeListeners(cfg)
+	if err != nil {
 		return err
+	}
+	count := len(peers)
+	started, stopped := make(chan struct{}, count), make(chan error, count)
+	for _, p := range peers {
+		listeners.Go(func() {
+			stopped <- serveUnix(ctx, p.path, p.resolve, p.handlers, func() { started <- struct{}{} })
+		})
+	}
+	if err := awaitNativeSourceSockets(ctx, started, stopped, count); err != nil {
+		return err
+	}
+	if n := routes.needs; n != nil {
+		if err := n.activate(ctx); err != nil {
+			return err
+		}
+		defer n.ready.Store(false)
 	}
 	if err := ready(); err != nil {
 		return err
@@ -37,8 +45,8 @@ func serveNativeGoSourceSockets(parent context.Context, cfg NativeGoSourceConfig
 	}
 }
 
-func awaitNativeSourceSockets(ctx context.Context, started <-chan struct{}, stopped <-chan error) error {
-	for range 2 {
+func awaitNativeSourceSockets(ctx context.Context, started <-chan struct{}, stopped <-chan error, count int) error {
+	for range count {
 		select {
 		case <-started:
 		case err := <-stopped:
@@ -48,4 +56,26 @@ func awaitNativeSourceSockets(ctx context.Context, started <-chan struct{}, stop
 		}
 	}
 	return ctx.Err()
+}
+
+type nativeListener struct {
+	path     string
+	resolve  unixPeerResolver
+	handlers UnixHandlers
+}
+
+func (routes nativeGoSourceRoutes) nativeListeners(cfg NativeGoSourceConfig) ([]nativeListener, error) {
+	peers := []nativeListener{
+		{cfg.ObservationSocket, enrolledSourcePeer("host", cfg.HostPID, cfg.UID, cfg.Caller), UnixHandlers{HostObservation: NewCodexObservationHandler(routes.attempts.Observe)}},
+		{cfg.DispatchSocket, enrolledSourcePeer("adapter", cfg.AdapterPID, cfg.UID, cfg.Caller), routes.dispatchHandlers(cfg)},
+	}
+	if n := routes.needs; n != nil {
+		handlers := UnixHandlers{dedicatedNeedsReview: true}
+		handlers.SetEngineerReviewHandler(n.review)
+		if handlers.EngineerReview == nil {
+			return nil, errNeedsUnavailable
+		}
+		peers = append(peers, nativeListener{n.socket, n.resolve, handlers})
+	}
+	return peers, nil
 }

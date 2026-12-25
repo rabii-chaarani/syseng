@@ -36,3 +36,10 @@ func marshalTypedRequestID(id any) ([]byte, error) {
 		return nil, errInvalidRequestID
 	}
 }
+
+// MatchesSession checks the session frame shared by both native channels.
+func MatchesSession(session, attempt string) bool {
+	var parts []string
+	return ValidSessionID(session) && json.Unmarshal([]byte(attempt), &parts) == nil &&
+		len(parts) == 2 && parts[0] == session && parts[1] != ""
+}

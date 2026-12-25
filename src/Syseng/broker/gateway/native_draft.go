@@ -14,8 +14,8 @@ import (
 
 var errNativeDraft = errors.New("native draft settlement unavailable")
 
-// SettleNativeDraft consumes the edit side of this admission. Only the
-// terminal no-write blocker is publishable while native inventory is absent.
+// SettleNativeDraft consumes the edit side of an ordinary admission.
+// Only the no-write blocker is publishable without a managed installation.
 func (p *SourcePublication) SettleNativeDraft(ctx context.Context, call api.DesignCall, policy CurrentSourcePolicy, records dc.DraftRecords) (*bc.StagedWorkflowResult, bc.UC01DraftWriteDisposition, error) {
 	noWrite := bc.UC01DraftWriteDispositionNoAttempt
 	if !p.canPrepareDraft(ctx, policy) {
@@ -32,7 +32,7 @@ func (p *SourcePublication) SettleNativeDraft(ctx context.Context, call api.Desi
 		return nil, noWrite, errNativeDraft
 	}
 	// Only the protected preparation read is available on this deployment.
-	// The native broker has no trusted slice and input-read inventory.
+	// The ordinary configuration cannot supply inventory or a review listener.
 	design := dc.GovernedDesign{Enabled: true, Records: records, Admission: draftAdmission(ctx, a.attempt, a.invocationID)}
 	_, review, write, ownerErr := design.SubmitWithDisposition(ctx, copiedAttempt(a.attempt), frozen, check)
 	if !errors.Is(ownerErr, designwork.ErrDraftPrerequisiteMissing) || review != nil || write != noWrite || !p.canStageDraft(ctx) {
@@ -42,6 +42,6 @@ func (p *SourcePublication) SettleNativeDraft(ctx context.Context, call api.Desi
 	if err != nil {
 		return nil, write, err
 	}
-	p.authority.draftSettled.Store(true)
+	p.authority.draftSettled.Store(&reply)
 	return &bc.StagedWorkflowResult{Reply: reply, Effects: []bc.StagedEffect{effect}}, write, nil
 }

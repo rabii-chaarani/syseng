@@ -70,3 +70,17 @@ func draftAllowed(r bc.UC01EditRules) bool {
 	}
 	return r.HasAllowRule
 }
+
+// DraftEngineer resolves the signer of the active policy from the protected store.
+func (w DraftWriter) DraftEngineer(ctx context.Context, base bc.BoundModelSelection) (string, error) {
+	if w.Store == nil {
+		return "", errDraftDenied
+	}
+	w.Store.mu.RLock()
+	defer w.Store.mu.RUnlock()
+	if !w.Store.live || w.Store.db == nil {
+		return "", errDraftDenied
+	}
+	id, _, err := currentDraftRules(ctx, w.Store.db, w.Path, w.Anchor, bc.UC01AffectedDraft{Candidate: bc.UC01DraftCandidate{Base: base}})
+	return id.EngineerPrincipalId, err
+}

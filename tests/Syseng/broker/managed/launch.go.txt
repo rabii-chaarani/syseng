@@ -45,6 +45,10 @@ func launchRole(t *testing.T, f *installCase, role string) *proofProcess {
 	ctx, cancel := context.WithTimeout(context.Background(), 45*time.Second)
 	cmd := exec.CommandContext(ctx, os.Args[0], "-test.run=^TestManagedRoleChild$")
 	cmd.Env = []string{"SYSENG_ROLE_CHILD=" + role, "SYSENG_LAUNCH_ROOT=" + hex.EncodeToString(f.root), "SYSENG_LAUNCH_ID=" + f.spec.Installation, "SYSENG_EXPECTED_CALL=" + f.fp, "SYSENG_ROLE_SOCKET=" + path}
+	if control := os.Getenv("SYSENG_TEST_NEEDS_CONTROL"); control != "" {
+		cmd.Args[1] = "-test.run=^TestNativeNeedsPeer$"
+		cmd.Env = append(cmd.Env, "SYSENG_TEST_NEEDS_CONTROL="+control)
+	}
 	mustFirst(t, cmd.Start())
 	p := &proofProcess{cmd: cmd, role: role}
 	t.Cleanup(func() {
