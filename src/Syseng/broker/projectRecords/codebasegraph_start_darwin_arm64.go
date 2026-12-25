@@ -13,8 +13,11 @@ import (
 
 // Start never creates stores. A fresh session owns a single initial open.
 // Restart requires a signed transition from the retained activation.
-func (s *N1Stores) Start(ctx context.Context, peers [2]first.Peer, renewal *first.Renewal) (*N1Opened, error) {
-	if s == nil || ctx == nil || ctx.Err() != nil {
+func (s *N1Stores) Start(ctx context.Context, peers [2]first.Peer) (*N1Opened, error) {
+	return s.start(ctx, peers, nil, nil)
+}
+func (s *N1Stores) start(ctx context.Context, peers [2]first.Peer, renewal *first.Renewal, check n1DecisionCheck) (*N1Opened, error) {
+	if s == nil || s.launch.Restart != (renewal != nil) || ctx == nil || ctx.Err() != nil {
 		return nil, errInstallation
 	}
 	session := *s
@@ -40,6 +43,19 @@ func (s *N1Stores) Start(ctx context.Context, peers [2]first.Peer, renewal *firs
 			return nil, errInstallation
 		}
 		return release, nil
+	}
+	if renewal != nil {
+		release, e := guard(ctx)
+		if e != nil {
+			o.Close()
+			return nil, e
+		}
+		_, _, e = o.verifiedDecision(ctx, check)
+		release()
+		if e != nil {
+			o.Close()
+			return nil, e
+		}
 	}
 	if err = o.startController(ctx, s.spec, s.candidate.Anchor.Root, peers, renewal, guard); err != nil {
 		o.Close()
@@ -74,3 +90,19 @@ func (o *N1Opened) startController(ctx context.Context, next installation, root 
 }
 
 func (o *N1Opened) Records() (*PolicyStore, *sql.DB) { return o.policy, o.journal }
+
+// VerifyRestart never returns a policy store or exposes a business lane.
+func (s *N1Stores) VerifyRestart(ctx context.Context, peers [2]first.Peer, r first.Renewal, check n1DecisionCheck) error {
+	if s == nil || !s.launch.Restart || check == nil {
+		return errInstallation
+	}
+	o, err := s.start(ctx, peers, &r, check)
+	if err != nil {
+		return err
+	}
+	verified := o.VerifyN1Decision(ctx, check)
+	if e := o.Close(); e != nil {
+		return e
+	}
+	return verified
+}

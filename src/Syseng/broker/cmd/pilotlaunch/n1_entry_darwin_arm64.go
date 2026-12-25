@@ -12,6 +12,7 @@ import (
 
 	"github.com/rabii-chaarani/syseng/src/Syseng/broker"
 	first "github.com/rabii-chaarani/syseng/src/Syseng/broker/internal/firstneeds"
+	pr "github.com/rabii-chaarani/syseng/src/Syseng/broker/projectRecords"
 	"github.com/rabii-chaarani/syseng/src/Syseng/engineerCli"
 )
 
@@ -66,6 +67,13 @@ func n1Entry(ctx context.Context, role string, args []string) error {
 		_, err := engineerCli.ReviewN1(ctx)
 		return err
 	case "controller":
+		restart, e := pr.N1RestartMode()
+		if e != nil {
+			return e
+		}
+		if restart {
+			return pr.ServeN1Renewal(ctx)
+		}
 		listener, err := broker.ListenN1(false)
 		if err != nil {
 			return err

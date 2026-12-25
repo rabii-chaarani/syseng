@@ -114,8 +114,14 @@ func SuperviseN1Enrollment(ctx context.Context, pipe *net.UnixConn, child int) (
 	if err = bindN1Lifetime(ctx, pipe); err != nil {
 		return nil, err
 	}
-	if err = fs.supervise(ctx, pipe, inventory, live); err != nil {
+	restart, err := N1RestartMode()
+	if err != nil {
 		return nil, err
+	}
+	if !restart {
+		if err = fs.supervise(ctx, pipe, inventory, live); err != nil {
+			return nil, err
+		}
 	}
 	h := n1Handoff{pipe, ctx, live}
 	c, err := fs.readCurrent(inventory)
@@ -123,7 +129,7 @@ func SuperviseN1Enrollment(ctx context.Context, pipe *net.UnixConn, child int) (
 		return nil, errInstallation
 	}
 	current := func() bool { return h.active() && fs.verifySupplied(c, inventory) == nil }
-	return &N1InstallGrant{controller: h, requested: new(atomic.Bool), bound: new(atomic.Pointer[N1Launch]), used: new(atomic.Bool), child: child, receipt: c.Anchor.TransitionDigest, current: current}, nil
+	return &N1InstallGrant{restart: restart, controller: h, requested: new(atomic.Bool), bound: new(atomic.Pointer[N1Launch]), used: new(atomic.Bool), child: child, receipt: c.Anchor.TransitionDigest, current: current}, nil
 }
 
 func bindN1Lifetime(ctx context.Context, pipe *net.UnixConn) error {
@@ -137,29 +143,12 @@ func bindN1Lifetime(ctx context.Context, pipe *net.UnixConn) error {
 
 // AcceptN1Commission has no ordinary-start or request-based fallback.
 func AcceptN1Commission(ctx context.Context) (*N1Commission, error) {
-	if ctx == nil || ctx.Err() != nil || os.Geteuid() != 462 || os.Getegid() != 462 {
-		return nil, errInstallation
-	}
-	fs := installedN1Files()
-	live, err := fs.pinLaunch(os.Getppid(), os.Getpid())
+	h, err := n1ControllerPipe(ctx)
 	if err != nil {
 		return nil, err
 	}
-	unix.CloseOnExec(3)
-	f := os.NewFile(3, "installer")
-	if f == nil {
-		return nil, errInstallation
-	}
-	socket, err := net.FileConn(f)
-	f.Close()
-	if err != nil {
-		return nil, errInstallation
-	}
-	pipe, ok := socket.(*net.UnixConn)
-	if !ok || bindN1Lifetime(ctx, pipe) != nil {
-		socket.Close()
-		return nil, errInstallation
-	}
+	pipe, live := h.conn, h.present
+	fs := installedN1Files()
 	inv, err := fs.inventory()
 	if err != nil {
 		pipe.Close()
@@ -223,7 +212,8 @@ func (g *N1InstallGrant) Inventory() ([]byte, error) {
 
 func CheckN1Setup(jobDigest string) error {
 	fs := installedN1Files()
-	if os.Geteuid() != 0 || os.Getegid() != 0 || jobDigest == "" || !fs.unused() {
+	restart, err := N1RestartMode()
+	if err != nil || os.Geteuid() != 0 || os.Getegid() != 0 || jobDigest == "" || (!restart && !fs.unused()) {
 		return errInstallation
 	}
 	if _, err := n1Directory(filepath.Join(fs.install, "admin"), 0, 0, 0700); err != nil {
@@ -237,6 +227,14 @@ func CheckN1Setup(jobDigest string) error {
 	}
 	if _, err := fs.storagePins(); err != nil {
 		return err
+	}
+	if restart {
+		inv, e := fs.inventory()
+		if e != nil {
+			return e
+		}
+		_, e = fs.readCurrent(inv)
+		return e
 	}
 	for _, name := range []string{"records", "journal", "activation"} {
 		entries, e := os.ReadDir(filepath.Join(pilotRoot, name))
@@ -256,4 +254,31 @@ func CheckN1JobImage(digest string) error {
 		return errInstallation
 	}
 	return nil
+}
+
+func n1ControllerPipe(ctx context.Context) (n1Handoff, error) {
+	if ctx == nil || ctx.Err() != nil || os.Geteuid() != 462 || os.Getegid() != 462 {
+		return n1Handoff{}, errInstallation
+	}
+	fs := installedN1Files()
+	live, err := fs.pinLaunch(os.Getppid(), os.Getpid())
+	if err != nil {
+		return n1Handoff{}, err
+	}
+	unix.CloseOnExec(3)
+	f := os.NewFile(3, "installer")
+	if f == nil {
+		return n1Handoff{}, errInstallation
+	}
+	socket, err := net.FileConn(f)
+	f.Close()
+	if err != nil {
+		return n1Handoff{}, errInstallation
+	}
+	pipe, ok := socket.(*net.UnixConn)
+	if !ok || bindN1Lifetime(ctx, pipe) != nil {
+		socket.Close()
+		return n1Handoff{}, errInstallation
+	}
+	return n1Handoff{pipe, ctx, live}, nil
 }

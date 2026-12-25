@@ -40,6 +40,9 @@ func n1ReviewRestore(t *testing.T, choice string) {
 	if err != nil || offer.Offer == nil {
 		t.Fatal("fixture offer missing", err)
 	}
+	if _, _, err = o.verifiedDecision(ctx, dc.ValidateN1Decision); err == nil {
+		t.Fatal("unconsumed offer counted as settled")
+	}
 	saved, err := os.ReadFile(s.spec.Records)
 	if err != nil {
 		t.Fatal(err)
@@ -69,6 +72,16 @@ func n1ReviewRestore(t *testing.T, choice string) {
 	current, err := s.open(ctx, true)
 	if err != nil {
 		t.Fatal("current review refused", err)
+	}
+	selected, withheld, err := current.verifiedDecision(ctx, dc.ValidateN1Decision)
+	if err != nil || selected != reviewed || withheld != (choice == "withhold") {
+		t.Fatalf("unverified preserved decision %q %t %v", selected, withheld, err)
+	}
+	if _, _, err = current.verifiedDecision(ctx, func(raw []byte, caller api.AuthenticatedCaller, r bc.UC01DraftValidationRegistrationReceipt) (bool, bool) {
+		caller.PrincipalId = "other"
+		return dc.ValidateN1Decision(raw, caller, r)
+	}); err == nil {
+		t.Fatal("accepted foreign review principal")
 	}
 	w.Store = current.policy
 	got, err := w.RegistrationVersion(ctx, a, *src, designCheck())

@@ -29,11 +29,10 @@ type n1BrokerStart struct {
 	peers      [2]first.Peer
 	live       func() bool
 	installer  *net.UnixConn
-	renewal    *first.Renewal
 }
 
 func (b n1BrokerStart) open(ctx context.Context) (*managedInstallation, error) {
-	if ctx == nil || ctx.Err() != nil || (b.installer == nil) == (b.renewal == nil) || !first.ValidN1Peers(b.peers) {
+	if ctx == nil || ctx.Err() != nil || b.installer == nil || b.launch.Restart || !first.ValidN1Peers(b.peers) {
 		return nil, first.ErrUnverified
 	}
 	if len(b.key) != ed25519.PrivateKeySize || !bytes.Equal(b.key.Public().(ed25519.PublicKey), b.launch.BrokerKey) {
@@ -56,7 +55,7 @@ func (b n1BrokerStart) open(ctx context.Context) (*managedInstallation, error) {
 			return nil, err
 		}
 	}
-	opened, err := stores.Start(ctx, b.peers, b.renewal)
+	opened, err := stores.Start(ctx, b.peers)
 	if err != nil {
 		return nil, err
 	}

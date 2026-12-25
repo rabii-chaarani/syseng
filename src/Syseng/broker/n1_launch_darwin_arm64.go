@@ -18,24 +18,24 @@ import (
 // N1BrokerTicket is delivered only on the inherited installer connection.
 // It carries no role signing keys and cannot itself authorize creation.
 type N1BrokerTicket struct {
-	Launch            pr.N1Launch
-	Candidate         pr.N1Candidate
-	Inventory         []byte
-	Secrets           [2][32]byte
-	Renewal           *first.Renewal
+	Launch    pr.N1Launch
+	Candidate pr.N1Candidate
+	Inventory []byte
+	Secrets   [2][32]byte
+
 	InvocationTimeout time.Duration
 }
 
 func RunN1Broker(ctx context.Context, t N1BrokerTicket, key ed25519.PrivateKey, installer *net.UnixConn, review *net.UnixListener) error {
 	defer clear(t.Secrets[:])
-	if ctx == nil || ctx.Err() != nil || review == nil || review.Addr().String() != n1ReviewSocket || t.InvocationTimeout <= 0 ||
+	if ctx == nil || ctx.Err() != nil || (review == nil) != t.Launch.Restart || review != nil && review.Addr().String() != n1ReviewSocket || t.InvocationTimeout <= 0 ||
 		os.Geteuid() != 461 || os.Getegid() != 461 || os.Getpid() != t.Launch.Broker.PID ||
-		(installer == nil) == (t.Renewal == nil) || t.Secrets[0] == t.Secrets[1] || len(key) != ed25519.PrivateKeySize ||
+		installer == nil || pr.CheckN1Installer(installer) != nil || t.Secrets[0] == t.Secrets[1] || len(key) != ed25519.PrivateKeySize ||
 		!bytes.Equal(key.Public().(ed25519.PublicKey), t.Launch.BrokerKey) {
 		return first.ErrUnverified
 	}
 	deadline, ok := ctx.Deadline()
-	if !ok || review.SetDeadline(deadline) != nil {
+	if !ok || review != nil && review.SetDeadline(deadline) != nil {
 		return first.ErrUnverified
 	}
 	root, err := t.Launch.InstalledRoot()
@@ -43,7 +43,7 @@ func RunN1Broker(ctx context.Context, t N1BrokerTicket, key ed25519.PrivateKey, 
 		return first.ErrUnverified
 	}
 	var endpoints [2]*first.N1MachEndpoint
-	b := n1BrokerStart{launch: t.Launch, candidate: t.Candidate, inventory: t.Inventory, key: key, installer: installer, renewal: t.Renewal, timeout: t.InvocationTimeout}
+	b := n1BrokerStart{launch: t.Launch, candidate: t.Candidate, inventory: t.Inventory, key: key, installer: installer, timeout: t.InvocationTimeout}
 	for i, secret := range t.Secrets {
 		pin, e := t.Launch.Pin(i, secret, true)
 		if e != nil {
@@ -60,6 +60,12 @@ func RunN1Broker(ctx context.Context, t N1BrokerTicket, key ed25519.PrivateKey, 
 		if err = ep.Accept(ctx); err != nil {
 			return err
 		}
+	}
+	if t.Launch.Restart {
+		b.live = func() bool {
+			return endpoints[0].Active() && endpoints[1].Active() && pr.CheckN1Installer(installer) == nil
+		}
+		return b.confirmRestart(ctx)
 	}
 	// Only the Mach delivery requirement expires at the one-way handoff.
 	// The signed role processes, current installation and original engineer

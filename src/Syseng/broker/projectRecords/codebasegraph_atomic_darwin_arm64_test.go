@@ -5,7 +5,10 @@ package projectRecords
 import (
 	"bytes"
 	"context"
+	"crypto/ed25519"
 	"database/sql"
+	bc "github.com/rabii-chaarani/syseng/src/Syseng/broker/contracts"
+	first "github.com/rabii-chaarani/syseng/src/Syseng/broker/internal/firstneeds"
 	api "github.com/rabii-chaarani/syseng/src/Syseng/contracts"
 	"os"
 	"path/filepath"
@@ -13,6 +16,11 @@ import (
 )
 
 func n1VerifiedInput(t *testing.T) (N1Candidate, []byte) {
+	candidate, inventory, _ := n1VerifiedInstallerInput(t)
+	return candidate, inventory
+}
+
+func n1VerifiedInstallerInput(t *testing.T) (N1Candidate, []byte, ed25519.PrivateKey) {
 	dir := os.Getenv("SYSENG_TEST_N1_DIR")
 	if dir == "" {
 		t.Skip("requires reviewed N1 inventory")
@@ -21,8 +29,8 @@ func n1VerifiedInput(t *testing.T) (N1Candidate, []byte) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	w, c, p := signedPilotFixture(t)
-	return N1Candidate{Consent: c, Anchor: w.Anchor, Package: p}, inventory
+	w, c, p, installer := signedPilotFixtureWithRoot(t)
+	return N1Candidate{Consent: c, Anchor: w.Anchor, Package: p}, inventory, installer
 }
 
 func TestN1BrokerVerifiesSuppliedCandidate(t *testing.T) {
@@ -65,16 +73,22 @@ func TestN1AtomicFirstRows(t *testing.T) {
 
 func n1AtomicCase(t *testing.T, mode string) {
 	ctx := t.Context()
-	candidate, inv := n1VerifiedInput(t)
+	candidate, inv, installer := n1VerifiedInstallerInput(t)
 	spec := pilotTestPaths(testPilotRoot)
+	spec.Installation = "generation"
 	spec.Caller.PrincipalId = "codex"
 	spec.Caller.Role = api.CallerRoleAgent
+	spec.Profile = "syseng-codebasegraph"
+	spec.EntrySHA256 = n1EntryDigest
 	spec.State.PolicyRevision = "p1"
 	spec.State.ProofID = "initial"
 	spec.State.ProofRevision = "first"
-	spec.Roles[0].Public = []byte("dispatch")
-	spec.Roles[1].Public = []byte("observe")
 	spec.State.Version = "empty"
+	for i, channel := range []bc.UC01ManagedChannel{bc.UC01ManagedChannelAgentDispatch, bc.UC01ManagedChannelHostObservation} {
+		public, _, _ := ed25519.GenerateKey(nil)
+		spec.Roles[i] = first.Role{Channel: channel, Public: public, PID: int64(i + 2)}
+	}
+	signature := ed25519.Sign(installer, spec.Bytes())
 	dir := t.TempDir()
 	db, err := sql.Open("sqlite", filepath.Join(dir, "state.db"))
 	if err != nil {
@@ -105,7 +119,7 @@ func n1AtomicCase(t *testing.T, mode string) {
 		}
 		return nil
 	}
-	err = installN1Rows(ctx, conn, spec, candidate, inv, current)
+	err = installN1Rows(ctx, conn, spec, signature, candidate, inv, current)
 	if mode == "active" {
 		if err != nil {
 			t.Fatal(err)
@@ -119,6 +133,11 @@ func n1AtomicCase(t *testing.T, mode string) {
 			if err := conn.QueryRowContext(ctx, "SELECT count(*) FROM "+table).Scan(&count); err != nil || count != 1 {
 				t.Fatal(table, err)
 			}
+		}
+		var retained, retainedSignature []byte
+		if err := conn.QueryRowContext(ctx, "SELECT spec,signature FROM controller.n1_activation_manifest WHERE project=?", spec.Caller.ProjectId).Scan(&retained, &retainedSignature); err != nil ||
+			!bytes.Equal(retained, spec.Bytes()) || !bytes.Equal(retainedSignature, signature) {
+			t.Fatal("wrong signed activation metadata", err)
 		}
 		return
 	}

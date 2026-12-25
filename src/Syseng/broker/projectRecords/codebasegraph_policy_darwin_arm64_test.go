@@ -55,6 +55,11 @@ func testPolicyStore(t *testing.T) *PolicyStore {
 }
 
 func signedPilotFixture(t *testing.T) (DraftWriter, CodebaseGraphConsent, []byte) {
+	w, consent, data, _ := signedPilotFixtureWithRoot(t)
+	return w, consent, data
+}
+
+func signedPilotFixtureWithRoot(t *testing.T) (DraftWriter, CodebaseGraphConsent, []byte, ed25519.PrivateKey) {
 	ctx := t.Context()
 	store := testPolicyStore(t)
 	pub, root, _ := ed25519.GenerateKey(nil)
@@ -84,7 +89,7 @@ func signedPilotFixture(t *testing.T) (DraftWriter, CodebaseGraphConsent, []byte
 	if err := store.persistDraftRuleTransition(ctx, path, a, data, transition); err != nil {
 		t.Fatal(err)
 	}
-	return DraftWriter{Store: store, Path: path, Anchor: a}, consent, data
+	return DraftWriter{Store: store, Path: path, Anchor: a}, consent, data, root
 }
 
 func TestN1OnlyWorkAtWrite(t *testing.T) {

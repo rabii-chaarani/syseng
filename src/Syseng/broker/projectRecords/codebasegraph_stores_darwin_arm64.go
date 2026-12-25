@@ -12,7 +12,7 @@ import (
 )
 
 func (s *N1Stores) create(ctx context.Context, grant *n1Creation) error {
-	if s == nil || s.fresh == nil {
+	if s == nil || s.launch.Restart || s.fresh == nil {
 		return errInstallation
 	}
 	release, err := s.Acquire(ctx)
@@ -41,7 +41,10 @@ func (s *N1Stores) create(ctx context.Context, grant *n1Creation) error {
 			if err := attachN1Head(ctx, conn, s.spec); err != nil {
 				return err
 			}
-			return installN1Rows(ctx, conn, s.spec, s.candidate, s.inventory, check)
+			if !bytes.Equal(s.launch.Spec.Bytes(), s.spec.Bytes()) {
+				return errInstallation
+			}
+			return installN1Rows(ctx, conn, s.launch.Spec, s.launch.Signature, s.candidate, s.inventory, check)
 		})
 		if err == nil && grant.finish != nil {
 			err = grant.finish()

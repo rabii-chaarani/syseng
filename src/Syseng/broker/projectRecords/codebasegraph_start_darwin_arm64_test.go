@@ -3,6 +3,7 @@
 package projectRecords
 
 import (
+	"bytes"
 	"context"
 	"crypto/ed25519"
 	"database/sql"
@@ -34,7 +35,7 @@ func (p n1ProbeKey) Observe(_ context.Context, r first.Role, _ first.Request) (b
 }
 
 func TestN1StartRequiresLiveRenewal(t *testing.T) {
-	for _, mode := range []string{"current", "wrong-receipt", "empty", "other-roles", "wrong-signer", "peer-loss", "nonclosing", "different-launch"} {
+	for _, mode := range []string{"current", "wrong-receipt", "empty", "other-roles", "wrong-signer", "peer-loss", "nonclosing", "different-launch", "missing-schema", "missing-prior", "wrong-prior-bytes", "wrong-prior-signature", "revoked", "interrupted-swap", "older-prior", "interrupted-witness"} {
 		t.Run(mode, func(t *testing.T) { testN1Renew(t, mode) })
 	}
 }
@@ -79,12 +80,55 @@ func testN1Renew(t *testing.T, mode string) {
 			t.Fatal(e)
 		}
 	}
+	o.control.SetMaxOpenConns(1)
+	exec(o.control, "ATTACH DATABASE ? AS reservation", filepath.Join(dir, "journal"))
+	exec(o.journal, "CREATE TABLE n1_latest(project TEXT PRIMARY KEY,manifest TEXT NOT NULL)")
+	witness := n1Manifest(prior)
+	if mode == "older-prior" {
+		newer := prior.Frozen()
+		newer.Roles[0].PID += 10
+		witness = n1Manifest(newer)
+	}
+	exec(o.journal, "INSERT INTO n1_latest VALUES('codebaseGraph',?)", witness)
+	if mode == "interrupted-witness" {
+		exec(o.journal, "CREATE TRIGGER deny_witness_swap BEFORE UPDATE ON n1_latest BEGIN SELECT RAISE(ABORT,'interrupted witness'); END")
+	}
 	exec(o.control, "CREATE TABLE activation(project,manifest,spent,receipt,revoked)")
 	exec(o.control, "INSERT INTO activation VALUES('codebaseGraph',?,'effect',?,0)", n1Manifest(prior), receipt)
+	if mode != "missing-schema" {
+		exec(o.control, "CREATE TABLE n1_activation_manifest(project TEXT PRIMARY KEY,spec BLOB NOT NULL,signature BLOB NOT NULL)")
+	}
+	priorBytes := prior.Bytes()
+	priorSignature := ed25519.Sign(issuer, priorBytes)
+	retainedPrior := bytes.Clone(priorBytes)
+	retainedSignature := bytes.Clone(priorSignature)
+	switch mode {
+	case "wrong-prior-bytes":
+		retainedPrior[len(retainedPrior)-1] ^= 1
+	case "wrong-prior-signature":
+		retainedSignature[0] ^= 1
+	}
+	if mode != "missing-prior" && mode != "missing-schema" {
+		exec(o.control, "INSERT INTO n1_activation_manifest VALUES('codebaseGraph',?,?)", retainedPrior, retainedSignature)
+	}
+	if mode == "revoked" {
+		exec(o.control, "UPDATE activation SET revoked=1")
+	}
+	if mode == "interrupted-swap" {
+		exec(o.control, "CREATE TRIGGER deny_manifest_swap BEFORE UPDATE ON n1_activation_manifest BEGIN SELECT RAISE(ABORT,'interrupted swap'); END")
+	}
+	initialPrior := bytes.Clone(retainedPrior)
+	initialSignature := bytes.Clone(retainedSignature)
 	exec(o.control, "CREATE TABLE observed(id TEXT PRIMARY KEY)")
 	exec(o.control, "INSERT INTO observed VALUES(?),(?),(?)", "installer:"+first.Digest(root), "role:"+first.Digest(prior.Roles[0].Public), "role:"+first.Digest(prior.Roles[1].Public))
 	exec(o.journal, "CREATE TABLE first_needs(project,proof,generation,retained)")
 	exec(o.journal, "INSERT INTO first_needs VALUES('codebaseGraph','proof','revision',?)", raw)
+	if mode == "current" || mode == "older-prior" {
+		m, e := readN1Prior(ctx, filepath.Join(dir, "control"), filepath.Join(dir, "journal"), root)
+		if mode == "current" && (e != nil || m.Manifest != witness || m.Receipt != receipt) || mode == "older-prior" && e == nil {
+			t.Fatal("prior read", e)
+		}
+	}
 	r := first.Renewal{Prior: prior, Next: next.Frozen(), Receipt: receipt}
 	switch mode {
 	case "empty":
@@ -116,15 +160,37 @@ func testN1Renew(t *testing.T, mode string) {
 		t.Fatalf("renewal: %v", err)
 	}
 	expected := prior
+	expectedBytes := initialPrior
+	expectedSignature := initialSignature
 	if mode == "current" {
 		expected = next
+		witness = n1Manifest(next)
+		expectedBytes = next.Bytes()
+		expectedSignature = r.Signature
 		live = false
 		if o.Controller.WithActive(ctx, func() error { return nil }) == nil {
 			t.Fatal("lost authority after startup")
 		}
 	}
 	var manifest, got string
+	if err = o.journal.QueryRow("SELECT manifest FROM n1_latest WHERE project='codebaseGraph'").Scan(&got); err != nil || got != witness {
+		t.Fatal("unexpected journal witness", err)
+	}
 	if err = o.control.QueryRow("SELECT manifest,receipt FROM activation").Scan(&manifest, &got); err != nil || manifest != n1Manifest(expected) || got != receipt {
 		t.Fatal("unexpected activation", err)
+	}
+	if mode == "missing-prior" || mode == "missing-schema" {
+		err = o.control.QueryRow("SELECT spec,signature FROM n1_activation_manifest WHERE project='codebaseGraph'").Scan(&retainedPrior, &retainedSignature)
+		if mode == "missing-prior" && err != sql.ErrNoRows {
+			t.Fatal("missing prior metadata was repaired or accepted", err)
+		}
+		if mode == "missing-schema" && err == nil {
+			t.Fatal("missing metadata schema was repaired or accepted")
+		}
+		return
+	}
+	if err = o.control.QueryRow("SELECT spec,signature FROM n1_activation_manifest WHERE project='codebaseGraph'").Scan(&retainedPrior, &retainedSignature); err != nil ||
+		!bytes.Equal(retainedPrior, expectedBytes) || !bytes.Equal(retainedSignature, expectedSignature) {
+		t.Fatal("unexpected signed activation metadata", err)
 	}
 }

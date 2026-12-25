@@ -94,12 +94,11 @@ func (h n1Handoff) confirmRoles(issuer ed25519.PrivateKey, receipt string, resol
 		return errInstallation
 	}
 	l, err := resolve(pins)
-	if err != nil || l.Engineer == [32]byte{} || !h.active() {
+	if err != nil || l.Restart != (l.Engineer == [32]byte{}) || !h.active() {
 		return errInstallation
 	}
-	l.Signature = ed25519.Sign(issuer, l.Spec.Bytes())
-	proof := ed25519.Sign(issuer, l.message(receipt))
-	if !h.write(n1LaunchResponse, append(append(l.Signature, proof...), l.Engineer[:]...)) {
+	l.sign(issuer, receipt)
+	if !h.write(n1LaunchResponse, append(append(l.Signature, l.Proof...), l.Engineer[:]...)) {
 		return errInstallation
 	}
 	return nil
@@ -156,4 +155,9 @@ func (h n1Handoff) confirmLaunchComplete() error {
 		return errInstallation
 	}
 	return nil
+}
+
+func (l *N1Launch) sign(issuer ed25519.PrivateKey, receipt string) {
+	l.Signature = ed25519.Sign(issuer, l.Spec.Bytes())
+	l.Proof = ed25519.Sign(issuer, l.message(receipt))
 }

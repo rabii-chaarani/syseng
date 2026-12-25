@@ -39,7 +39,7 @@ func n1Tickets(pins pr.N1RoleSet, l pr.N1Launch, c pr.N1Candidate, inventory []b
 		if _, err := rand.Read(b.Secrets[i][:]); err != nil || b.Secrets[i] == [32]byte{} || b.Secrets[0] == b.Secrets[1] {
 			return empty, [2]n1ClientTicket{}, first.ErrUnverified
 		}
-		clients[i] = n1ClientTicket{Launch: l, Secret: b.Secrets[i]}
+		clients[i] = n1ClientTicket{Launch: l, Renew: l.Restart, Secret: b.Secrets[i]}
 	}
 	return b, clients, nil
 }
@@ -73,6 +73,9 @@ func (roles n1Participants) distribute(ctx context.Context, g *pr.N1InstallGrant
 			return err
 		}
 	}
+	if l.Restart {
+		return g.FinishRenewal(ctx, roles[0])
+	}
 	return g.Authorize(ctx, roles[0])
 }
 
@@ -91,6 +94,10 @@ func runN1Installer(ctx context.Context) (result error) {
 	timeout, err := time.ParseDuration(n1InvocationDuration)
 	if !ok || err != nil || timeout <= 0 || ctx.Err() != nil || pr.CheckN1Setup(n1JobDigest) != nil {
 		return first.ErrUnverified
+	}
+	restart, e := pr.N1RestartMode()
+	if e != nil {
+		return e
 	}
 	if _, err = os.Lstat(n1Rendezvous); !os.IsNotExist(err) {
 		return first.ErrUnverified
@@ -111,9 +118,7 @@ func runN1Installer(ctx context.Context) (result error) {
 		return first.ErrUnverified
 	}
 	defer func() {
-		if result != nil {
-			result = errors.Join(result, ops.retire(ctx, timeout))
-		}
+		result = ops.finish(ctx, timeout, restart, result)
 	}()
 	ops.pending = true
 	if err = n1LaunchControl(ctx, "bootstrap", job); err != nil {
@@ -139,6 +144,12 @@ func runN1Installer(ctx context.Context) (result error) {
 	return nil
 }
 
+func (ops n1JobOps) finish(ctx context.Context, timeout time.Duration, restart bool, result error) error {
+	if result != nil || restart {
+		return errors.Join(result, ops.retire(ctx, timeout))
+	}
+	return nil
+}
 func n1CommissionJob(ctx context.Context, roles n1Participants, pins pr.N1RoleSet, timeout time.Duration) error {
 	pair, err := socketPair()
 	if err != nil {

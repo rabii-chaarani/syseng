@@ -26,6 +26,7 @@ const (
 // N1InstallGrant exists only for the installer that completed fresh enrollment.
 // There is deliberately no constructor from a persisted permit or receipt.
 type N1InstallGrant struct {
+	restart    bool
 	controller n1Handoff
 	requested  *atomic.Bool
 	bound      *atomic.Pointer[N1Launch]
@@ -36,7 +37,7 @@ type N1InstallGrant struct {
 }
 
 func (g *N1InstallGrant) Authorize(ctx context.Context, pipe *net.UnixConn) error {
-	if g == nil || g.used == nil || g.used.Load() || g.bound == nil || g.bound.Load() == nil {
+	if g == nil || g.restart || g.used == nil || g.used.Load() || g.bound == nil || g.bound.Load() == nil {
 		return errInstallation
 	}
 	if ctx == nil || pipe == nil || os.Geteuid() != 0 || os.Getegid() != 0 || bindN1Lifetime(ctx, pipe) != nil {
@@ -138,6 +139,7 @@ func (g *N1InstallGrant) BindRoles(ctx context.Context, pipe *net.UnixConn, pins
 		return N1Launch{}, N1Candidate{}, err
 	}
 	l, err := pins.manifest(p, g.receipt, g.child, first.PilotProcessIdentity)
+	l.Restart = g.restart
 	valid := func() bool {
 		return g.current() && n1RootPID(pipe) == l.Broker.PID && n1RunningJob(ctx, l.Broker.PID) && fs.liveLaunch(l, p)
 	}

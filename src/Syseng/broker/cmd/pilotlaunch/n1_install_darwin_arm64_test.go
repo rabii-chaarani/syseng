@@ -57,3 +57,24 @@ func TestN1TicketSeparation(t *testing.T) {
 		t.Fatal("assigned secrets to swapped roles")
 	}
 }
+
+func TestN1RestartTicketsForbidDesign(t *testing.T) {
+	var pins pr.N1RoleSet
+	var launch pr.N1Launch
+	launch.Restart = true
+	for i, p := range []*pr.N1RolePin{&pins.Broker, &pins.Adapter, &pins.Host} {
+		k, _, _ := ed25519.GenerateKey(nil)
+		p.Key = [32]byte(k)
+		p.PID = uint32(i + 2)
+	}
+	launch.Broker.PID = 2
+	launch.BrokerKey = pins.Broker.Key[:]
+	launch.Adapter.PID = 3
+	launch.Spec.Roles[0].Public = pins.Adapter.Key[:]
+	launch.Host.PID = 4
+	launch.Spec.Roles[1].Public = pins.Host.Key[:]
+	b, clients, e := n1Tickets(pins, launch, pr.N1Candidate{Package: []byte("fixture")}, []byte("inventory"), time.Second)
+	if e != nil || !b.Launch.Restart || !clients[0].Renew || !clients[1].Renew {
+		t.Fatal("renewal entered ordinary Design route", e)
+	}
+}

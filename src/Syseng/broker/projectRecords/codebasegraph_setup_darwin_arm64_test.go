@@ -18,7 +18,7 @@ func TestN1SetupOneShot(t *testing.T) {
 			defer cancel()
 			s, _ := testStoreSession(t)
 			pub, key, _ := ed25519.GenerateKey(nil)
-			launch := N1Launch{Spec: s.spec, BrokerKey: pub, Proof: make([]byte, 64)}
+			launch := N1Launch{Spec: s.spec, Signature: s.launch.Signature, BrokerKey: pub, Proof: make([]byte, 64)}
 			s.launch = launch.frozen()
 			grant := N1InstallGrant{used: new(atomic.Bool), current: func() bool { return mode != "revoked" }}
 			if mode == "admin-restart" {
@@ -95,7 +95,7 @@ func TestN1UnknownSetupConfirmation(t *testing.T) {
 	defer cancel()
 	s, _ := testStoreSession(t)
 	pub, key, _ := ed25519.GenerateKey(nil)
-	s.launch = N1Launch{Spec: s.spec, BrokerKey: pub, Proof: make([]byte, 64)}
+	s.launch = N1Launch{Spec: s.spec, Signature: s.launch.Signature, BrokerKey: pub, Proof: make([]byte, 64)}
 	root, broker := n1HandoffPair(t)
 	live := func() bool { return true }
 	admin := n1Handoff{root, ctx, live}

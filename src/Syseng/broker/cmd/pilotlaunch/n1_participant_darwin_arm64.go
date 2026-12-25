@@ -7,6 +7,7 @@ import (
 	"crypto/ed25519"
 	"encoding/binary"
 	"encoding/json"
+	"io"
 	"net"
 	"os"
 
@@ -61,7 +62,11 @@ func n1Participant(ctx context.Context, role string) error {
 	defer clear(key)
 	pin := pr.N1RolePin{PID: uint32(os.Getpid()), Key: [32]byte(public)}
 	var review *net.UnixListener
-	if role == "broker" {
+	restart, err := pr.N1RestartMode()
+	if err != nil {
+		return err
+	}
+	if role == "broker" && !restart {
 		review, err = broker.ListenN1(true)
 		if err != nil {
 			return err
@@ -76,7 +81,7 @@ func n1Participant(ctx context.Context, role string) error {
 	if role == "broker" {
 		var ticket broker.N1BrokerTicket
 		defer clear(ticket.Secrets[:])
-		if err = decoder.Decode(&ticket); err != nil || pr.CheckN1Installer(admin) != nil {
+		if err = decoder.Decode(&ticket); err != nil || ticket.Launch.Restart != restart || pr.CheckN1Installer(admin) != nil {
 			return first.ErrUnverified
 		}
 		// Keep the following binary challenge separate from buffered JSON.
@@ -89,6 +94,21 @@ func n1Participant(ctx context.Context, role string) error {
 	defer clear(ticket.Secret[:])
 	if err = decoder.Decode(&ticket); err != nil || pr.CheckN1Installer(admin) != nil {
 		return first.ErrUnverified
+	}
+	if ticket.Renew != restart || ticket.Launch.Restart != restart {
+		return first.ErrUnverified
+	}
+	if restart {
+		index := 0
+		if role == "host" {
+			index = 1
+		}
+		client, e := n1ConnectRole(ctx, ticket.Launch, index, ticket.Secret, key, true)
+		if e != nil {
+			return e
+		}
+		defer client.Close()
+		return n1WaitInstaller(admin)
 	}
 	return runN1Client(ctx, role, key, ticket)
 }
@@ -119,4 +139,14 @@ func runN1Client(ctx context.Context, role string, key ed25519.PrivateKey, t n1C
 	}
 	defer bridge.Close()
 	return n1ServeHost(ctx, bridge, stream, client, t.Launch.Spec)
+}
+
+// Keep both role connections open through the broker's sealed check.
+// Restart never reads the MCP stream or opens a bridge.
+func n1WaitInstaller(c *net.UnixConn) error {
+	var extra [1]byte
+	if n, err := c.Read(extra[:]); n != 0 || err != io.EOF {
+		return first.ErrUnverified
+	}
+	return nil
 }

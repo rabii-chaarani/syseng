@@ -17,6 +17,7 @@ import (
 // N1Launch carries the public controller-signed facts for this generation.
 // It contains neither a creation grant nor any role's private key.
 type N1Launch struct {
+	Restart                           bool
 	Engineer                          [32]byte
 	Spec                              first.InstallSpec
 	Broker, Controller, Host, Adapter first.PilotProcess
@@ -43,7 +44,7 @@ func (l N1Launch) message(receipt string) []byte {
 
 func (l N1Launch) signed(p n1PermitRecord, receipt string) bool {
 	s := l.Spec
-	if l.Engineer == [32]byte{} || s.Installation != p.ID || s.Profile != "syseng-codebasegraph" || s.EntrySHA256 != n1EntryDigest || s.Verify(p.Root, l.Signature) != nil {
+	if l.Restart != (l.Engineer == [32]byte{}) || s.Installation != p.ID || s.Profile != "syseng-codebasegraph" || s.EntrySHA256 != n1EntryDigest || s.Verify(p.Root, l.Signature) != nil {
 		return false
 	}
 	if len(l.BrokerKey) != ed25519.PublicKeySize || bytes.Equal(l.BrokerKey, p.Root) {

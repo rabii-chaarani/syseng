@@ -9,6 +9,17 @@ import (
 	"time"
 )
 
+func TestN1RestartRetiresAfterResult(t *testing.T) {
+	for _, result := range []error{nil, errors.New("missing confirmation")} {
+		removed := false
+		ops := n1JobOps{pending: true, inspect: func(context.Context) (bool, error) { return !removed, nil }, unload: func(context.Context) error { removed = true; return nil }, stopped: func(context.Context) bool { return removed }}
+		err := ops.finish(t.Context(), time.Second, true, result)
+		if !removed || !errors.Is(err, result) {
+			t.Fatal("restart left job or lost original result", err)
+		}
+	}
+}
+
 func TestN1RetireJob(t *testing.T) {
 	for _, mode := range []string{"absent", "other", "submitted", "bootout-failure", "unconfirmed", "process-remains"} {
 		t.Run(mode, func(t *testing.T) {

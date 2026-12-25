@@ -4,6 +4,7 @@ package projectRecords
 
 import (
 	"context"
+	"crypto"
 	"crypto/ed25519"
 	"crypto/rand"
 	"database/sql"
@@ -122,7 +123,11 @@ func OpenN1ComposedStoreSession(ctx context.Context, root string, spec first.Ins
 	if err := fs.commit(ctx, candidate.Consent.Challenge, inventory, func() bool { return ctx.Err() == nil }); err != nil {
 		return nil, fmt.Errorf("commit isolated N1 candidate: %w", err)
 	}
-	stores := &N1Stores{fresh: new(atomic.Bool), spec: spec, files: fs, candidate: candidate, inventory: append([]byte(nil), inventory...),
+	signature, err := commission.signer.Sign(rand.Reader, spec.Bytes(), crypto.Hash(0))
+	if err != nil {
+		return nil, err
+	}
+	stores := &N1Stores{launch: N1Launch{Spec: spec, Signature: signature}, fresh: new(atomic.Bool), spec: spec, files: fs, candidate: candidate, inventory: append([]byte(nil), inventory...),
 		live: func() bool { return ctx.Err() == nil }, lock: func(context.Context) (func(), error) { return func() {}, nil }}
 	grant := &n1Creation{used: new(atomic.Bool), session: stores, manifest: n1Manifest(spec), consume: func(context.Context) error { return nil }}
 	if err := stores.create(ctx, grant); err != nil {

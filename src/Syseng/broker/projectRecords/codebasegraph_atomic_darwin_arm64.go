@@ -9,7 +9,7 @@ import (
 
 // The installer guard remains held through all three stores' commit.
 // No independent SQLite opener can create or activate this policy.
-func installN1Rows(ctx context.Context, conn *sql.Conn, s installation, candidate N1Candidate, inventory []byte, current func(context.Context) error) error {
+func installN1Rows(ctx context.Context, conn *sql.Conn, s installation, signature []byte, candidate N1Candidate, inventory []byte, current func(context.Context) error) error {
 	a := candidate.Anchor
 	if current == nil || s.Caller.ProjectId != a.Project || s.State.Base.Scope.ProjectId != a.Project ||
 		s.State.Base.Scope.SnapshotId != a.Snapshot || s.State.Base.ModelEntry != a.Entry ||
@@ -21,6 +21,9 @@ func installN1Rows(ctx context.Context, conn *sql.Conn, s installation, candidat
 			return err
 		}
 		if err := initN1Head(ctx, tx, s, a.TransitionDigest); err != nil {
+			return err
+		}
+		if err := retainN1ActivationManifest(ctx, tx, s, a.Root, signature); err != nil {
 			return err
 		}
 		return current(ctx)

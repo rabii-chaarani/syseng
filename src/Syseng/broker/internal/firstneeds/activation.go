@@ -14,7 +14,11 @@ type queryer interface {
 
 func (c *Controller) inspect(ctx context.Context, db queryer) error {
 	var spent, receipt sql.NullString
-	err := db.QueryRowContext(ctx, "SELECT spent,receipt FROM activation WHERE project=? AND manifest=? AND revoked=0", c.spec.Caller.ProjectId, Digest(c.spec.Bytes())).Scan(&spent, &receipt)
+	query := "SELECT spent,receipt FROM activation WHERE project=? AND manifest=? AND revoked=0"
+	if n1Scoped(c.spec) {
+		query += " AND EXISTS (SELECT 1 FROM reservation.n1_latest j WHERE j.project=activation.project AND j.manifest=activation.manifest)"
+	}
+	err := db.QueryRowContext(ctx, query, c.spec.Caller.ProjectId, Digest(c.spec.Bytes())).Scan(&spent, &receipt)
 	if err != nil {
 		return ErrUnverified
 	}
