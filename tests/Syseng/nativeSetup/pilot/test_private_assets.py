@@ -46,6 +46,27 @@ class TestPrivateAssets(unittest.TestCase):
             with self.assertRaises(ValueError):
                 assets.manifest(Path(d))
 
+    def test_retirement_never_looks_like_a_fresh_mac(self):
+        text = (assets.ROOT/"src/Syseng/nativeSetup/pilot/private_install.sh").read_text()
+        guard = text[text.index("for path in "):text.index("done", text.index("for path in "))+4]
+        with TemporaryDirectory() as d:
+            base = Path(d)/"pilot"
+            roots = [str(base)+"-"+key for key in ("install","needs","authority","controller")]
+            def check():
+                return subprocess.run(["/bin/sh","-c",'base=$1; root=$2; data=$3; authority=$4; controller=$5; '+guard,
+                                       "check",str(base),*roots]).returncode
+            self.assertEqual(check(),0)
+            archive=Path(str(base)+"-retired-7fecbb57")
+            archive.symlink_to(Path(d)/"missing")
+            self.assertEqual(check(),73)
+            archive.unlink()
+            archive.mkdir()
+            for root in roots:
+                Path(root).mkdir()
+            for root in reversed(roots):
+                Path(root).rename(archive/Path(root).name)
+                self.assertEqual(check(),73)
+
     def test_installer_is_fresh_and_pinned(self):
         source = Path(__file__).resolve().parents[4]/"src/Syseng/nativeSetup/pilot/private_install.sh"
         text = source.read_text()

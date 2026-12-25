@@ -27,7 +27,7 @@ authority=$base-authority
 controller=$base-controller
 if status=$(launchctl print system/local.syseng.codebasegraph.needs 2>&1); then exit 73; fi
 case "$status" in *'Could not find service'*) ;; *) exit 73 ;; esac
-for path in "$root" "$data" "$authority" "$controller"; do
+for path in "$root" "$data" "$authority" "$controller" "$base-retired-7fecbb57"; do
     test ! -e "$path" && test ! -L "$path" || exit 73
 done
 
