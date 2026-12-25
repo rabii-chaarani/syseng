@@ -49,29 +49,21 @@ func TestPilotEnrollmentIsOneUseAndRoleBound(t *testing.T) {
 }
 
 func TestPilotSignedProbeBindsExactReceivedBytes(t *testing.T) {
-	now := time.Now()
-	enrollment, root, broker, _ := pilotTestEnrollment(t, now)
-	_ = root
-	channel := string(bc.UC01ManagedChannelHostObservation)
-	var nonce [32]byte
-	for i := range nonce {
-		nonce[i] = byte(i + 1)
+	e, _, broker, _ := pilotTestEnrollment(t, time.Now())
+	var m pilotMessage
+	if json.Unmarshal(pilotProofBody(e, e.Roles[0]), &m) != nil {
+		t.Fatal("invalid dispatch")
 	}
-	body := pilotChallengeBody(enrollment, channel, nonce)
-	data, err := json.Marshal(pilotSign(broker, body))
-	if err != nil {
-		t.Fatal(err)
+	q := pilotQuestion(e, e.Roles[0], m, "live", "challenge")
+	want := pilotJSON(q)
+	data, err := json.Marshal(pilotSign(broker, want))
+	if err != nil || pilotVerifyFrame(data, e.BrokerKey, want) != nil {
+		t.Fatal("valid signature refused")
 	}
-	if _, err := pilotReadChallenge(data, enrollment, channel); err != nil {
-		t.Fatalf("valid signed probe rejected: %v", err)
-	}
-	body[len(body)-1] ^= 1
-	data, err = json.Marshal(pilotSign(broker, body))
-	if err != nil {
-		t.Fatal(err)
-	}
-	if _, err := pilotReadChallenge(data, enrollment, channel); err == nil {
-		t.Fatal("accepted changed probe bytes")
+	q.Scope.AttemptId += "changed"
+	data, err = json.Marshal(pilotSign(broker, pilotJSON(q)))
+	if err != nil || pilotVerifyFrame(data, e.BrokerKey, want) == nil {
+		t.Fatal("accepted changed signed challenge")
 	}
 }
 

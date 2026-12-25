@@ -3,9 +3,13 @@
 package firstneeds
 
 import (
+	"bytes"
 	"context"
 	"crypto/ed25519"
-	"sync"
+	"crypto/rand"
+	"encoding/json"
+	bc "github.com/rabii-chaarani/syseng/src/Syseng/broker/contracts"
+	api "github.com/rabii-chaarani/syseng/src/Syseng/contracts"
 	"time"
 )
 
@@ -40,17 +44,19 @@ func (s *PilotSigner) ServeMach(ctx context.Context) error {
 	if err != nil || !pilotProcessMatches(s.cred.Enrollment.Broker) {
 		return ErrUnverified
 	}
-	challenge, err := pilotReadChallenge(data, s.cred.Enrollment, string(s.cred.Channel))
-	if err != nil {
+	var sent pilotMessage
+	q, err := pilotReadSigned[bc.UC01ManagedMessageChallenge](data, s.cred.Enrollment.BrokerKey)
+	if err != nil || json.Unmarshal(proof, &sent) != nil || q.ChallengeId == "" || q.Scope.AcceptedConnectionIdentity == "" || ctx.Err() != nil ||
+		!bytes.Equal(pilotJSON(q), pilotJSON(pilotQuestion(s.cred.Enrollment, role, sent, q.Scope.AcceptedConnectionIdentity, q.ChallengeId))) {
 		return ErrUnverified
 	}
-	reply := pilotReplyBody(challenge.Body)
-	if !pilotProcessMatches(s.cred.Enrollment.Broker) || w.send(pilotReply, marshalPilotFrame(s.key, reply)) != nil {
+	answer := pilotResponse(q, rand.Text())
+	if !pilotProcessMatches(s.cred.Enrollment.Broker) || w.send(pilotReply, marshalPilotFrame(s.key, pilotJSON(answer))) != nil {
 		return ErrUnverified
 	}
 	data, err = w.receive(ctx, pilotAck)
-	if err != nil || !pilotProcessMatches(s.cred.Enrollment.Broker) ||
-		pilotVerifyFrame(data, s.cred.Enrollment.BrokerKey, pilotAckBody(proof, challenge.Body, reply)) != nil {
+	if err != nil || ctx.Err() != nil || s.cred.Verify(time.Now()) != nil || !pilotProcessMatches(s.cred.Enrollment.Broker) ||
+		pilotVerifyFrame(data, s.cred.Enrollment.BrokerKey, pilotReplyBody(answer)) != nil {
 		return ErrUnverified
 	}
 	return nil
@@ -65,11 +71,7 @@ func (b *PilotBroker) ServeMach(ctx context.Context, confirm func() error) error
 	if confirm == nil || b.cred.Verify(time.Now()) != nil || !pilotProcessMatches(b.cred.Enrollment.Broker) {
 		return ErrUnverified
 	}
-	type pending struct {
-		role PilotRoleEnrollment
-		wire *machWire
-	}
-	links := make([]pending, 0, len(b.cred.Enrollment.Roles))
+	var links [2]pilotLink
 	for i, role := range b.cred.Enrollment.Roles {
 		if !pilotProcessMatches(role.Process) {
 			return ErrUnverified
@@ -83,71 +85,88 @@ func (b *PilotBroker) ServeMach(ctx context.Context, confirm func() error) error
 		if w.stamp != role.Process.Lifetime {
 			return ErrUnverified
 		}
-		links = append(links, pending{role: role, wire: w})
+		links[i] = pilotLink{role, w}
 	}
-	ctx, cancel := context.WithCancel(ctx)
-	defer cancel()
-	var wg sync.WaitGroup
-	results := make(chan error, len(links))
-	for _, p := range links {
-		wg.Add(1)
-		go func(p pending) {
-			defer wg.Done()
-			results <- b.servePeer(ctx, p.role, p.wire)
-		}(p)
-	}
-	var result error
-	for range links {
-		if err := <-results; err != nil && result == nil {
-			result = ErrUnverified
-			cancel()
+	return b.exchange(ctx, links, confirm)
+}
+
+type pilotPort interface {
+	send(byte, []byte) error
+	receive(context.Context, byte) ([]byte, error)
+	livePilot(PilotProcess) bool
+}
+type pilotLink struct {
+	role PilotRoleEnrollment
+	port pilotPort
+}
+
+func (b *PilotBroker) exchange(ctx context.Context, links [2]pilotLink, confirm func() error) error {
+	var answers [2]pilotAnswer
+	var observed api.AgentAttempt
+	for i, l := range links {
+		if l.role.Channel != pilotChannels[i] || ctx.Err() != nil {
+			return ErrUnverified
+		}
+		hello, err := l.port.receive(ctx, roleHello)
+		if err != nil || len(hello) != 0 || l.port.send(brokerHello, nil) != nil {
+			return ErrUnverified
+		}
+		data, err := l.port.receive(ctx, pilotRoleProof)
+		if err != nil {
+			return ErrUnverified
+		}
+		m, err := pilotReadSigned[pilotMessage](data, l.role.Public)
+		if err != nil || m.MessageID == "" || m.Session != Digest(b.cred.Enrollment.Bytes()) {
+			return ErrUnverified
+		}
+		if i == 0 {
+			observed, err = pilotDispatch(b.cred.Enrollment, m.Payload)
+			if err != nil {
+				return ErrUnverified
+			}
+		} else if m.MessageID == answers[0].Request.MessageIdentity || !bytes.Equal(m.Payload, pilotJSON(observed)) {
+			return ErrUnverified
+		}
+		answers[i], err = b.proveMessage(ctx, l, m)
+		if err != nil {
+			return ErrUnverified
 		}
 	}
-	wg.Wait()
-	if result != nil || ctx.Err() != nil {
+	// Neither lane gets a reply until both actual signed messages agree.
+	for _, l := range links {
+		if !l.port.livePilot(l.role.Process) || ctx.Err() != nil || b.cred.Verify(time.Now()) != nil {
+			return ErrUnverified
+		}
+	}
+	for i, l := range links {
+		if ctx.Err() != nil || !l.port.livePilot(l.role.Process) || l.port.send(pilotAck, marshalPilotFrame(b.key, pilotReplyBody(answers[i]))) != nil {
+			return ErrUnverified
+		}
+	}
+	if ctx.Err() != nil || confirm() != nil || ctx.Err() != nil || b.cred.Verify(time.Now()) != nil {
 		return ErrUnverified
 	}
-	// XPC sends asynchronously. Keep both lanes open until the controller
-	// has observed both peers verify their final signed acknowledgement.
-	return confirm()
+	return nil
 }
 
-func (b *PilotBroker) servePeer(ctx context.Context, role PilotRoleEnrollment, w *machWire) error {
-	if !pilotProcessMatches(b.cred.Enrollment.Broker) || !pilotProcessMatches(role.Process) || w.acceptPilot(ctx) != nil {
-		return ErrUnverified
+func (b *PilotBroker) proveMessage(ctx context.Context, l pilotLink, m pilotMessage) (pilotAnswer, error) {
+	q := pilotQuestion(b.cred.Enrollment, l.role, m, rand.Text(), rand.Text())
+	if ctx.Err() != nil || !l.port.livePilot(l.role.Process) || l.port.send(pilotChallenge, marshalPilotFrame(b.key, pilotJSON(q))) != nil {
+		return pilotAnswer{}, ErrUnverified
 	}
-	data, err := w.receive(ctx, pilotRoleProof)
-	proof := pilotProofBody(b.cred.Enrollment, role)
-	if err != nil || !pilotProcessMatches(role.Process) || pilotVerifyFrame(data, role.Public, proof) != nil {
-		return ErrUnverified
-	}
-	nonce, err := pilotNonce()
+	data, err := l.port.receive(ctx, pilotReply)
 	if err != nil {
-		return ErrUnverified
+		return pilotAnswer{}, ErrUnverified
 	}
-	challenge := pilotChallengeBody(b.cred.Enrollment, string(role.Channel), nonce)
-	if !pilotProcessMatches(role.Process) || w.send(pilotChallenge, marshalPilotFrame(b.key, challenge)) != nil {
-		return ErrUnverified
+	a, err := pilotReadSigned[pilotAnswer](data, l.role.Public)
+	if err != nil || a.Reply.ChallengeId == q.MessageIdentity || a.Reply.ChallengeId == "" || a.Reply.ChallengeId == q.ChallengeId || !bytes.Equal(pilotJSON(a), pilotJSON(pilotResponse(q, a.Reply.ChallengeId))) {
+		return pilotAnswer{}, ErrUnverified
 	}
-	data, err = w.receive(ctx, pilotReply)
-	reply := pilotReplyBody(challenge)
-	if err != nil || !pilotProcessMatches(role.Process) || pilotVerifyFrame(data, role.Public, reply) != nil {
-		return ErrUnverified
-	}
-	ack := pilotAckBody(proof, challenge, reply)
-	if !pilotProcessMatches(role.Process) || w.send(pilotAck, marshalPilotFrame(b.key, ack)) != nil {
-		return ErrUnverified
-	}
-	return nil
+	return a, nil
 }
 
-func (w *machWire) acceptPilot(ctx context.Context) error {
-	hello, err := w.receive(ctx, roleHello)
-	if err != nil || len(hello) != 0 || w.send(brokerHello, nil) != nil {
-		w.close()
-		return ErrUnverified
-	}
-	return nil
+func (w *machWire) livePilot(p PilotProcess) bool {
+	return w.stamp == p.Lifetime && w.live() && pilotProcessMatches(p)
 }
 
 func pilotProcessMatches(expected PilotProcess) bool {
