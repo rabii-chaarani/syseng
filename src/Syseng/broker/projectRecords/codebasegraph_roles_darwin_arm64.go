@@ -209,3 +209,51 @@ func CheckN1Installer(conn *net.UnixConn) error {
 	_, err = fs.role(n1RootPID(conn), 0, "installer", roles[0].Hash)
 	return err
 }
+
+func (g *N1InstallGrant) Inventory() ([]byte, error) {
+	if g == nil || g.current == nil || g.used == nil || g.used.Load() || os.Geteuid() != 0 || !g.current() {
+		return nil, errInstallation
+	}
+	inv, err := installedN1Files().inventory()
+	if err != nil || draftDigest(inv) != pilotInventory {
+		return nil, errInstallation
+	}
+	return inv, nil
+}
+
+func CheckN1Setup(jobDigest string) error {
+	fs := installedN1Files()
+	if os.Geteuid() != 0 || os.Getegid() != 0 || jobDigest == "" || !fs.unused() {
+		return errInstallation
+	}
+	if _, err := n1Directory(filepath.Join(fs.install, "admin"), 0, 0, 0700); err != nil {
+		return err
+	}
+	if err := CheckN1JobImage(jobDigest); err != nil {
+		return err
+	}
+	if _, err := fs.installedRoles(); err != nil {
+		return err
+	}
+	if _, err := fs.storagePins(); err != nil {
+		return err
+	}
+	for _, name := range []string{"records", "journal", "activation"} {
+		entries, e := os.ReadDir(filepath.Join(pilotRoot, name))
+		if e != nil || len(entries) != 0 {
+			return errInstallation
+		}
+	}
+	return nil
+}
+
+func CheckN1JobImage(digest string) error {
+	if os.Geteuid() != 0 || os.Getegid() != 0 || digest == "" {
+		return errInstallation
+	}
+	data, err := readN1File(filepath.Join(installedN1Files().install, "job.plist"), 0, 0, 0444)
+	if err != nil || draftDigest(data) != digest {
+		return errInstallation
+	}
+	return nil
+}

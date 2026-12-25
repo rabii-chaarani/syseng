@@ -37,7 +37,8 @@ func main() {
 }
 
 func n1Entry(ctx context.Context, role string, args []string) error {
-	if len(args) != 0 || ctx == nil || ctx.Err() != nil || role == "" || role != n1Role {
+	stop := n1StopAllowed(role, os.Geteuid(), os.Getegid(), args)
+	if (len(args) != 0 && !stop) || ctx == nil || ctx.Err() != nil || role == "" || role != n1Role {
 		return first.ErrUnverified
 	}
 	if _, ok := ctx.Deadline(); !ok {
@@ -51,6 +52,13 @@ func n1Entry(ctx context.Context, role string, args []string) error {
 		return err
 	}
 	switch role {
+	case "bootstrap":
+		return runN1Bootstrap(ctx)
+	case "installer":
+		if stop {
+			return n1Stop(ctx)
+		}
+		return runN1Installer(ctx)
 	case "engineer":
 		if _, err := engineerCli.EnrollN1(ctx); err != nil {
 			return err
@@ -66,8 +74,6 @@ func n1Entry(ctx context.Context, role string, args []string) error {
 		if err = broker.ServeN1Enrollment(ctx, listener); err != nil {
 			return err
 		}
-		listener.Close()
-		<-ctx.Done()
 		return nil
 	case "bridge":
 		return n1Bridge(ctx)

@@ -16,6 +16,7 @@ var n1HostRole = n1Role{uid: 501, gid: 20, path: n1InstallRoot + "/host"}
 
 func CheckN1Entry(name string) error {
 	role, ok := map[string]n1Role{
+		"installer": {uid: 0, gid: 0, path: n1InstallRoot + "/installer"}, "bootstrap": {uid: 0, gid: 0, path: n1InstallRoot + "/bootstrap"},
 		"controller": n1ControllerRole, "broker": n1BrokerRole, "engineer": n1EngineerRole,
 		"host": n1HostRole, "bridge": n1BridgeRole, "adapter": {uid: 501, gid: 20, path: n1InstallRoot + "/adapter"},
 	}[name]

@@ -107,19 +107,20 @@ func (h n1Handoff) confirmRoles(issuer ed25519.PrivateKey, receipt string, resol
 
 // ConfirmLaunch follows a completed engineer enrollment exchange. Status
 // service calls have no commission or signing key.
-func (c *N1Commission) ConfirmLaunch(engineer [32]byte) error {
+func (c *N1Commission) ConfirmLaunch(engineer [32]byte) (first.PilotProcess, error) {
+	var installed first.PilotProcess
 	if c == nil || c.link == nil || !c.link.published.Load() || c.link.confirmed.Swap(true) || !c.current() {
-		return errInstallation
+		return first.PilotProcess{}, errInstallation
 	}
 	l := c.link
 	fs := l.files
 	p, _, err := fs.permit()
 	if err != nil {
-		return err
+		return first.PilotProcess{}, err
 	}
 	candidate, err := fs.readCurrent(c.inventory)
 	if err != nil || candidate.Consent.Challenge != l.nonce {
-		return errInstallation
+		return first.PilotProcess{}, errInstallation
 	}
 	receipt := candidate.Anchor.TransitionDigest
 	err = l.confirmRoles(l.key, receipt, func(pins N1RoleSet) (N1Launch, error) {
@@ -127,13 +128,14 @@ func (c *N1Commission) ConfirmLaunch(engineer [32]byte) error {
 		if e != nil || !fs.liveRoles(launch, p) || fs.verifySupplied(candidate, c.inventory) != nil || !c.current() {
 			return N1Launch{}, errInstallation
 		}
+		installed = launch.Broker
 		launch.Engineer = engineer
 		return launch, nil
 	})
 	if err != nil {
-		return err
+		return first.PilotProcess{}, err
 	}
-	return l.confirmLaunchComplete()
+	return installed, l.confirmLaunchComplete()
 }
 
 // The installer cannot exit while its controller is still verifying the

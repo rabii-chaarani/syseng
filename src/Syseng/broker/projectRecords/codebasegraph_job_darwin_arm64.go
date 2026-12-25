@@ -104,3 +104,9 @@ func (fs n1AuthorityFiles) installerPeer(conn *net.UnixConn) (func() bool, error
 		return e == nil && current == installer && n1RootPID(conn) == pid
 	}, nil
 }
+
+// All three root connections are made by the same tracked launchd shim
+// before it becomes the unprivileged broker in place.
+func N1JobPeer(ctx context.Context, c *net.UnixConn, pid int) bool {
+	return c != nil && pid > 1 && n1RootPID(c) == pid && n1RunningJob(ctx, pid)
+}

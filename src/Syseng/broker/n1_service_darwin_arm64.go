@@ -4,8 +4,10 @@ package broker
 
 import (
 	"context"
+	first "github.com/rabii-chaarani/syseng/src/Syseng/broker/internal/firstneeds"
 	"net"
 	"os"
+	"time"
 
 	pr "github.com/rabii-chaarani/syseng/src/Syseng/broker/projectRecords"
 )
@@ -25,7 +27,27 @@ func ServeN1Enrollment(ctx context.Context, listener *net.UnixListener) error {
 	if err := controller.accept(ctx, listener); err != nil {
 		return err
 	}
-	return permit.ConfirmLaunch(controller.engineer)
+	process, err := permit.ConfirmLaunch(controller.engineer)
+	if err != nil {
+		return err
+	}
+	// Wipe the issuer and close enrollment before monitoring the one
+	// authorized process generation. The installer need not remain root.
+	permit.Close()
+	listener.Close()
+	ticker := time.NewTicker(250 * time.Millisecond)
+	defer ticker.Stop()
+	for {
+		select {
+		case <-ctx.Done():
+			return ctx.Err()
+		case <-ticker.C:
+			current, e := first.PilotProcessIdentity(process.PID, 461, 461)
+			if e != nil || current != process {
+				return nil
+			}
+		}
+	}
 }
 
 // ServeN1Readback is a distinct operation. It never opens the controller's
