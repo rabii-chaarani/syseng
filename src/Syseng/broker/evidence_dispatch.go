@@ -32,6 +32,10 @@ type EvidenceProviders struct {
 func evidenceEnabled() bool { return os.Getenv("SYSENG_ENABLE_REVIEW_EVIDENCE") == "1" }
 
 func (e CatalogEndpoint) EvidenceDispatcher(p EvidenceProviders) (CatalogDispatch, error) {
+	return e.evidenceDispatcher(p, nil)
+}
+
+func (e CatalogEndpoint) evidenceDispatcher(p EvidenceProviders, owner *gateway.OperationGateway) (CatalogDispatch, error) {
 	if !evidenceEnabled() || strings.TrimSpace(p.Scope.ProjectId) == "" || strings.TrimSpace(p.Scope.SnapshotId) == "" {
 		return nil, errors.New("evidence profile unavailable")
 	}
@@ -44,7 +48,7 @@ func (e CatalogEndpoint) EvidenceDispatcher(p EvidenceProviders) (CatalogDispatc
 		}}
 		return []gateway.ProtectedEffect{read}, func() api.WorkflowReply { return reply }
 	}
-	dispatch, err := e.Dispatcher()
+	dispatch, err := e.dispatcher(owner)
 	if err != nil {
 		return nil, err
 	}

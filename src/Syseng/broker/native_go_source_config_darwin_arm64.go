@@ -36,6 +36,7 @@ type NativeGoSourceConfig struct {
 	GoModule          repositoryadapter.GoModuleTool
 	Snapshots         []repositoryadapter.GitSnapshotRegistration
 	Policies          []projectrecords.CurrentAttemptPolicyConfig
+	Examination       *repositoryadapter.ExaminationIndex        `json:"-"`
 	DraftRuleAnchor   *projectrecords.DraftRuleAnchor            `json:"-"`
 	PlanningEnabled   bool                                       `json:"-"`
 	PlanningEvidence  *modeladapter.PlanningEvidenceProjection   `json:"-"`
@@ -48,6 +49,7 @@ const (
 )
 
 type nativeGoSourceRoutes struct {
+	examine     CatalogDispatch
 	managed     *gateway.ManagedFirstUse
 	needs       *nativeNeeds
 	draftWriter *projectrecords.DraftWriter
@@ -59,12 +61,17 @@ type nativeGoSourceRoutes struct {
 
 func validateNativeSourcePolicies(cfg NativeGoSourceConfig) error {
 	var startEnrolled, continueEnrolled bool
+	var examine, validate int
 	for _, policy := range cfg.Policies {
 		if policy.Caller != cfg.Caller {
 			return errors.New("native agent policies must match the enrolled caller and cataloged operation")
 		}
 		switch policy.Operation {
 		case nativeGoSourceTool, observationwire.DesignOperation:
+		case observationwire.ExamineOperation:
+			examine++
+		case observationwire.ValidateOperation:
+			validate++
 		case nativePlanningStartTool:
 			if !cfg.PlanningEnabled {
 				return errors.New("native Planning policy is present while Planning is disabled")
@@ -77,6 +84,11 @@ func validateNativeSourcePolicies(cfg NativeGoSourceConfig) error {
 			continueEnrolled = true
 		default:
 			return errors.New("native agent policies must match the enrolled caller and cataloged operation")
+		}
+	}
+	if cfg.Examination != nil || examine+validate > 0 {
+		if !observationwire.NativeExaminationEnabled() || cfg.Examination == nil || examine != 1 || validate != 1 || cfg.PlanningEnabled || cfg.Examination.Scope.ProjectId != cfg.Caller.ProjectId {
+			return errors.New("incomplete native examination enrollment")
 		}
 	}
 	if !cfg.PlanningEnabled {

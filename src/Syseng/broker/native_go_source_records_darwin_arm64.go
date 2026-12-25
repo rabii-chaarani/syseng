@@ -46,7 +46,7 @@ func runNativeGoSourceServices(parent context.Context, cfg NativeGoSourceConfig,
 	}
 	owner := &operationgateway.OperationGateway{Records: connections.SysengBrokerGatewayRecords, BindAgentCall: bindNativeSourceCall}
 	owner.ToolAvailable = func(check context.Context, tool string) (bool, error) {
-		return (tool == nativeGoSourceTool || cfg.DesignEnabled && tool == observationwire.DesignOperation) && ctx.Err() == nil && check.Err() == nil, check.Err()
+		return (cfg.Examination != nil && observationwire.IsExamination(tool) && observationwire.NativeExaminationEnabled() || cfg.Examination == nil && tool == nativeGoSourceTool || cfg.DesignEnabled && tool == observationwire.DesignOperation) && ctx.Err() == nil && check.Err() == nil, check.Err()
 	}
 	scope := CodexAttemptSession{Caller: cfg.Caller, ProfileID: cfg.ProfileID, SessionID: cfg.SessionID}
 	attempts := &CodexAttemptRoutes{
@@ -54,6 +54,15 @@ func runNativeGoSourceServices(parent context.Context, cfg NativeGoSourceConfig,
 		observationPairTimeout: cfg.InvocationTimeout,
 	}
 	routes := nativeGoSourceRoutes{attempts: attempts, providers: providers, policy: policy, timeout: cfg.InvocationTimeout, draftWriter: nativeDraftWriter(cfg, policy)}
+	if cfg.Examination != nil {
+		dispatch, err := routes.examinationDispatcher(ctx, cfg)
+		if err != nil {
+			cancel()
+			<-recordsDone
+			return err
+		}
+		routes.examine = dispatch
+	}
 	socketsDone := make(chan error, 1)
 	go func() { socketsDone <- serveNativeGoSourceSockets(ctx, cfg, routes, ready) }()
 	return settleNativeGoServices(cancel, socketsDone, recordsDone)

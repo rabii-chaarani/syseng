@@ -4,12 +4,17 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"io"
 	"os"
 	"os/exec"
 	"path/filepath"
 )
 
 func (reader *ImmutableGitReader) gitOutput(ctx context.Context, snapshot gitSnapshot, arguments ...string) ([]byte, error) {
+	return reader.gitQuery(ctx, snapshot, nil, arguments...)
+}
+
+func (reader *ImmutableGitReader) gitQuery(ctx context.Context, snapshot gitSnapshot, input io.Reader, arguments ...string) ([]byte, error) {
 	if ctx == nil || ctx.Err() != nil {
 		return nil, errors.New("Git snapshot operation was cancelled")
 	}
@@ -19,6 +24,7 @@ func (reader *ImmutableGitReader) gitOutput(ctx context.Context, snapshot gitSna
 	args := []string{"--no-replace-objects", "--no-lazy-fetch", "--no-optional-locks", "--literal-pathspecs", "--git-dir", snapshot.gitDir}
 	args = append(args, arguments...)
 	command := exec.CommandContext(ctx, reader.gitExecutable, args...)
+	command.Stdin = input
 	command.Env = immutableGitEnvironment(reader.gitExecutable)
 	output, err := command.Output()
 	if err != nil {

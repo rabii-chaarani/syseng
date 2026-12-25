@@ -21,7 +21,12 @@ func RunNativeGoSourceBroker(ctx context.Context, cfg NativeGoSourceConfig, read
 	if err != nil {
 		return err
 	}
-	if err := reader.ValidateGoSourceConfiguration(ctx, cfg.ScratchParent, cfg.GoModule); err != nil {
+	if cfg.Examination == nil {
+		err = reader.ValidateGoSourceConfiguration(ctx, cfg.ScratchParent, cfg.GoModule)
+	} else {
+		err = reader.ValidateModelScratch(ctx, cfg.ScratchParent)
+	}
+	if err != nil {
 		return err
 	}
 	store, err := openNativeSourcePolicy(ctx, cfg)

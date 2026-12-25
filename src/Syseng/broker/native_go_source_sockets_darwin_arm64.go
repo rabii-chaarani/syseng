@@ -69,6 +69,15 @@ func (routes nativeGoSourceRoutes) nativeListeners(cfg NativeGoSourceConfig) ([]
 		{cfg.ObservationSocket, enrolledSourcePeer("host", cfg.HostPID, cfg.UID, cfg.Caller), UnixHandlers{HostObservation: NewCodexObservationHandler(routes.attempts.Observe)}},
 		{cfg.DispatchSocket, enrolledSourcePeer("adapter", cfg.AdapterPID, cfg.UID, cfg.Caller), routes.dispatchHandlers(cfg)},
 	}
+	if cfg.Examination != nil {
+		for i, pid := range []int{cfg.HostPID, cfg.AdapterPID} {
+			resolve, err := cfg.examinationPeer(pid, peers[i].resolve)
+			if err != nil {
+				return nil, err
+			}
+			peers[i].resolve = resolve
+		}
+	}
 	if n := routes.needs; n != nil {
 		handlers := UnixHandlers{dedicatedNeedsReview: n}
 		handlers.SetEngineerReviewHandler(n.review)

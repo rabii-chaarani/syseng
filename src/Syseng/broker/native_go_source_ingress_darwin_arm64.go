@@ -27,7 +27,7 @@ func liveSourceDispatchHandler(session UnixAgentDispatchSession, routes nativeGo
 		if !ok {
 			return nil, errors.New("native source dispatch requires a protected writer")
 		}
-		call, err := decodeNativeAgentDispatch(session, payload, caller, designEnabled)
+		call, err := decodeNativeAgentDispatch(session, payload, caller, designEnabled, routes.examine != nil)
 		if err != nil {
 			return nil, err
 		}

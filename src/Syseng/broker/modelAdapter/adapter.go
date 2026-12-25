@@ -26,6 +26,7 @@ const windowsSysMLSHA256 = "a91a577842370b08daf3f4fd3a1c76e5f59a7010399281bcffe2
 const pinnedSysMLSHA256 = "fd1619dd5f68586709e543d39d1f6cd7bbfcfdd6d38f1169325acf07e9d380fe"
 
 type Adapter struct {
+	standalone            bool
 	needs                 *needsMapping
 	SysML                 string
 	Scope                 contracts.EvidenceScope
@@ -222,17 +223,7 @@ func (a Adapter) validate(ctx context.Context, call contracts.ModelEvidenceCall)
 		result.Blocker = stringPointer(err.Error())
 		return result
 	}
-	_, entryRel, err := modelEntry(root, call.ModelEntry)
-	if err != nil {
-		result.Blocker = stringPointer(err.Error())
-		return result
-	}
-	sysml, err := a.pinnedSysML()
-	if err != nil {
-		result.Blocker = stringPointer(err.Error())
-		return result
-	}
-	sources, err := modelSources(root, entryRel)
+	sysml, sources, err := a.validationSources(ctx, root, call)
 	if err != nil {
 		result.Blocker = stringPointer(err.Error())
 		return result

@@ -20,6 +20,9 @@ func runBrokerChild(args []string) error {
 	if err := readBootstrap(3, &config); err != nil {
 		return err
 	}
+	if err := restoreExamination(&config); err != nil {
+		return err
+	}
 	config.DraftRuleAnchor = installedDraftRuleAnchor()
 	ready := os.NewFile(4, "syseng-broker-ready")
 	if ready == nil {

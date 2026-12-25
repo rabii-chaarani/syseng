@@ -15,7 +15,7 @@ func runHostCommand(args []string) error {
 	if err != nil {
 		return err
 	}
-	config, err := loadNativeGoSourceConfig(path)
+	config, err := enrolledConfig(path)
 	if err != nil {
 		return err
 	}
