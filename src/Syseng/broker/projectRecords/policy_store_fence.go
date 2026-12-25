@@ -42,5 +42,5 @@ func (store *PolicyStore) withCurrentPolicy(
 	if !store.authorizedAttempt(attempt) {
 		return false, nil
 	}
-	return runCurrentPolicyFence(ctx, store.db, attempt, verify, use)
+	return runCurrentPolicyFence(ctx, store, attempt, verify, use)
 }

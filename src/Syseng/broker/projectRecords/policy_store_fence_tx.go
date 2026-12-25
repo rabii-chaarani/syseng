@@ -12,12 +12,12 @@ import (
 
 func runCurrentPolicyFence(
 	ctx context.Context,
-	db *sql.DB,
+	store *PolicyStore,
 	attempt sysengcontracts.AgentAttempt,
 	verify func(*sql.Tx) error,
 	use func(context.Context, brokercontracts.StoredAttemptPolicy) error,
 ) (found bool, err error) {
-	conn, err := db.Conn(ctx)
+	conn, err := store.db.Conn(ctx)
 	if err != nil {
 		return false, err
 	}
@@ -41,7 +41,7 @@ func runCurrentPolicyFence(
 			return false, err
 		}
 	}
-	if err := commitCurrentPolicyUse(ctx, tx, attempt.AttemptId, policy, use); err != nil {
+	if err := commitCurrentPolicyUse(ctx, store, tx, attempt, policy, use); err != nil {
 		return true, err
 	}
 	return true, nil

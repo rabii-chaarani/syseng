@@ -11,6 +11,7 @@ import (
 	evidence "github.com/rabii-chaarani/syseng/src/Syseng/broker/codeEvidence"
 	bc "github.com/rabii-chaarani/syseng/src/Syseng/broker/contracts"
 
+	records "github.com/rabii-chaarani/syseng/src/Syseng/broker/projectRecords"
 	api "github.com/rabii-chaarani/syseng/src/Syseng/contracts"
 )
 
@@ -62,6 +63,11 @@ func (p EvidenceProviders) assess(ctx context.Context, call api.AgentDispatch) (
 	d := bc.WorkflowDispatch{InvocationId: rand.Text(), Caller: call.Attempt.Caller, Attempt: &call.Attempt, Request: call.Request.(api.WorkflowCall), RepositoryEvidenceScope: &p.Scope}
 	if _, ok := call.Request.(api.ValidateDrafts); ok {
 		d.ModelEvidenceSelection = &bc.BoundModelSelection{Scope: p.Scope, ModelEntry: p.Entry}
+	}
+	if uc == "UC14" {
+		if lane := records.ExaminationLane(ctx, d); lane != nil {
+			p.Records = lane
+		}
 	}
 	return p.runEvidence(ctx, d, uc, owner)
 }

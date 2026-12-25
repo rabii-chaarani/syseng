@@ -23,3 +23,28 @@ func TestIgnoredExaminationWithoutStoredRowIsNotAConflict(t *testing.T) {
 		t.Fatalf("ignored insert returned receipt %v, error %v, want no receipt and sql.ErrNoRows", receipt, err)
 	}
 }
+
+func TestRetainedExaminationCommitDisposition(t *testing.T) {
+	db := newPlanningSaveTestDB(t)
+	ctx := t.Context()
+	caller := sysengcontracts.AuthenticatedCaller{ProjectId: "project", PrincipalId: "agent", Role: sysengcontracts.CallerRoleAgent}
+	r := &brokercontracts.RetainedExamination{ExaminationId: "id", Caller: caller, Examined: brokercontracts.Examination{Scope: "app", SnapshotId: "pin"}}
+	for _, mode := range []string{"new", "identical", "mismatch"} {
+		if mode == "mismatch" {
+			r.Examined.Scope = "other"
+		}
+		raw, err := encode(r)
+		if err != nil {
+			t.Fatal(err)
+		}
+		tx, err := db.BeginTx(ctx, nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		committed, err := insertRetainedExamination(ctx, tx, caller, r, raw)
+		ended := tx.Rollback()
+		if (err != nil) != (mode == "mismatch") || committed != (mode == "new") || errors.Is(ended, sql.ErrTxDone) != committed {
+			t.Fatalf("%s: inserted=%v err=%v rollback=%v", mode, committed, err, ended)
+		}
+	}
+}
