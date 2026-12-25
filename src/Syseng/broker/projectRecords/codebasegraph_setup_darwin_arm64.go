@@ -55,10 +55,7 @@ func (g *N1InstallGrant) Authorize(ctx context.Context, pipe *net.UnixConn) erro
 	if err := g.offer(n1Handoff{pipe, ctx, present}, l); err != nil {
 		return err
 	}
-	if !g.controller.write(n1LaunchComplete, nil) {
-		return errInstallation
-	}
-	return nil
+	return g.controller.finishLaunch()
 }
 
 // The shim's connection alone is insufficient. The signed post-exec broker

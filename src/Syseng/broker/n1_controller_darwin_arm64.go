@@ -13,9 +13,10 @@ import (
 // Only the protected controller has the one-use installer permit. Readback
 // uses an independent current receipt and cannot initiate enrollment.
 type n1Controller struct {
-	permit  *pr.N1Commission
-	read    func(context.Context) ([32]byte, error)
-	publish func(context.Context, pr.N1Candidate, func() bool) error
+	engineer [32]byte
+	permit   *pr.N1Commission
+	read     func(context.Context) ([32]byte, error)
+	publish  func(context.Context, pr.N1Candidate, func() bool) error
 }
 
 func (c *n1Controller) handle(w *n1Wire) error {

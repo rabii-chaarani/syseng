@@ -44,7 +44,7 @@ uint64_t pilot_started(pid_t pid, uid_t uid, gid_t *gid) {
     return start.tv_sec * 1000000ULL + start.tv_usec;
 }
 #endif
-#ifdef SYSENG_PILOT
+#if defined(SYSENG_PILOT) || defined(SYSENG_ROLE_IDENTITY)
 static uint64_t started(pid_t pid, uid_t uid) { return pilot_started(pid,uid,NULL); }
 #else
 static uint64_t started(pid_t pid, uid_t uid) {

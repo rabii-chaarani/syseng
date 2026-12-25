@@ -79,12 +79,20 @@ func (routes nativeGoSourceRoutes) nativeListeners(cfg NativeGoSourceConfig) ([]
 		}
 	}
 	if n := routes.needs; n != nil {
-		handlers := UnixHandlers{dedicatedNeedsReview: n}
-		handlers.SetEngineerReviewHandler(n.review)
-		if handlers.EngineerReview == nil {
-			return nil, errNeedsUnavailable
+		handlers, err := n.reviewHandlers()
+		if err != nil {
+			return nil, err
 		}
 		peers = append(peers, nativeListener{n.socket, n.resolve, handlers})
 	}
 	return peers, nil
+}
+
+func (n *nativeNeeds) reviewHandlers() (UnixHandlers, error) {
+	handlers := UnixHandlers{dedicatedNeedsReview: n}
+	handlers.SetEngineerReviewHandler(n.review)
+	if handlers.EngineerReview == nil {
+		return UnixHandlers{}, errNeedsUnavailable
+	}
+	return handlers, nil
 }

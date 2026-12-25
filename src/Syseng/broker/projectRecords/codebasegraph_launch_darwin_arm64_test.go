@@ -24,7 +24,7 @@ func TestN1LaunchRequiresSignedLiveScope(t *testing.T) {
 		role, _, _ := ed25519.GenerateKey(nil)
 		s.Roles[i] = first.Role{Channel: ch, Public: role, PID: int64(40 + i)}
 	}
-	l := N1Launch{Spec: s, Signature: ed25519.Sign(key, s.Bytes()), BrokerKey: brokerKey}
+	l := N1Launch{Engineer: [32]byte{1}, Spec: s, Signature: ed25519.Sign(key, s.Bytes()), BrokerKey: brokerKey}
 	l.Broker = first.PilotProcess{PID: 20, UID: 461, GID: 461, Lifetime: 12}
 	l.Controller = first.PilotProcess{PID: 21, UID: 462, GID: 462, Lifetime: 13}
 	l.Adapter = first.PilotProcess{PID: 40, UID: 501, GID: 20, Lifetime: 14}

@@ -77,3 +77,10 @@ func CheckCodebaseGraphLocation(s installation) error {
 	}
 	return nil
 }
+
+// N1OfferMatches checks the authorized candidate after the checked review
+// owner has independently established the offer and validation result.
+func N1OfferMatches(o api.UC01ApprovalOffer) bool {
+	d := o.Draft
+	return o.OfferId != "" && d.DraftId != "" && d.Revision.RevisionKey != "" && d.Revision.StageName == "Needs" && d.Revision.Fingerprint == pilotOverlay && d.InputsObserved && len(d.Inputs) == 0 && len(d.Slices) == 1 && d.Slices[0] == (api.UC01ArtifactSlice{SliceId: "N1", ModelPart: api.UC01ModelPartNeedsAndUseCases})
+}

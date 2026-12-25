@@ -25,7 +25,7 @@ func ServeN1Enrollment(ctx context.Context, listener *net.UnixListener) error {
 	if err := controller.accept(ctx, listener); err != nil {
 		return err
 	}
-	return permit.ConfirmLaunch()
+	return permit.ConfirmLaunch(controller.engineer)
 }
 
 // ServeN1Readback is a distinct operation. It never opens the controller's

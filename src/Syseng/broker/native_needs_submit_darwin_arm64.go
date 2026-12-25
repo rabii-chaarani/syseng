@@ -21,11 +21,15 @@ func (n *nativeNeeds) submit(ctx context.Context, p *gateway.SourcePublication, 
 		return report, errNeedsUnavailable
 	}
 	m := n.installation
-	fp, err := observationwire.NativeDesignFingerprint(call)
-	if err != nil {
-		return report, err
-	}
-	if _, err = m.controller.Observe(ctx, writer.invocationID, report.AttemptId, fp); err != nil {
+	if writer.attested == nil {
+		fp, err := observationwire.NativeDesignFingerprint(call)
+		if err != nil {
+			return report, err
+		}
+		if _, err = m.controller.Observe(ctx, writer.invocationID, report.AttemptId, fp); err != nil {
+			return report, errNeedsUnavailable
+		}
+	} else if writer.attested != m || writer.attemptID != report.AttemptId || writer.deliverDesign == nil {
 		return report, errNeedsUnavailable
 	}
 	base := m.spec.State.Base

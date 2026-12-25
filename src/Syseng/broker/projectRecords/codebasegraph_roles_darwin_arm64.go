@@ -194,3 +194,18 @@ func CurrentN1Receipt(ctx context.Context) ([32]byte, error) {
 	}
 	return [32]byte(raw), nil
 }
+
+// CheckN1Installer verifies the fixed root peer before decoding setup input.
+// The inherited descriptor and the PID alone cannot grant initialization.
+func CheckN1Installer(conn *net.UnixConn) error {
+	if conn == nil {
+		return errInstallation
+	}
+	fs := installedN1Files()
+	roles, err := fs.publicRoles()
+	if err != nil {
+		return err
+	}
+	_, err = fs.role(n1RootPID(conn), 0, "installer", roles[0].Hash)
+	return err
+}

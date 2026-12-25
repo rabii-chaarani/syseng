@@ -22,6 +22,13 @@ func (c *n1Controller) serve(ctx context.Context, conn *net.UnixConn) error {
 		return errN1Link
 	}
 	defer stop()
+	if c.permit != nil {
+		token, e := darwinUnixPeerToken(conn)
+		if e != nil || !w.live() {
+			return errN1Link
+		}
+		c.engineer = n1EngineerBinding(token)
+	}
 	return c.handle(w)
 }
 

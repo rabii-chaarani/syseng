@@ -12,7 +12,7 @@ import (
 )
 
 func TestN1LaunchConfirmation(t *testing.T) {
-	for _, mode := range []string{"current", "substitution", "wrong-issuer", "swapped-key", "duplicate-process", "receipt", "lost-installer"} {
+	for _, mode := range []string{"current", "substitution", "wrong-issuer", "swapped-key", "duplicate-process", "receipt", "lost-installer", "no-engineer"} {
 		t.Run(mode, func(t *testing.T) { confirmN1Fixture(t, mode) })
 	}
 }
@@ -52,6 +52,9 @@ func confirmN1Fixture(t *testing.T, mode string) {
 		t.Fatal(err)
 	}
 	original := launch.frozen()
+	if mode != "no-engineer" {
+		original.Engineer = [32]byte{9}
+	}
 	root, controller := n1HandoffPair(t)
 	installer := n1Handoff{root, ctx, func() bool { return true }}
 	child := n1Handoff{controller, ctx, func() bool { return mode != "lost-installer" }}
@@ -76,8 +79,12 @@ func confirmN1Fixture(t *testing.T, mode string) {
 	root.Close()
 	reported := <-done
 	if mode == "current" {
-		if err != nil || reported != nil || !launch.signed(p, receipt) || !registeredPilotStores(461, 461, launch.Spec) || launch.Spec.Caller.PrincipalId != "codex" {
+		if launch.Engineer != original.Engineer || err != nil || reported != nil || !launch.signed(p, receipt) || !registeredPilotStores(461, 461, launch.Spec) || launch.Spec.Caller.PrincipalId != "codex" {
 			t.Fatalf("current handoff failed %v / %v", err, reported)
+		}
+		launch.Engineer[7]++
+		if launch.signed(p, receipt) {
+			t.Fatal("substituted engineer generation")
 		}
 	} else if err == nil {
 		t.Fatal("accepted other launch")

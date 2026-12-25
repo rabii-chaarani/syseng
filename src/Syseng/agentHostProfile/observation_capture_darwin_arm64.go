@@ -1,6 +1,6 @@
 //go:build darwin && arm64
 
-package main
+package agentHostProfile
 
 import (
 	"bytes"
@@ -8,11 +8,10 @@ import (
 	"errors"
 
 	"github.com/modelcontextprotocol/go-sdk/jsonrpc"
-	"github.com/rabii-chaarani/syseng/src/Syseng/agentHostProfile"
 )
 
-func captureNativeToolCall(call agentHostProfile.MCPToolCallObservation) (agentHostProfile.NativeObservationCapture, error) {
-	var empty agentHostProfile.NativeObservationCapture
+func CaptureNativeToolCall(call MCPToolCallObservation) (NativeObservationCapture, error) {
+	var empty NativeObservationCapture
 	message, err := jsonrpc.DecodeMessage([]byte(call.Frame))
 	if err != nil {
 		return empty, err
@@ -28,7 +27,7 @@ func captureNativeToolCall(call agentHostProfile.MCPToolCallObservation) (agentH
 	if err := json.Unmarshal(request.Params, &params); err != nil || params.Name != call.Tool {
 		return empty, errors.New("captured native tool parameters do not match the relay observation")
 	}
-	return agentHostProfile.NativeObservationCapture{
+	return NativeObservationCapture{
 		RequestID: call.RequestID.Raw(), Operation: call.Tool, ActualRoute: call.Tool,
 		Arguments: bytes.Clone(params.Arguments),
 	}, nil

@@ -24,11 +24,7 @@ type pilotMessage struct {
 }
 
 func pilotJSON(value any) []byte {
-	b, err := json.Marshal(value)
-	if err != nil {
-		return nil
-	}
-	return b
+	return signedJSON(value)
 }
 
 func pilotAttempt(e PilotEnrollment, fp string) api.AgentAttempt {

@@ -44,8 +44,12 @@ func TestN1SetupOneShot(t *testing.T) {
 			done := make(chan error, 1)
 			go func() { defer root.Close(); done <- grant.offer(admin, launch) }()
 			err := s.initialize(ctx, client, key)
-			broker.Close()
+			// A successful broker remains in service through installer verification.
+			if err != nil {
+				broker.Close()
+			}
 			adminErr := <-done
+			broker.Close()
 			if mode == "fresh" {
 				if err != nil || adminErr != nil {
 					t.Fatalf("live grant: %v / %v", err, adminErr)
@@ -110,5 +114,46 @@ func TestN1UnknownSetupConfirmation(t *testing.T) {
 	}
 	if err == nil || s.fresh.Load() {
 		t.Fatal("opened before the installer confirmed setup")
+	}
+}
+
+func TestN1InstallerWaitsForLaunchConfirmation(t *testing.T) {
+	for _, mode := range []string{"received", "wrong", "dropped", "controller-lost"} {
+		t.Run(mode, func(t *testing.T) {
+			root, child := n1HandoffPair(t)
+			live := func() bool { return true }
+			ctx, cancel := context.WithTimeout(t.Context(), time.Second)
+			defer cancel()
+			admin := n1Handoff{root, ctx, live}
+			controller := n1Handoff{child, ctx, live}
+			done := make(chan error, 1)
+			go func() {
+				defer child.Close()
+				if mode == "dropped" {
+					done <- nil
+					return
+				}
+				if mode == "wrong" {
+					controller.expect(n1LaunchComplete, nil)
+					controller.write(n1LaunchRequest, nil)
+					done <- nil
+					return
+				}
+				if mode == "controller-lost" {
+					controller.present = func() bool { return false }
+				}
+				done <- controller.confirmLaunchComplete()
+			}()
+			err := admin.finishLaunch()
+			root.Close()
+			remote := <-done
+			if mode == "received" {
+				if err != nil || remote != nil {
+					t.Fatalf("failed to finish live handoff %v %v", err, remote)
+				}
+			} else if err == nil {
+				t.Fatal("installer mistook write completion for controller receipt")
+			}
+		})
 	}
 }

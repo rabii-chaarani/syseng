@@ -89,7 +89,13 @@ func n1HandoffCase(t *testing.T, inv []byte, mode string) {
 	}
 	parent, child := n1HandoffPair(t)
 	done := make(chan error, 1)
-	go func() { defer parent.Close(); done <- fs.supervise(ctx, parent, inv, current) }()
+	go func() {
+		err := fs.supervise(ctx, parent, inv, current)
+		if err != nil {
+			parent.Close()
+		}
+		done <- err
+	}()
 	c, err := fs.commission(ctx, child, inv, current)
 	if err != nil {
 		t.Fatal(err)

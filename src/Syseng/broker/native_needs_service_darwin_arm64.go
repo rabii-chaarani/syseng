@@ -58,25 +58,7 @@ func (m *managedInstallation) serveNativeNeeds(ctx context.Context, cfg NativeGo
 }
 
 func (m *managedInstallation) runNeedsSockets(ctx context.Context, cfg NativeGoSourceConfig, d nativeNeedsDeployment, ready func() error) error {
-	w := nativeDraftWriter(cfg, m.store)
-	if w == nil {
-		return errNeedsUnavailable
-	}
-	w.Anchor.Root = bytes.Clone(w.Anchor.Root)
-	base := m.spec.State.Base
-	inventory, err := d.resolveInventory(m, w.Anchor)
-	if err != nil {
-		return errNeedsUnavailable
-	}
-	provider, err := inventory.BindInitial(base, w.Anchor.TransitionDigest)
-	if err != nil {
-		return errNeedsUnavailable
-	}
-	principal, err := w.DraftEngineer(ctx, base)
-	if err != nil {
-		return errNeedsUnavailable
-	}
-	n, err := d.bindEngineer(ctx, m, cfg, *w, provider, principal, inventory.NameSites())
+	n, err := m.prepareNativeNeeds(ctx, cfg, d)
 	if err != nil {
 		return err
 	}
@@ -107,4 +89,26 @@ func (m *managedInstallation) matchesNeeds(c NativeGoSourceConfig) bool {
 	return c.Enabled && c.DesignEnabled && !c.PlanningEnabled && len(c.Policies) == 0 && c.InvocationTimeout > 0 && nativeGoDispatchSession(c).valid() &&
 		c.Caller == s.Caller && c.ProfileID == s.Profile && c.RecordsPath == s.Records &&
 		int64(c.AdapterPID) == s.Roles[0].PID && int64(c.HostPID) == s.Roles[1].PID && nativeSourceExecutable(c.SysMLExecutable)
+}
+
+func (m *managedInstallation) prepareNativeNeeds(ctx context.Context, cfg NativeGoSourceConfig, d nativeNeedsDeployment) (*nativeNeeds, error) {
+	w := nativeDraftWriter(cfg, m.store)
+	if w == nil {
+		return nil, errNeedsUnavailable
+	}
+	w.Anchor.Root = bytes.Clone(w.Anchor.Root)
+	base := m.spec.State.Base
+	inventory, err := d.resolveInventory(m, w.Anchor)
+	if err != nil {
+		return nil, errNeedsUnavailable
+	}
+	provider, err := inventory.BindInitial(base, w.Anchor.TransitionDigest)
+	if err != nil {
+		return nil, errNeedsUnavailable
+	}
+	principal, err := w.DraftEngineer(ctx, base)
+	if err != nil {
+		return nil, errNeedsUnavailable
+	}
+	return d.bindEngineer(ctx, m, cfg, *w, provider, principal, inventory.NameSites())
 }

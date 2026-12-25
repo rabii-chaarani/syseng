@@ -5,6 +5,7 @@ package projectRecords
 import (
 	"crypto/ed25519"
 	"encoding/binary"
+	"io"
 	"os"
 
 	bc "github.com/rabii-chaarani/syseng/src/Syseng/broker/contracts"
@@ -65,16 +66,18 @@ const (
 	n1LaunchRequest byte = 48 + iota
 	n1LaunchResponse
 	n1LaunchComplete
+	n1LaunchAccepted
 )
 
 func (h n1Handoff) requestRoles(roles N1RoleSet, l *N1Launch, p n1PermitRecord, receipt string) error {
 	data, err := binary.Append(nil, binary.BigEndian, roles)
-	var response [2 * ed25519.SignatureSize]byte
+	var response [2*ed25519.SignatureSize + 32]byte
 	if err != nil || !h.write(n1LaunchRequest, data) || !h.expect(n1LaunchResponse, response[:]) {
 		return errInstallation
 	}
 	l.Signature = response[:ed25519.SignatureSize:ed25519.SignatureSize]
-	l.Proof = response[ed25519.SignatureSize:]
+	l.Proof = response[ed25519.SignatureSize : 2*ed25519.SignatureSize : 2*ed25519.SignatureSize]
+	copy(l.Engineer[:], response[2*ed25519.SignatureSize:])
 	if !l.signed(p, receipt) {
 		return errInstallation
 	}
@@ -91,12 +94,12 @@ func (h n1Handoff) confirmRoles(issuer ed25519.PrivateKey, receipt string, resol
 		return errInstallation
 	}
 	l, err := resolve(pins)
-	if err != nil || !h.active() {
+	if err != nil || l.Engineer == [32]byte{} || !h.active() {
 		return errInstallation
 	}
 	l.Signature = ed25519.Sign(issuer, l.Spec.Bytes())
 	proof := ed25519.Sign(issuer, l.message(receipt))
-	if !h.write(n1LaunchResponse, append(l.Signature, proof...)) {
+	if !h.write(n1LaunchResponse, append(append(l.Signature, proof...), l.Engineer[:]...)) {
 		return errInstallation
 	}
 	return nil
@@ -104,7 +107,7 @@ func (h n1Handoff) confirmRoles(issuer ed25519.PrivateKey, receipt string, resol
 
 // ConfirmLaunch follows a completed engineer enrollment exchange. Status
 // service calls have no commission or signing key.
-func (c *N1Commission) ConfirmLaunch() error {
+func (c *N1Commission) ConfirmLaunch(engineer [32]byte) error {
 	if c == nil || c.link == nil || !c.link.published.Load() || c.link.confirmed.Swap(true) || !c.current() {
 		return errInstallation
 	}
@@ -124,9 +127,30 @@ func (c *N1Commission) ConfirmLaunch() error {
 		if e != nil || !fs.liveRoles(launch, p) || fs.verifySupplied(candidate, c.inventory) != nil || !c.current() {
 			return N1Launch{}, errInstallation
 		}
+		launch.Engineer = engineer
 		return launch, nil
 	})
-	if err != nil || !l.expect(n1LaunchComplete, nil) {
+	if err != nil {
+		return err
+	}
+	return l.confirmLaunchComplete()
+}
+
+// The installer cannot exit while its controller is still verifying the
+// final message. Keep both endpoints live until the receipt has been read.
+func (h n1Handoff) finishLaunch() error {
+	if !h.write(n1LaunchComplete, nil) || !h.expect(n1LaunchAccepted, nil) {
+		return errInstallation
+	}
+	return h.conn.CloseWrite()
+}
+
+func (h n1Handoff) confirmLaunchComplete() error {
+	if !h.expect(n1LaunchComplete, nil) || !h.write(n1LaunchAccepted, nil) {
+		return errInstallation
+	}
+	var extra [1]byte
+	if n, err := h.conn.Read(extra[:]); n != 0 || err != io.EOF || h.ctx.Err() != nil {
 		return errInstallation
 	}
 	return nil

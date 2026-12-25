@@ -15,6 +15,8 @@ import (
 type nativeSourceWriterKey struct{}
 
 type nativeSourceWriter struct {
+	deliverDesign func(context.Context, string, []byte) error
+	attested      *managedInstallation
 	editCommitted bool
 	conn          *net.UnixConn
 	peer          context.Context

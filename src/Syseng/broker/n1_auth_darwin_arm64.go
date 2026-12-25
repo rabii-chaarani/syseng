@@ -28,7 +28,20 @@ func (w *n1Wire) authorize(prompt N1ConsentPrompt) ([32]byte, error) {
 }
 
 func (w *n1Wire) prompt(challenge [32]byte, prompt N1ConsentPrompt) (ed25519.PublicKey, []byte, error) {
-	ctx, cancel := context.WithCancel(w.ctx)
+	var sig []byte
+	key, err := withN1PromptLifetime(w.ctx, w.idle, func(active context.Context) (ed25519.PublicKey, error) {
+		k, signature, e := prompt(active, challenge, w.idle)
+		sig = signature
+		return k, e
+	})
+	if err != nil {
+		return nil, nil, errN1Link
+	}
+	return key, sig, nil
+}
+
+func withN1PromptLifetime[T any](ctx context.Context, live func() bool, run func(context.Context) (T, error)) (T, error) {
+	active, cancel := context.WithCancel(ctx)
 	done := make(chan struct{})
 	go func() {
 		defer close(done)
@@ -36,22 +49,23 @@ func (w *n1Wire) prompt(challenge [32]byte, prompt N1ConsentPrompt) (ed25519.Pub
 		defer poll.Stop()
 		for {
 			select {
-			case <-ctx.Done():
+			case <-active.Done():
 				return
 			case <-poll.C:
-				if !w.idle() {
+				if !live() {
 					cancel()
 					return
 				}
 			}
 		}
 	}()
-	key, sig, err := prompt(ctx, challenge, w.idle)
-	cancelled := ctx.Err() != nil
+	result, err := run(active)
+	cancelled := active.Err()
 	cancel()
 	<-done
-	if cancelled || err != nil {
-		return nil, nil, errN1Link
+	if cancelled != nil {
+		var zero T
+		return zero, cancelled
 	}
-	return key, sig, nil
+	return result, err
 }

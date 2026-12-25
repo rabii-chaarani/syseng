@@ -9,6 +9,8 @@ import (
 	"errors"
 	"net"
 	"sync"
+	"sync/atomic"
+	"time"
 
 	first "github.com/rabii-chaarani/syseng/src/Syseng/broker/internal/firstneeds"
 	pr "github.com/rabii-chaarani/syseng/src/Syseng/broker/projectRecords"
@@ -18,14 +20,16 @@ import (
 // Only the installed launcher supplies these inputs. No agent call can
 // select a repository, activate the broker or request a renewal.
 type n1BrokerStart struct {
-	launch    pr.N1Launch
-	candidate pr.N1Candidate
-	inventory []byte
-	key       ed25519.PrivateKey
-	peers     [2]first.Peer
-	live      func() bool
-	installer *net.UnixConn
-	renewal   *first.Renewal
+	reviewOnly *atomic.Bool
+	timeout    time.Duration
+	launch     pr.N1Launch
+	candidate  pr.N1Candidate
+	inventory  []byte
+	key        ed25519.PrivateKey
+	peers      [2]first.Peer
+	live       func() bool
+	installer  *net.UnixConn
+	renewal    *first.Renewal
 }
 
 func (b n1BrokerStart) open(ctx context.Context) (*managedInstallation, error) {

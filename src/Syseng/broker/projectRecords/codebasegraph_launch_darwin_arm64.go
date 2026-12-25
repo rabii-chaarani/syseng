@@ -17,6 +17,7 @@ import (
 // N1Launch carries the public controller-signed facts for this generation.
 // It contains neither a creation grant nor any role's private key.
 type N1Launch struct {
+	Engineer                          [32]byte
 	Spec                              first.InstallSpec
 	Broker, Controller, Host, Adapter first.PilotProcess
 	BrokerKey                         ed25519.PublicKey
@@ -42,7 +43,7 @@ func (l N1Launch) message(receipt string) []byte {
 
 func (l N1Launch) signed(p n1PermitRecord, receipt string) bool {
 	s := l.Spec
-	if s.Installation != p.ID || s.Profile != "syseng-codebasegraph" || s.EntrySHA256 != n1EntryDigest || s.Verify(p.Root, l.Signature) != nil {
+	if l.Engineer == [32]byte{} || s.Installation != p.ID || s.Profile != "syseng-codebasegraph" || s.EntrySHA256 != n1EntryDigest || s.Verify(p.Root, l.Signature) != nil {
 		return false
 	}
 	if len(l.BrokerKey) != ed25519.PublicKeySize || bytes.Equal(l.BrokerKey, p.Root) {
@@ -113,4 +114,43 @@ func BindN1Stores(ctx context.Context, launch N1Launch, candidate N1Candidate, i
 	}
 	release()
 	return s, nil
+}
+
+// InstalledRoot is the public check for installed desktop roles. No role
+// trusts an issuer key delivered by a configuration or by a client.
+func (l N1Launch) InstalledRoot() (ed25519.PublicKey, error) {
+	fs := installedN1Files()
+	fs.images = fs.publicRoles
+	p, permit, err := fs.permit()
+	if err != nil {
+		return nil, err
+	}
+	raw, err := fs.readPublic("current")
+	if err != nil || fs.matchCurrent(raw) != nil {
+		return nil, errInstallation
+	}
+	r, err := canonicalDraftRuleJSON[n1ReceiptRecord](raw)
+	if err != nil || r.Permit != permit || r.Transition != l.Spec.State.ProofRevision || !l.signed(p, r.Transition) || !registeredPilotStores(461, 461, l.Spec) || !fs.liveRoles(l, p) {
+		return nil, errInstallation
+	}
+	return p.Root, nil
+}
+
+func (l N1Launch) Pin(index int, secret [32]byte, server bool) (first.MachPin, error) {
+	if index < 0 || index >= 2 || secret == [32]byte{} {
+		return first.MachPin{}, errInstallation
+	}
+	role := l.Broker
+	if server {
+		role = [2]first.PilotProcess{l.Adapter, l.Host}[index]
+	}
+	service := [2]string{N1JobLabel + ".adapter", N1JobLabel + ".host"}[index]
+	return first.MachPin{Service: service, PID: role.PID, UID: role.UID, Hash: role.CodeHash, Secret: secret}, nil
+}
+
+func (l N1Launch) RegisteredBridge(hash string) bool {
+	fs := installedN1Files()
+	fs.images = fs.publicRoles
+	p, _, err := fs.permit()
+	return err == nil && hash != "" && p.Stores.Images[4].Hash == hash && l.signed(p, l.Spec.State.ProofRevision)
 }

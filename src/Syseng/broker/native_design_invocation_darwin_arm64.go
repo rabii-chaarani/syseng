@@ -3,6 +3,8 @@ package broker
 import (
 	"context"
 
+	"github.com/rabii-chaarani/syseng/src/Syseng/broker/internal/sourcepublication"
+
 	brokercontracts "github.com/rabii-chaarani/syseng/src/Syseng/broker/contracts"
 	"github.com/rabii-chaarani/syseng/src/Syseng/broker/gateway"
 	"github.com/rabii-chaarani/syseng/src/Syseng/contracts"
@@ -26,13 +28,25 @@ func (routes nativeGoSourceRoutes) runDesignInvocation(ctx context.Context, call
 	if err != nil {
 		return report, err
 	}
-	return publishNativeDesign(ctx, admitted, report, staged, routes.policy, writer)
+	if writer.attested == nil {
+		return publishNativeDesign(ctx, admitted, report, staged, routes.policy, writer)
+	}
+	// The draft path already holds the same guard through SubmitInitialNeeds.
+	err = writer.attested.controller.WithActive(ctx, func() error {
+		var e error
+		report, e = publishNativeDesign(ctx, admitted, report, staged, routes.policy, writer)
+		return e
+	})
+	return report, err
 }
 
 func publishNativeDesign(ctx context.Context, admitted *gateway.SourcePublication, report contracts.AttemptReport,
 	staged *brokercontracts.StagedWorkflowResult, policy gateway.CurrentSourcePolicy, writer *nativeSourceWriter) (contracts.AttemptReport, error) {
 	outcome, err := admitted.PublishNative(ctx, staged, policy, func(ctx context.Context, payload []byte) (gateway.SourceWriteDisposition, error) {
-		err := writer.write(ctx, payload)
+		if staged == nil || len(staged.Effects) != 1 {
+			return gateway.SourceWriteDisposition{}, errNeedsUnavailable
+		}
+		err := writer.writeDesign(ctx, staged.Effects[0].EffectId, payload)
 		return gateway.SourceWriteDisposition{Attempted: writer.attempted, Confirmed: writer.confirmed}, err
 	})
 	writer.publication = admitted.Evidence()
@@ -46,4 +60,17 @@ func publishNativeDesign(ctx context.Context, admitted *gateway.SourcePublicatio
 		return report, sourceRefusal(outcome)
 	}
 	return report, nil
+}
+
+func (w *nativeSourceWriter) writeDesign(ctx context.Context, effect string, payload []byte) error {
+	if w.deliverDesign == nil {
+		return w.write(ctx, payload)
+	}
+	if w.attempted || w.invocationID == "" || effect != sourcepublication.ReplyEffectID(w.invocationID) || w.beforeWrite(ctx) != nil {
+		return errNeedsUnavailable
+	}
+	w.attempted = true
+	err := w.deliverDesign(ctx, effect, payload)
+	w.confirmed = err == nil
+	return err
 }

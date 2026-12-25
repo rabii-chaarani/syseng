@@ -112,7 +112,7 @@ import (
 )
 
 const (
-	n1EnrollmentSocket = "/private/var/db/syseng-codebasegraph-install/run/enroll.sock"
+	n1EnrollmentSocket = n1SocketDirectory + "/enroll.sock"
 	n1InstallRoot      = "/private/var/db/syseng-codebasegraph-install"
 	n1ControllerImage  = "/private/var/db/syseng-codebasegraph-install/controller"
 	n1EngineerImage    = "/private/var/db/syseng-codebasegraph-install/engineer"
@@ -139,41 +139,46 @@ type n1SocketPin struct {
 }
 
 func pinN1Peer(conn *net.UnixConn, server bool) (func() bool, error) {
+	_, check, err := pinN1Service(conn, server, n1ControllerRole, n1EnrollmentSocket)
+	return check, err
+}
+
+func pinN1Service(conn *net.UnixConn, server bool, role n1Role, path string) (n1PinnedEndpoint, func() bool, error) {
 	if conn == nil {
-		return nil, errors.New("N1 enrollment connection is unavailable")
+		return n1PinnedEndpoint{}, nil, errors.New("N1 enrollment connection is unavailable")
 	}
-	localRole, peerRole := n1EngineerRole, n1ControllerRole
+	localRole, peerRole := n1EngineerRole, role
 	if server {
-		localRole, peerRole = n1ControllerRole, n1EngineerRole
+		localRole, peerRole = role, n1EngineerRole
 	}
 	if !n1ConsoleEngineer() {
-		return nil, errors.New("N1 console engineer is unavailable")
+		return n1PinnedEndpoint{}, nil, errors.New("N1 console engineer is unavailable")
 	}
 	if err := n1CheckInstall(); err != nil {
-		return nil, err
+		return n1PinnedEndpoint{}, nil, err
 	}
 	localToken, err := n1SelfAuditToken()
 	if err != nil {
-		return nil, err
+		return n1PinnedEndpoint{}, nil, err
 	}
 	peerToken, err := darwinUnixPeerToken(conn)
 	if err != nil {
-		return nil, err
+		return n1PinnedEndpoint{}, nil, err
 	}
 	local, err := n1PinEndpoint(localToken, localRole)
 	if err != nil {
-		return nil, err
+		return n1PinnedEndpoint{}, nil, err
 	}
 	peer, err := n1PinEndpoint(peerToken, peerRole)
 	if err != nil {
-		return nil, err
+		return n1PinnedEndpoint{}, nil, err
 	}
-	socket, err := n1PinSocket(conn, server)
+	socket, err := n1PinSocket(conn, server, path, uint32(role.uid))
 	if err != nil {
-		return nil, err
+		return n1PinnedEndpoint{}, nil, err
 	}
 	verify := func() bool {
-		if !n1ConsoleEngineer() || n1CheckInstall() != nil || !n1SocketStillPinned(conn, server, socket) {
+		if !n1ConsoleEngineer() || n1CheckInstall() != nil || !n1SocketStillPinned(conn, server, path, uint32(role.uid), socket) {
 			return false
 		}
 		currentLocal, err := n1SelfAuditToken()
@@ -184,9 +189,9 @@ func pinN1Peer(conn *net.UnixConn, server bool) (func() bool, error) {
 		return err == nil && n1EndpointStillPinned(currentPeer, peer)
 	}
 	if !verify() {
-		return nil, errors.New("N1 enrollment endpoints are not pinned")
+		return n1PinnedEndpoint{}, nil, errors.New("N1 enrollment endpoints are not pinned")
 	}
-	return verify, nil
+	return peer, verify, nil
 }
 
 var (
@@ -234,7 +239,7 @@ func n1ProcessIdentity(token darwinAuditToken, role n1Role) (first.PilotProcess,
 		token[3] != uint32(role.uid) || token[4] != uint32(role.gid) || token[7] == 0 {
 		return first.PilotProcess{}, errors.New("N1 audit token role does not match")
 	}
-	if role.uid == n1EngineerRole.uid && !n1GraphicalLocalEngineer(token) {
+	if (role == n1EngineerRole || role == n1BridgeRole) && !n1GraphicalLocalEngineer(token) {
 		return first.PilotProcess{}, errors.New("N1 engineer audit session is unavailable")
 	}
 	process, err := first.PilotProcessIdentity(int(token[5]), role.uid, role.gid)
@@ -306,49 +311,61 @@ func n1RoleImageInfo(role n1Role, runningHash string) (os.FileInfo, error) {
 	return info, nil
 }
 
-func n1PinSocket(conn *net.UnixConn, server bool) (n1SocketPin, error) {
-	if !n1ConnectionUsesSocket(conn, server) {
+func n1PinSocket(conn *net.UnixConn, server bool, path string, uid uint32) (n1SocketPin, error) {
+	if !n1ConnectionUsesSocket(conn, server, path) {
 		return n1SocketPin{}, errors.New("N1 enrollment connection uses the wrong socket")
 	}
-	directory, err := os.Lstat(n1SocketDirectory)
-	if err != nil || !directory.IsDir() || directory.Mode()&os.ModeSymlink != 0 || directory.Mode().Perm() != 0o700 || !n1ExactACL(n1SocketDirectory, true) {
-		return n1SocketPin{}, errors.New("N1 enrollment socket directory is not protected")
+	return n1SocketFiles(filepath.Dir(path), path, uid)
+}
+
+func n1PrivateSocketDir(parent string, uid uint32) os.FileInfo {
+	directory, err := os.Lstat(parent)
+	if err != nil || !directory.IsDir() || directory.Mode()&os.ModeSymlink != 0 || directory.Mode().Perm() != 0o700 || !n1ExactACL(parent, true) {
+		return nil
 	}
 	directoryStat, ok := directory.Sys().(*syscall.Stat_t)
-	if !ok || directoryStat.Uid != 462 || directoryStat.Gid != 462 {
-		return n1SocketPin{}, errors.New("N1 enrollment socket directory owner is invalid")
+	if !ok || directoryStat.Uid != uid || directoryStat.Gid != uid {
+		return nil
 	}
-	socket, err := os.Lstat(n1EnrollmentSocket)
-	if err != nil || socket.Mode()&os.ModeSocket == 0 || socket.Mode()&os.ModeSymlink != 0 || socket.Mode().Perm() != 0o600 || !n1ExactACL(n1EnrollmentSocket, false) {
-		return n1SocketPin{}, errors.New("N1 enrollment socket is not protected")
+	return directory
+}
+
+func n1SocketFiles(parent, path string, uid uint32) (n1SocketPin, error) {
+	directory := n1PrivateSocketDir(parent, uid)
+	if directory == nil {
+		return n1SocketPin{}, errN1Link
+	}
+	socket, err := os.Lstat(path)
+	if err != nil || socket.Mode()&os.ModeSocket == 0 || socket.Mode()&os.ModeSymlink != 0 || socket.Mode().Perm() != 0o600 || !n1ExactACL(path, false) {
+		return n1SocketPin{}, errors.New("N1 private socket is not protected")
 	}
 	socketStat, ok := socket.Sys().(*syscall.Stat_t)
-	if !ok || socketStat.Uid != 462 || socketStat.Gid != 462 || socketStat.Nlink != 1 {
-		return n1SocketPin{}, errors.New("N1 enrollment socket owner is invalid")
+	if !ok || socketStat.Uid != uid || socketStat.Gid != uid || socketStat.Nlink != 1 {
+		return n1SocketPin{}, errors.New("N1 private socket owner is invalid")
 	}
 	root, err := os.Lstat(n1InstallRoot)
 	if err != nil {
-		return n1SocketPin{}, errors.New("N1 enrollment socket root is unavailable")
+		return n1SocketPin{}, errors.New("N1 private socket root is unavailable")
 	}
 	return n1SocketPin{root: root, directory: directory, socket: socket}, nil
 }
 
-func n1SocketStillPinned(conn *net.UnixConn, server bool, expected n1SocketPin) bool {
-	current, err := n1PinSocket(conn, server)
+func n1SocketStillPinned(conn *net.UnixConn, server bool, path string, uid uint32, expected n1SocketPin) bool {
+	current, err := n1PinSocket(conn, server, path, uid)
 	return err == nil && os.SameFile(expected.root, current.root) && os.SameFile(expected.directory, current.directory) &&
 		os.SameFile(expected.socket, current.socket)
 }
 
-func n1ConnectionUsesSocket(conn *net.UnixConn, server bool) bool {
+func n1ConnectionUsesSocket(conn *net.UnixConn, server bool, path string) bool {
 	local, localOK := conn.LocalAddr().(*net.UnixAddr)
 	remote, remoteOK := conn.RemoteAddr().(*net.UnixAddr)
 	if !localOK || !remoteOK {
 		return false
 	}
 	if server {
-		return filepath.Clean(local.Name) == n1EnrollmentSocket
+		return filepath.Clean(local.Name) == path
 	}
-	return filepath.Clean(remote.Name) == n1EnrollmentSocket
+	return filepath.Clean(remote.Name) == path
 }
 
 func n1NoGrantACL(path string) bool {
