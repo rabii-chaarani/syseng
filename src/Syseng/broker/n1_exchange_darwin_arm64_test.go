@@ -99,7 +99,7 @@ func runN1Exchange(t *testing.T, inv []byte, mode string) {
 	if mode == "readback-lost" {
 		ctl.read = func(context.Context) ([32]byte, error) { return receipt, nil }
 		next, peer := n1SocketPair(t)
-		go func() { done <- ctl.handle(peer) }()
+		go func() { defer peer.conn.Close(); done <- ctl.handle(peer) }()
 		again, readErr := next.status()
 		if readErr != nil || <-done != nil || again != receipt || calls != 1 {
 			t.Fatal("readback did not preserve the single commit")

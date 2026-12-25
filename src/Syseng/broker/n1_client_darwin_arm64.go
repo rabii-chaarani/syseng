@@ -4,6 +4,7 @@ package broker
 
 import (
 	"crypto/ed25519"
+	"io"
 )
 
 func (w *n1Wire) status() ([32]byte, error) {
@@ -25,8 +26,16 @@ func (w *n1Wire) readID(expected byte) ([32]byte, error) {
 	if err != nil || len(data) != 32 || [32]byte(data) == [32]byte{} {
 		return [32]byte{}, errN1Link
 	}
-	if expected == n1Receipt && w.send(n1Received, nil) != nil {
-		return [32]byte{}, errN1Link
+	if expected == n1Receipt {
+		if w.send(n1Received, nil) != nil {
+			return [32]byte{}, errN1Link
+		}
+		// Keep the client alive through the controller's final audit-token check.
+		// EOF releases the socket only. The validated receipt above is the evidence.
+		var extra [1]byte
+		if n, e := w.conn.Read(extra[:]); n != 0 || e != io.EOF || w.ctx.Err() != nil {
+			return [32]byte{}, errN1Link
+		}
 	}
 	return [32]byte(data), nil
 }

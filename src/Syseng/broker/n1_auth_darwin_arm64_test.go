@@ -98,6 +98,7 @@ func TestN1LateOrUnrequestedReceipt(t *testing.T) {
 					if kind, _, err := server.receive(); err != nil || kind != n1Received {
 						t.Fatal("unconfirmed receipt")
 					}
+					server.conn.Close()
 				}
 			}
 			if err := <-done; (err == nil) != (mode == "valid") || received != (mode != "early") {

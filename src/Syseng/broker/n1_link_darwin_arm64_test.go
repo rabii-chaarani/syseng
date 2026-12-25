@@ -119,3 +119,69 @@ func TestN1InvalidFrameAndPeerLoss(t *testing.T) {
 		})
 	}
 }
+
+// Darwin loses LOCAL_PEERTOKEN when the client closes. Delay the server
+// until the client's acknowledgement is queued to force that ordering.
+func TestN1ReceiptLifetime(t *testing.T) {
+	for _, mode := range []string{"release", "extra", "timeout"} {
+		t.Run(mode, func(t *testing.T) {
+			addr := &net.UnixAddr{Net: "unix", Name: t.TempDir() + "/c"}
+			l, err := net.ListenUnix("unix", addr)
+			if err != nil {
+				t.Fatal(err)
+			}
+			defer l.Close()
+			client, err := net.DialUnix("unix", nil, addr)
+			if err != nil {
+				t.Fatal(err)
+			}
+			defer client.Close()
+			server, err := l.AcceptUnix()
+			if err != nil {
+				t.Fatal(err)
+			}
+			defer server.Close()
+			deadline := time.Now().Add(2 * time.Second)
+			client.SetDeadline(deadline)
+			server.SetDeadline(deadline)
+			token, err := darwinUnixPeerToken(server)
+			if err != nil {
+				t.Fatal(err)
+			}
+			receiver := n1Wire{ctx: t.Context(), conn: server, current: func() bool { now, e := darwinUnixPeerToken(server); return e == nil && now == token }}
+			sender := n1Wire{ctx: t.Context(), conn: client, current: func() bool { return true }}
+			done := make(chan error, 1)
+			go func() {
+				_, e := sender.status()
+				client.Close()
+				done <- e
+			}()
+			if _, err = receiver.expect(n1Status); err != nil {
+				t.Fatal(err)
+			}
+			id := [32]byte{1}
+			if err = receiver.send(n1Receipt, id[:]); err != nil {
+				t.Fatal(err)
+			}
+			select {
+			case <-done:
+				t.Fatal("client released before controller checked receipt")
+			case <-time.After(25 * time.Millisecond):
+			}
+			if _, err = receiver.expect(n1Received); err != nil {
+				t.Fatal(err)
+			}
+			switch mode {
+			case "release":
+				server.Close()
+			case "extra":
+				server.Write([]byte{n1Received})
+			case "timeout":
+				client.SetReadDeadline(time.Now())
+			}
+			if err = <-done; (err == nil) != (mode == "release") {
+				t.Fatal("unexpected receipt status", err)
+			}
+		})
+	}
+}
