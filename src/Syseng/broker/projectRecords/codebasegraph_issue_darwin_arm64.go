@@ -19,6 +19,7 @@ type N1Commission struct {
 	signer    crypto.Signer
 	inventory []byte
 	current   func() bool
+	link      *n1LiveCommission
 }
 
 type N1Pending struct {
@@ -44,6 +45,9 @@ func (c *N1Commission) Begin(ctx context.Context, peer func() bool) (*N1Pending,
 	}
 	p := &N1Pending{used: new(atomic.Bool), issuer: c, live: live}
 	if _, err := rand.Read(p.challenge[:]); err != nil || p.challenge == [32]byte{} || !live() {
+		return nil, errDraftDenied
+	}
+	if c.link != nil && !c.link.announce(p.challenge) {
 		return nil, errDraftDenied
 	}
 	return p, nil
