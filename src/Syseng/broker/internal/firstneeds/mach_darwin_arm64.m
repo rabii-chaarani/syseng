@@ -27,12 +27,31 @@
 - (void)attach:(xpc_connection_t)connection requirement:(NSString *)rule;
 @end
 
+#ifdef SYSENG_PILOT
+#import <sys/sysctl.h>
+
+// PROC_PIDTBSDINFO refuses other service accounts. Use the same kernel
+// start time for the installed role check and every subsequent XPC check.
+uint64_t pilot_started(pid_t pid, uid_t uid, gid_t *gid) {
+    int mib[] = {CTL_KERN, KERN_PROC, KERN_PROC_PID, pid};
+    struct kinfo_proc info = {0};
+    size_t n = sizeof info;
+    if (sysctl(mib, 4, &info, &n, NULL, 0) || n != sizeof info ||
+        info.kp_proc.p_pid != pid || info.kp_proc.p_stat == SZOMB ||
+        info.kp_eproc.e_ucred.cr_uid != uid || info.kp_eproc.e_ucred.cr_ngroups < 1) return 0;
+    if (gid) *gid = info.kp_eproc.e_ucred.cr_groups[0];
+    struct timeval start = info.kp_proc.p_starttime;
+    return start.tv_sec * 1000000ULL + start.tv_usec;
+}
+static uint64_t started(pid_t pid, uid_t uid) { return pilot_started(pid,uid,NULL); }
+#else
 static uint64_t started(pid_t pid, uid_t uid) {
     struct proc_bsdinfo info = {0};
     if (proc_pidinfo(pid, PROC_PIDTBSDINFO, 0, &info, sizeof info) != sizeof info ||
         info.pbi_uid != uid || info.pbi_status == SZOMB) return 0;
     return info.pbi_start_tvsec * 1000000ULL + info.pbi_start_tvusec;
 }
+#endif
 
 @implementation SysengMachLane
 - (void)dealloc {
