@@ -4,6 +4,8 @@ See [Codex Cloud setup](docs/codex-cloud.md) for the Linux development toolchain
 
 ## Model approval status
 
+- On 25 December 2026 the engineer approved [UC01 Stage 2](model/use_cases/UC01.sysml) at SHA-256 `4920ebdc88f18005d9c33c57ce6330585762ececfdb1c658844dc470fc196317`. The agent drafts each stage from the engineer’s answers and revises it on request. Model protection is separate. Validation and the engineer’s approval of the exact draft remain part of UC01. Downstream review begins with R-UC01-11 and the references to it in UC03.
+
 On 30 November 2026, the engineer confirmed final approval of all twelve Stage 5.2 lifecycle models for UC04 through UC15, as identified in the individual entries below.
 
 - UC01 workflow order (Stage 5.1) approved by the engineer on 30 November 2026. [Workflow](model/behaviour/workflows/UC01/UC01_workflow.sysml)
