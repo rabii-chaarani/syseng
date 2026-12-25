@@ -15,6 +15,9 @@ var errDraftDenied = errors.New("draft edit denied by current authority or prede
 func currentDraftRules(ctx context.Context, db rowQuerier, path string, anchor DraftRuleAnchor, work bc.UC01AffectedDraft) (bc.UC01DraftPolicyIdentity, bc.UC01EditRules, error) {
 	var id bc.UC01DraftPolicyIdentity
 	var result bc.UC01EditRules
+	if err := checkPilotWork(path, work); err != nil {
+		return id, result, err
+	}
 	base := work.Candidate.Base
 	if base.Scope.ProjectId != anchor.Project || base.Scope.SnapshotId != anchor.Snapshot || base.ModelEntry != anchor.Entry {
 		return id, result, errDraftDenied

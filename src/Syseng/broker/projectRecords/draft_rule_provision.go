@@ -81,10 +81,14 @@ func signedDraftDigest(envelope *draftRuleSigned) string {
 	return draftDigest(data)
 }
 
+func draftRuleMessage(domain string, body []byte) []byte {
+	return append([]byte("syseng/uc01/"+domain+"/v1\x00"), body...)
+}
+
 func readSignedDraftRule[T any](envelope *draftRuleSigned, key ed25519.PublicKey, domain, signer string) (T, error) {
 	var empty T
 	if envelope == nil || len(key) != ed25519.PublicKeySize ||
-		!ed25519.Verify(key, append([]byte("syseng/uc01/"+domain+"/v1\x00"), envelope.Body...), envelope.Signature) {
+		!ed25519.Verify(key, draftRuleMessage(domain, envelope.Body), envelope.Signature) {
 		return empty, fmt.Errorf("invalid %s signature for draft rules", signer)
 	}
 	return canonicalDraftRuleJSON[T](envelope.Body)
@@ -150,6 +154,9 @@ func verifyActiveDraftRulePackage(bundle draftRuleBundle, transition draftRuleTr
 	if !validDraftIdentity(policy.Snapshot) || !validDraftIdentity(policy.Entry) ||
 		requireCurrent && (policy.Snapshot != anchor.Snapshot || policy.Entry != anchor.Entry) {
 		return errors.New("draft rule policy does not match the registered scope")
+	}
+	if err := checkPilotPolicy(transition.RecordsPath, anchor, enrollment, policy); err != nil {
+		return err
 	}
 	return verifyDraftRules(policy.Rules)
 }

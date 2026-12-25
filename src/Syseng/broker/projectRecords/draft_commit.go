@@ -115,6 +115,11 @@ func (w DraftWriter) commitVersion(ctx context.Context, a api.AgentAttempt, p *p
 		return bc.UC01DraftWriteDispositionNoAttempt, errDraftDenied
 	}
 	return w.Store.firstFenceDraft(ctx, a, check, func(write *draftWriteTracker) error {
+		// The prepared value contains mutable slices. Recheck the bytes that
+		// will be persisted under the same fence as the current rule lookup.
+		if !consistentDraft(p.Observation) {
+			return errDraftDenied
+		}
 		id, err := w.authorize(ctx, write.tx, p.Observation.Work, p.Effect)
 		if id != p.Authority {
 			return errDraftDenied

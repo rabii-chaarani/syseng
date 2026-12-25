@@ -25,7 +25,7 @@ type nativeNeedsDeployment struct {
 	socket    string
 	resolver  *DarwinUnixPeerResolver
 	bootstrap *net.UnixConn
-	inventory adapter.NeedsInventory
+	inventory initialNeedsInventory
 }
 
 type nativeNeeds struct {
@@ -64,7 +64,11 @@ func (m *managedInstallation) runNeedsSockets(ctx context.Context, cfg NativeGoS
 	}
 	w.Anchor.Root = bytes.Clone(w.Anchor.Root)
 	base := m.spec.State.Base
-	provider, err := d.inventory.BindInitial(base, w.Anchor.TransitionDigest)
+	inventory, err := d.resolveInventory(m, w.Anchor)
+	if err != nil {
+		return errNeedsUnavailable
+	}
+	provider, err := inventory.BindInitial(base, w.Anchor.TransitionDigest)
 	if err != nil {
 		return errNeedsUnavailable
 	}
@@ -72,7 +76,7 @@ func (m *managedInstallation) runNeedsSockets(ctx context.Context, cfg NativeGoS
 	if err != nil {
 		return errNeedsUnavailable
 	}
-	n, err := d.bindEngineer(ctx, m, cfg, *w, provider, principal)
+	n, err := d.bindEngineer(ctx, m, cfg, *w, provider, principal, inventory.NameSites())
 	if err != nil {
 		return err
 	}
@@ -82,7 +86,7 @@ func (m *managedInstallation) runNeedsSockets(ctx context.Context, cfg NativeGoS
 	return serveNativeGoSourceSockets(ctx, cfg, routes, ready)
 }
 
-func (d nativeNeedsDeployment) bindEngineer(ctx context.Context, m *managedInstallation, cfg NativeGoSourceConfig, w pr.DraftWriter, provider func(adapter.Adapter) designwork.Open, principal string) (*nativeNeeds, error) {
+func (d nativeNeedsDeployment) bindEngineer(ctx context.Context, m *managedInstallation, cfg NativeGoSourceConfig, w pr.DraftWriter, provider func(adapter.Adapter) designwork.Open, principal string, sites map[string]adapter.NeedsNameSite) (*nativeNeeds, error) {
 	token, err := darwinUnixPeerToken(d.bootstrap)
 	if err != nil || int(token[5]) == cfg.HostPID || int(token[5]) == cfg.AdapterPID {
 		return nil, errNeedsUnavailable
@@ -92,7 +96,7 @@ func (d nativeNeedsDeployment) bindEngineer(ctx context.Context, m *managedInsta
 		return nil, errNeedsUnavailable
 	}
 	return &nativeNeeds{
-		installation: m, records: w, inventory: provider, sites: d.inventory.NameSites(),
+		installation: m, records: w, inventory: provider, sites: sites,
 		reviewer: reviewer, resolver: d.resolver, token: token, socket: d.socket,
 		sysml: cfg.SysMLExecutable, scratch: cfg.ScratchParent, timeout: cfg.InvocationTimeout,
 	}, nil
