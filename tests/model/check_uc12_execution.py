@@ -7,7 +7,7 @@ from check_owner_actions import ASSESS, IMPACT, NATIVE, TERMINAL, identity
 from owner_evidence import BROKER, operation, run_case
 
 SITE_SIGNATURE = "2dd7084d9099498ff5f46f03f8cd5ff97d21a6f1966e596fa74f29d06714eced"
-BUILD = "2f9f3e8d0b86961d1043f8ad58c7501b57ecbec0239eb5ef46a48c6484eee0da"
+BUILD = "e5155d9d552da498d4e2fdc73899d79a49a14863b4a18d5a9c94366d3724eef1"
 OWNER = "codeEvidence/impact_evidence_owner.go"
 SUBMISSION = "codeEvidence/impact_evidence_submission.go"
 TRACE = "TestRunImpactEvidenceAssessmentPreservesWorkflowTraceScopes"
