@@ -26,6 +26,7 @@ const windowsSysMLSHA256 = "a91a577842370b08daf3f4fd3a1c76e5f59a7010399281bcffe2
 const pinnedSysMLSHA256 = "fd1619dd5f68586709e543d39d1f6cd7bbfcfdd6d38f1169325acf07e9d380fe"
 
 type Adapter struct {
+	unchanged             unchangedRecords
 	standalone            bool
 	needs                 *needsMapping
 	SysML                 string

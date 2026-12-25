@@ -47,7 +47,7 @@ func (n *nativeNeeds) submit(ctx context.Context, p *gateway.SourcePublication, 
 func (n *nativeNeeds) apply(ctx context.Context, p *gateway.SourcePublication, call api.DesignCall, report api.AttemptReport, writer *nativeSourceWriter, model adapter.Adapter) (bc.UC01DraftWriteDisposition, api.AttemptReport, error) {
 	m := n.installation
 	records := &needsWriter{DraftWriter: n.records, session: n}
-	design := dc.GovernedDesign{Enabled: true, Records: records, Open: model.NeedsSession(n.inventory, n.sites)}
+	design := dc.GovernedDesign{Enabled: true, Records: records, Open: n.inventory(model)}
 
 	publish := func(staged *bc.StagedWorkflowResult) error {
 		if !n.live(ctx) {

@@ -11,6 +11,7 @@ import (
 	"time"
 
 	dc "github.com/rabii-chaarani/syseng/src/Syseng/broker/designControl"
+	"github.com/rabii-chaarani/syseng/src/Syseng/broker/internal/designwork"
 	adapter "github.com/rabii-chaarani/syseng/src/Syseng/broker/modelAdapter"
 	pr "github.com/rabii-chaarani/syseng/src/Syseng/broker/projectRecords"
 	api "github.com/rabii-chaarani/syseng/src/Syseng/contracts"
@@ -30,7 +31,7 @@ type nativeNeedsDeployment struct {
 type nativeNeeds struct {
 	installation           *managedInstallation
 	records                pr.DraftWriter
-	inventory              adapter.DraftInventoryProvider
+	inventory              func(adapter.Adapter) designwork.Open
 	reviewer               api.AuthenticatedCaller
 	resolver               *DarwinUnixPeerResolver
 	token                  darwinAuditToken
@@ -63,7 +64,7 @@ func (m *managedInstallation) runNeedsSockets(ctx context.Context, cfg NativeGoS
 	}
 	w.Anchor.Root = bytes.Clone(w.Anchor.Root)
 	base := m.spec.State.Base
-	provider, err := d.inventory.Provider(base, w.Anchor.TransitionDigest)
+	provider, err := d.inventory.BindInitial(base, w.Anchor.TransitionDigest)
 	if err != nil {
 		return errNeedsUnavailable
 	}
@@ -81,7 +82,7 @@ func (m *managedInstallation) runNeedsSockets(ctx context.Context, cfg NativeGoS
 	return serveNativeGoSourceSockets(ctx, cfg, routes, ready)
 }
 
-func (d nativeNeedsDeployment) bindEngineer(ctx context.Context, m *managedInstallation, cfg NativeGoSourceConfig, w pr.DraftWriter, provider adapter.DraftInventoryProvider, principal string) (*nativeNeeds, error) {
+func (d nativeNeedsDeployment) bindEngineer(ctx context.Context, m *managedInstallation, cfg NativeGoSourceConfig, w pr.DraftWriter, provider func(adapter.Adapter) designwork.Open, principal string) (*nativeNeeds, error) {
 	token, err := darwinUnixPeerToken(d.bootstrap)
 	if err != nil || int(token[5]) == cfg.HostPID || int(token[5]) == cfg.AdapterPID {
 		return nil, errNeedsUnavailable

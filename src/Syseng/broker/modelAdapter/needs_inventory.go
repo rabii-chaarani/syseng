@@ -18,12 +18,13 @@ type NeedsInventory struct {
 	Candidate        bc.UC01DraftCandidate
 	TransitionDigest string
 	Before, After    []NeedsClassification
+	Unchanged        []DraftElement
 }
 
 // Provider freezes both complete exports for the first Needs edit only. The managed
 // caller establishes the absence of earlier inputs from the original protected head.
 func (m NeedsInventory) Provider(base bc.BoundModelSelection, transitionDigest string) (DraftInventoryProvider, error) {
-	if !draftLabels([]string{base.Scope.ProjectId, base.Scope.SnapshotId, base.ModelEntry}) || m.Candidate.StageName != "Needs" || m.Candidate.Base != base ||
+	if len(m.Unchanged) != 0 || !draftLabels([]string{base.Scope.ProjectId, base.Scope.SnapshotId, base.ModelEntry}) || m.Candidate.StageName != "Needs" || m.Candidate.Base != base ||
 		!needsSHA256(m.Candidate.Fingerprint) || !needsSHA256(m.TransitionDigest) || m.TransitionDigest != transitionDigest {
 		return nil, errIncompleteDraft
 	}
