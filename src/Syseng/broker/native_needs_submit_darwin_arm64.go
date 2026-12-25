@@ -46,16 +46,21 @@ func (n *nativeNeeds) submit(ctx context.Context, p *gateway.SourcePublication, 
 
 func (n *nativeNeeds) apply(ctx context.Context, p *gateway.SourcePublication, call api.DesignCall, report api.AttemptReport, writer *nativeSourceWriter, model adapter.Adapter) (bc.UC01DraftWriteDisposition, api.AttemptReport, error) {
 	m := n.installation
-	design := dc.GovernedDesign{Enabled: true, Records: needsWriter{n.records, n}, Open: model.DraftSession(n.inventory)}
+	records := &needsWriter{DraftWriter: n.records, session: n}
+	design := dc.GovernedDesign{Enabled: true, Records: records, Open: model.NeedsSession(n.inventory, n.sites)}
 
 	publish := func(staged *bc.StagedWorkflowResult) error {
 		if !n.live(ctx) {
 			return errNeedsUnavailable
 		}
-		next, err := publishNativeDesign(ctx, p, report, staged, m.store, writer)
+		var policy gateway.CurrentSourcePolicy = m.store
+		if n.failure != nil {
+			policy = n.failure
+		}
+		next, err := publishNativeDesign(ctx, p, report, staged, policy, writer)
 		report = next
 		return err
 	}
-	write, err := p.SubmitInitialNeeds(ctx, m.profile(), call, design, n.handoff(ctx), publish)
+	write, err := p.SubmitInitialNeeds(ctx, m.profile(), call, design, records.handoff(ctx), publish)
 	return write, report, err
 }

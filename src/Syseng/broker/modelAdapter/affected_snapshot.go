@@ -129,6 +129,7 @@ func draftElements(path string) ([]DraftElement, error) {
 		if q, ok := record["qualifiedName"]; ok && json.Unmarshal(q, &element.QualifiedName) != nil {
 			return nil, errIncompleteDraft
 		}
+		element.span = declarationLocation(record)
 		for key := range record {
 			if strings.HasPrefix(key, "sysx:source") {
 				delete(record, key)

@@ -8,8 +8,9 @@ import (
 
 // NeedsClassification associates one complete resolved record with its reviewed selectors.
 type NeedsClassification struct {
-	Element DraftElement
-	Labels  DraftElementInventory
+	Element      DraftElement
+	Labels       DraftElementInventory
+	NameConflict *NeedsNameSite
 }
 
 // NeedsInventory is provisioned independently of the proposal and the two live exports.

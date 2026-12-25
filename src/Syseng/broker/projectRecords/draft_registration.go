@@ -94,24 +94,30 @@ func (w DraftWriter) ReadRegistration(ctx context.Context, a api.AgentAttempt, q
 	}
 	out := bc.UC01DraftRegistrationObservation{Request: q}
 	err := w.fence(ctx, a, check, func(tx *sql.Tx) error {
-		project := a.Caller.ProjectId
-		row, err := readRecord[registeredDraft](ctx, tx, project, "", "", registrationRecord, r.EffectId)
-		if err != nil || row == nil || !reflect.DeepEqual(row.Attempt, a) || !reflect.DeepEqual(row.Receipt.Registration, r) {
-			return errDraftDenied
-		}
-		out.Receipt = &row.Receipt
-		v, err := readRecord[string](ctx, tx, project, "", "", "design-version", "current")
-		if err != nil || v == nil || row.Receipt.RegisteredDesignVersion == nil || row.Receipt.RegisteredLedger == nil {
-			return errDraftDenied
-		}
-		if *v == *row.Receipt.RegisteredDesignVersion && (!currentDraftSource(ctx, tx, project, r.Source) || !firstSame(ctx, tx, project, designRecord, *row.Receipt.RegisteredLedger)) {
-			return errDraftDenied
-		}
-		out.CurrentDesignVersion = v
-		return nil
+		return readRegistration(ctx, tx, a, &out)
+
 	})
 	if err != nil {
 		return nil, err
 	}
 	return &out, nil
+}
+
+func readRegistration(ctx context.Context, tx *sql.Tx, a api.AgentAttempt, out *bc.UC01DraftRegistrationObservation) error {
+	r := out.Request.Registration
+	project := a.Caller.ProjectId
+	row, err := readRecord[registeredDraft](ctx, tx, project, "", "", registrationRecord, r.EffectId)
+	if err != nil || row == nil || !reflect.DeepEqual(row.Attempt, a) || !reflect.DeepEqual(row.Receipt.Registration, r) {
+		return errDraftDenied
+	}
+	out.Receipt = &row.Receipt
+	v, err := readRecord[string](ctx, tx, project, "", "", "design-version", "current")
+	if err != nil || v == nil || row.Receipt.RegisteredDesignVersion == nil || row.Receipt.RegisteredLedger == nil {
+		return errDraftDenied
+	}
+	if *v == *row.Receipt.RegisteredDesignVersion && (!currentDraftSource(ctx, tx, project, r.Source) || !firstSame(ctx, tx, project, designRecord, *row.Receipt.RegisteredLedger)) {
+		return errDraftDenied
+	}
+	out.CurrentDesignVersion = v
+	return nil
 }

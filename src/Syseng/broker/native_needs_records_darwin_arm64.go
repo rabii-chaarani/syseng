@@ -12,7 +12,8 @@ import (
 
 type needsWriter struct {
 	pr.DraftWriter
-	session *nativeNeeds
+	session  *nativeNeeds
+	observed *pr.RegisteredNeedsPolicy
 }
 
 func (w needsWriter) DraftHead(ctx context.Context, a api.AgentAttempt, q bc.UC01DraftPreparationRead, check first.Check) (designwork.Head, error) {
@@ -28,4 +29,13 @@ func (w needsWriter) CommitObserved(ctx context.Context, a api.AgentAttempt, o p
 		return bc.UC01DraftEffectReceipt{Write: bc.UC01DraftWriteDispositionNoAttempt, ProposedEffect: b, RecordWrite: u.DraftWrite}, errNeedsUnavailable
 	}
 	return w.DraftWriter.CommitObserved(ctx, a, o, b, u, check)
+}
+
+func (w *needsWriter) ReadRegistration(ctx context.Context, a api.AgentAttempt, q bc.UC01DraftRegistrationRead, check first.Check) (*bc.UC01DraftRegistrationObservation, error) {
+	r, err := w.DraftWriter.ReadRegistration(ctx, a, q, check)
+	if err == nil && r != nil {
+		n := w.session
+		w.observed = &pr.RegisteredNeedsPolicy{Writer: w.DraftWriter, Attempt: a, Read: *r, Reviewer: n.reviewer, Revision: n.installation.spec.State.PolicyRevision}
+	}
+	return r, err
 }

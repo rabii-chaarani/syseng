@@ -16,9 +16,9 @@ func (p *SourcePublication) checkedDraftPayload(invocation string, staged *bc.St
 	}
 	reply, ok := staged.Reply.(api.DesignReply)
 	expected, effect, body, err := sourcepublication.DraftUnavailable(invocation)
-	if settled.Outcome == api.UC01OutcomeQuestion {
+	if settled.Outcome != api.UC01OutcomeUnavailable {
 		expected = *settled
-		effect, body, err = sourcepublication.ForDesignReply(invocation, expected)
+		effect, body, err = sourcepublication.ForManagedDraft(invocation, expected)
 	}
 	if err != nil || !ok || reply != *settled || reply != expected || staged.Effects[0] != effect {
 		return nil, errNativeDraft

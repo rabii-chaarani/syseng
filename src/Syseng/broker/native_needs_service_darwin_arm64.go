@@ -8,6 +8,7 @@ import (
 	"os"
 	"sync"
 	"sync/atomic"
+	"time"
 
 	dc "github.com/rabii-chaarani/syseng/src/Syseng/broker/designControl"
 	adapter "github.com/rabii-chaarani/syseng/src/Syseng/broker/modelAdapter"
@@ -39,6 +40,9 @@ type nativeNeeds struct {
 	mu                     sync.Mutex
 	spent                  bool
 	transaction            dc.ReviewTransaction
+	timeout                time.Duration
+	sites                  map[string]adapter.NeedsNameSite
+	failure                *needsFailure
 }
 
 func (m *managedInstallation) serveNativeNeeds(ctx context.Context, cfg NativeGoSourceConfig, d nativeNeedsDeployment, ready func() error) error {
@@ -86,7 +90,11 @@ func (d nativeNeedsDeployment) bindEngineer(ctx context.Context, m *managedInsta
 	if err != nil || reviewer != (api.AuthenticatedCaller{PrincipalId: principal, ProjectId: cfg.Caller.ProjectId, Role: api.CallerRoleEngineer}) {
 		return nil, errNeedsUnavailable
 	}
-	return &nativeNeeds{installation: m, records: w, inventory: provider, reviewer: reviewer, resolver: d.resolver, token: token, socket: d.socket, sysml: cfg.SysMLExecutable, scratch: cfg.ScratchParent}, nil
+	return &nativeNeeds{
+		installation: m, records: w, inventory: provider, sites: d.inventory.NameSites(),
+		reviewer: reviewer, resolver: d.resolver, token: token, socket: d.socket,
+		sysml: cfg.SysMLExecutable, scratch: cfg.ScratchParent, timeout: cfg.InvocationTimeout,
+	}, nil
 }
 
 func (m *managedInstallation) matchesNeeds(c NativeGoSourceConfig) bool {

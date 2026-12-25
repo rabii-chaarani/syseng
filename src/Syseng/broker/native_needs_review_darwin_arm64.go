@@ -10,16 +10,6 @@ import (
 	"github.com/rabii-chaarani/syseng/src/Syseng/internal/observationwire"
 )
 
-func (n *nativeNeeds) handoff(ctx context.Context) func(dc.ReviewTransaction, api.UC01ApprovalOffer) error {
-	return func(tx dc.ReviewTransaction, offer api.UC01ApprovalOffer) error {
-		if !n.live(ctx) || !dc.CheckReviewHandoff(ctx, tx, n.reviewer, offer) {
-			return errNeedsUnavailable
-		}
-		n.transaction = tx
-		return nil
-	}
-}
-
 func (n *nativeNeeds) activate(ctx context.Context) error {
 	info, err := os.Lstat(n.socket)
 	if err != nil || info.Mode()&os.ModeSocket == 0 || n.resolver.checkImage(n.token) != nil {
@@ -49,22 +39,24 @@ func (n *nativeNeeds) resolve(ctx context.Context, c *net.UnixConn) (api.Authent
 	return n.resolver.Resolve(ctx, c)
 }
 
+// Called only by the dedicated listener under writeReview's session lock.
 func (n *nativeNeeds) review(ctx context.Context, caller api.AuthenticatedCaller, cmd api.ReviewCommand) (api.ReviewReceipt, error) {
-	var receipt api.ReviewReceipt
-	n.mu.Lock()
-	defer n.mu.Unlock()
-	if caller != n.reviewer || !n.live(ctx) || n.transaction == nil {
-		return receipt, errNeedsUnavailable
+	if caller != n.reviewer || !n.live(ctx) {
+		return api.ReviewReceipt{}, errNeedsUnavailable
 	}
 	if !initialNeedsCommand(cmd) {
 		return api.ReviewReceipt{Outcome: api.UC01OutcomeRejected, Reason: "command outside initial Needs review"}, nil
 	}
-	err := n.installation.controller.WithActive(ctx, func() error {
-		var err error
-		receipt, err = dc.NewCheckedReviewHandler(n.transaction)(ctx, caller, cmd)
-		return err
-	})
-	return receipt, err
+	if n.failure != nil {
+		if _, ok := cmd.(api.ReadReviewOffer); !ok {
+			return api.ReviewReceipt{}, errNeedsUnavailable
+		}
+		return api.ReviewReceipt{Outcome: api.UC01OutcomeFailed, Reason: n.failure.reason}, nil
+	}
+	if n.transaction == nil {
+		return api.ReviewReceipt{}, errNeedsUnavailable
+	}
+	return dc.NewCheckedReviewHandler(n.transaction)(ctx, caller, cmd)
 }
 
 // Feedback, reopening, scenarios and final approval require their own owners.

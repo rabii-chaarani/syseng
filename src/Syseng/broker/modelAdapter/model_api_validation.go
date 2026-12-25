@@ -14,6 +14,8 @@ type validationReport struct {
 	Status      string `json:"status"`
 	Diagnostics []struct {
 		Severity string `json:"severity"`
+		Pass     string `json:"pass"`
+		Code     string `json:"code"`
 		Message  string `json:"message"`
 		File     string `json:"file"`
 		Line     int    `json:"line"`

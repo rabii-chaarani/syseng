@@ -11,6 +11,18 @@ import (
 // spends its independent grant only at the Records writer boundary, after
 // the policy and first-state comparisons have both succeeded.
 func (c *Controller) withLease(ctx context.Context, q Request, g Grant, use func(Grant) error) error {
+	if q.Purpose == "inspect" || q.Purpose == "review" {
+		tx, end, err := BeginReadFence(ctx, c.control)
+		if err != nil {
+			return err
+		}
+		defer end()
+		defer tx.Rollback()
+		if err = c.inspect(ctx, tx); err != nil {
+			return err
+		}
+		return use(g)
+	}
 	tx, err := c.control.BeginTx(ctx, nil)
 	if err != nil {
 		return err
@@ -51,5 +63,5 @@ func endLease(tx **sql.Tx) {
 func (c *Controller) WithActive(ctx context.Context, use func() error) error {
 	c.mu.Lock()
 	defer c.mu.Unlock()
-	return c.withLease(ctx, Request{}, Grant{}, func(Grant) error { return use() })
+	return c.withLease(ctx, Request{Purpose: "review"}, Grant{}, func(Grant) error { return use() })
 }

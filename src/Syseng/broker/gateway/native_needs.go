@@ -14,7 +14,7 @@ import (
 // SubmitInitialNeeds holds the inspected installation generation through both
 // effects. A failed publication never changes the observed edit disposition.
 func (p *SourcePublication) SubmitInitialNeeds(ctx context.Context, m *ManagedFirstUse, call api.DesignCall, design dc.GovernedDesign,
-	install func(dc.ReviewTransaction, api.UC01ApprovalOffer) error, publish func(*bc.StagedWorkflowResult) error) (bc.UC01DraftWriteDisposition, error) {
+	install func(dc.ReviewTransaction, owner.UC01StageReview) (api.DesignReply, error), publish func(*bc.StagedWorkflowResult) error) (bc.UC01DraftWriteDisposition, error) {
 	write := bc.UC01DraftWriteDispositionNoAttempt
 	if p == nil || p.authority == nil || !m.configured() || install == nil || publish == nil || design.Open == nil || design.Records == nil || ctx == nil || !p.canStageDraft(ctx) {
 		return write, errNativeDraft
@@ -35,13 +35,14 @@ func (p *SourcePublication) SubmitInitialNeeds(ctx context.Context, m *ManagedFi
 		}
 		stage, tx, observed, err := design.SubmitWithDisposition(ctx, copiedAttempt(a.attempt), frozen, func() first.Check { return first.Policy(run.checkPolicy) })
 		write = observed
-		if err != nil || write != bc.UC01DraftWriteDispositionCommitted || stage.Outcome != api.UC01OutcomeQuestion || stage.Offered == nil || tx == nil {
+		if err != nil || write != bc.UC01DraftWriteDispositionCommitted {
 			return errNativeDraft
 		}
-		if err := install(tx, *stage.Offered); err != nil || !p.canStageDraft(ctx) {
+		reply, err := install(tx, stage)
+		if err != nil || reply.Outcome != stage.Outcome || !p.canStageDraft(ctx) {
 			return errNativeDraft
 		}
-		return p.publishNeedsQuestion(publish)
+		return p.publishNeeds(reply, publish)
 	})
 	return write, err
 }
@@ -63,10 +64,10 @@ func (r *firstRun) bindInitialDraft(ctx context.Context, h *bc.ProjectRecordsRes
 	return true
 }
 
-func (p *SourcePublication) publishNeedsQuestion(publish func(*bc.StagedWorkflowResult) error) error {
+func (p *SourcePublication) publishNeeds(reply api.DesignReply, publish func(*bc.StagedWorkflowResult) error) error {
 	a := p.authority
-	reply := api.DesignReply{Outcome: api.UC01OutcomeQuestion, Reason: "awaiting an engineer response"}
-	effect, _, err := sourcepublication.ForDesignReply(a.invocationID, reply)
+
+	effect, _, err := sourcepublication.ForManagedDraft(a.invocationID, reply)
 	if err != nil {
 		return err
 	}

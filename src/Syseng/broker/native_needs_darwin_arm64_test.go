@@ -32,7 +32,7 @@ func TestManagedNativeNeedsBinding(t *testing.T) {
 }
 
 func TestNativeReviewDisconnectSupervision(t *testing.T) {
-	h := UnixHandlers{dedicatedNeedsReview: true}
+	h := UnixHandlers{dedicatedNeedsReview: &nativeNeeds{}}
 	if !h.superviseRequest("engineer.review") {
 		t.Fatal("engineer review outlives the disconnected peer")
 	}

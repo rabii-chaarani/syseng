@@ -70,7 +70,7 @@ func (routes nativeGoSourceRoutes) nativeListeners(cfg NativeGoSourceConfig) ([]
 		{cfg.DispatchSocket, enrolledSourcePeer("adapter", cfg.AdapterPID, cfg.UID, cfg.Caller), routes.dispatchHandlers(cfg)},
 	}
 	if n := routes.needs; n != nil {
-		handlers := UnixHandlers{dedicatedNeedsReview: true}
+		handlers := UnixHandlers{dedicatedNeedsReview: n}
 		handlers.SetEngineerReviewHandler(n.review)
 		if handlers.EngineerReview == nil {
 			return nil, errNeedsUnavailable

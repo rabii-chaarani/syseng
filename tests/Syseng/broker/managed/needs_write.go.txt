@@ -8,6 +8,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"slices"
+	"strings"
 	"testing"
 	"time"
 
@@ -21,7 +22,7 @@ import (
 )
 
 func TestNativeNeedsWrite(t *testing.T) {
-	for _, variant := range []string{"expired", "overlap", "session", "head", "policy", "feedback", "lost", "after-commit", "cancel", "approved", "inventory", "prohibited", "revoked"} {
+	for _, variant := range []string{"empty-report", "conflict", "conflict-revoked", "conflict-policy", "conflict-head", "conflict-missing", "expired", "overlap", "session", "head", "policy", "feedback", "lost", "after-commit", "cancel", "approved", "inventory", "prohibited", "revoked"} {
 		t.Run(variant, func(t *testing.T) { runNeedsWrite(t, variant) })
 	}
 }
@@ -54,6 +55,16 @@ func runNeedsWrite(t *testing.T, variant string) {
 	ready, done := make(chan struct{}), make(chan error, 1)
 	start := func() error { close(ready); return nil }
 	deployment := nativeNeedsDeployment{socket: review, resolver: resolver, bootstrap: conn, inventory: reviewedNeeds(base, anchor.TransitionDigest)}
+	if strings.HasPrefix(variant, "conflict") {
+		deployment.inventory = conflictingNeeds(base, anchor.TransitionDigest)
+		if variant != "conflict-missing" {
+			deployment.inventory.After[3].NameConflict = &adapter.NeedsNameSite{Line: 1, Column: 25}
+			deployment.inventory.After[5].NameConflict = &adapter.NeedsNameSite{Line: 1, Column: 41}
+		}
+	}
+	if variant == "empty-report" {
+		deployment.inventory.After[3].NameConflict = &adapter.NeedsNameSite{Line: 1, Column: 25}
+	}
 	if variant == "inventory" {
 		deployment.inventory.After[1].Element.Kind = "Unreviewed"
 	}
@@ -89,7 +100,19 @@ func runNeedsWrite(t *testing.T, variant string) {
 	}
 	expire()
 	reply, report := peers.submit(t, cfg, f, variant)
+	if strings.HasPrefix(variant, "conflict") {
+		checkNativeFailure(t, ctx, variant, m, cfg, review, reply, report)
+		return
+	}
 	switch variant {
+	case "empty-report":
+		if len(reply.Payload) != 0 || !slices.Equal(report.EffectOutcomes, []string{"effect produced"}) {
+			t.Fatal("missing expected diagnostics enabled an offer")
+		}
+		if r, e := RequestUnixEngineerReview(ctx, review, read); e == nil || r.Offer != nil {
+			t.Fatal("missing expected diagnostics exposed offer")
+		}
+		return
 	case "after-commit":
 		if m.store.NeedsFixtureEdits(ctx, cfg.Caller.ProjectId) != 1 || reply.Error != "disconnected" || !slices.Equal(report.EffectOutcomes, []string{"effect produced"}) {
 			t.Fatalf("committed edit lost %+v %+v", report, reply)
@@ -255,8 +278,64 @@ func prepareNeeds(t *testing.T, ctx context.Context, dir, variant string) (*inst
 	anchor, err := pr.InstallNeedsFixture(ctx, old.spec.Records, old.private, base.Scope.ProjectId, base.Scope.SnapshotId, entryPath, kind)
 	mustFirst(t, err)
 	old.call.Draft = &owner.DraftProposal{StageName: "Needs", BaseRevision: base.Scope.SnapshotId, Files: []bc.SourceFile{{Path: entryPath, Contents: "package Pump { part def Operator; }\n"}}}
+	if strings.HasPrefix(variant, "conflict") {
+		old.call.Draft.Files[0].Contents = "package Pump { part def Motor; part def Motor; }\n"
+	}
 	old.fp, err = observationwire.NativeDesignFingerprint(old.call)
 	mustFirst(t, err)
 	f, peers := renewForNeeds(t, dir, old, receipt)
 	return f, peers, anchor
+}
+
+func conflictingNeeds(base bc.BoundModelSelection, transition string) adapter.NeedsInventory {
+	m := reviewedNeeds(base, transition)
+	m.Candidate.Fingerprint = "e8020373a037c66babb5f4f3bebd82efc67b8f622187cedc5cc2248161233014"
+	m.After = m.After[:2]
+	add := func(id, kind, name, digest, selector string) {
+		m.After = append(m.After, adapter.NeedsClassification{
+			Element: adapter.DraftElement{ID: id, Kind: kind, QualifiedName: name, Fingerprint: digest},
+			Labels:  adapter.DraftElementInventory{Fingerprint: digest, ModelElements: []string{selector}, ModelingPatterns: []string{kind}, Slices: []api.UC01ArtifactSlice{{SliceId: "operators", ModelPart: api.UC01ModelPartNeedsAndUseCases}}}})
+	}
+	add("Pump", "Package", "Pump", "9bdaa10b46c7a64c5b1fb7edf83e253248eca2c5c7c8a68a6e77882aee686933", "Pump")
+	add("Pump__Motor", "PartDefinition", "Pump::Motor", "9779073d9a8af4995199536309ef138b48d925fa2b4f1e4b6f8a0fb9826b9743", "Pump::Motor")
+	add("Pump__Motor_om", "OwningMembership", "", "e6477c01edeac83d9702aaa66b166e8fc6e5be576d046a83c26e388743311f5b", "Pump__Motor_om")
+	add("Pump___401", "PartDefinition", "", "a185fcc635aa272087195cfe02ca57e425751abb379f6c3f138afaa2c96978e6", "Pump___401")
+	add("Pump___401_om", "OwningMembership", "", "9bc72b872249bce6d3b3f74c4977a23a1921e18496818b3189c662d2e307a08a", "Pump___401_om")
+	return m
+}
+
+func checkNativeFailure(t *testing.T, ctx context.Context, variant string, m *managedInstallation, cfg NativeGoSourceConfig, socket string, agent unixReply, report api.AttemptReport) {
+	t.Helper()
+	const reason = "name-resolution/name-conflict affects Pump__Motor, Pump___401"
+	if m.store.NeedsFixtureEdits(ctx, cfg.Caller.ProjectId) != 1 {
+		t.Fatal("failure lost the durable edit")
+	}
+	if variant == "conflict-missing" {
+		if len(agent.Payload) != 0 || !slices.Equal(report.EffectOutcomes, []string{"effect produced"}) {
+			t.Fatal("missing mapping disclosed diagnostics")
+		}
+	} else if string(agent.Payload) != string(needsJSON(t, api.DesignReply{Outcome: api.UC01OutcomeFailed, Reason: reason})) || !slices.Equal(report.EffectOutcomes, []string{"effect produced", "effect produced"}) {
+		t.Fatalf("expected sanitized failure and both affected parts, got %q %v", agent.Payload, report.EffectOutcomes)
+	}
+	switch variant {
+	case "conflict-head":
+		mustFirst(t, m.store.ReplaceNeedsFixtureHead(ctx, cfg.Caller.ProjectId))
+	case "conflict-policy":
+		mustFirst(t, m.store.UpdateCurrentPolicy(ctx, pr.CurrentAttemptPolicyConfig{Caller: cfg.Caller, Operation: "syseng_design", Workflow: "NativeDesign", PolicyRevision: "p2", Step: "Design", RequiredStep: "Design", RequiredTool: "syseng_design", StepPermits: true}))
+	case "conflict-revoked":
+		mustFirst(t, m.Revoke(ctx))
+	}
+	receipt, err := RequestUnixEngineerReview(ctx, socket, api.ReadReviewOffer{StageName: "Needs"})
+	if variant == "conflict" {
+		mustFirst(t, err)
+		if string(needsJSON(t, receipt)) != string(needsJSON(t, api.ReviewReceipt{Outcome: api.UC01OutcomeFailed, Reason: reason})) {
+			t.Fatal("engineer did not receive identical failure only")
+		}
+	} else if err == nil || receipt.Reason != "" || receipt.Offer != nil {
+		t.Fatal("released an unverified failure")
+	}
+	got, e := RequestUnixEngineerReview(ctx, socket, api.DecideReviewOffer{OfferId: "stale", DraftId: "foreign", Choice: owner.UC01DecisionApprove})
+	if e == nil || got.Offer != nil || got.Outcome == api.UC01OutcomeAccepted || m.store.NeedsFixtureCorrection(ctx, cfg.Caller.ProjectId) {
+		t.Fatal("failure enabled decision")
+	}
 }

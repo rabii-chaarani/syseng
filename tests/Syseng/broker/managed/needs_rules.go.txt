@@ -40,7 +40,7 @@ func WaitForNeedsEdit(ctx context.Context, path string) error {
 	return waitForNeedsRow(ctx, path, "SELECT count(*) FROM project_records WHERE record_type=?", draftSource)
 }
 func waitForNeedsRow(ctx context.Context, path, query, key string) error {
-	db, err := sql.Open("sqlite", "file:"+path+"?mode=ro")
+	db, err := sql.Open("sqlite", "file:"+path+"?mode=ro&_pragma=busy_timeout(500)")
 	if err != nil {
 		return err
 	}

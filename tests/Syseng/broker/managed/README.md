@@ -29,7 +29,13 @@ The opening interview and draft have different request fingerprints. Renew both 
 
 The expected successful attempt reports one edit and one status reply. Only the enrolled engineer can read the registered offer and approve or withhold it. Reopening and corrective feedback stay on the general review route. Disconnecting during validation preserves an established commit. Losing a reply after validation leaves the offer available in that live session. The harness also exercises simultaneous submissions, process expiry, changed policy and head, mismatched inventory and a prohibiting rule.
 
-The broker-private development composition requires `SYSENG_ENABLE_NATIVE_DESIGN`, `SYSENG_ENABLE_GOVERNED_DRAFT` and `SYSENG_ENABLE_ENGINEER_REVIEW` together. The harness also enables the confined macOS worker. All remain off by default. Ordinary session JSON cannot supply deployment authority. Later drafts, recovery of pending reviews across restart, delivery of failed-check findings and installed service qualification remain separate checks.
+The broker-private development composition requires `SYSENG_ENABLE_NATIVE_DESIGN`, `SYSENG_ENABLE_GOVERNED_DRAFT` and `SYSENG_ENABLE_ENGINEER_REVIEW` together. The harness also enables the confined macOS worker. All remain off by default. Ordinary session JSON cannot supply deployment authority. Later drafts, recovery of pending reviews across restart and installed service qualification remain separate checks.
+
+## Check the duplicate-name failure
+
+The negative fixture declares two parts with the same name. OpenSysML 0.13.0 returns a resolved export and two name-conflict warnings. Registered validation treats those diagnostics as a failed check. The independent inventory identifies the two declarations, including the unnamed export record. That ID applies only to the pinned export.
+
+The agent and the enrolled engineer should both see `name-resolution/name-conflict affects Pump__Motor, Pump___401`. The committed source remains available for correction. There is no approval offer. The review socket checks the same registered source, ledger, installation, signer and policy again on every read. Missing mappings or stale authority suppress the details. This case does not establish coverage for other rules or the architecture and correction exercises in VC-UC01-05.
 
 ## Qualification boundary
 

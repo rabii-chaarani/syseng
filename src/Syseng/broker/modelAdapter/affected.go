@@ -16,7 +16,10 @@ import (
 // artifact and input observations. It must never be supplied by the proposer.
 type DraftInventoryProvider func(context.Context, bc.UC01DraftCandidate, []DraftElement) (DraftInventory, error)
 
-type DraftElement struct{ ID, QualifiedName, Kind, Fingerprint string }
+type DraftElement struct {
+	ID, QualifiedName, Kind, Fingerprint string
+	span                                 declarationSpan
+}
 type DraftElementInventory = designwork.DraftElementInventory
 type DraftInventory = designwork.DraftInventory
 
