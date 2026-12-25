@@ -105,8 +105,12 @@ func (fs n1AuthorityFiles) installerPeer(conn *net.UnixConn) (func() bool, error
 	}, nil
 }
 
-// All three root connections are made by the same tracked launchd shim
-// before it becomes the unprivileged broker in place.
+// The connection credential stays root. After a descriptor transfer Darwin
+// reports the PID of the last sender, even on the same connection.
+func N1JobWriter(ctx context.Context, c *net.UnixConn, job, writer int) bool {
+	return c != nil && job > 1 && writer > 1 && n1RootPID(c) == writer && n1RunningJob(ctx, job)
+}
+
 func N1JobPeer(ctx context.Context, c *net.UnixConn, pid int) bool {
-	return c != nil && pid > 1 && n1RootPID(c) == pid && n1RunningJob(ctx, pid)
+	return N1JobWriter(ctx, c, pid, pid)
 }

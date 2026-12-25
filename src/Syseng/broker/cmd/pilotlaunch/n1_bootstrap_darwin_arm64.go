@@ -46,6 +46,9 @@ func n1AdminPipe(ctx context.Context) (*os.File, error) {
 	if err = pr.CheckN1Installer(c); err != nil {
 		return nil, err
 	}
+	if !n1WaitBootstrap(ctx, c) || pr.CheckN1Installer(c) != nil {
+		return nil, first.ErrUnverified
+	}
 	return c.File()
 }
 

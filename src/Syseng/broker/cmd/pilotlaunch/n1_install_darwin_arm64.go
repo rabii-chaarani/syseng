@@ -6,7 +6,6 @@ import (
 	"bytes"
 	"context"
 	"crypto/rand"
-	"encoding/binary"
 	"encoding/json"
 	"errors"
 	"io"
@@ -124,21 +123,31 @@ func runN1Installer(ctx context.Context) (result error) {
 	if err = n1LaunchControl(ctx, "bootstrap", job); err != nil {
 		return err
 	}
-	var pins pr.N1RoleSet
 	var roles n1Participants
-	for i, pin := range []*pr.N1RolePin{&pins.Broker, &pins.Adapter, &pins.Host} {
-		c, e := listener.AcceptUnix()
+	defer roles.close()
+	pins, err := roles.receive(ctx, listener, func(c *net.UnixConn, role string, job int) (first.PilotProcess, error) {
+		p, e := broker.N1JobSender(c, role)
 		if e != nil {
-			return e
+			return first.PilotProcess{}, first.ErrUnverified
 		}
-		defer c.Close()
-		context.AfterFunc(ctx, func() { c.Close() })
-		if c.SetDeadline(deadline) != nil || binary.Read(c, binary.BigEndian, pin) != nil || !pr.N1JobPeer(ctx, c, int(pins.Broker.PID)) {
-			return first.ErrUnverified
+		if job == 0 {
+			job = p.PID
 		}
-		roles[i] = c
+		if !pr.N1JobWriter(ctx, c, job, p.PID) {
+			return first.PilotProcess{}, first.ErrUnverified
+		}
+		return p, nil
+	})
+	if err != nil {
+		if errors.Is(err, errN1Bootstrap) {
+			os.Stderr.WriteString("SysEng bootstrap not verified\n")
+		} else {
+			os.Stderr.WriteString("SysEng role handoff not verified\n")
+		}
+		return err
 	}
 	if err = n1CommissionJob(ctx, roles, pins, timeout); err != nil {
+		os.Stderr.WriteString("SysEng commissioning not confirmed\n")
 		return err
 	}
 	return nil

@@ -14,12 +14,32 @@ import (
 var n1BridgeRole = n1Role{uid: 501, gid: 20, path: n1InstallRoot + "/bridge"}
 var n1HostRole = n1Role{uid: 501, gid: 20, path: n1InstallRoot + "/host"}
 
-func CheckN1Entry(name string) error {
+func n1InstalledRole(name string) (n1Role, bool) {
 	role, ok := map[string]n1Role{
 		"installer": {uid: 0, gid: 0, path: n1InstallRoot + "/installer"}, "bootstrap": {uid: 0, gid: 0, path: n1InstallRoot + "/bootstrap"},
 		"controller": n1ControllerRole, "broker": n1BrokerRole, "engineer": n1EngineerRole,
 		"host": n1HostRole, "bridge": n1BridgeRole, "adapter": {uid: 501, gid: 20, path: n1InstallRoot + "/adapter"},
 	}[name]
+	return role, ok
+}
+
+// N1JobSender checks the current Darwin writer, which can differ from the
+// process that opened the socket before descriptor transfer.
+func N1JobSender(c *net.UnixConn, name string) (first.PilotProcess, error) {
+	role, ok := n1InstalledRole(name)
+	if !ok || c == nil || os.Geteuid() != 0 || os.Getegid() != 0 {
+		return first.PilotProcess{}, errN1Link
+	}
+	token, e := darwinUnixPeerToken(c)
+	if e != nil {
+		return first.PilotProcess{}, e
+	}
+	pin, e := n1PinEndpoint(token, role)
+	return pin.process, e
+}
+
+func CheckN1Entry(name string) error {
+	role, ok := n1InstalledRole(name)
 	if !ok || n1CheckInstall() != nil || os.Geteuid() != role.uid || os.Getegid() != role.gid {
 		return errN1Link
 	}
