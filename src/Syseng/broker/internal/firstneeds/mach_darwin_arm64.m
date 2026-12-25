@@ -27,7 +27,7 @@
 - (void)attach:(xpc_connection_t)connection requirement:(NSString *)rule;
 @end
 
-#ifdef SYSENG_PILOT
+#ifdef SYSENG_ROLE_IDENTITY
 #import <sys/sysctl.h>
 
 // PROC_PIDTBSDINFO refuses other service accounts. Use the same kernel
@@ -43,6 +43,8 @@ uint64_t pilot_started(pid_t pid, uid_t uid, gid_t *gid) {
     struct timeval start = info.kp_proc.p_starttime;
     return start.tv_sec * 1000000ULL + start.tv_usec;
 }
+#endif
+#ifdef SYSENG_PILOT
 static uint64_t started(pid_t pid, uid_t uid) { return pilot_started(pid,uid,NULL); }
 #else
 static uint64_t started(pid_t pid, uid_t uid) {

@@ -1,9 +1,10 @@
-//go:build syseng_pilot && cgo && darwin && arm64
+//go:build (syseng_codebasegraph || syseng_pilot) && cgo && darwin && arm64
 
 package firstneeds
 
 /*
-#cgo CFLAGS: -DSYSENG_PILOT
+#cgo CFLAGS: -DSYSENG_ROLE_IDENTITY
+#cgo syseng_pilot CFLAGS: -DSYSENG_PILOT
 #cgo LDFLAGS: -framework Security -framework Foundation
 #include <libproc.h>
 #include <sys/proc.h>

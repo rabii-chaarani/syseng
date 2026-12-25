@@ -30,15 +30,6 @@ var pilotChannels = [2]bc.UC01ManagedChannel{
 	bc.UC01ManagedChannelHostObservation,
 }
 
-type PilotProcess struct {
-	PID      int    `json:"pid"`
-	UID      int    `json:"uid"`
-	GID      int    `json:"gid"`
-	Lifetime uint64 `json:"lifetime"`
-	CodeHash string `json:"codeHash"`
-	Path     string `json:"path"`
-}
-
 type PilotRoleEnrollment struct {
 	Channel bc.UC01ManagedChannel `json:"channel"`
 	Service string                `json:"service"`

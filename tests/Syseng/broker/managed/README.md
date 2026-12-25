@@ -42,3 +42,17 @@ The agent and the enrolled engineer should both see `name-resolution/name-confli
 The local runner implements development qualification. It does not register a daemon, install signed Mach XPC services or confer product enrollment. Installation must provide trusted launch and key handoff, role-specific signed binaries, independent OS endpoint evidence, private directories protected through all ancestors, an isolated broker account, independent controller currentness, confined workers and a restore boundary outside caller control. An installed authority must retire its grant if independent state is lost. The development signers die on teardown. Recreating them does not recreate the original keys.
 
 The candidate model is a static emission. A successful development run does not authorize installation or native rollout.
+
+## Check private N1 enrollment on macOS
+
+The `syseng_codebasegraph` tag includes the private engineer connection. The installer owns commissioning. The controller consumes a one-use permit before it issues a challenge and accepts one detached signature for the exact N1 policy. The receipt is an enrollment identifier. It cannot approve a Needs draft.
+
+From the repository root with Go 1.27.4 on Apple Silicon, point `SYSENG_TEST_N1_DIR` at the private reviewed fixture directory containing `expected.json`, `proposal.json` and `N1.patch`. Run the following test command.
+
+```sh
+go test -race -count=1 -v -tags syseng_codebasegraph,syseng_enrollment_fixture \
+  -overlay tests/Syseng/broker/managed/n1_overlay.json \
+  -run '^Test(N1|PinN1Peer)' ./src/Syseng/broker/projectRecords ./src/Syseng/broker ./src/Syseng/engineerCli
+```
+
+The overlay makes a test-only commission with disposable keys. The socket pair exercises the actual transport and canonical candidate encoder with controlled peer and persistence observations. It checks cancellation, replay, invalid input, wrong signatures, premature replies, failed publication and readback after a missing receipt. A separate native test checks that an uninstalled process cannot obtain a session. None of these tests authorize live installation or demonstrate a human vote. Never build an installed binary with a test overlay.
