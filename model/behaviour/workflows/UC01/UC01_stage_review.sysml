@@ -18,7 +18,7 @@ package SysengUC01Review {
     private import SysengUC01ScenarioAgreement::UC01AcceptedEarlyScenario;
 
     action def ReviewCurrentStage {
-        doc /* Orders draft work, authorized commit, invalidation, validation and approval. */
+        doc /* Orders standalone or authorized draft work, invalidation, validation and approval. */
         in item reviewCall : UC01ReviewCall;
         in item settledDraft : UC01SettledDraftReview[0..1] default = ();
         in item registeredDraft : UC01DraftValidationRegistrationReceipt[0..1] default = ();
@@ -58,7 +58,7 @@ package SysengUC01Review {
                 needsBasis = if reviewCall.expectedStage == reviewCall.order#(1) ? reviewCall.capturedNeeds else (),
                 authoringMaterial = reviewCall.plan.discussion.material);
             assign stageReview := new UC01StageReview(
-                outcome = UC01Outcome::blocked, reason = DraftPreparationBlocker(reviewCall),
+                outcome = UC01Outcome::blocked, reason = if registeredDraft->notEmpty() ? "unexpected validation registration" else DraftPreparationBlocker(reviewCall),
                 current = new UC01ReviewLedger(working = reviewCall.current.working,
                     approved = reviewCall.current.approved, revalidate = reviewCall.current.revalidate,
                     committedKeys = reviewCall.current.committedKeys, attemptIds = reviewCall.current.attemptIds,
@@ -77,7 +77,9 @@ package SysengUC01Review {
             assign stageReview.reason := edit.editResult.reason;
         } then done;
         action recordCommit {
-            assign stageReview.editEvidence := edit.editResult;
+            if reviewCall.plan.edit->notEmpty() {
+                assign stageReview.editEvidence := edit.editResult;
+            }
             assign stageReview.current := commit.updatedLedger;
             assign stageReview.affectedStages := commit.affectedStages;
         }
@@ -148,7 +150,7 @@ package SysengUC01Review {
         first start;
         then decide reviewEntry;
         if settledDraft->isEmpty() then prepareStage;
-        if settledDraft->notEmpty() and registeredDraft->notEmpty() and RegistrationPreservesHistory(registeredDraft, settledDraft.review.current) and
+        if reviewCall.plan.standaloneRevision->isEmpty() and settledDraft->notEmpty() and registeredDraft->notEmpty() and RegistrationPreservesHistory(registeredDraft, settledDraft.review.current) and
             registeredDraft.registration.expectedDesignVersion == settledDraft.designVersion and
             SameRevision(registeredDraft.registration.source.revision, settledDraft.candidate.revision) and
             registeredDraft.registration.validation.attemptId == reviewCall.plan.validation.attemptId and
@@ -158,12 +160,15 @@ package SysengUC01Review {
         succession first prepareStage then preparationRoute;
         decide preparationRoute;
         if stageReview.reason != "" then done;
-        if reviewCall.plan.edit->isEmpty() and stageReview.reason == "" then observeCommittedDraft;
+        if reviewCall.plan.standaloneRevision->notEmpty() and registeredDraft->isEmpty() and stageReview.reason == "" then savedRevision;
+        if reviewCall.plan.standaloneRevision->isEmpty() and reviewCall.plan.edit->isEmpty() and stageReview.reason == "" then observeCommittedDraft;
         else edit;
         succession first edit then commitRoute;
         decide commitRoute;
-        if edit.editResult.committed then commit;
+        if edit.editResult.committed then savedRevision;
         else reportEditFailure;
+        merge savedRevision;
+        then commit;
         succession first commit then recordCommit;
         succession first recordCommit then committed;
         succession first observeCommittedDraft then committed;
