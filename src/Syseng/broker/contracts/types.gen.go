@@ -2389,7 +2389,7 @@ type DependencyReference struct {
 
 func (DependencyReference) ModelType() string { return "KerML::Root::Dependency" }
 
-// UC12 R3 projection SHA-256: 7f0364ad551ebb34b0f9dbf49f8b131629508c9a8e4ede8778e2bdf7c4fd28cb
+// UC12 R3 projection SHA-256: 4864ff5246ac0f1bf2a1b416ea5d754221222b1ecaf40677e24e151794cf3850
 // CompareCompletedImpactChange represents SysengUC12RepositoryComparison::CompareCompletedImpactChange.
 type CompareCompletedImpactChange struct {
 	Base EvidenceScope `json:"base"`

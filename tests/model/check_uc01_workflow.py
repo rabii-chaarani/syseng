@@ -585,7 +585,7 @@ def evaluate_requirement_evidence(sysml, model_inputs, outcomes, policies, fixtu
     for name, allow, prohibits, permits, _, _ in policies:
         model_changed = bool(outcomes[name][0]["workingKeys"])
         flags.extend(("-requirement",
-            "SysengUC01Requirements::enforceAgentEditAuthorisation("
+            "SysengModelEditRequirements::enforceAgentEditAuthorisation("
             f"hasApplicableAllowRule={value(allow)}, matchingProhibitions={value(prohibits)}, "
             f"exceptedProhibitions={value(permits)}, workingModelChanged={value(model_changed)}) {subject}"))
 
