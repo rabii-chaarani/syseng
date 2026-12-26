@@ -1,0 +1,341 @@
+package broker
+
+import (
+	"context"
+	"encoding/json"
+	"net"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"slices"
+	"strings"
+	"testing"
+	"time"
+
+	bc "github.com/rabii-chaarani/syseng/src/Syseng/broker/contracts"
+	owner "github.com/rabii-chaarani/syseng/src/Syseng/broker/designControl/contracts"
+	first "github.com/rabii-chaarani/syseng/src/Syseng/broker/internal/firstneeds"
+	adapter "github.com/rabii-chaarani/syseng/src/Syseng/broker/modelAdapter"
+	pr "github.com/rabii-chaarani/syseng/src/Syseng/broker/projectRecords"
+	api "github.com/rabii-chaarani/syseng/src/Syseng/contracts"
+	"github.com/rabii-chaarani/syseng/src/Syseng/internal/observationwire"
+)
+
+func TestNativeNeedsWrite(t *testing.T) {
+	for _, variant := range []string{"empty-report", "conflict", "conflict-revoked", "conflict-policy", "conflict-head", "conflict-missing", "expired", "overlap", "session", "head", "policy", "feedback", "lost", "after-commit", "cancel", "approved", "inventory", "prohibited", "revoked"} {
+		t.Run(variant, func(t *testing.T) { runNeedsWrite(t, variant) })
+	}
+}
+
+func runNeedsWrite(t *testing.T, variant string) {
+	for _, k := range []string{"SYSENG_ENABLE_NATIVE_DESIGN", "SYSENG_ENABLE_GOVERNED_DRAFT", "SYSENG_ENABLE_ENGINEER_REVIEW", "SYSENG_ENABLE_MACOS_WORKER"} {
+		t.Setenv(k, "1")
+	}
+	dir, err := os.MkdirTemp("/private/tmp", "needs-")
+	mustFirst(t, err)
+	t.Cleanup(func() { os.RemoveAll(dir) })
+	ctx, cancel := context.WithTimeout(t.Context(), 30*time.Second)
+	defer cancel()
+	f, peers, anchor := prepareNeeds(t, ctx, dir, variant)
+	base := f.spec.State.Base
+	m := f.open(t)
+	resolver, conn, expire := enrolledEngineer(t, dir, variant == "expired")
+	review := filepath.Join(dir, "review")
+	sysml, err := exec.LookPath("sysml")
+	mustFirst(t, err)
+	cfg := NativeGoSourceConfig{Enabled: true, DesignEnabled: true, Caller: f.spec.Caller, ProfileID: f.spec.Profile, SessionID: "session", RecordsPath: f.spec.Records, ObservationSocket: filepath.Join(dir, "obs"), DispatchSocket: filepath.Join(dir, "dispatch"), ScratchParent: t.TempDir(), SysMLExecutable: sysml, UID: uint32(os.Geteuid()), AdapterPID: f.roles[0].cmd.Process.Pid, HostPID: f.roles[1].cmd.Process.Pid, DraftRuleAnchor: &anchor, InvocationTimeout: 18 * time.Second}
+	switch variant {
+	case "session":
+		cfg.SessionID = "wrong-session"
+	case "policy":
+		mustFirst(t, m.store.UpdateCurrentPolicy(ctx, pr.CurrentAttemptPolicyConfig{Caller: cfg.Caller, Operation: "syseng_design", Workflow: "NativeDesign", PolicyRevision: "p2", Step: "Design", RequiredStep: "Design", RequiredTool: "syseng_design", StepPermits: true}))
+	case "head":
+		mustFirst(t, m.store.ReplaceNeedsFixtureHead(ctx, cfg.Caller.ProjectId))
+	}
+	ready, done := make(chan struct{}), make(chan error, 1)
+	start := func() error { close(ready); return nil }
+	deployment := nativeNeedsDeployment{socket: review, resolver: resolver, bootstrap: conn, inventory: reviewedNeeds(base, anchor.TransitionDigest)}
+	if strings.HasPrefix(variant, "conflict") {
+		deployment.inventory = conflictingNeeds(base, anchor.TransitionDigest)
+		if variant != "conflict-missing" {
+			deployment.inventory.After[3].NameConflict = &adapter.NeedsNameSite{Line: 1, Column: 25}
+			deployment.inventory.After[5].NameConflict = &adapter.NeedsNameSite{Line: 1, Column: 41}
+		}
+	}
+	if variant == "empty-report" {
+		deployment.inventory.After[3].NameConflict = &adapter.NeedsNameSite{Line: 1, Column: 25}
+	}
+	if variant == "inventory" {
+		deployment.inventory.After[1].Element.Kind = "Unreviewed"
+	}
+	if variant == "approved" {
+		checkNeedsStartup(t, ctx, m, cfg, deployment, start)
+	}
+	go func() { done <- m.serveNativeNeeds(ctx, cfg, deployment, start) }()
+	select {
+	case <-ready:
+	case err := <-done:
+		t.Fatal(err)
+	case <-ctx.Done():
+		t.Fatal(ctx.Err())
+	}
+	defer func() {
+		cancel()
+		<-done
+		for _, path := range []string{review, cfg.ObservationSocket, cfg.DispatchSocket} {
+			if _, err := os.Lstat(path); !os.IsNotExist(err) {
+				t.Error("listener survived shutdown", path)
+			}
+		}
+	}()
+	idle, err := net.Dial("unix", review)
+	mustFirst(t, err)
+	defer idle.Close()
+	read := api.ReadReviewOffer{StageName: "Needs"}
+	if early, e := RequestUnixEngineerReview(ctx, review, read); e == nil || early.Offer != nil {
+		t.Fatal("premature offer")
+	}
+	if m.serveNativeNeeds(ctx, cfg, deployment, start) == nil {
+		t.Fatal("duplicate service")
+	}
+	expire()
+	reply, report := peers.submit(t, cfg, f, variant)
+	if strings.HasPrefix(variant, "conflict") {
+		checkNativeFailure(t, ctx, variant, m, cfg, review, reply, report)
+		return
+	}
+	switch variant {
+	case "empty-report":
+		if len(reply.Payload) != 0 || !slices.Equal(report.EffectOutcomes, []string{"effect produced"}) {
+			t.Fatal("missing expected diagnostics enabled an offer")
+		}
+		if r, e := RequestUnixEngineerReview(ctx, review, read); e == nil || r.Offer != nil {
+			t.Fatal("missing expected diagnostics exposed offer")
+		}
+		return
+	case "after-commit":
+		if m.store.NeedsFixtureEdits(ctx, cfg.Caller.ProjectId) != 1 || reply.Error != "disconnected" || !slices.Equal(report.EffectOutcomes, []string{"effect produced"}) {
+			t.Fatalf("committed edit lost %+v %+v", report, reply)
+		}
+		return
+	case "expired", "session", "head", "policy", "cancel", "inventory", "prohibited":
+		if m.store.NeedsFixtureEdits(ctx, cfg.Caller.ProjectId) != 0 {
+			t.Fatal("refused submission changed Records")
+		}
+		if len(report.EffectOutcomes) != 0 || len(reply.Payload) > 0 {
+			t.Fatalf("unexpected effect %v %+v", report, reply)
+		}
+		if early, e := RequestUnixEngineerReview(ctx, review, read); e == nil || early.Offer != nil {
+			t.Fatal("failed edit left an offer")
+		}
+		return
+	case "lost":
+		if reply.Error != "discarded frame" || len(report.EffectOutcomes) == 0 || report.EffectOutcomes[0] != "effect produced" {
+			t.Fatalf("lost reply masked edit %+v %+v", report, reply)
+		}
+	default:
+		want := api.DesignReply{Outcome: api.UC01OutcomeQuestion, Reason: "awaiting an engineer response"}
+		if string(reply.Payload) != string(needsJSON(t, want)) || reply.Error != "" || !slices.Equal(report.EffectOutcomes, []string{"effect produced", "effect produced"}) {
+			t.Fatalf("expected one edit and one private-free question, got %+v %s %s", report, reply.Error, reply.Payload)
+		}
+	}
+	if m.store.NeedsFixtureEdits(ctx, cfg.Caller.ProjectId) != 1 {
+		t.Fatal("missing committed source")
+	}
+	if variant == "approved" {
+		deployment.inventory.After[0].Labels.Slices[0].SliceId = "changed after enrollment"
+		peers.refuseReview(t, review)
+		again, repeat := peers.submit(t, cfg, f, "duplicate")
+		if len(repeat.EffectOutcomes) != 0 || len(again.Payload) > 0 {
+			t.Fatal("duplicate edit")
+		}
+	}
+	offer, err := RequestUnixEngineerReview(ctx, review, read)
+	mustFirst(t, err)
+	files, err := json.Marshal(f.call.Draft.Files)
+	mustFirst(t, err)
+	o := offer.Offer
+	if o == nil || o.OfferId == "" || o.Draft.Revision.Fingerprint != first.Digest(files) || o.Draft.Revision.StageName != "Needs" || len(o.Draft.Slices) != 1 || o.Draft.Slices[0].SliceId != "operators" || !o.Draft.InputsObserved || len(o.Draft.Inputs) != 0 {
+		t.Fatal("wrong registered offer")
+	}
+	vote := api.DecideReviewOffer{OfferId: o.OfferId, DraftId: o.Draft.DraftId, Choice: owner.UC01DecisionApprove}
+	if variant == "revoked" {
+		mustFirst(t, m.Revoke(ctx))
+		if got, e := RequestUnixEngineerReview(ctx, review, vote); e == nil || got.Outcome == api.UC01OutcomeAccepted {
+			t.Fatal("retired session advanced")
+		}
+		return
+	}
+	if variant == "feedback" {
+		feedback := vote
+		feedback.Choice = owner.UC01DecisionWithhold
+		feedback.FeedbackKind = owner.UC01FeedbackKindClearCorrection
+		got, err := RequestUnixEngineerReview(ctx, review, feedback)
+		mustFirst(t, err)
+		if got.Outcome != api.UC01OutcomeRejected || m.store.NeedsFixtureCorrection(ctx, cfg.Caller.ProjectId) {
+			t.Fatalf("dedicated session accepted correction %+v", got.Outcome)
+		}
+	}
+	stale := vote
+	stale.OfferId = "other"
+	if got, e := RequestUnixEngineerReview(ctx, review, stale); e != nil || got.Outcome != api.UC01OutcomeRejected {
+		t.Fatal("stale decision advanced")
+	}
+	for _, expected := range []api.UC01Outcome{api.UC01OutcomeAccepted, api.UC01OutcomeRejected} {
+		got, err := RequestUnixEngineerReview(ctx, review, vote)
+		mustFirst(t, err)
+		if got.Outcome != expected {
+			t.Fatalf("decision %v, want %v", got, expected)
+		}
+	}
+	reopen := api.ReopenApprovedStage{ApprovedRevision: o.Draft.Revision}
+	got, err := RequestUnixEngineerReview(ctx, review, reopen)
+	mustFirst(t, err)
+	if got.Outcome != api.UC01OutcomeRejected || m.store.NeedsFixtureCorrection(ctx, cfg.Caller.ProjectId) {
+		t.Fatalf("dedicated session reopened approval %+v", got.Outcome)
+	}
+}
+
+// Reviewed against two independent exports by OpenSysML 0.13.0.
+// Include ambient namespace and ownership records on both sides.
+func reviewedNeeds(base bc.BoundModelSelection, transition string) adapter.NeedsInventory {
+	classify := func(id, kind, name, digest, selector string) adapter.NeedsClassification {
+		return adapter.NeedsClassification{
+			Element: adapter.DraftElement{ID: id, Kind: kind, QualifiedName: name, Fingerprint: digest},
+			Labels:  adapter.DraftElementInventory{Fingerprint: digest, ModelElements: []string{selector}, ModelingPatterns: []string{kind}, Slices: []api.UC01ArtifactSlice{{SliceId: "operators", ModelPart: api.UC01ModelPartNeedsAndUseCases}}}}
+	}
+	return adapter.NeedsInventory{Candidate: bc.UC01DraftCandidate{Base: base, StageName: "Needs", Fingerprint: "ed1b796c8b3c052316ef40d5ff6cb9b9e8051a2e234ff5d52cf852bc55cbe3d4"}, TransitionDigest: transition,
+		Before: []adapter.NeedsClassification{
+			classify("Base_ns", "Namespace", "", "e1f276df06e4aceccc5f1a945535b3ec1d6b1182f7d1c1147639f2f0b27f5f5b", "Base_ns"),
+			classify("Base_om", "OwningMembership", "", "078e7bd9efec78ed065e687cd88cc7b543b23fbedcedf092d1e97557fddf8e5e", "Base_om"),
+			classify("Base", "Package", "Base", "83743ff4154e32ff79fd09c69b2f3df5b9f0ca655c6c00bdd7ed1f40b330711d", "Base"),
+		}, After: []adapter.NeedsClassification{
+			classify("Pump_ns", "Namespace", "", "d0428860558f1fe1476369ec3c65c1935711f7c74a674884c6a0a0744efe42e4", "Pump_ns"),
+			classify("Pump_om", "OwningMembership", "", "02442adddf6c64b33b1f3fd30a9543152430d1b8eb29057160304681338610dc", "Pump_om"),
+			classify("Pump", "Package", "Pump", "5d2116d2c6b40aa32a93f7b8aa2edc240b5e7597cc25b01be535dff96d8a22b3", "Pump"),
+			classify("Pump__Operator", "PartDefinition", "Pump::Operator", "85a1ce461f938af746965b1af8845a91914057abf16e3b6be0801440c0f1ded5", "Pump::Operator"),
+			classify("Pump__Operator_om", "OwningMembership", "", "9565ba28c25f78ac4b2e247b82d2d54139c3c2dd732c24c0efd06cfdd0cf80da", "Pump__Operator_om"),
+		}}
+}
+
+func checkNeedsStartup(t *testing.T, ctx context.Context, m *managedInstallation, cfg NativeGoSourceConfig, deployment nativeNeedsDeployment, start func() error) {
+	t.Helper()
+
+	for _, flag := range []string{"SYSENG_ENABLE_NATIVE_DESIGN", "SYSENG_ENABLE_ENGINEER_REVIEW", "SYSENG_ENABLE_GOVERNED_DRAFT"} {
+		t.Setenv(flag, "0")
+		if m.serveNativeNeeds(ctx, cfg, deployment, func() error { t.Error("disabled listener was ready"); return errNeedsUnavailable }) == nil {
+			t.Fatal("disabled service")
+		}
+		t.Setenv(flag, "1")
+	}
+	for _, role := range []string{"host", "agent"} {
+		missing := cfg
+		if role == "host" {
+			missing.HostPID = 0
+		} else {
+			missing.AdapterPID = 0
+		}
+		if m.serveNativeNeeds(ctx, missing, deployment, start) == nil {
+			t.Fatal("missing launch", role)
+		}
+	}
+	bad := deployment
+	bad.resolver = &DarwinUnixPeerResolver{}
+	if m.serveNativeNeeds(ctx, cfg, bad, start) == nil {
+		t.Fatal("unadmitted engineer")
+	}
+	bad = deployment
+	bad.bootstrap = nil
+	if m.serveNativeNeeds(ctx, cfg, bad, start) == nil {
+		t.Fatal("no engineer")
+	}
+	bad = deployment
+	bad.inventory.TransitionDigest = "stale"
+	if m.serveNativeNeeds(ctx, cfg, bad, start) == nil {
+		t.Fatal("unrelated inventory")
+	}
+}
+func prepareNeeds(t *testing.T, ctx context.Context, dir, variant string) (*installCase, needsPeers, pr.DraftRuleAnchor) {
+	t.Helper()
+	old := needsProject(t)
+	initial := old.open(t)
+	state, err := initial.Interview(ctx, old.dispatch("opening"))
+	mustFirst(t, err)
+	if state != "firstNeedsAvailable" {
+		t.Fatal(state)
+	}
+	head, err := initial.Read(ctx, old.dispatch("original"))
+	mustFirst(t, err)
+	old.checkHead(t, head)
+	var receipt string
+	mustFirst(t, initial.control.QueryRow("SELECT receipt FROM activation").Scan(&receipt))
+	mustFirst(t, initial.Close())
+	base := old.spec.State.Base
+	kind := "allow"
+	if variant == "prohibited" {
+		kind = "prohibit"
+	}
+	anchor, err := pr.InstallNeedsFixture(ctx, old.spec.Records, old.private, base.Scope.ProjectId, base.Scope.SnapshotId, entryPath, kind)
+	mustFirst(t, err)
+	old.call.Draft = &owner.DraftProposal{StageName: "Needs", BaseRevision: base.Scope.SnapshotId, Files: []bc.SourceFile{{Path: entryPath, Contents: "package Pump { part def Operator; }\n"}}}
+	if strings.HasPrefix(variant, "conflict") {
+		old.call.Draft.Files[0].Contents = "package Pump { part def Motor; part def Motor; }\n"
+	}
+	old.fp, err = observationwire.NativeDesignFingerprint(old.call)
+	mustFirst(t, err)
+	f, peers := renewForNeeds(t, dir, old, receipt)
+	return f, peers, anchor
+}
+
+func conflictingNeeds(base bc.BoundModelSelection, transition string) adapter.NeedsInventory {
+	m := reviewedNeeds(base, transition)
+	m.Candidate.Fingerprint = "e8020373a037c66babb5f4f3bebd82efc67b8f622187cedc5cc2248161233014"
+	m.After = m.After[:2]
+	add := func(id, kind, name, digest, selector string) {
+		m.After = append(m.After, adapter.NeedsClassification{
+			Element: adapter.DraftElement{ID: id, Kind: kind, QualifiedName: name, Fingerprint: digest},
+			Labels:  adapter.DraftElementInventory{Fingerprint: digest, ModelElements: []string{selector}, ModelingPatterns: []string{kind}, Slices: []api.UC01ArtifactSlice{{SliceId: "operators", ModelPart: api.UC01ModelPartNeedsAndUseCases}}}})
+	}
+	add("Pump", "Package", "Pump", "9bdaa10b46c7a64c5b1fb7edf83e253248eca2c5c7c8a68a6e77882aee686933", "Pump")
+	add("Pump__Motor", "PartDefinition", "Pump::Motor", "9779073d9a8af4995199536309ef138b48d925fa2b4f1e4b6f8a0fb9826b9743", "Pump::Motor")
+	add("Pump__Motor_om", "OwningMembership", "", "e6477c01edeac83d9702aaa66b166e8fc6e5be576d046a83c26e388743311f5b", "Pump__Motor_om")
+	add("Pump___401", "PartDefinition", "", "a185fcc635aa272087195cfe02ca57e425751abb379f6c3f138afaa2c96978e6", "Pump___401")
+	add("Pump___401_om", "OwningMembership", "", "9bc72b872249bce6d3b3f74c4977a23a1921e18496818b3189c662d2e307a08a", "Pump___401_om")
+	return m
+}
+
+func checkNativeFailure(t *testing.T, ctx context.Context, variant string, m *managedInstallation, cfg NativeGoSourceConfig, socket string, agent unixReply, report api.AttemptReport) {
+	t.Helper()
+	const reason = "name-resolution/name-conflict affects Pump__Motor, Pump___401"
+	if m.store.NeedsFixtureEdits(ctx, cfg.Caller.ProjectId) != 1 {
+		t.Fatal("failure lost the durable edit")
+	}
+	if variant == "conflict-missing" {
+		if len(agent.Payload) != 0 || !slices.Equal(report.EffectOutcomes, []string{"effect produced"}) {
+			t.Fatal("missing mapping disclosed diagnostics")
+		}
+	} else if string(agent.Payload) != string(needsJSON(t, api.DesignReply{Outcome: api.UC01OutcomeFailed, Reason: reason})) || !slices.Equal(report.EffectOutcomes, []string{"effect produced", "effect produced"}) {
+		t.Fatalf("expected sanitized failure and both affected parts, got %q %v", agent.Payload, report.EffectOutcomes)
+	}
+	switch variant {
+	case "conflict-head":
+		mustFirst(t, m.store.ReplaceNeedsFixtureHead(ctx, cfg.Caller.ProjectId))
+	case "conflict-policy":
+		mustFirst(t, m.store.UpdateCurrentPolicy(ctx, pr.CurrentAttemptPolicyConfig{Caller: cfg.Caller, Operation: "syseng_design", Workflow: "NativeDesign", PolicyRevision: "p2", Step: "Design", RequiredStep: "Design", RequiredTool: "syseng_design", StepPermits: true}))
+	case "conflict-revoked":
+		mustFirst(t, m.Revoke(ctx))
+	}
+	receipt, err := RequestUnixEngineerReview(ctx, socket, api.ReadReviewOffer{StageName: "Needs"})
+	if variant == "conflict" {
+		mustFirst(t, err)
+		if string(needsJSON(t, receipt)) != string(needsJSON(t, api.ReviewReceipt{Outcome: api.UC01OutcomeFailed, Reason: reason})) {
+			t.Fatal("engineer did not receive identical failure only")
+		}
+	} else if err == nil || receipt.Reason != "" || receipt.Offer != nil {
+		t.Fatal("released an unverified failure")
+	}
+	got, e := RequestUnixEngineerReview(ctx, socket, api.DecideReviewOffer{OfferId: "stale", DraftId: "foreign", Choice: owner.UC01DecisionApprove})
+	if e == nil || got.Offer != nil || got.Outcome == api.UC01OutcomeAccepted || m.store.NeedsFixtureCorrection(ctx, cfg.Caller.ProjectId) {
+		t.Fatal("failure enabled decision")
+	}
+}

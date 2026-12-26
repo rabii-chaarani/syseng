@@ -28,11 +28,23 @@ def check(generated):
     base = json.loads((ROOT / ".opensysml-go.json").read_text())["model"]
     with TemporaryDirectory() as temp:
         revision, _ = snapshot_model(Path(temp))
+    compare(standalone, product, owner, base, revision)
+    print("Verified three final review declarations and three Design Control types")
+
+
+def compare(standalone, product, owner, base, revision):
     if f"// Model SHA-256: {revision}\n" not in standalone:
         raise ValueError("Regenerate standalone contracts for the current model")
     if (f"// Base model SHA-256: {base}\n" not in product or
             f"// UC01 final review projection SHA-256: {revision}\n" not in product):
         raise ValueError("Missing separate base and final review model provenance")
+    if declaration(standalone, "StandaloneDesignStatus") != declaration(product, "StandaloneDesignStatus"):
+        raise ValueError("The standalone Design status differs from its model")
+    design = declaration(product, "DesignReply")
+    for prefix in ("contractbase.", "contractsSysengBrokerDesignControl."):
+        design = design.replace(prefix, "")
+    if declaration(standalone, "DesignReply") != design:
+        raise ValueError("The integrated Design reply differs from its model")
     for name in ("UC01Decision", "UC01FinalOffer", "UC01FeedbackKind"):
         if declaration(standalone, name) != declaration(owner, name):
             raise ValueError(f"The Design Control declaration differs for {name}")
@@ -45,7 +57,6 @@ def check(generated):
             expected = re.sub(rf"(?<![.\w]){symbol}\b", f"{package}.{symbol}", expected)
         if expected != declaration(product, name):
             raise ValueError(f"Standalone and integrated contracts differ for {name}")
-    print("Verified three final review declarations and three Design Control types")
 
 
 if __name__ == "__main__":

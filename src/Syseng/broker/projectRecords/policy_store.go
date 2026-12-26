@@ -1,6 +1,7 @@
 package projectRecords
 
 import (
+	"context"
 	"database/sql"
 	"sync"
 
@@ -26,6 +27,7 @@ type CurrentAttemptPolicyConfig struct {
 // PolicyStore owns the single SQLite pool used by ProjectRecords and its
 // current-policy fence.
 type PolicyStore struct {
+	head       func(context.Context, *sql.Tx, bool) error
 	mu         sync.RWMutex
 	db         *sql.DB
 	authorized map[attemptPolicyScope]struct{}
@@ -35,4 +37,11 @@ type PolicyStore struct {
 
 type attemptPolicyScope struct {
 	project, principal, role, operation string
+}
+
+func (s *PolicyStore) checkHead(ctx context.Context, tx *sql.Tx, advance bool) error {
+	if s.head != nil {
+		return s.head(ctx, tx, advance)
+	}
+	return nil
 }

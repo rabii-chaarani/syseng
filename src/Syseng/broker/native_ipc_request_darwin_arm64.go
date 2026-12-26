@@ -8,7 +8,7 @@ import (
 )
 
 func (handlers UnixHandlers) superviseRequest(channel string) bool {
-	return handlers.dedicatedAgentDispatch || channel == "engineer.workflow" || channel == "host.observation"
+	return handlers.dedicatedAgentDispatch || channel == "engineer.workflow" || (handlers.dedicatedNeedsReview != nil && channel == "engineer.review") || channel == "host.observation"
 }
 
 func (handlers UnixHandlers) readUnixRequest(stream io.Reader) (unixRequest, error) {

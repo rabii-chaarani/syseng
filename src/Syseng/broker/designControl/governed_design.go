@@ -29,20 +29,36 @@ type DraftRecords interface {
 // GovernedDesign is scoped to one authenticated invocation. The broker
 // supplies the observer, gateway checks and an invocation-local validation port.
 type GovernedDesign struct {
-	Enabled bool
-	Records DraftRecords
-	Open    designwork.Open
+	Enabled   bool
+	Admission *designwork.DraftAdmission
+	Records   DraftRecords
+	Open      designwork.Open
 }
 
 var errDesignUnavailable = errors.New("governed draft input or authority unavailable")
 
 func (d GovernedDesign) Submit(ctx context.Context, a api.AgentAttempt, call api.DesignCall, check func() first.Check) (owner.UC01StageReview, ReviewTransaction, error) {
+	stage, review, _, err := d.SubmitWithDisposition(ctx, a, call, check)
+	return stage, review, err
+}
+
+func (d GovernedDesign) SubmitWithDisposition(ctx context.Context, a api.AgentAttempt, call api.DesignCall, check func() first.Check) (owner.UC01StageReview, ReviewTransaction, bc.UC01DraftWriteDisposition, error) {
 	var empty owner.UC01StageReview
+	disposition := bc.UC01DraftWriteDispositionNoAttempt
 	p := call.Draft
-	if !d.Enabled || d.Records == nil || d.Open == nil || check == nil || p == nil || len(p.Files) == 0 || call.Simulation != nil {
-		return empty, nil, errDesignUnavailable
+	if !d.Enabled || check == nil || p == nil || len(p.Files) == 0 || call.Simulation != nil {
+		return empty, nil, disposition, errDesignUnavailable
+	}
+	if d.Records == nil || (d.Open == nil && d.Admission == nil) {
+		return empty, nil, disposition, designwork.ErrDraftPrerequisiteMissing
 	}
 	invocation := rand.Text()
+	if d.Admission != nil {
+		invocation = d.Admission.Invocation
+		if invocation == "" || d.Admission.Forward == nil {
+			return empty, nil, disposition, errDesignUnavailable
+		}
+	}
 	exchange := func() bc.EvidenceExchange {
 		return bc.EvidenceExchange{InvocationId: invocation, RequestId: rand.Text()}
 	}
@@ -54,48 +70,86 @@ func (d GovernedDesign) Submit(ctx context.Context, a api.AgentAttempt, call api
 			if pending.Earlier {
 				reason = "Should the engineer reopen the earlier approval before revision?"
 			}
-			return owner.UC01StageReview{Outcome: api.UC01OutcomeQuestion, Reason: reason, Withheld: true}, nil, nil
+			return owner.UC01StageReview{Outcome: api.UC01OutcomeQuestion, Reason: reason, Withheld: true}, nil, disposition, nil
 		}
-		return empty, nil, err
+		return empty, nil, disposition, err
 	}
 	if p.BaseRevision != h.Read.Base.Scope.SnapshotId || h.Read.CurrentStage != p.StageName {
-		return empty, nil, errDesignUnavailable
+		return empty, nil, disposition, errDesignUnavailable
+	}
+	if d.Open == nil {
+		return empty, nil, disposition, designwork.ErrDraftPrerequisiteMissing
 	}
 	session, err := d.Open(ctx, h.Sources, p.Files)
 	if err != nil {
-		return empty, nil, err
+		return empty, nil, disposition, err
 	}
 	defer session.Close()
-	o, err := observeDraft(ctx, h, call, exchange(), session)
+	affected := exchange()
+	o, err := observeDraft(ctx, h, call, affected, session)
 	if err != nil {
-		return empty, nil, err
+		return empty, nil, disposition, err
 	}
 	if h.Correction != nil {
 		if err := reassessProposal(ctx, h, &o); err != nil {
-			return empty, nil, err
+			return empty, nil, disposition, err
+		}
+	} else if h.Previous != nil {
+		if err := projectPendingRetirement(h, &o); err != nil {
+			return empty, nil, disposition, err
 		}
 	}
-	src, err := d.Records.Edit(o)(ctx, a, check)
+	if d.Admission != nil {
+		return d.runDraft(ctx, a, call, h, o, affected, exchange, session, check)
+	}
+	return d.editAndReview(ctx, a, h, o, exchange, session, check)
+}
+
+func (d GovernedDesign) editAndReview(ctx context.Context, a api.AgentAttempt, h designwork.Head, o designwork.Observation, exchange func() bc.EvidenceExchange, session designwork.Session, check func() first.Check) (owner.UC01StageReview, ReviewTransaction, bc.UC01DraftWriteDisposition, error) {
+	var empty owner.UC01StageReview
+	src, disposition, err := editDraftWithDisposition(d.Records, o, ctx, a, check)
 	if err != nil {
-		return empty, nil, err
+		return empty, nil, disposition, err
+	}
+	if disposition != bc.UC01DraftWriteDispositionCommitted || src == nil {
+		return empty, nil, disposition, errDesignUnavailable
 	}
 	version, err := d.Records.RegistrationVersion(ctx, a, *src, check())
 	if err != nil {
-		return empty, nil, err
+		return empty, nil, disposition, err
 	}
 	reg := bc.UC01DraftValidationRegistration{Exchange: exchange(), ExpectedDesignVersion: version, Source: *src, EffectId: rand.Text(), Validation: bc.UC01DraftValidationIdentity{AttemptId: rand.Text(), Sequence: max(1, h.Ledger.LastValidationSequence+1)}}
 	if err := d.Records.Register(ctx, a, reg, check()); err != nil {
-		return empty, nil, err
+		return empty, nil, disposition, err
 	}
 	read, err := d.Records.ReadRegistration(ctx, a, bc.UC01DraftRegistrationRead{Exchange: exchange(), Registration: reg}, check())
 	if err != nil || read == nil {
-		return empty, nil, errDesignUnavailable
+		return empty, nil, disposition, errDesignUnavailable
 	}
 	stage, state := CheckRegisteredReview(ctx, *read, exchange(), session.Validation)
 	if state == nil {
-		return stage, nil, nil
+		return stage, nil, disposition, nil
 	}
-	return stage, RegisteredReviewTransaction(reg, state.Validation, d.Records.Review), nil
+	return stage, RegisteredReviewTransaction(reg, state.Validation, d.Records.Review), disposition, nil
+}
+
+func editDraftWithDisposition(records DraftRecords, o designwork.Observation, ctx context.Context, a api.AgentAttempt, check func() first.Check) (*bc.UC01WorkingDraftSource, bc.UC01DraftWriteDisposition, error) {
+	if detailed, ok := records.(interface {
+		EditWithDisposition(designwork.Observation) func(context.Context, api.AgentAttempt, func() first.Check) (*bc.UC01WorkingDraftSource, bc.UC01DraftWriteDisposition, error)
+	}); ok {
+		return detailed.EditWithDisposition(o)(ctx, a, check)
+	}
+	source, err := records.Edit(o)(ctx, a, check)
+	if errors.Is(err, designwork.ErrDraftCommittedUnread) {
+		return nil, bc.UC01DraftWriteDispositionCommitted, err
+	}
+	if err != nil {
+		return nil, bc.UC01DraftWriteDispositionUnknown, err
+	}
+	if source == nil {
+		return nil, bc.UC01DraftWriteDispositionNoAttempt, errDesignUnavailable
+	}
+	return source, bc.UC01DraftWriteDispositionCommitted, nil
 }
 
 func observeDraft(ctx context.Context, h designwork.Head, call api.DesignCall, x bc.EvidenceExchange, session designwork.Session) (designwork.Observation, error) {
@@ -134,13 +188,17 @@ func observeDraft(ctx context.Context, h designwork.Head, call api.DesignCall, x
 // The proposed reassessment stays private until Records verifies the
 // independently retained decision and publishes the matching edit.
 func reassessProposal(ctx context.Context, h designwork.Head, o *designwork.Observation) error {
-	var state CheckedReview
-	if err := json.Unmarshal(h.Correction.Decision, &state); err != nil {
+	var previous registeredReviewState
+	if err := json.Unmarshal(h.Correction.Decision, &previous); err != nil {
 		return err
 	}
+	state := previous.CheckedReview
+	state.scenarioUpdates = previous.ScenarioUpdates
+	state.scenarioRecords = h.ScenarioAgreements
 	state.Ledger = h.Ledger
 	order := h.Read.Schedule.EffectiveOrder
-	if _, err := state.ReassessCommit(ctx, order, o.Draft); err != nil {
+	affected, err := state.ReassessCommit(ctx, order, o.Draft)
+	if err != nil {
 		return err
 	}
 	schedule, err := projectSchedule(order, state.Ledger)
@@ -149,6 +207,28 @@ func reassessProposal(ctx context.Context, h designwork.Head, o *designwork.Obse
 	}
 	o.Correction = h.Correction
 	o.Reassessed = &state.Ledger
+	o.Reassessment = &designwork.Reassessment{Before: h.Ledger, After: state.Ledger, AffectedStages: slices.Clone(affected), ScenarioUpdates: state.scenarioUpdates}
 	o.Pending = schedule.PendingStages
+	return nil
+}
+
+// Replacing an undecided proposal has no withholding decision to reassess.
+func projectPendingRetirement(h designwork.Head, o *designwork.Observation) error {
+	for i := range h.ScenarioAgreements {
+		record := &h.ScenarioAgreements[i]
+		if record.RetiredBy != nil || record.Review.Offer.Draft.Revision != h.Previous.Revision {
+			continue
+		}
+		next, ok := designwork.WorkingSuccessor(h.Ledger, *o)
+		if !ok {
+			return errDesignUnavailable
+		}
+		updates := projectScenarioSupersession(record, record.Review.Reviewer, h.Ledger, next, nil)
+		if updates == nil {
+			return errDesignUnavailable
+		}
+		o.Reassessment = &designwork.Reassessment{Before: h.Ledger, After: next, ScenarioUpdates: updates}
+		return nil
+	}
 	return nil
 }

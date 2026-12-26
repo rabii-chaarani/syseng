@@ -32,6 +32,9 @@ func serveUnixPeers(parent context.Context, listener *net.UnixListener,
 		}
 		if bindAgentBeforeRead {
 			startBoundUnixAgentPeer(ctx, conn, resolve, handlers, &pending)
+		} else if handlers.dedicatedNeedsReview != nil {
+			// An idle peer must not monopolize the only review listener.
+			pending.Go(func() { serveUnixConnection(ctx, conn, resolve, handlers) })
 		} else {
 			serveUnixConnection(ctx, conn, resolve, handlers)
 		}

@@ -11,7 +11,7 @@ permissions:
 
 jobs:
   worker-r3-green:
-    if: github.event_name == 'push' || (github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'codex/m2-gateway-deployment')
+    if: github.event_name == 'push' || (github.event.pull_request.head.repo.full_name == github.repository && (github.head_ref == 'codex/m2-gateway-deployment' || github.head_ref == 'codex/m6-qualification'))
     runs-on: windows-2022
     timeout-minutes: 12
     env:

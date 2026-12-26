@@ -4,6 +4,7 @@ import argparse
 import json
 import os
 import selectors
+import sqlite3
 import subprocess
 import tempfile
 import time
@@ -72,7 +73,7 @@ class NativeClient:
         assert status == 0, f"native host exited {status}"
 
 
-def run_case(root, args, enabled, allow_design=False, verify=None):
+def run_case(root, args, enabled, allow_design=False, verify=None, draft=False):
     root.mkdir(mode=0o700)
     _, snapshots = make_snapshots(root, args.git)
     config = native_config(root, args, snapshots)
@@ -83,6 +84,9 @@ def run_case(root, args, enabled, allow_design=False, verify=None):
     path = root / "native.json"
     path.write_text(json.dumps(config))
     env = os.environ.copy()
+    env.pop("SYSENG_ENABLE_GOVERNED_DRAFT", None)
+    if draft:
+        env["SYSENG_ENABLE_GOVERNED_DRAFT"] = "1"
     if enabled:
         env["SYSENG_ENABLE_NATIVE_DESIGN"] = "1"
     else:
@@ -116,7 +120,25 @@ def discovery_case(client, tools):
     if DESIGN not in tools:
         refusal = client.call(DESIGN, PROBLEM)
         raise AssertionError(f"enabled native host does not expose the approved DesignCall route: {refusal}")
-    assert set(tools[DESIGN]["inputSchema"]["properties"]) == {"problemInput", "needsInput", "draft", "simulation"}
+    assert set(tools[DESIGN]["inputSchema"]["properties"]) == {"problemInput", "needsInput"}
+
+
+DRAFT = {"stageName": "Needs", "baseRevision": "and",
+         "files": [{"path": "model/draft.sysml", "contents": "package Draft {}"}]}
+
+
+def draft_case(client, tools):
+    properties = tools[DESIGN]["inputSchema"]["properties"]
+    for invalid in ({"draft": {**DRAFT, "files": []}}, {"draft": {**DRAFT, "authority": "client"}},
+                    {"draft": DRAFT, "simulation": {}}, {"draft": {**DRAFT, "files": [{"path": "x"}]}}):
+        assert_no_reply(client.call(DESIGN, invalid))
+    frame = client.call(DESIGN, {**PROBLEM, "draft": DRAFT})
+    result = frame["result"]
+    expected = {"outcome": "unavailable", "reason": "current draft preparation is unavailable"}
+    assert not result.get("isError") and result["structuredContent"] == expected, frame
+    assert set(properties) == {"problemInput", "needsInput", "draft"}, properties.keys()
+    assert len(result["content"]) == 1 and json.loads(result["content"][0]["text"]) == expected
+    assert client.call(DESIGN, PROBLEM)["result"]["structuredContent"] == QUESTION
 
 
 def denied_case(client, _tools):
@@ -146,6 +168,16 @@ def main():
         run_case(root / "discovery", args, True, verify=discovery_case)
         run_case(root / "denied", args, True, verify=denied_case)
         run_case(root / "allowed", args, True, allow_design=True, verify=enabled_case)
+        run_case(root / "draft", args, True, allow_design=True, verify=draft_case, draft=True)
+        with sqlite3.connect(root / "draft" / "records.sqlite") as db:
+            assert not db.execute("SELECT 1 FROM project_records WHERE record_type LIKE 'uc01-%'").fetchall()
+        log = [json.loads(line) for line in (args.evidence / "draft-host.log").read_text().splitlines()
+               if line.startswith("{")]
+        settled = [row for row in log if row.get("sysengNativeDraft") == "missing protected draft authority"]
+        assert len(settled) == 1 and settled[0]["write"] == "noAttempt", log
+        attempts = [row["sysengObservation"] for row in log if "sysengObservation" in row
+                    and row["sysengObservation"]["attemptId"] == settled[0]["attemptId"]]
+        assert len(attempts) == 1 and attempts[0]["effectOutcomes"] == ["effect produced"], attempts
     print("Native governed UC01 route acceptance passed.", flush=True)
 
 

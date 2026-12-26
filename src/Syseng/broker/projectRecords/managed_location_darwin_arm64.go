@@ -10,10 +10,15 @@ func installedStorePaths(s installation) bool {
 }
 
 func allowedStorePaths(uid int, s installation) bool {
-	const root = "/private/var/db/syseng-native-test-407/"
-	if uid != 461 {
-		return true
+	// This legacy entry has no independently current enrollment anchor.
+	// The pilot registration is never sufficient authority to open or seed it.
+	if codebaseGraphBuild {
+		return false
 	}
+	if uid != 461 {
+		return !reservedManagedStore(s.Records) && !reservedManagedStore(s.Journal) && !reservedManagedStore(s.Control)
+	}
+	const root = "/private/var/db/syseng-native-test-407/"
 	return s.Records == root+"records/state.sqlite" &&
 		s.Journal == root+"journal/state.sqlite" &&
 		s.Control == root+"activation/state.sqlite"

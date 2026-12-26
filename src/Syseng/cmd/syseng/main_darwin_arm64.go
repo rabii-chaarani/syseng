@@ -8,8 +8,17 @@ import (
 	"fmt"
 	"os"
 	"os/signal"
+	"runtime"
 	"syscall"
+
+	"github.com/rabii-chaarani/syseng/src/Syseng/engineerCli"
 )
+
+func init() {
+	if len(os.Args) > 1 && os.Args[1] == engineerCli.StandaloneReviewerChildMode {
+		runtime.LockOSThread()
+	}
+}
 
 func main() {
 	if err := run(os.Args[1:]); err != nil {
@@ -34,6 +43,11 @@ func run(args []string) error {
 		return runDraftRuleProvisionCommand(args[1:])
 	case "adapter":
 		return runAdapterChild(args[1:])
+	case engineerCli.StandaloneReviewerChildMode:
+		if len(args) != 1 {
+			return errors.New("standalone reviewer child does not accept command-line data")
+		}
+		return engineerCli.RunStandaloneReviewerChild()
 	default:
 		return errors.New("unknown syseng command")
 	}

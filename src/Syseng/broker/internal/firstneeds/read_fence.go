@@ -1,4 +1,4 @@
-package projectRecords
+package firstneeds
 
 import (
 	"context"
@@ -6,7 +6,11 @@ import (
 	"errors"
 )
 
-func beginPolicyFenceTransaction(ctx context.Context, conn *sql.Conn) (*sql.Tx, context.CancelFunc, error) {
+// BeginReadFence permits cancellation during acquisition. Once acquired, the
+// caller must roll back or commit before releasing the transaction context.
+func BeginReadFence(ctx context.Context, conn interface {
+	BeginTx(context.Context, *sql.TxOptions) (*sql.Tx, error)
+}) (*sql.Tx, context.CancelFunc, error) {
 	if err := ctx.Err(); err != nil {
 		return nil, nil, err
 	}

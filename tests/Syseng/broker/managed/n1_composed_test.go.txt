@@ -1,0 +1,395 @@
+//go:build syseng_codebasegraph && syseng_enrollment_fixture && cgo && darwin && arm64
+
+package broker
+
+import (
+	"context"
+	"crypto/ed25519"
+	"crypto/rand"
+	"encoding/json"
+	"net"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"regexp"
+	"slices"
+	"strings"
+	"testing"
+	"time"
+
+	bc "github.com/rabii-chaarani/syseng/src/Syseng/broker/contracts"
+	first "github.com/rabii-chaarani/syseng/src/Syseng/broker/internal/firstneeds"
+	modeladapter "github.com/rabii-chaarani/syseng/src/Syseng/broker/modelAdapter"
+	projectrecords "github.com/rabii-chaarani/syseng/src/Syseng/broker/projectRecords"
+	repo "github.com/rabii-chaarani/syseng/src/Syseng/broker/repositoryAdapter"
+	api "github.com/rabii-chaarani/syseng/src/Syseng/contracts"
+	"github.com/rabii-chaarani/syseng/src/Syseng/internal/observationwire"
+)
+
+const (
+	composedRoleEnv      = "SYSENG_N1_COMPOSED_ROLE"
+	composedInstallEnv   = "SYSENG_N1_COMPOSED_INSTALL"
+	composedFingerprints = "SYSENG_N1_COMPOSED_FINGERPRINTS"
+)
+
+func TestN1ComposedSourceOpening(t *testing.T) {
+	for name, value := range map[string]string{
+		"SYSENG_ENABLE_NATIVE_DESIGN":   "1",
+		"SYSENG_ENABLE_GOVERNED_DRAFT":  "1",
+		"SYSENG_ENABLE_ENGINEER_REVIEW": "1",
+		"SYSENG_ENABLE_MACOS_WORKER":    "1",
+	} {
+		t.Setenv(name, value)
+	}
+	inputDir := os.Getenv("SYSENG_TEST_N1_DIR")
+	gitDir := os.Getenv("SYSENG_TEST_N1_GIT_DIR")
+	if inputDir == "" || gitDir == "" {
+		t.Skip("requires the authorized first-needs inputs and pinned project snapshot")
+	}
+	openingRaw, err := os.ReadFile(filepath.Join(inputDir, "interview.json"))
+	mustFirst(t, err)
+	opening, err := observationwire.DecodeOpeningDesignCall(openingRaw)
+	mustFirst(t, err)
+	proposalRaw, err := os.ReadFile(filepath.Join(inputDir, "proposal.json"))
+	mustFirst(t, err)
+	proposal, err := observationwire.DecodeNativeDesignCall(proposalRaw)
+	mustFirst(t, err)
+	openingFP, err := observationwire.NativeDesignFingerprint(opening)
+	mustFirst(t, err)
+	proposalFP, err := observationwire.NativeDesignFingerprint(proposal)
+	mustFirst(t, err)
+
+	dir := t.TempDir()
+	mustFirst(t, os.Chown(dir, -1, os.Getegid()))
+	mustFirst(t, os.Chmod(dir, 0700))
+	f := newN1ComposedInstallCase(t, dir, gitDir, opening, openingFP, proposalFP)
+	ctx, cancel := context.WithTimeout(t.Context(), 40*time.Second)
+	defer cancel()
+	inventory, err := os.ReadFile(filepath.Join(inputDir, "expected.json"))
+	mustFirst(t, err)
+	stores, err := projectrecords.OpenN1ComposedStoreSession(ctx, dir, f.spec, inventory)
+	mustFirst(t, err)
+	m := n1ComposedManaged(t, f, stores)
+
+	resolver, bootstrap, expire := n1ComposedEngineer(t, dir, f.spec.Caller.ProjectId)
+	defer expire()
+	token, err := darwinUnixPeerToken(bootstrap)
+	mustFirst(t, err)
+	reviewer := api.AuthenticatedCaller{PrincipalId: "console-501", ProjectId: f.spec.Caller.ProjectId, Role: api.CallerRoleEngineer}
+	n := &nativeNeeds{installation: m, resolver: resolver, token: token, reviewer: reviewer,
+		socket: filepath.Join(dir, "review.sock"), timeout: 18 * time.Second}
+	session := first.Digest(f.spec.Bytes())
+	cfg := NativeGoSourceConfig{Enabled: true, DesignEnabled: true, Caller: f.spec.Caller, ProfileID: f.spec.Profile,
+		SessionID: session, ObservationSocket: filepath.Join(dir, "observation.sock"), DispatchSocket: filepath.Join(dir, "dispatch.sock"),
+		RecordsPath: f.spec.Records, ScratchParent: t.TempDir(), HostPID: int(f.spec.Roles[1].PID),
+		AdapterPID: int(f.spec.Roles[0].PID), UID: uint32(os.Geteuid()), InvocationTimeout: 18 * time.Second}
+	attempts := &CodexAttemptRoutes{lifetime: ctx, scope: CodexAttemptSession{Caller: f.spec.Caller, ProfileID: f.spec.Profile, SessionID: session},
+		owner: m.gate, slots: make(map[string]*codexAttemptSlot)}
+	routes := nativeGoSourceRoutes{needs: n, managed: m.profile(), attempts: attempts, policy: m.store, timeout: cfg.InvocationTimeout}
+	serviceCtx, stopService := context.WithCancel(ctx)
+	ready, done := make(chan struct{}), make(chan error, 1)
+	go func() {
+		done <- serveNativeGoSourceSockets(serviceCtx, cfg, routes, func() error { close(ready); return nil })
+	}()
+	select {
+	case <-ready:
+	case err := <-done:
+		t.Fatalf("start native source sockets: %v", err)
+	case <-ctx.Done():
+		t.Fatal(ctx.Err())
+	}
+	defer func() {
+		stopService()
+		<-done
+	}()
+
+	lanes, peers := n1ComposedLanes(t, f.spec, opening, "interview")
+	if err := routes.nextDesign(ctx, lanes, &nativeSourceWriter{}); err != nil {
+		t.Fatalf("original interview through native source route: %v", err)
+	}
+	firstAttempt := composedDispatch(t, f.spec, opening, "interview").Attempt.AttemptId
+	if len(peers[0].published) != 1 || len(peers[1].published) != 1 ||
+		peers[0].published[0].reply.Outcome != api.UC01OutcomeQuestion ||
+		peers[1].published[0].reply.Outcome != api.UC01OutcomeQuestion ||
+		peers[0].published[0].effect == "" || peers[0].published[0].effect != peers[1].published[0].effect {
+		t.Fatal("first-use admission did not publish the same typed question to both pending envelopes")
+	}
+	for _, peer := range peers {
+		if peer.published[0].attempt != peers[0].published[0].attempt || peer.published[0].session != session {
+			t.Fatal("paired first-use replies changed the original installation session")
+		}
+	}
+	head, err := m.Read(ctx, composedDispatch(t, f.spec, opening, "first-use-readback"))
+	mustFirst(t, err)
+	if head == nil || head.DesignVersion == nil || *head.DesignVersion == "" || head.DraftReadSet == nil ||
+		head.DraftReadSet.FirstNeedsLineage == nil || head.DraftReadSet.CurrentStage != "Needs" {
+		t.Fatal("first-use source route did not create the protected Needs head")
+	}
+	var reviewed modeladapter.NeedsInventory
+	mustFirst(t, json.Unmarshal(inventory, &reviewed))
+	if reviewed.Candidate.Base != f.spec.State.Base || reviewed.Candidate.StageName != "Needs" || reviewed.Candidate.Fingerprint == "" {
+		t.Fatal("reviewed inventory does not bind to the original Needs input")
+	}
+	reviewed.TransitionDigest = stores.Anchor.TransitionDigest
+	n.inventory, err = reviewed.BindInitial(f.spec.State.Base, stores.Anchor.TransitionDigest)
+	mustFirst(t, err)
+	n.records = stores.DraftWriter()
+	n.sites = reviewed.NameSites()
+	n.sysml, err = exec.LookPath("sysml")
+	mustFirst(t, err)
+	n.scratch = t.TempDir()
+
+	draftLanes, draftPeers := n1ComposedLanes(t, f.spec, proposal, "proposal")
+	if err := routes.nextDesign(ctx, draftLanes, &nativeSourceWriter{}); err != nil {
+		t.Fatalf("original Needs proposal through native source route: %v", err)
+	}
+	proposalAttempt := composedDispatch(t, f.spec, proposal, "proposal").Attempt.AttemptId
+	if proposalAttempt == firstAttempt || !observationwire.MatchesSession(session, proposalAttempt) ||
+		len(draftPeers[0].published) != 1 || len(draftPeers[1].published) != 1 ||
+		draftPeers[0].published[0].reply.Outcome != api.UC01OutcomeQuestion ||
+		draftPeers[1].published[0].reply.Outcome != api.UC01OutcomeQuestion ||
+		draftPeers[0].published[0].attempt != proposalAttempt || draftPeers[1].published[0].attempt != proposalAttempt ||
+		draftPeers[0].published[0].session != session || draftPeers[1].published[0].session != session ||
+		draftPeers[0].published[0].effect == "" || draftPeers[0].published[0].effect != draftPeers[1].published[0].effect {
+		t.Fatal("governed proposal did not publish one checked reply for the same installation session")
+	}
+	if !n.spent {
+		t.Fatal("governed proposal did not commit through first-use admission")
+	}
+	checked, err := RequestUnixEngineerReview(ctx, n.socket, api.ReadReviewOffer{StageName: "Needs"})
+	mustFirst(t, err)
+	offer := checked.Offer
+	if offer == nil || offer.OfferId == "" || offer.Draft.Revision.StageName != "Needs" ||
+		offer.Draft.Revision.Fingerprint != reviewed.Candidate.Fingerprint || !offer.Draft.InputsObserved || len(offer.Draft.Inputs) != 0 ||
+		len(offer.Draft.Slices) != 1 || offer.Draft.Slices[0] != (api.UC01ArtifactSlice{SliceId: "N1", ModelPart: api.UC01ModelPartNeedsAndUseCases}) {
+		t.Fatal("original proposal did not produce a checked Needs offer")
+	}
+}
+
+func TestN1ComposedRole(t *testing.T) {
+	role := os.Getenv(composedRoleEnv)
+	if role == "" {
+		return
+	}
+	public, private, err := ed25519.GenerateKey(rand.Reader)
+	mustFirst(t, err)
+	defer clear(private)
+	conn, err := net.Dial("unix", os.Getenv("SYSENG_TEST_SOCKET"))
+	mustFirst(t, err)
+	defer conn.Close()
+	in, out := json.NewDecoder(conn), json.NewEncoder(conn)
+	mustFirst(t, out.Encode(public))
+	allowed := strings.Split(os.Getenv(composedFingerprints), ",")
+	var challenge first.Challenge
+	for in.Decode(&challenge) == nil {
+		if string(challenge.Channel) != role || challenge.Installation != os.Getenv(composedInstallEnv) ||
+			!slices.Contains(allowed, challenge.Request.Interview.InterviewFingerprint) ||
+			challenge.Request.Interview.Caller.ProjectId != "codebaseGraph" {
+			t.Fatal("unexpected authenticated source observation")
+		}
+		mustFirst(t, out.Encode(ed25519.Sign(private, challenge.Bytes())))
+	}
+}
+
+type n1ComposedProofPeer struct {
+	*proofProcess
+	profile, session string
+}
+
+func (p *n1ComposedProofPeer) Observe(ctx context.Context, role first.Role, q first.Request) (bc.UC01ManagedMessageEvidence, error) {
+	evidence, err := p.proofProcess.Observe(ctx, role, q)
+	if err != nil {
+		return evidence, err
+	}
+	evidence.Enrollment.ProfileId = p.profile
+	evidence.Enrollment.SessionId = p.session
+	evidence.LaunchProof.Enrollment.ConsumedGrant.ProfileId = p.profile
+	evidence.LaunchProof.Enrollment.ConsumedGrant.SessionId = p.session
+	return evidence, nil
+}
+
+type n1ComposedDelivery struct {
+	effect, session, attempt string
+	reply                    api.DesignReply
+}
+
+type n1ComposedLane struct {
+	input     first.N1MachReceived
+	name      string
+	received  bool
+	published []n1ComposedDelivery
+}
+
+func (p *n1ComposedLane) Receive(ctx context.Context) (first.N1MachReceived, error) {
+	if ctx.Err() != nil || p.received {
+		return first.N1MachReceived{}, first.ErrUnverified
+	}
+	p.received = true
+	return p.input, nil
+}
+
+func (p *n1ComposedLane) Publish(ctx context.Context, effect string, reply api.DesignReply) (first.N1MachReplyReceipt, error) {
+	var empty first.N1MachReplyReceipt
+	if ctx.Err() != nil || !p.received || effect == "" {
+		return empty, first.ErrUnverified
+	}
+	attempt := p.input.Attempt
+	if attempt == nil {
+		attempt = &p.input.Dispatch.Attempt
+	}
+	body, err := json.Marshal(reply)
+	if err != nil {
+		return empty, err
+	}
+	delivery := n1ComposedDelivery{effect: effect, session: p.input.SessionID, attempt: attempt.AttemptId, reply: reply}
+	p.published = append(p.published, delivery)
+	id := p.name + "-reply-" + attempt.AttemptId
+	return first.N1MachReplyReceipt{SessionID: delivery.session, AttemptID: delivery.attempt, EffectID: effect,
+		MessageID: id, AckMessageID: p.name + "-ack-" + attempt.AttemptId,
+		ReplyDigest: first.Digest(append([]byte(p.name+effect), body...)), PayloadDigest: first.Digest(body)}, nil
+}
+
+func n1ComposedLanes(t *testing.T, spec first.InstallSpec, call api.DesignCall, requestID string) (n1Lanes, [2]*n1ComposedLane) {
+	t.Helper()
+	d := composedDispatch(t, spec, call, requestID)
+	session := first.Digest(spec.Bytes())
+	dispatch := d
+	attempt := d.Attempt
+	adapter := &n1ComposedLane{name: "adapter", input: first.N1MachReceived{Channel: bc.UC01ManagedChannelAgentDispatch,
+		SessionID: session, MessageID: requestID + "-dispatch", MessageDigest: first.Digest([]byte(requestID + "-dispatch")),
+		Dispatch: &dispatch}}
+	host := &n1ComposedLane{name: "host", input: first.N1MachReceived{Channel: bc.UC01ManagedChannelHostObservation,
+		SessionID: session, MessageID: requestID + "-observation", MessageDigest: first.Digest([]byte(requestID + "-observation")),
+		Attempt: &attempt}}
+	return n1Lanes{adapter, host}, [2]*n1ComposedLane{adapter, host}
+}
+
+func composedDispatch(t *testing.T, spec first.InstallSpec, call api.DesignCall, requestID string) api.AgentDispatch {
+	t.Helper()
+	session := first.Digest(spec.Bytes())
+	attemptID, err := observationwire.ScopeSessionRequestID(session, requestID)
+	mustFirst(t, err)
+	fingerprint, err := observationwire.NativeDesignFingerprint(call)
+	mustFirst(t, err)
+	return api.AgentDispatch{Attempt: api.AgentAttempt{Caller: spec.Caller, ProfileId: spec.Profile, AttemptId: attemptID,
+		Operation: observationwire.DesignOperation, ActualRoute: observationwire.DesignOperation, RequestFingerprint: &fingerprint}, Request: call}
+}
+
+func newN1ComposedInstallCase(t *testing.T, dir, gitDir string, opening api.DesignCall, openingFP string, otherFP ...string) *installCase {
+	t.Helper()
+	scope := bc.EvidenceScope{ProjectId: "codebaseGraph", SnapshotId: projectCommit}
+	reader, err := repo.NewImmutableGitReader("/opt/homebrew/bin/git",
+		[]repo.GitSnapshotRegistration{{ProjectID: scope.ProjectId, SelectionKey: "model", CommitID: projectCommit, GitDir: gitDir}})
+	mustFirst(t, err)
+	data, err := reader.ReadFile(t.Context(), scope, entryPath)
+	mustFirst(t, err)
+	f := &installCase{reader: reader, call: opening, fp: openingFP}
+	f.root, f.private, err = ed25519.GenerateKey(rand.Reader)
+	mustFirst(t, err)
+	f.spec = first.InstallSpec{Installation: "n1-composed-" + first.Digest([]byte(dir))[:12],
+		Caller:  api.AuthenticatedCaller{ProjectId: scope.ProjectId, PrincipalId: "codex", Role: api.CallerRoleAgent},
+		Profile: "syseng-codebasegraph", EntrySHA256: first.Digest(data),
+		State: first.State{Base: bc.BoundModelSelection{Scope: scope, ModelEntry: entryPath}, ProofID: first.Digest([]byte("proof-" + dir)),
+			ProofRevision: "g1", Version: first.Digest([]byte("version-" + dir)), PolicyRevision: "p1"},
+		Records: filepath.Join(dir, "records", "state.sqlite"), Journal: filepath.Join(dir, "journal", "state.sqlite"),
+		Control: filepath.Join(dir, "controller", "state.sqlite")}
+	fingerprints := append([]string{openingFP}, otherFP...)
+	for i, channel := range []bc.UC01ManagedChannel{bc.UC01ManagedChannelAgentDispatch, bc.UC01ManagedChannelHostObservation} {
+		p := startN1ComposedPeer(t, string(channel), f.spec.Installation, fingerprints)
+		f.roles[i] = p
+		f.spec.Roles[i] = first.Role{Channel: channel, Public: p.key, PID: int64(p.cmd.Process.Pid)}
+	}
+	f.signature = ed25519.Sign(f.private, f.spec.Bytes())
+	return f
+}
+
+func startN1ComposedPeer(t *testing.T, role, installation string, fingerprints []string) *proofProcess {
+	t.Helper()
+	dir := t.TempDir()
+	path := filepath.Join(dir, "launch.sock")
+	listener, err := net.ListenUnix("unix", &net.UnixAddr{Name: path, Net: "unix"})
+	mustFirst(t, err)
+	defer listener.Close()
+	ctx, cancel := context.WithTimeout(context.Background(), 45*time.Second)
+	cmd := exec.CommandContext(ctx, os.Args[0], "-test.run=^TestN1ComposedRole$")
+	cmd.Env = append(os.Environ(), composedRoleEnv+"="+role, composedInstallEnv+"="+installation,
+		composedFingerprints+"="+strings.Join(fingerprints, ","), "SYSENG_TEST_SOCKET="+path)
+	p := &proofProcess{cmd: cmd, role: role}
+	t.Cleanup(func() {
+		defer cancel()
+		if p.conn != nil {
+			p.conn.Close()
+		}
+		stop := time.AfterFunc(5*time.Second, cancel)
+		defer stop.Stop()
+		if err := cmd.Wait(); err != nil {
+			t.Error(err)
+		}
+	})
+	mustFirst(t, cmd.Start())
+	mustFirst(t, listener.SetDeadline(time.Now().Add(8*time.Second)))
+	p.conn, err = listener.AcceptUnix()
+	mustFirst(t, err)
+	mustFirst(t, p.conn.SetDeadline(time.Now().Add(40*time.Second)))
+	pid, uid, err := nativeSourcePeer(p.conn)
+	mustFirst(t, err)
+	if pid != cmd.Process.Pid || uid != uint32(os.Geteuid()) {
+		t.Fatal("wrong authenticated launch role")
+	}
+	p.send, p.receive = json.NewEncoder(p.conn), json.NewDecoder(p.conn)
+	mustFirst(t, p.receive.Decode(&p.key))
+	return p
+}
+
+func n1ComposedEngineer(t *testing.T, dir, project string) (*DarwinUnixPeerResolver, *net.UnixConn, func()) {
+	t.Helper()
+	path := filepath.Join(dir, "engineer.sock")
+	listener, err := net.ListenUnix("unix", &net.UnixAddr{Name: path, Net: "unix"})
+	mustFirst(t, err)
+	t.Cleanup(func() { listener.Close() })
+	mustFirst(t, listener.SetDeadline(time.Now().Add(8*time.Second)))
+	client, err := net.Dial("unix", path)
+	mustFirst(t, err)
+	t.Cleanup(func() { client.Close() })
+	conn, err := listener.AcceptUnix()
+	mustFirst(t, err)
+	t.Cleanup(func() { conn.Close() })
+	pid, uid, err := nativeSourcePeer(conn)
+	mustFirst(t, err)
+	if pid != os.Getpid() || uid != uint32(os.Geteuid()) {
+		t.Fatal("wrong engineer peer")
+	}
+	executable, err := os.Executable()
+	mustFirst(t, err)
+	out, err := exec.Command("/usr/bin/codesign", "--display", "--verbose=4", executable).CombinedOutput()
+	mustFirst(t, err)
+	hash := regexp.MustCompile("(?m)^CDHash=([[:xdigit:]]{40})$").FindSubmatch(out)
+	if len(hash) != 2 {
+		t.Fatal("missing engineer process identity")
+	}
+	resolver, err := NewDarwinUnixPeerResolver(DarwinUnixPeerResolverConfig{ProjectID: project, ProcessImageCDHash: string(hash[1])})
+	mustFirst(t, err)
+	mustFirst(t, resolver.Admit(t.Context(), conn, "console-501", api.CallerRoleEngineer))
+	return resolver, conn, func() {}
+}
+
+func n1ComposedManaged(t *testing.T, f *installCase, stores *projectrecords.N1ComposedStoreSession) *managedInstallation {
+	t.Helper()
+	session := first.Digest(f.spec.Bytes())
+	var peers [2]first.Peer
+	for i, p := range f.roles {
+		peers[i] = &n1ComposedProofPeer{proofProcess: p, profile: f.spec.Profile, session: session}
+	}
+	controller, err := first.NewController(t.Context(), f.spec, peers, stores.Control, stores.Journal)
+	mustFirst(t, err)
+	m := &managedInstallation{spec: f.spec, reader: f.reader, store: stores.Policy, controller: controller,
+		control: stores.Control, journal: stores.Journal}
+	stop, err := m.start(t.Context())
+	mustFirst(t, err)
+	m.close = func() error {
+		stop()
+		return stores.Close()
+	}
+	t.Cleanup(func() { mustFirst(t, m.Close()) })
+	return m
+}

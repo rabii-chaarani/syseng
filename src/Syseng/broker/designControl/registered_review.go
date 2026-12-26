@@ -10,6 +10,12 @@ import (
 	api "github.com/rabii-chaarani/syseng/src/Syseng/contracts"
 )
 
+type registeredReviewState struct {
+	CheckedReview
+	ScenarioUpdates *bc.UC01ScenarioAgreementUpdates `json:"scenarioUpdates,omitempty"`
+	ScenarioRecords []bc.UC01ScenarioAgreementRecord `json:"scenarioRecords,omitempty"`
+}
+
 // RegisteredReviewTransaction keeps presentation and decision in the owner.
 // Only a trusted validation handoff supplies the registered attempt.
 func RegisteredReviewTransaction(reg bc.UC01DraftValidationRegistration, validation bc.UC01ValidationAttempt,
@@ -23,17 +29,26 @@ func RegisteredReviewTransaction(reg bc.UC01DraftValidationRegistration, validat
 	}
 	return func(ctx context.Context, caller api.AuthenticatedCaller, apply func(*CheckedReview) api.ReviewReceipt) (api.ReviewReceipt, error) {
 		var receipt api.ReviewReceipt
+		var scenarioUpdates *bc.UC01ScenarioAgreementUpdates
 		err := settle(ctx, caller, reg, func(l *bc.UC01ReviewLedger, prior []byte, order []string) ([]byte, error) {
 			state := CheckedReview{Reviewer: caller}
 			if err := json.Unmarshal(raw, &state.Validation); err != nil {
 				return nil, err
 			}
 			if prior != nil {
-				var old CheckedReview
-				if json.Unmarshal(prior, &old) != nil || old.Reviewer != caller || !reflect.DeepEqual(old.Validation, state.Validation) {
+				var old registeredReviewState
+				if json.Unmarshal(prior, &old) != nil {
 					return nil, errors.New("managed review changed")
 				}
-				state = old
+				if reflect.DeepEqual(old.CheckedReview, CheckedReview{}) {
+					state.scenarioRecords = old.ScenarioRecords
+				} else if old.Reviewer != caller || !reflect.DeepEqual(old.Validation, state.Validation) {
+					return nil, errors.New("managed review changed")
+				} else {
+					state = old.CheckedReview
+					scenarioUpdates = old.ScenarioUpdates
+					state.scenarioRecords = old.ScenarioRecords
+				}
 			}
 			state.order = order
 			state.Ledger = *l
@@ -41,9 +56,13 @@ func RegisteredReviewTransaction(reg bc.UC01DraftValidationRegistration, validat
 			if receipt.Outcome != api.UC01OutcomeAccepted && receipt.Outcome != api.UC01OutcomeQuestion && receipt.Outcome != api.UC01OutcomeRetry {
 				return nil, nil
 			}
+			if state.scenarioUpdates != nil {
+				scenarioUpdates = state.scenarioUpdates
+			}
 			*l = state.Ledger
 			state.Ledger = bc.UC01ReviewLedger{}
-			return json.Marshal(state)
+			state.scenarioRecords = nil
+			return json.Marshal(registeredReviewState{CheckedReview: state, ScenarioUpdates: scenarioUpdates})
 		})
 		if err != nil {
 			return api.ReviewReceipt{}, err

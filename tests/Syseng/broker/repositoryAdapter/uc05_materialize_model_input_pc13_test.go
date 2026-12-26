@@ -12,7 +12,6 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
-	"strconv"
 	"strings"
 	"syscall"
 	"testing"
@@ -370,197 +369,151 @@ func TestUC05MaterializedInputCloseReportsMovedRoot(t *testing.T) {
 
 func TestUC05MaterializedInputCloseWaitsForProviderAndDescendant(t *testing.T) {
 	fixture := newUC05ModelFixture(t)
-	parent, err := os.MkdirTemp("/private/tmp", "uc05-lifecycle-input-")
-	if err != nil {
-		t.Fatal(err)
-	}
-	output, err := os.MkdirTemp("/private/tmp", "uc05-lifecycle-output-")
-	if err != nil {
-		_ = os.RemoveAll(parent)
-		t.Fatal(err)
-	}
-	input, err := fixture.reader.MaterializeModelInput(context.Background(), fixture.scope, materializationEntry, parent)
-	if err != nil {
-		_ = os.RemoveAll(parent)
-		_ = os.RemoveAll(output)
-		t.Fatalf("materialize model input: %v", err)
-	}
-	profile := writeMaterializationSandbox(t, output, input.SnapshotRoot)
-	ready := filepath.Join(output, "provider-ready")
-	stop := filepath.Join(output, "provider-stop")
-	descendantPIDFile := filepath.Join(output, "descendant.pid")
-	descendantReaped := filepath.Join(output, "descendant-reaped")
-	cmd := exec.Command("/usr/bin/sandbox-exec", "-f", profile, os.Args[0], "-test.run=^TestUC05MaterializedInputLifecycleChild$")
-	cmd.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
-	cmd.Env = replaceEnvironment(os.Environ(), map[string]string{
-		"TMPDIR":                  output,
-		"UC05_LIFECYCLE_CHILD":    "1",
-		"UC05_LIFECYCLE_ROOT":     input.SnapshotRoot,
-		"UC05_LIFECYCLE_PROJECT":  fixture.scope.ProjectId,
-		"UC05_LIFECYCLE_SNAPSHOT": fixture.scope.SnapshotId,
-		"UC05_LIFECYCLE_OUTPUT":   output,
-	})
-	var stdout, stderr bytes.Buffer
-	cmd.Stdout, cmd.Stderr = &stdout, &stderr
-	providerDone := make(chan error, 1)
-	providerStarted, providerReaped, inputClosed, scratchRemoved, descendantStopped := false, false, false, false, false
-	var descendantPID int
-	t.Cleanup(func() {
-		_ = os.WriteFile(stop, nil, 0o600)
-		if providerStarted && !providerReaped {
-			select {
-			case <-providerDone:
-				providerReaped = true
-			case <-time.After(5 * time.Second):
-				_ = syscall.Kill(-cmd.Process.Pid, syscall.SIGKILL)
-				<-providerDone
-				providerReaped = true
+	for _, scenario := range []struct {
+		name    string
+		outcome string
+		failure bool
+	}{{"success cleanup", "success", false}, {"failure cleanup", "failure", true}} {
+		t.Run(scenario.name, func(t *testing.T) {
+			parent, err := os.MkdirTemp("/private/tmp", "uc05-lifecycle-input-")
+			if err != nil {
+				t.Fatal(err)
 			}
-		}
-		if providerStarted && !reapProviderProcessGroup(cmd.Process.Pid, 5*time.Second) {
-			t.Errorf("provider process group %d remains; leaving its input root intact", cmd.Process.Pid)
-			return
-		}
-		if descendantPID == 0 {
-			if contents, err := os.ReadFile(descendantPIDFile); err == nil {
-				_, _ = fmt.Sscan(string(contents), &descendantPID)
+			output, err := os.MkdirTemp("/private/tmp", "uc05-lifecycle-output-")
+			if err != nil {
+				_ = os.RemoveAll(parent)
+				t.Fatal(err)
 			}
-		}
-		if _, err := os.Stat(descendantReaped); err == nil {
-			descendantStopped = true
-		}
-		if descendantPID > 0 && !descendantStopped && syscall.Kill(descendantPID, 0) == nil {
-			_ = syscall.Kill(descendantPID, syscall.SIGKILL)
-			if !waitForProcessExit(descendantPID, 5*time.Second) {
-				t.Errorf("controlled descendant %d remained alive; leaving its input root intact", descendantPID)
-				return
+			input, err := fixture.reader.MaterializeModelInput(context.Background(), fixture.scope, materializationEntry, parent)
+			if err != nil {
+				_ = os.RemoveAll(parent)
+				_ = os.RemoveAll(output)
+				t.Fatalf("materialize model input: %v", err)
 			}
-		}
-		if !inputClosed {
-			if err := input.Close(); err != nil {
-				t.Errorf("retire input during lifecycle cleanup: %v", err)
-				return
+			closed := false
+			workerDrained := false
+			t.Cleanup(func() {
+				if !workerDrained {
+					t.Errorf("worker group may still be alive; leaving input and scratch intact")
+					return
+				}
+				if !closed {
+					if err := input.Close(); err != nil {
+						t.Errorf("retire input during lifecycle cleanup: %v", err)
+					}
+				}
+				_ = os.Remove(parent)
+				_ = os.RemoveAll(output)
+			})
+			ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+			scratch := filepath.Join(output, "scratch")
+			if err := os.Mkdir(scratch, 0o700); err != nil {
+				cancel()
+				t.Fatal(err)
 			}
-			inputClosed = true
-		}
-		if !scratchRemoved {
-			_ = os.Remove(parent)
-			_ = os.RemoveAll(output)
-			scratchRemoved = true
-		}
-	})
-	if err := cmd.Start(); err != nil {
-		t.Fatalf("start confined ModelAdapter provider: %v", err)
-	}
-	providerStarted = true
-	go func() { providerDone <- cmd.Wait() }()
-	deadline := time.Now().Add(60 * time.Second)
-	for {
-		if _, err := os.Stat(ready); err == nil {
-			break
-		}
-		select {
-		case err := <-providerDone:
-			providerReaped = true
-			t.Fatalf("provider stopped before the lifecycle hold: %v\nstdout=%s\nstderr=%s", err, stdout.String(), stderr.String())
-		default:
-		}
-		if time.Now().After(deadline) {
-			t.Fatal("provider did not reach the lifecycle hold")
-		}
-		time.Sleep(10 * time.Millisecond)
-	}
-	pidBytes, err := os.ReadFile(descendantPIDFile)
-	if err != nil {
-		t.Fatal(err)
-	}
-	descendantPID, err = strconv.Atoi(strings.TrimSpace(string(pidBytes)))
-	if err != nil {
-		t.Fatal(err)
-	}
-	if err := syscall.Kill(descendantPID, 0); err != nil {
-		t.Fatalf("controlled descendant is not alive before provider stop: %v", err)
-	}
-	if _, err := os.Stat(input.SnapshotRoot); err != nil {
-		t.Fatalf("materialized root disappeared while provider and descendant are alive: %v", err)
-	}
-	if err := os.WriteFile(stop, nil, 0o600); err != nil {
-		t.Fatal(err)
-	}
-	select {
-	case err := <-providerDone:
-		providerReaped = true
-		if err != nil {
-			t.Fatalf("reap confined ModelAdapter provider: %v\nstdout=%s\nstderr=%s", err, stdout.String(), stderr.String())
-		}
-	case <-time.After(10 * time.Second):
-		t.Fatal("provider did not stop after releasing its descendant")
-	}
-	if _, err := os.Stat(descendantReaped); err != nil {
-		t.Fatalf("provider exited before its controlled descendant was waited: %v", err)
-	}
-	if syscall.Kill(descendantPID, 0) == nil {
-		t.Fatal("controlled descendant remained alive after provider exit")
-	}
-	if !waitForProcessGroupExit(cmd.Process.Pid, 5*time.Second) {
-		t.Fatal("provider process group remained alive after its descendants were reaped")
-	}
-	descendantStopped = true
-	if err := input.Close(); err != nil {
-		t.Fatalf("retire root after provider and descendant were reaped: %v", err)
-	}
-	inputClosed = true
-	if _, err := os.Stat(input.SnapshotRoot); !errors.Is(err, fs.ErrNotExist) {
-		t.Fatalf("materialized root remains after close: %v", err)
-	}
-	_ = os.Remove(parent)
-	_ = os.RemoveAll(output)
-	scratchRemoved = true
-}
+			ready := filepath.Join(scratch, "provider-ready")
+			pidFile := filepath.Join(scratch, "descendant.pid")
+			release := filepath.Join(scratch, "release-provider")
+			worker := startUC05MaterializationWorker(t, ctx, scratch, input.SnapshotRoot, "lifecycle",
+				input.SnapshotRoot, scratch, scenario.outcome, ready, pidFile, release)
+			waited := false
+			waitDone := make(chan error, 1)
+			go func() { waitDone <- worker.process.Wait() }()
+			t.Cleanup(func() {
+				cancel()
+				if !waited {
+					select {
+					case <-waitDone:
+						waited = true
+					case <-time.After(5 * time.Second):
+						t.Errorf("worker %d did not stop during cleanup", worker.process.PID())
+					}
+				}
+				if waited && !workerDrained {
+					workerDrained = waitForProcessGroupExit(worker.process.PID(), 5*time.Second)
+				}
+			})
 
-func TestUC05MaterializedInputLifecycleChild(t *testing.T) {
-	if os.Getenv("UC05_LIFECYCLE_CHILD") != "1" {
-		return
-	}
-	scope := contracts.EvidenceScope{ProjectId: os.Getenv("UC05_LIFECYCLE_PROJECT"), SnapshotId: os.Getenv("UC05_LIFECYCLE_SNAPSHOT")}
-	if err := loadMaterializedModel(t, os.Getenv("UC05_LIFECYCLE_ROOT"), scope); err != nil {
-		t.Fatal(err)
-	}
-	child := exec.Command("/bin/sleep", "60")
-	if err := child.Start(); err != nil {
-		t.Fatal(err)
-	}
-	output := os.Getenv("UC05_LIFECYCLE_OUTPUT")
-	if err := os.WriteFile(filepath.Join(output, "descendant.pid"), []byte(strconv.Itoa(child.Process.Pid)), 0o600); err != nil {
-		_ = child.Process.Kill()
-		_ = child.Wait()
-		t.Fatal(err)
-	}
-	if err := os.WriteFile(filepath.Join(output, "provider-ready"), nil, 0o600); err != nil {
-		_ = child.Process.Kill()
-		_ = child.Wait()
-		t.Fatal(err)
-	}
-	deadline := time.Now().Add(60 * time.Second)
-	for {
-		if _, err := os.Stat(filepath.Join(output, "provider-stop")); err == nil {
-			break
-		}
-		if time.Now().After(deadline) {
-			_ = child.Process.Kill()
-			_ = child.Wait()
-			t.Fatal("provider lifecycle hold timed out")
-		}
-		time.Sleep(10 * time.Millisecond)
-	}
-	if err := child.Process.Kill(); err != nil {
-		t.Fatal(err)
-	}
-	if err := child.Wait(); err == nil {
-		t.Fatal("controlled descendant exited without being killed")
-	}
-	if err := os.WriteFile(filepath.Join(output, "descendant-reaped"), nil, 0o600); err != nil {
-		t.Fatal(err)
+			deadline := time.Now().Add(10 * time.Second)
+			for {
+				if _, err := os.Stat(ready); err == nil {
+					break
+				}
+				select {
+				case err := <-waitDone:
+					waited = true
+					t.Fatalf("worker stopped before lifecycle hold: %v\nstdout=%s\nstderr=%s", err, worker.stdout, worker.stderr)
+				default:
+				}
+				if time.Now().After(deadline) {
+					t.Fatal("worker did not reach the lifecycle hold")
+				}
+				time.Sleep(10 * time.Millisecond)
+			}
+			pidBytes, err := os.ReadFile(pidFile)
+			if err != nil {
+				t.Fatal(err)
+			}
+			var descendantPID int
+			if _, err := fmt.Sscan(string(pidBytes), &descendantPID); err != nil || descendantPID <= 0 {
+				t.Fatalf("invalid controlled descendant PID %q: %v", pidBytes, err)
+			}
+			workerPID := worker.process.PID()
+			if err := syscall.Kill(workerPID, 0); err != nil {
+				t.Fatalf("worker was not alive before release: %v", err)
+			}
+			if err := syscall.Kill(descendantPID, 0); err != nil {
+				t.Fatalf("controlled descendant was not alive before release: %v", err)
+			}
+			workerGroup, err := syscall.Getpgid(workerPID)
+			if err != nil {
+				t.Fatal(err)
+			}
+			descendantGroup, err := syscall.Getpgid(descendantPID)
+			if err != nil || workerGroup != workerPID || descendantGroup != workerPID {
+				t.Fatalf("worker/descendant groups = %d/%d, err=%v, want both in %d", workerGroup, descendantGroup, err, workerPID)
+			}
+			if contents, err := os.ReadFile(filepath.Join(input.SnapshotRoot, materializationEntry)); err != nil || !bytes.Equal(contents, fixture.filesA[materializationEntry]) {
+				t.Fatalf("materialized input changed while worker and descendant were alive: %q, %v", contents, err)
+			}
+
+			if err := os.WriteFile(release, []byte("release"), 0o600); err != nil {
+				t.Fatal(err)
+			}
+			select {
+			case waitErr := <-waitDone:
+				waited = true
+				if scenario.failure {
+					var exitErr *exec.ExitError
+					if !errors.As(waitErr, &exitErr) || exitErr.ExitCode() != 23 {
+						t.Fatalf("failure worker wait error = %v, want exit status 23", waitErr)
+					}
+				} else if waitErr != nil {
+					t.Fatalf("successful worker wait: %v\nstdout=%s\nstderr=%s", waitErr, worker.stdout, worker.stderr)
+				}
+			case <-time.After(10 * time.Second):
+				t.Fatal("worker did not exit after release")
+			}
+			if !waitForProcessGroupExit(workerPID, 5*time.Second) {
+				t.Fatalf("worker group %d remained after Wait", workerPID)
+			}
+			workerDrained = true
+			for label, pid := range map[string]int{"worker": workerPID, "controlled descendant": descendantPID} {
+				if err := syscall.Kill(pid, 0); !errors.Is(err, syscall.ESRCH) {
+					t.Fatalf("%s %d remained before caller close: %v", label, pid, err)
+				}
+			}
+			if _, err := os.Stat(input.SnapshotRoot); err != nil {
+				t.Fatalf("input was removed before caller close: %v", err)
+			}
+			if err := input.Close(); err != nil {
+				t.Fatalf("retire root after worker and descendant exited: %v", err)
+			}
+			closed = true
+			if _, err := os.Stat(input.SnapshotRoot); !errors.Is(err, fs.ErrNotExist) {
+				t.Fatalf("materialized root remains after close: %v", err)
+			}
+		})
 	}
 }
 
@@ -643,55 +596,6 @@ func expectScratchParentRejected(t *testing.T, fixture uc05ModelFixture, parent 
 		t.Fatalf("accepted scratch parent physically inside the registered repository: %q", parent)
 	}
 	assertEmptyDirectory(t, parent)
-}
-
-func writeMaterializationSandbox(t *testing.T, output, inputRoot string) string {
-	t.Helper()
-	profile := filepath.Join(output, "provider-lifecycle.sb")
-	rules := []string{"(version 1)", "(allow default)", fmt.Sprintf("(deny file-write* (subpath %q))", inputRoot)}
-	for ancestor := inputRoot; ; ancestor = filepath.Dir(ancestor) {
-		rules = append(rules, fmt.Sprintf("(deny file-write* (literal %q))", ancestor))
-		if filepath.Dir(ancestor) == ancestor {
-			break
-		}
-	}
-	if err := os.WriteFile(profile, []byte(strings.Join(rules, "\n")+"\n"), 0o600); err != nil {
-		t.Fatal(err)
-	}
-	return profile
-}
-
-func replaceEnvironment(existing []string, updates map[string]string) []string {
-	result := make([]string, 0, len(existing)+len(updates))
-	for _, value := range existing {
-		key, _, _ := strings.Cut(value, "=")
-		if _, replace := updates[key]; !replace {
-			result = append(result, value)
-		}
-	}
-	for key, value := range updates {
-		result = append(result, key+"="+value)
-	}
-	return result
-}
-
-func waitForProcessExit(pid int, timeout time.Duration) bool {
-	deadline := time.Now().Add(timeout)
-	for time.Now().Before(deadline) {
-		if err := syscall.Kill(pid, 0); errors.Is(err, syscall.ESRCH) {
-			return true
-		}
-		time.Sleep(10 * time.Millisecond)
-	}
-	return errors.Is(syscall.Kill(pid, 0), syscall.ESRCH)
-}
-
-func reapProviderProcessGroup(pgid int, timeout time.Duration) bool {
-	if waitForProcessGroupExit(pgid, 100*time.Millisecond) {
-		return true
-	}
-	_ = syscall.Kill(-pgid, syscall.SIGKILL)
-	return waitForProcessGroupExit(pgid, timeout)
 }
 
 func waitForProcessGroupExit(pgid int, timeout time.Duration) bool {

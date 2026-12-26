@@ -79,12 +79,20 @@ func TestLoadAndValidateRejectCaseAliasedTempParentsBeforeCreating(t *testing.T)
 				call.Draft = []contracts.SourceFile{{Path: "model/system_model.sysml", Contents: "package Snapshot { item def Root; }\n"}}
 			}
 			result := runEvidenceCall(t, root, scope, call)
-			if result.Blocker == nil || *result.Blocker != "temporary directory parent is inside the selected snapshot" {
+			want := "temporary directory parent is inside the selected snapshot"
+			if operation == contracts.ModelEvidenceOperationLoad {
+				want = "OpenSysML model resolution failed: " + want
+			}
+			if result.Scope != scope || result.Resolved != nil || result.Diagnostics != nil ||
+				result.Blocker == nil || *result.Blocker != want {
 				t.Fatalf("operation did not reject the case-aliased temp parent: %+v", result)
 			}
 			info, err := os.Stat(actualParent)
 			if err != nil {
 				t.Fatal(err)
+			}
+			if entries, err := os.ReadDir(actualParent); err != nil || len(entries) != 0 {
+				t.Fatalf("rejected operation left temp files: %v, %v", entries, err)
 			}
 			if !info.ModTime().Equal(fixed) {
 				t.Fatalf("rejected operation changed the temp parent directory mtime: got %v want %v", info.ModTime(), fixed)

@@ -164,13 +164,13 @@ package SysengUC01ReviewSequence {
         }
         action recordReview {
             assign sequenceResult.lastReview := reviewStage.stageReview;
-            assign sequenceResult.ledger := reviewStage.stageReview.current;
             assign sequenceResult.outcome := reviewStage.stageReview.outcome;
             assign sequenceResult.reason := reviewStage.stageReview.reason;
-            if reviewStage.stageReview.editEvidence->exists { in edit : SysengUC01Edit::UC01EditResult; edit.committed } {
+            if reviewStage.stageReview.current.committedKeys->size() > sequenceResult.ledger.committedKeys->size() {
                 assign reopenTarget := ();
                 assign correctionRequired := false;
             }
+            assign sequenceResult.ledger := reviewStage.stageReview.current;
             assign sequenceResult.pending := PendingAfterReview(stages, sequenceResult.pending,
                 reviewStage.stageReview.affectedStages, if sequenceResult.outcome == UC01Outcome::accepted ?
                     transcript#(position).plan.candidate.revision.stageName else "");

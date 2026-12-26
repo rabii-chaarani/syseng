@@ -25,6 +25,9 @@ type sourcePublicationAuthority struct {
 	revision     string
 	used         atomic.Bool
 	firstStarted atomic.Bool
+	draft        bool
+	standalone   bool
+	draftSettled atomic.Pointer[contracts.DesignReply]
 	evidence     atomic.Pointer[SourcePublicationEvidence]
 }
 

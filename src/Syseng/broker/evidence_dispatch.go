@@ -11,6 +11,8 @@ import (
 	evidence "github.com/rabii-chaarani/syseng/src/Syseng/broker/codeEvidence"
 	bc "github.com/rabii-chaarani/syseng/src/Syseng/broker/contracts"
 	"github.com/rabii-chaarani/syseng/src/Syseng/broker/gateway"
+	records "github.com/rabii-chaarani/syseng/src/Syseng/broker/projectRecords"
+	repository "github.com/rabii-chaarani/syseng/src/Syseng/broker/repositoryAdapter"
 	api "github.com/rabii-chaarani/syseng/src/Syseng/contracts"
 )
 
@@ -18,6 +20,8 @@ import (
 // Records serves an isolated lane per call against the same protected store.
 type EvidenceProviders struct {
 	Scope   bc.EvidenceScope
+	Resolve repository.SelectionResolver
+	Graph   repository.GraphResolver
 	Observe func(context.Context, bc.RepositoryEvidenceCall) (bc.RepositoryEvidenceResult, error)
 	Delta   evidence.ImpactDeltaProvider
 	Model   func(context.Context, bc.ModelEvidencePort) error
@@ -28,6 +32,10 @@ type EvidenceProviders struct {
 func evidenceEnabled() bool { return os.Getenv("SYSENG_ENABLE_REVIEW_EVIDENCE") == "1" }
 
 func (e CatalogEndpoint) EvidenceDispatcher(p EvidenceProviders) (CatalogDispatch, error) {
+	return e.evidenceDispatcher(p, nil)
+}
+
+func (e CatalogEndpoint) evidenceDispatcher(p EvidenceProviders, owner *gateway.OperationGateway) (CatalogDispatch, error) {
 	if !evidenceEnabled() || strings.TrimSpace(p.Scope.ProjectId) == "" || strings.TrimSpace(p.Scope.SnapshotId) == "" {
 		return nil, errors.New("evidence profile unavailable")
 	}
@@ -40,7 +48,7 @@ func (e CatalogEndpoint) EvidenceDispatcher(p EvidenceProviders) (CatalogDispatc
 		}}
 		return []gateway.ProtectedEffect{read}, func() api.WorkflowReply { return reply }
 	}
-	dispatch, err := e.Dispatcher()
+	dispatch, err := e.dispatcher(owner)
 	if err != nil {
 		return nil, err
 	}
@@ -48,15 +56,19 @@ func (e CatalogEndpoint) EvidenceDispatcher(p EvidenceProviders) (CatalogDispatc
 		if ctx == nil || !evidenceEnabled() || publish == nil || call.Attempt.Caller.Role != api.CallerRoleAgent || call.Attempt.Caller.ProjectId != p.Scope.ProjectId || isNilContractValue(call.Request) {
 			return errors.New("invalid evidence request")
 		}
-		request, _, key := p.evidenceRequest(call.Request)
+		request, uc, key := p.evidenceRequest(call.Request)
 		_, examination := request.(api.ExamineCodebase)
-		if request == nil || strings.TrimSpace(key) == "" || (!examination && key != p.Scope.SnapshotId) {
+		_, impact := request.(api.AssessChangeImpactWithEvidenceCall)
+		if request == nil || strings.TrimSpace(key) == "" || (!examination && !impact && key != p.Scope.SnapshotId) {
 			return errors.New("unbound evidence selection")
 		}
 		call.Request = request
+		if store, ok := e.Policy.(*records.PolicyStore); ok && uc == "UC14" {
+			ctx = store.ExaminationWork(ctx, call.Attempt, p.Scope)
+		}
 		published := false
 		err := dispatch(ctx, h, call, func(fence context.Context, r api.WorkflowReply) error {
-			if r == nil || !evidenceEnabled() || fence.Err() != nil {
+			if r == nil || !evidenceEnabled() || fence.Err() != nil || (impact && !bc.ImpactEvidenceEnabled()) {
 				return errors.New("evidence publication unavailable")
 			}
 			published = true

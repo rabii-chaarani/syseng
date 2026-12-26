@@ -17,6 +17,10 @@ func OpenManagedPolicyStore(ctx context.Context, s installation) (*PolicyStore, 
 	if err := managedFiles(s, false); err != nil {
 		return nil, err
 	}
+	return openPolicyRows(ctx, s)
+}
+
+func openPolicyRows(ctx context.Context, s installation) (*PolicyStore, error) {
 	policy := managedPolicy(s)
 	scopes, err := approvedPolicyScopes([]CurrentAttemptPolicyConfig{policy})
 	if err != nil {

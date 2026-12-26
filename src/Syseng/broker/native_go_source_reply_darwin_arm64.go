@@ -15,14 +15,18 @@ import (
 type nativeSourceWriterKey struct{}
 
 type nativeSourceWriter struct {
-	conn         *net.UnixConn
-	peer         context.Context
-	observer     context.Context
-	invocationID string
-	attemptID    string
-	attempted    bool
-	confirmed    bool
-	publication  gateway.SourcePublicationEvidence
+	checkStandalone func(context.Context) error
+	deliverDesign   func(context.Context, string, []byte) error
+	attested        *managedInstallation
+	editCommitted   bool
+	conn            *net.UnixConn
+	peer            context.Context
+	observer        context.Context
+	invocationID    string
+	attemptID       string
+	attempted       bool
+	confirmed       bool
+	publication     gateway.SourcePublicationEvidence
 }
 
 type sourceRefusal string

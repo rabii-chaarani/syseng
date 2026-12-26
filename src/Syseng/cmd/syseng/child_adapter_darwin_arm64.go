@@ -27,6 +27,9 @@ func runAdapterChild(args []string) error {
 	if err != nil {
 		return err
 	}
+	if config.ExaminationSnapshot != "" {
+		return normalizeAdapterExit(codexAdapter.ServeExaminationMCP(ctx, sender, config.DesignEnabled, config.ExaminationScope, config.ExaminationSnapshot))
+	}
 	if config.DesignEnabled {
 		return normalizeAdapterExit(codexAdapter.ServeNativeDesignMCPWithBroker(ctx, sender))
 	}

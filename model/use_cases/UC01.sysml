@@ -3,7 +3,6 @@ package SysengUC01 {
     private import SysengStakeholders::*;
     private import SysengNeeds::GuideNewSystemDesign;
     private import SysengNeeds::ValidateTheModelAutomatically;
-    private import SysengNeeds::EnforceEngineerDefinedAuthorisationRules;
 
     use case def <UC01> DesignANewSystem {
         doc /* The human engineer starts by giving the AI agent a problem to
@@ -16,10 +15,7 @@ package SysengUC01 {
                   can request a dedicated interview or supply notes, diagrams
                   or examples.
                3. The agent drafts each stage from the engineer's answers.
-                  Before applying a proposed edit to the working model,
-                  Syseng checks the engineer's authorisation rules. If it
-                  denies the edit, it reports the denial to the agent and
-                  preserves the working model.
+                  The engineer can ask the agent to revise the draft.
                4. Syseng runs the applicable checks before requesting stage
                   approval. If a check fails, it shows the engineer and
                   agent the failing rule and affected model elements and
@@ -77,6 +73,4 @@ package SysengUC01 {
 
     dependency designNewSystemNeed from DesignANewSystem to GuideNewSystemDesign;
     dependency modelValidationNeed from DesignANewSystem to ValidateTheModelAutomatically;
-    dependency modelEditAuthorisationNeed from DesignANewSystem
-        to EnforceEngineerDefinedAuthorisationRules;
 }

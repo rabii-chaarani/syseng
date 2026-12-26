@@ -10,6 +10,10 @@ func managedFiles(s installation, fresh bool) error {
 	if !installedStorePaths(s) {
 		return errInstallation
 	}
+	return validateManagedFiles(s, fresh)
+}
+
+func validateManagedFiles(s installation, fresh bool) error {
 	var dirs managedParents
 	for _, name := range []string{s.Journal, s.Records, s.Control} {
 		parent := filepath.Dir(name)

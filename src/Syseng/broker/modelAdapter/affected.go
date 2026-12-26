@@ -16,7 +16,10 @@ import (
 // artifact and input observations. It must never be supplied by the proposer.
 type DraftInventoryProvider func(context.Context, bc.UC01DraftCandidate, []DraftElement) (DraftInventory, error)
 
-type DraftElement struct{ ID, QualifiedName, Kind, Fingerprint string }
+type DraftElement struct {
+	ID, QualifiedName, Kind, Fingerprint string
+	span                                 declarationSpan
+}
 type DraftElementInventory = designwork.DraftElementInventory
 type DraftInventory = designwork.DraftInventory
 
@@ -46,6 +49,10 @@ func (a Adapter) inspectDraft(ctx context.Context, call bc.ModelEvidenceCall, in
 		return result, nil
 	}
 	result.AffectedDraft = work
+	// A projected delta must never be reused as a complete revision inventory.
+	if a.unchanged != nil {
+		return result, nil
+	}
 	return result, &current
 }
 
@@ -72,7 +79,7 @@ func (a Adapter) matchesDraftRead(call bc.ModelEvidenceCall) bool {
 }
 
 func (a Adapter) observeAffected(ctx context.Context, call bc.ModelEvidenceCall, provider DraftInventoryProvider, saved, verified *DraftInventory) (*bc.UC01AffectedDraft, error) {
-	before, after, err := a.draftSnapshots(ctx, call, saved == nil)
+	before, after, err := a.comparableSnapshots(ctx, call, saved == nil)
 	if err != nil {
 		return nil, err
 	}

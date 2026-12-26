@@ -13,6 +13,10 @@ func OpenFirstStores(ctx context.Context, s installation) (*sql.DB, *sql.DB, err
 	if err := managedFiles(s, false); err != nil {
 		return nil, nil, err
 	}
+	return openFirstFiles(ctx, s)
+}
+
+func openFirstFiles(ctx context.Context, s installation) (*sql.DB, *sql.DB, error) {
 	controller, err := openProtectedFile(ctx, s.Control)
 	if err != nil {
 		return nil, nil, err

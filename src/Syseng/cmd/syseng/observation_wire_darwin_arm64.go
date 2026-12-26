@@ -25,7 +25,7 @@ func newHostObserver(config broker.NativeGoSourceConfig) (agentHostProfile.MCPTo
 	}
 	writer := &observationReportWriter{w: os.Stderr}
 	return func(ctx context.Context, call agentHostProfile.MCPToolCallObservation) error {
-		capture, err := captureNativeToolCall(call)
+		capture, err := agentHostProfile.CaptureNativeToolCall(call)
 		if err != nil {
 			return err
 		}

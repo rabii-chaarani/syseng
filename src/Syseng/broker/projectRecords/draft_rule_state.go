@@ -55,13 +55,18 @@ func (store *PolicyStore) persistDraftRuleTransition(ctx context.Context, record
 			return errors.New("protected draft authority cannot replace conflicting retained state")
 		}
 	}
-	if _, err := tx.ExecContext(ctx, `INSERT INTO project_records
-		(project_id,principal_id,role,record_type,record_key,payload) VALUES (?, '', '', ?, 'current', ?)
-		ON CONFLICT(project_id,principal_id,role,record_type,record_key) DO UPDATE SET payload=excluded.payload`,
-		anchor.Project, draftRuleAuthority, data); err != nil {
+	if err := writeDraftRuleState(ctx, tx, anchor.Project, data); err != nil {
 		return err
 	}
 	return tx.Commit()
+}
+
+func writeDraftRuleState(ctx context.Context, tx *sql.Tx, project string, data []byte) error {
+	_, err := tx.ExecContext(ctx, `INSERT INTO project_records
+		(project_id,principal_id,role,record_type,record_key,payload) VALUES (?, '', '', ?, 'current', ?)
+		ON CONFLICT(project_id,principal_id,role,record_type,record_key) DO UPDATE SET payload=excluded.payload`,
+		project, draftRuleAuthority, data)
+	return err
 }
 
 // DraftRuleAuthorityStatus verifies retained signed bytes without provisioning or changing authority.

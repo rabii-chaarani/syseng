@@ -1,7 +1,9 @@
 package repositoryAdapter
 
 import (
+	"context"
 	"errors"
+	"io"
 	"os/exec"
 	"path/filepath"
 
@@ -21,9 +23,12 @@ type GitSnapshotRegistration struct {
 // Git commit snapshots. It has no repository-path or revision input surface.
 type ImmutableGitReader struct {
 	gitExecutable string
+	gitCommand    gitCommandRunner
 	selections    map[gitSelectionKey]gitSnapshot
 	scopes        map[contracts.EvidenceScope]gitSnapshot
 }
+
+type gitCommandRunner func(context.Context, string, string, io.Reader, ...string) ([]byte, error)
 
 type gitSelectionKey struct {
 	projectID string
@@ -48,6 +53,10 @@ type gitTreeEntry struct {
 // NewImmutableGitReader freezes verified repository registrations for this
 // adapter instance. It does not read from the worktree or resolve moving refs.
 func NewImmutableGitReader(gitExecutable string, registrations []GitSnapshotRegistration) (*ImmutableGitReader, error) {
+	return newImmutableGitReader(gitExecutable, registrations, nil)
+}
+
+func newImmutableGitReader(gitExecutable string, registrations []GitSnapshotRegistration, gitCommand gitCommandRunner) (*ImmutableGitReader, error) {
 	gitExecutable, err := validateGitExecutable(gitExecutable)
 	if err != nil {
 		return nil, err
@@ -57,6 +66,7 @@ func NewImmutableGitReader(gitExecutable string, registrations []GitSnapshotRegi
 	}
 	reader := &ImmutableGitReader{
 		gitExecutable: gitExecutable,
+		gitCommand:    gitCommand,
 		selections:    make(map[gitSelectionKey]gitSnapshot, len(registrations)),
 		scopes:        make(map[contracts.EvidenceScope]gitSnapshot, len(registrations)),
 	}

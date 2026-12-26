@@ -12,7 +12,11 @@ package SysengUC01Verification {
            and event observations from its exercise. */
 
     verification def <'VC-UC01-01'> VerifyNeedsInterviewStarts {
-        doc /* Give syseng a problem to solve.
+        doc /* Give syseng a problem to solve. Start a new design without
+               an existing model, model protection rules or managed
+               protection enrollment. Repeat from a read-only project
+               containing an unrelated model. Use the normal installed
+               runtime for both runs.
 
                Replay `missingProblem` and `prefix` with
                `check_uc01_workflow.py`. For a system run, use a fresh project
@@ -40,7 +44,22 @@ package SysengUC01Verification {
                list. Repeat with an optional field absent, an empty required
                context, and an outcome with no rationale. Record the
                missing-information prompt and absence of an approval offer in
-               each required-field run. */
+               each required-field run.
+
+               Submit a standalone Needs draft through syseng_design.
+               Include an unresolved reference. Check the finding and the
+               absence of an approval offer. Correct the reference and
+               resubmit. Verify the passing result and the exact draft
+               fingerprint presented through the engineer review channel.
+               Withhold approval and revise the draft. Confirm the earlier
+               decision cannot approve the revision. Validate the revision
+               and have the engineer approve only the new offer.
+
+               In both project settings, monitor filesystem operations and
+               calls to model protection throughout the interview, drafting,
+               validation and review. Require no attempted write to the
+               project and no protection operation. Compare the repository
+               and any existing model before and after each run. */
         subject system : Syseng;
 
         objective {
@@ -298,7 +317,8 @@ package SysengUC01Verification {
     }
 
     verification def <'VC-UC01-11'> VerifyAgentEditAuthorisation {
-        doc /* Submit agent edits separately with no matching rule, with an
+        doc /* Exercise the separate operation that edits an existing
+               working model. Submit edits with no matching rule, with an
                allow rule alone, and with an allow rule plus a matching
                prohibition on a restricted element or modelling pattern.
                Test conflicts with no exception, an exception for a different
@@ -335,7 +355,13 @@ package SysengUC01Verification {
                expected behaviour.
 
                Use the `successful` trace as workflow evidence. For the product
-               run, start an empty project with the survey-import problem and
+               run, start a new design without an existing model, edit policy
+               or managed model-protection enrollment. Submit the survey
+               import problem through syseng_design. Observe the interview
+               and the captured Needs information. Use the separate engineer
+               review channel for decisions. Monitor the project throughout
+               and compare it before and after the run. Require no project
+               writes and no model protection operations. Then
                script distinct engineer and agent replies for each default
                stage. Approve each exact offer, assemble the five artifact
                parts, run the actual model checks, and exercise a scenario with
@@ -350,6 +376,8 @@ package SysengUC01Verification {
             doc /* Syseng completes the default workflow and produces the
                    full model, results from the checks and simulation, and
                    approvals tied to the exact drafts reviewed. */
+            verify startFromAProblemStatement;
+            verify captureMinimumNeedsInformation;
             verify completeWithAValidatedModel;
         }
     }

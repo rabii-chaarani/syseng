@@ -40,24 +40,33 @@ type RevisionInventory struct {
 	Verified DraftInventory
 }
 
+type Reassessment struct {
+	Before          bc.UC01ReviewLedger
+	After           bc.UC01ReviewLedger
+	AffectedStages  []string
+	ScenarioUpdates *bc.UC01ScenarioAgreementUpdates
+}
+
 type Observation struct {
-	Inventory  *DraftInventory
-	Correction *Correction
-	Reassessed *bc.UC01ReviewLedger
-	Pending    []string
-	Work       bc.UC01AffectedDraft
-	Draft      api.UC01Draft
-	Commit     bc.UC01WorkingDraftSourceCommit
+	Inventory    *DraftInventory
+	Correction   *Correction
+	Reassessed   *bc.UC01ReviewLedger
+	Reassessment *Reassessment
+	Pending      []string
+	Work         bc.UC01AffectedDraft
+	Draft        api.UC01Draft
+	Commit       bc.UC01WorkingDraftSourceCommit
 }
 
 type Head struct {
-	Inventory  *DraftInventory
-	Correction *Correction
-	Sources    []bc.UC01WorkingDraftSource
-	Version    string
-	Ledger     bc.UC01ReviewLedger
-	Read       bc.UC01DraftReadSet
-	Previous   *bc.UC01WorkingDraftSource
+	Inventory          *DraftInventory
+	Correction         *Correction
+	ScenarioAgreements []bc.UC01ScenarioAgreementRecord
+	Sources            []bc.UC01WorkingDraftSource
+	Version            string
+	Ledger             bc.UC01ReviewLedger
+	Read               bc.UC01DraftReadSet
+	Previous           *bc.UC01WorkingDraftSource
 }
 
 type Session struct {
@@ -67,3 +76,9 @@ type Session struct {
 }
 
 type Open func(context.Context, []bc.UC01WorkingDraftSource, []bc.SourceFile) (Session, error)
+
+// DraftAdmission issues the Records write key only at Gateway forwarding.
+type DraftAdmission struct {
+	Invocation string
+	Forward    func(bc.StagedEffect, bc.ProjectRecordUpdate) (*bc.UC01DraftWriteKey, error)
+}

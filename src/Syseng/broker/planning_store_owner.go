@@ -8,6 +8,8 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+
+	pr "github.com/rabii-chaarani/syseng/src/Syseng/broker/projectRecords"
 )
 
 // holdPlanningStoreOwner serializes Planning owners across local broker
@@ -18,6 +20,9 @@ func holdPlanningStoreOwner(ctx context.Context, sqlitePath string) (func(), err
 	}
 	if strings.HasPrefix(sqlitePath, "file:") {
 		return nil, errors.New("governed planning requires a filesystem SQLite path")
+	}
+	if err := pr.CheckOrdinaryStorePath(sqlitePath); err != nil {
+		return nil, err
 	}
 	path, err := filepath.Abs(sqlitePath)
 	if err != nil {
@@ -32,7 +37,11 @@ func holdPlanningStoreOwner(ctx context.Context, sqlitePath string) (func(), err
 	if err != nil {
 		return nil, err
 	}
-	lock, err := sql.Open("sqlite", resolved+".planning-owner")
+	owner := resolved + ".planning-owner"
+	if err := pr.CheckOrdinaryStorePath(owner); err != nil {
+		return nil, err
+	}
+	lock, err := sql.Open("sqlite", owner)
 	if err != nil {
 		return nil, err
 	}

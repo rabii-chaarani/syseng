@@ -4,23 +4,35 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"io"
 	"os"
 	"os/exec"
 	"path/filepath"
 )
 
 func (reader *ImmutableGitReader) gitOutput(ctx context.Context, snapshot gitSnapshot, arguments ...string) ([]byte, error) {
+	return reader.gitQuery(ctx, snapshot, nil, arguments...)
+}
+
+func (reader *ImmutableGitReader) gitQuery(ctx context.Context, snapshot gitSnapshot, input io.Reader, arguments ...string) ([]byte, error) {
 	if ctx == nil || ctx.Err() != nil {
 		return nil, errors.New("Git snapshot operation was cancelled")
 	}
 	if err := snapshot.verifyRepository(); err != nil {
 		return nil, err
 	}
-	args := []string{"--no-replace-objects", "--no-lazy-fetch", "--no-optional-locks", "--literal-pathspecs", "--git-dir", snapshot.gitDir}
-	args = append(args, arguments...)
-	command := exec.CommandContext(ctx, reader.gitExecutable, args...)
-	command.Env = immutableGitEnvironment(reader.gitExecutable)
-	output, err := command.Output()
+	var output []byte
+	var err error
+	if reader.gitCommand != nil {
+		output, err = reader.gitCommand(ctx, reader.gitExecutable, snapshot.gitDir, input, arguments...)
+	} else {
+		args := []string{"--no-replace-objects", "--no-lazy-fetch", "--no-optional-locks", "--literal-pathspecs", "--git-dir", snapshot.gitDir}
+		args = append(args, arguments...)
+		command := exec.CommandContext(ctx, reader.gitExecutable, args...)
+		command.Stdin = input
+		command.Env = immutableGitEnvironment(reader.gitExecutable)
+		output, err = command.Output()
+	}
 	if err != nil {
 		if ctx.Err() != nil {
 			return nil, fmt.Errorf("Git operation cancelled: %w", ctx.Err())

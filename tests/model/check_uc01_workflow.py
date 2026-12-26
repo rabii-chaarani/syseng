@@ -80,7 +80,7 @@ class Fixture:
              choice="approve", reply_actor="engineer", reply_offer=None, draft_id=None, attempt_id=None,
              feedback=None, status="passed", findings=None, rules="knownRules", write=True,
              discussion="emptyDiscussion", checks=None, observed=True, checked_inputs=None, event=None,
-             payload="fileChange", omit_attempt=False, omit_draft_id=False):
+             payload="fileChange", omit_attempt=False, omit_draft_id=False, standalone=None):
         draft_name = label + "Draft"
         draft_attrs = {"inputsObserved": observed}
         if not omit_draft_id:
@@ -97,7 +97,7 @@ class Fixture:
                            draft_name if draft_id is None else draft_id, choice, reply_actor) if choice is not None else None
         plan = self.obj(label+"Plan", "UC01StageWorkPlan", items={
             "candidate": draft_name, "prior": prior, "discussion": discussion, "edit": edit,
-            "validation": validation, "reply": reply})
+            "validation": validation, "reply": reply, "standaloneRevision": standalone})
         return self.obj(label, "UC01WorkStep", items={"plan": plan, "feedback": feedback})
 
     def final(self, label, source_slices, results=("completed",), check_status="passed", check_fingerprint=None,
@@ -348,6 +348,72 @@ def build_suite():
         case(label, [step], "question" if changed else ("failed" if allow and not write_ok else "rejected"),
              workingKeys=([need] if changed else []), reportedDenial=not changed)
 
+    def independent(label, revision=need, **kw):
+        return f.step(label, revision, f"fp-{revision}", [intro], None, standalone=revision, **kw)
+
+    standalone = independent("standaloneNeeds")
+    case("standaloneAccepted", [standalone], "question", approvalKeys=[need], workingKeys=[need],
+         pending=["Design"], reviewOfferId="standaloneNeedsAttempt")
+    case("standaloneOffered", [independent("standaloneOffer", choice=None)], "question",
+         approvalKeys=[], workingKeys=[need], reviewOfferId="standaloneOfferAttempt")
+    case("standaloneAgent", [independent("standaloneForged", reply_actor="agent")], "rejected", approvalKeys=[])
+    case("standaloneStale", [independent("standaloneOld", reply_offer="old")], "rejected", approvalKeys=[])
+    case("standaloneMissing", [f.step("unsaved",need,f"fp-{need}",[intro],None)], "blocked", workingKeys=[])
+    case("standaloneMismatch", [f.step("wrongStored",need,f"fp-{need}",[intro],None,standalone=claimed)],
+         "blocked", workingKeys=[])
+    case("standaloneMixed", [f.step("alsoEdit",need,f"fp-{need}",[intro],[intro],standalone=need)],
+         "blocked", workingKeys=[])
+    fault = f.obj("badStandalone", "ValidationFinding", {"rule":"missingSubject","affectedElements":["N1"]},kind="part")
+    case("standaloneInvalid", [independent("invalidStored", status="failed", findings=[fault])],
+         "failed", approvalKeys=[], reviewOfferId="", findingRules=["missingSubject"], recipients=2)
+    feedback = f.obj("standaloneFeedback","UC01ReviewFeedback",{
+        "offerId":"standaloneHoldAttempt","kind":"UC01FeedbackKind::clearCorrection"})
+    hold = independent("standaloneHold", choice="withhold", feedback=feedback)
+    case("standaloneWithheld", [hold], "retry", workingKeys=[need], approvalKeys=[])
+    case("standaloneTimedOut", [independent("storedTimeout",status="timedOut")], "timedOut",
+         workingKeys=[need], approvalKeys=[],reviewOfferId="")
+    revised = f.revision("needsR2","Needs")
+    case("standaloneRevised", [hold,independent("standaloneFix",revised,prior=need)],"question",
+         workingKeys=[revised],approvalKeys=[revised],pending=["Design"])
+    case("standaloneReuse", [hold,independent("standaloneDuplicate",prior=need)],"blocked",
+         workingKeys=[need],approvalKeys=[])
+    case("standaloneNoPrior", [hold,independent("standaloneLost",revised)],"blocked",
+         workingKeys=[need],approvalKeys=[])
+
+    case("standaloneStalePrior", [hold,independent("standaloneStaleFix",revised,prior=claimed)],
+         "blocked", workingKeys=[need],approvalKeys=[],reviewOfferId="")
+    f.blocks.append("""item unrelatedRegistration : SysengUC01DraftValidationInterface::UC01DraftValidationRegistrationReceipt;
+item emptyLedger : UC01ReviewLedger {
+    attribute :>> lastValidationSequence = -1;
+}
+item unrelatedSettlement : SysengUC01SettledDraftReview::UC01SettledDraftReview {
+    attribute :>> designVersion = "prior";
+    item :>> candidate = standaloneNeedsDraft;
+    item :>> review : UC01StageReview { item :>> current = emptyLedger; }
+}""")
+    for suffix, settled, registered in (("Registered", "()", "unrelatedRegistration"),
+                                        ("Settled", "unrelatedSettlement", "()"),
+                                        ("Both", "unrelatedSettlement", "unrelatedRegistration")):
+        label = "standaloneConflict" + suffix
+        f.cases.append(label)
+        expected[label] = dict(decision="UC01Outcome::blocked", offerCount=0)
+        f.blocks.append(f"""action {label} {{
+    out attribute decision : UC01Outcome;
+    out attribute offerCount : Integer;
+    first start;
+    then action stage : ReviewCurrentStage {{
+        in item :>> reviewCall = new UC01ReviewCall(
+            plan = standaloneNeedsPlan, current = emptyLedger, order = ("Needs", "Final validation"),
+            expectedStage = "Needs", capturedNeeds = new UC01CapturedNeeds(statement = problem, answers = needs));
+        in item :>> settledDraft = {settled};
+        in item :>> registeredDraft = {registered};
+    }}
+    then action observe {{
+        assign decision := stage.stageReview.outcome;
+        assign offerCount := stage.stageReview.offered->size();
+    }}
+    then done;
+}}""")
     for label, category in (("correct", "clearCorrection"), ("unresolved", "unresolvedDecision"),
                              ("staleFeedback", "clearCorrection")):
         feedback = f.obj(label+"Feedback", "UC01ReviewFeedback", {
@@ -387,11 +453,14 @@ def build_suite():
              approvalKeys=[need,b,c,d], earlierApproval="requirementsAttempt")
         if approve:
             recalled = f.step("reopenedRevision", b_new, f"fp-{b_new}",[req],[req],[need],prior=b)
+            saved = f.step("reopenedStandalone", b_new, f"fp-{b_new}", [req], None, [need], prior=b, standalone=b_new)
             reevaluate = f.step("revalidateWithoutWrite", c,f"fp-{c}",[behaviour],None,[b_new],prior=c)
             resumed = f.step("resumeWithheld", e,f"fp-{e}",[arch],None,[c],prior=e)
             reassembled = f.final("reassembled", [(intro,need),(req,b_new),(behaviour,c),(vc,d),(arch,e)], results=("completed","completed"))
             case("reopenedAndReapproved", [*earlier,withheld,recalled,reevaluate,resumed], "complete", final=reassembled,
                  stages=stage_order, approvalKeys=[need,d,b_new,c,e], workingKeys=[need,d,b_new,c,e], simCount=2)
+            case("reopenedStandaloneComplete", [*earlier,withheld,saved,reevaluate,resumed], "complete", final=reassembled,
+                 stages=stage_order, approvalKeys=[need,d,b_new,c,e], workingKeys=[need,d,b_new,c,e],simCount=2)
             case("awaitingDependentReview", [*earlier,withheld,recalled], "question", stages=stage_order,
                  approvalKeys=[need,d,b_new], pending=["Behaviour","Interfaces"],
                  revalidationPending=["Behaviour","Interfaces"])
@@ -558,6 +627,18 @@ def check_cases(sysml, model_inputs, fixtures_path):
                                   f" ({observed[scenario][0].get('reason')})")
     if mismatches:
         raise SystemExit("\n".join(mismatches))
+    for scenario,(_,nodes) in observed.items():
+        if scenario == "reopenedStandaloneComplete":
+            nodes = nodes[nodes.index("identifyEarlierApproval"):]
+        elif not scenario.startswith("standalone"):
+            continue
+        if {"inspectChange","applyEdit","reportDenial"}.intersection(nodes):
+            raise SystemExit(f"{scenario} entered the model edit path")
+    require_order(observed,"standaloneRevised","invalidateAffectedApprovals","runApplicableChecks","issueOffer",
+                  "recordWithholding","requestCorrection","invalidateAffectedApprovals","runApplicableChecks",
+                  "issueOffer","recordApproval")
+    require_order(observed,"reopenedStandaloneComplete","identifyEarlierApproval","invalidateAffectedApprovals",
+                  "recordApproval","observeCommittedDraft","runApplicableChecks","recordApproval","reportComplete")
     require_order(observed, "successful", "captureRequiredInformation", "reviewStage", "applyEdit",
                   "runApplicableChecks", "issueOffer", "recordApproval", "checkAssembly",
                   "runScenario", "issueFinalOffer", "compareOffer", "reportComplete")
@@ -585,7 +666,7 @@ def evaluate_requirement_evidence(sysml, model_inputs, outcomes, policies, fixtu
     for name, allow, prohibits, permits, _, _ in policies:
         model_changed = bool(outcomes[name][0]["workingKeys"])
         flags.extend(("-requirement",
-            "SysengUC01Requirements::enforceAgentEditAuthorisation("
+            "SysengModelEditRequirements::enforceAgentEditAuthorisation("
             f"hasApplicableAllowRule={value(allow)}, matchingProhibitions={value(prohibits)}, "
             f"exceptedProhibitions={value(permits)}, workingModelChanged={value(model_changed)}) {subject}"))
 
@@ -628,6 +709,15 @@ def evaluate_requirement_evidence(sysml, model_inputs, outcomes, policies, fixtu
 def check_lifecycle(sysml, model_inputs, fixtures_path, outcomes):
     f, _, _ = build_suite()
     cases = {
+        "standaloneOffered": "inputRequired",
+        "standaloneWithheld": "reworkRequired",
+        "standaloneTimedOut": "validationTimedOut",
+        "standaloneInvalid": "halted",
+        "standaloneAgent": "halted",
+        "standaloneStale": "halted",
+        "standaloneRevised": "inputRequired",
+        "standaloneStalePrior": "halted",
+        "reopenedStandaloneComplete": "completed",
         "prefix": "inputRequired",
         "correctWithholding": "reworkRequired",
         "reopenInvalidatesOnCommit": "validationTimedOut",
@@ -648,6 +738,8 @@ def check_lifecycle(sysml, model_inputs, fixtures_path, outcomes):
         f.blocks.append(f"part {receiver} {{ exhibit state lifecycle : UC01WorkflowLifecycle; }}")
         flags.extend(("-instantiate", "UC01Fixture::" + receiver))
         sends.append(f"then send {f.requests[scenario]} to {receiver};")
+        if scenario == "standaloneOffered":
+            sends.append(f"then send {f.requests['standaloneAccepted']} to {receiver};")
         if scenario == "prefix":
             sends.append(f"then send {f.requests['successful']} to {receiver};")
         expected_transitions.extend(("awaitingSubmission -> evaluating", f"evaluating -> {outcome}"))
@@ -665,6 +757,11 @@ def check_lifecycle(sysml, model_inputs, fixtures_path, outcomes):
         outputs.append(f"out attribute {output} : Integer = -1;")
         observe.append(f"assign {output} := {result}.stageEvidence.ledger.approved->size();")
         expected_values[output] = str(len(pins["approvalKeys"]))
+        if scenario in ("standaloneOffered","standaloneWithheld","standaloneRevised","standaloneStalePrior"):
+            output = f"{scenario}_revision"
+            outputs.append(f'out attribute {output} : String = "";')
+            observe.append(f"assign {output} := {result}.stageEvidence.ledger.working#(1).revision.fingerprint;")
+            expected_values[output] = json.dumps("fp-needsR2" if scenario == "standaloneRevised" else "fp-needsR1")
     outputs.append('out attribute finalOfferId : String = "";')
     observe.append("assign finalOfferId := reopenedAndReapprovedInvocation.lifecycle.latestResult."
                    "finalEvidence.offered.approvalOffer.offerId;")
@@ -681,8 +778,8 @@ def check_lifecycle(sysml, model_inputs, fixtures_path, outcomes):
     if transitions != expected_transitions:
         raise SystemExit(f"Unexpected UC01 lifecycle transitions: {transitions!r}")
     ignored = sum("UC01DesignRequest was consumed by no transition" in line for line in report["lines"])
-    if ignored != 2 or any("choice step" in line for line in report["lines"]):
-        raise SystemExit("UC01 lifecycle did not discard both extra submissions without an ambiguous choice.")
+    if ignored != 3 or any("choice step" in line for line in report["lines"]):
+        raise SystemExit("UC01 lifecycle did not discard all extra submissions without an ambiguous choice.")
     observed_values = {pin["name"]: pin["value"] for pin in report["values"]}
     if observed_values != expected_values:
         raise SystemExit(f"UC01 lifecycle did not retain the workflow result: {observed_values!r}")
