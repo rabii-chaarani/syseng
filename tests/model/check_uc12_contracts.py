@@ -7,7 +7,7 @@ PUBLIC = "src/Syseng/contracts/types.gen.go"
 BROKER = "src/Syseng/broker/contracts/types.gen.go"
 IMPACT = "src/Syseng/broker/codeEvidence/contracts/types.gen.go"
 # The protected UC01 projection immediately preceding R3.
-PUBLIC_BASE = "641b1baeff2402412aafa37b9c38cb2fa168db93b7d420ceb985d69ebb39571c"
+PUBLIC_BASE = "10b2814495934096e61608d91565f92bc6daa417a27d566202a77129b2040bc8"
 MARK = "// UC12 R3 projection SHA-256: "
 # WorkflowDispatch is a concrete Go channel element. Only the enriched
 # ChangeImpactEvidenceDispatch specializes it with an optional base scope.
