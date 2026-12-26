@@ -4,6 +4,8 @@ See [Codex Cloud setup](docs/codex-cloud.md) for the Linux development toolchain
 
 ## Model approval status
 
+- On 26 December 2026 the engineer approved UC01 Stage 6 revision B (patch SHA-256 `4f7cb1565f6b2d65564334ada66ca151a11d9bee43779efda7ce7a8b75d7dd50`). [Design Control](model/architecture/subsystems/design_and_planning.sysml) owns standalone reviews. [Project Records](model/architecture/subsystems/project_services.sysml) retains draft bytes, validation results and decisions outside the project. The [ordinary macOS profile](model/architecture/desktop_deployment.sysml) separates human approval from agent submission without managed model protection.
+
 - On 25 December 2026 the engineer approved [UC01 Stage 2](model/use_cases/UC01.sysml) at SHA-256 `4920ebdc88f18005d9c33c57ce6330585762ececfdb1c658844dc470fc196317`. The agent drafts each stage from the engineer’s answers and revises it on request. Model protection is separate. Validation and the engineer’s approval of the exact draft remain part of UC01. The engineer approved the [Stage 3 requirements](model/requirements/UC01_requirements.sysml) on 26 December 2026. A new design can start without an existing model or a protection policy. [Model edit authorization](model/requirements/model_edit_authorisation.sysml) retains the original R-UC01-11 identifier for compatibility with UC03 and existing verification cases.
 
 On 30 November 2026, the engineer confirmed final approval of all twelve Stage 5.2 lifecycle models for UC04 through UC15, as identified in the individual entries below.
