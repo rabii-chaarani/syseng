@@ -369,6 +369,9 @@ def build_suite():
     feedback = f.obj("standaloneFeedback","UC01ReviewFeedback",{
         "offerId":"standaloneHoldAttempt","kind":"UC01FeedbackKind::clearCorrection"})
     hold = independent("standaloneHold", choice="withhold", feedback=feedback)
+    case("standaloneWithheld", [hold], "retry", workingKeys=[need], approvalKeys=[])
+    case("standaloneTimedOut", [independent("storedTimeout",status="timedOut")], "timedOut",
+         workingKeys=[need], approvalKeys=[],reviewOfferId="")
     revised = f.revision("needsR2","Needs")
     case("standaloneRevised", [hold,independent("standaloneFix",revised,prior=need)],"question",
          workingKeys=[revised],approvalKeys=[revised],pending=["Design"])
@@ -706,6 +709,15 @@ def evaluate_requirement_evidence(sysml, model_inputs, outcomes, policies, fixtu
 def check_lifecycle(sysml, model_inputs, fixtures_path, outcomes):
     f, _, _ = build_suite()
     cases = {
+        "standaloneOffered": "inputRequired",
+        "standaloneWithheld": "reworkRequired",
+        "standaloneTimedOut": "validationTimedOut",
+        "standaloneInvalid": "halted",
+        "standaloneAgent": "halted",
+        "standaloneStale": "halted",
+        "standaloneRevised": "inputRequired",
+        "standaloneStalePrior": "halted",
+        "reopenedStandaloneComplete": "completed",
         "prefix": "inputRequired",
         "correctWithholding": "reworkRequired",
         "reopenInvalidatesOnCommit": "validationTimedOut",
@@ -726,6 +738,8 @@ def check_lifecycle(sysml, model_inputs, fixtures_path, outcomes):
         f.blocks.append(f"part {receiver} {{ exhibit state lifecycle : UC01WorkflowLifecycle; }}")
         flags.extend(("-instantiate", "UC01Fixture::" + receiver))
         sends.append(f"then send {f.requests[scenario]} to {receiver};")
+        if scenario == "standaloneOffered":
+            sends.append(f"then send {f.requests['standaloneAccepted']} to {receiver};")
         if scenario == "prefix":
             sends.append(f"then send {f.requests['successful']} to {receiver};")
         expected_transitions.extend(("awaitingSubmission -> evaluating", f"evaluating -> {outcome}"))
@@ -743,6 +757,11 @@ def check_lifecycle(sysml, model_inputs, fixtures_path, outcomes):
         outputs.append(f"out attribute {output} : Integer = -1;")
         observe.append(f"assign {output} := {result}.stageEvidence.ledger.approved->size();")
         expected_values[output] = str(len(pins["approvalKeys"]))
+        if scenario in ("standaloneOffered","standaloneWithheld","standaloneRevised","standaloneStalePrior"):
+            output = f"{scenario}_revision"
+            outputs.append(f'out attribute {output} : String = "";')
+            observe.append(f"assign {output} := {result}.stageEvidence.ledger.working#(1).revision.fingerprint;")
+            expected_values[output] = json.dumps("fp-needsR2" if scenario == "standaloneRevised" else "fp-needsR1")
     outputs.append('out attribute finalOfferId : String = "";')
     observe.append("assign finalOfferId := reopenedAndReapprovedInvocation.lifecycle.latestResult."
                    "finalEvidence.offered.approvalOffer.offerId;")
@@ -759,8 +778,8 @@ def check_lifecycle(sysml, model_inputs, fixtures_path, outcomes):
     if transitions != expected_transitions:
         raise SystemExit(f"Unexpected UC01 lifecycle transitions: {transitions!r}")
     ignored = sum("UC01DesignRequest was consumed by no transition" in line for line in report["lines"])
-    if ignored != 2 or any("choice step" in line for line in report["lines"]):
-        raise SystemExit("UC01 lifecycle did not discard both extra submissions without an ambiguous choice.")
+    if ignored != 3 or any("choice step" in line for line in report["lines"]):
+        raise SystemExit("UC01 lifecycle did not discard all extra submissions without an ambiguous choice.")
     observed_values = {pin["name"]: pin["value"] for pin in report["values"]}
     if observed_values != expected_values:
         raise SystemExit(f"UC01 lifecycle did not retain the workflow result: {observed_values!r}")
