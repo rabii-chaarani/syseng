@@ -53,7 +53,7 @@ func runNativeGoSourceServices(parent context.Context, cfg NativeGoSourceConfig,
 		lifetime: ctx, scope: scope, owner: owner, slots: make(map[string]*codexAttemptSlot),
 		observationPairTimeout: cfg.InvocationTimeout,
 	}
-	routes := nativeGoSourceRoutes{attempts: attempts, providers: providers, policy: policy, timeout: cfg.InvocationTimeout, draftWriter: nativeDraftWriter(cfg, policy)}
+	routes := nativeGoSourceRoutes{attempts: attempts, providers: providers, policy: policy, timeout: cfg.InvocationTimeout, reviewer: cfg.StandaloneReview, draftWriter: nativeDraftWriter(cfg, policy)}
 	if cfg.Examination != nil {
 		dispatch, err := routes.examinationDispatcher(ctx, cfg)
 		if err != nil {

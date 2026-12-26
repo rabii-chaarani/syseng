@@ -2,6 +2,7 @@ package broker
 
 import (
 	"context"
+	"github.com/rabii-chaarani/syseng/src/Syseng/internal/observationwire"
 
 	"github.com/rabii-chaarani/syseng/src/Syseng/broker/internal/sourcepublication"
 
@@ -18,6 +19,9 @@ func (routes nativeGoSourceRoutes) runDesignInvocation(ctx context.Context, call
 	}
 	if admitted == nil {
 		return report, sourceRefusal(report.Decision)
+	}
+	if observationwire.StandaloneDesignEnabled() {
+		return routes.runStandalone(ctx, admitted, call, report, writer)
 	}
 	if request := call.Request.(contracts.DesignCall); request.Draft != nil {
 		return routes.runNativeDraft(ctx, admitted, request, report, writer)
@@ -45,6 +49,11 @@ func publishNativeDesign(ctx context.Context, admitted *gateway.SourcePublicatio
 	outcome, err := admitted.PublishNative(ctx, staged, policy, func(ctx context.Context, payload []byte) (gateway.SourceWriteDisposition, error) {
 		if staged == nil || len(staged.Effects) != 1 {
 			return gateway.SourceWriteDisposition{}, errNeedsUnavailable
+		}
+		if writer.checkStandalone != nil {
+			if e := writer.checkStandalone(ctx); e != nil {
+				return gateway.SourceWriteDisposition{}, e
+			}
 		}
 		err := writer.writeDesign(ctx, staged.Effects[0].EffectId, payload)
 		return gateway.SourceWriteDisposition{Attempted: writer.attempted, Confirmed: writer.confirmed}, err

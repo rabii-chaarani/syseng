@@ -101,6 +101,12 @@ def provision(args, evidence):
     flags = f"-X 'main.examinationPath={config}' -X main.examinationDigest={pin}"
     subprocess.run([args.go, "build", "-mod=readonly", "-ldflags", flags, "-o", binary,
                     "./src/Syseng/cmd/syseng"], cwd=ROOT, check=True)
+    if args.design_review:
+        identity = "local.syseng.uc01.design"
+        subprocess.run(["/usr/bin/codesign", "--force", "--sign", "-", "--options", "runtime",
+                        "--timestamp=none", "-i", identity, binary], check=True)
+        subprocess.run(["/usr/bin/codesign", "--verify", "--strict", "-R",
+                        f'=identifier "{identity}"', binary], check=True)
     binary.chmod(0o500)
     (base / "SHA256SUMS").write_text(f"{sha256(binary.read_bytes()).hexdigest()}  syseng\n{pin}  project.json\n")
     print("Prepared", base, "for", args.project, args.commit, args.scope, flush=True)
@@ -112,6 +118,8 @@ def main():
         options.add_argument("--" + flag, type=lambda s: Path(s).resolve(), required=True)
     for flag in ("project", "commit", "scope", "entry"):
         options.add_argument("--" + flag, required=True)
+    options.add_argument("--design-review", action="store_true",
+                         help="sign and verify the ordinary standalone design reviewer before pinning")
     args = options.parse_args()
     os.umask(0o077)
     with tempfile.TemporaryDirectory(dir="/private/tmp", prefix="syseng-index-") as work:

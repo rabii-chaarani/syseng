@@ -25,6 +25,12 @@ func (gateway *OperationGateway) AdmitDesignPublication(ctx context.Context, obs
 		return nil, report, err
 	}
 	reply.check = checkedDesignPayload
+	if observationwire.StandaloneDesignEnabled() {
+		reply.authority.standalone = true
+		reply.authority.draft = true
+		reply.check = reply.checkedDraftPayload
+		return reply, report, nil
+	}
 	if call.Draft != nil {
 		reply.authority.draft = true
 		reply.check = reply.checkedDraftPayload

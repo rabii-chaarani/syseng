@@ -19,6 +19,7 @@ import (
 // NativeGoSourceConfig is the trusted deployment input for one native session.
 type NativeGoSourceConfig struct {
 	Enabled           bool
+	StandaloneReview  StandaloneReviewer `json:"-"`
 	DesignEnabled     bool
 	Caller            contracts.AuthenticatedCaller
 	ProfileID         string
@@ -50,6 +51,7 @@ const (
 
 type nativeGoSourceRoutes struct {
 	examine     CatalogDispatch
+	reviewer    StandaloneReviewer
 	managed     *gateway.ManagedFirstUse
 	needs       *nativeNeeds
 	draftWriter *projectrecords.DraftWriter

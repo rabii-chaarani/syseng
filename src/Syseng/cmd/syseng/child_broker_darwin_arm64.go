@@ -10,6 +10,8 @@ import (
 	"sync"
 
 	"github.com/rabii-chaarani/syseng/src/Syseng/broker"
+	"github.com/rabii-chaarani/syseng/src/Syseng/engineerCli"
+	"github.com/rabii-chaarani/syseng/src/Syseng/internal/observationwire"
 )
 
 func runBrokerChild(args []string) error {
@@ -24,6 +26,12 @@ func runBrokerChild(args []string) error {
 		return err
 	}
 	config.DraftRuleAnchor = installedDraftRuleAnchor()
+	if observationwire.StandaloneDesignEnabled() {
+		if examinationPath == "" || examinationDigest == "" || config.Examination == nil || config.DraftRuleAnchor != nil || config.ProfileID != "installed-codex" || !config.DesignEnabled {
+			return errEnrollment
+		}
+		config.StandaloneReview = engineerCli.ReviewStandalone
+	}
 	ready := os.NewFile(4, "syseng-broker-ready")
 	if ready == nil {
 		return errors.New("broker readiness descriptor is unavailable")

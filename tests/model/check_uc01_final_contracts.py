@@ -38,6 +38,13 @@ def compare(standalone, product, owner, base, revision):
     if (f"// Base model SHA-256: {base}\n" not in product or
             f"// UC01 final review projection SHA-256: {revision}\n" not in product):
         raise ValueError("Missing separate base and final review model provenance")
+    if declaration(standalone, "StandaloneDesignStatus") != declaration(product, "StandaloneDesignStatus"):
+        raise ValueError("The standalone Design status differs from its model")
+    design = declaration(product, "DesignReply")
+    for prefix in ("contractbase.", "contractsSysengBrokerDesignControl."):
+        design = design.replace(prefix, "")
+    if declaration(standalone, "DesignReply") != design:
+        raise ValueError("The integrated Design reply differs from its model")
     for name in ("UC01Decision", "UC01FinalOffer", "UC01FeedbackKind"):
         if declaration(standalone, name) != declaration(owner, name):
             raise ValueError(f"The Design Control declaration differs for {name}")

@@ -13,7 +13,7 @@ import (
 // ForDesignReply binds the exact no-effect question or unavailable result.
 func ForDesignReply(invocationID string, reply contracts.DesignReply) (brokercontracts.StagedEffect, []byte, error) {
 	if invocationID == "" || !utf8.ValidString(invocationID) ||
-		!allowedDesignOutcome(reply) || !utf8.ValidString(reply.Reason) ||
+		reply.Standalone != nil || !allowedDesignOutcome(reply) || !utf8.ValidString(reply.Reason) ||
 		reply.Reason == "" || reply.StageEvidence != nil || reply.FinalEvidence != nil {
 		return brokercontracts.StagedEffect{}, nil, errors.New("invalid UC01 opening question publication")
 	}
@@ -30,6 +30,9 @@ func DraftUnavailable(invocationID string) (contracts.DesignReply, brokercontrac
 // ForManagedDraft also admits an already authorized failure display. The
 // one-use admission pins the exact bytes before checking the staged effect.
 func ForManagedDraft(id string, r contracts.DesignReply) (brokercontracts.StagedEffect, []byte, error) {
+	if r.Standalone != nil {
+		return brokercontracts.StagedEffect{}, nil, errors.New("standalone status on managed route")
+	}
 	if r.Outcome == contracts.UC01OutcomeQuestion && r.Reason == "awaiting an engineer response" {
 		return ForDesignReply(id, r)
 	}
@@ -55,3 +58,13 @@ func NameConflict(rule string, ids []string) (string, bool) {
 }
 
 var elementID = regexp.MustCompile("^[A-Za-z0-9_]+$")
+
+func ForStandaloneDesign(id string, r contracts.DesignReply) (brokercontracts.StagedEffect, []byte, error) {
+	if id == "" || r.Reason == "" || r.StageEvidence != nil || r.FinalEvidence != nil {
+		return brokercontracts.StagedEffect{}, nil, errors.New("invalid standalone result")
+	}
+	if r.Standalone == nil && r.Outcome != contracts.UC01OutcomeRejected {
+		return ForDesignReply(id, r)
+	}
+	return encodeReply(id, r)
+}
