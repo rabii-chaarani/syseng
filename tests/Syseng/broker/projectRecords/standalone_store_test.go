@@ -195,6 +195,73 @@ func TestStandaloneRevisionCanReplaceInterruptedValidation(t *testing.T) {
 	})
 }
 
+func TestStandaloneRequirementsRevisionSurvivesReopen(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "records.sqlite")
+	store, attempt, interview, config := openStandaloneFixture(t, path)
+	design := "requirements-design"
+
+	withStandaloneFence(t, store, attempt, func(ctx context.Context) error {
+		stage := func(id, parent, name, fingerprint, file, contents string, inputs []string) error {
+			revision := projectRecords.StandaloneRevision{
+				ID: id, Parent: parent, Stage: name, Fingerprint: fingerprint, Status: "validating",
+				Files: []bc.SourceFile{{Path: file, Contents: contents}}, Inputs: inputs,
+			}
+			if err := store.SaveStandalone(ctx, attempt, design, interview, parent, revision); err != nil {
+				return err
+			}
+			revision.Status, revision.Offer = "pending", "offer-"+id
+			if err := store.SaveStandalone(ctx, attempt, design, interview, id, revision); err != nil {
+				return err
+			}
+			revision.Status, revision.Reviewer = "approved", "reviewer-"+id
+			return store.SaveStandalone(ctx, attempt, design, interview, id, revision)
+		}
+		if err := stage("needs", "", "Needs", "fingerprint-needs", "Needs.sysml", "package Needs {}", nil); err != nil {
+			return err
+		}
+		if err := stage("use-cases", "needs", "Use cases", "fingerprint-use-cases", "UseCases.sysml", "package UseCases {}", []string{"needs"}); err != nil {
+			return err
+		}
+		return stage("requirements", "use-cases", "Requirements and verification planning", "fingerprint-requirements",
+			"Requirements.sysml", "package Requirements {}", []string{"needs", "use-cases"})
+	})
+
+	if err := store.Close(); err != nil {
+		t.Fatal(err)
+	}
+	reopened, err := projectRecords.OpenPolicyStore(context.Background(), path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() {
+		if err := reopened.Close(); err != nil {
+			t.Errorf("close reopened policy store: %v", err)
+		}
+	})
+	if err := reopened.ReplaceCurrentPolicies(context.Background(), []projectRecords.CurrentAttemptPolicyConfig{config}); err != nil {
+		t.Fatal(err)
+	}
+
+	withStandaloneFence(t, reopened, attempt, func(ctx context.Context) error {
+		rows, err := reopened.LoadStandalone(ctx, attempt, design)
+		if err != nil {
+			return err
+		}
+		if len(rows) != 3 {
+			t.Fatalf("reopened history has %d revisions, want 3", len(rows))
+		}
+		requirements := rows[2]
+		if requirements.ID != "requirements" || requirements.Parent != "use-cases" ||
+			requirements.Stage != "Requirements and verification planning" || requirements.Status != "approved" ||
+			requirements.Fingerprint != "fingerprint-requirements" || requirements.Reviewer != "reviewer-requirements" ||
+			len(requirements.Inputs) != 2 || requirements.Inputs[0] != "needs" || requirements.Inputs[1] != "use-cases" ||
+			len(requirements.Files) != 1 || requirements.Files[0] != (bc.SourceFile{Path: "Requirements.sysml", Contents: "package Requirements {}"}) {
+			t.Fatalf("reopened requirements revision = %+v", requirements)
+		}
+		return nil
+	})
+}
+
 func TestStandaloneRevisionPolicyRollback(t *testing.T) {
 	store, attempt, interview, _ := openStandaloneFixture(t, filepath.Join(t.TempDir(), "records.sqlite"))
 	t.Cleanup(func() {

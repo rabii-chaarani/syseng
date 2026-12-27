@@ -52,8 +52,8 @@ func statusReply(id string, head st.Revision, next string) api.DesignReply {
 	case "approved":
 		r.Outcome = api.UC01OutcomeAccepted
 		r.Reason = "Engineer approved " + head.Stage + ". Next stage: " + next + "."
-		if head.Stage == "Use cases" {
-			r.Reason += " This pilot stops after Use cases."
+		if head.Stage == "Requirements and verification planning" {
+			r.Reason += " This pilot stops after Requirements and verification planning."
 		}
 	}
 	return r
@@ -137,7 +137,7 @@ func (s Standalone) submitDraft(ctx context.Context, id string, needs api.UC01Ca
 		return statusReply(id, head, next), nil
 	}
 	recheck := exact && head.Status == "validating" && d.BaseRevision == "validate:"+head.ID
-	if (!recheck && d.BaseRevision != base) || d.StageName != next || len(inputs) >= 2 {
+	if (!recheck && d.BaseRevision != base) || d.StageName != next || len(inputs) >= 3 {
 		return rejectDraft("Read the current design status before submitting this stage."), nil
 	}
 	for _, f := range files {

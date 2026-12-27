@@ -18,6 +18,9 @@ func TestStandaloneRevisionFlow(t *testing.T) {
 	var rows []st.Revision
 	votes := 0
 	decision := ""
+	var stage3Validated []bc.SourceFile
+	var stage3ReviewStage, stage3ReviewRevision, stage3ReviewFingerprint string
+	var stage3ReviewFiles []bc.SourceFile
 	s := Standalone{
 		Project: "pilot",
 		Read:    func(context.Context, string) ([]st.Revision, error) { return append([]st.Revision(nil), rows...), nil },
@@ -33,13 +36,20 @@ func TestStandaloneRevisionFlow(t *testing.T) {
 			return nil
 		},
 		Validate: func(ctx context.Context, files []bc.SourceFile) ([]string, error) {
+			if len(files) > 0 && files[len(files)-1].Path == "Requirements.sysml" {
+				stage3Validated = append([]bc.SourceFile(nil), files...)
+			}
 			if files[len(files)-1].Contents == "package Bad {}" {
 				return []string{"invalid"}, nil
 			}
 			return nil, nil
 		},
-		Review: func(context.Context, string, string, string, string, []bc.SourceFile) (string, error) {
+		Review: func(_ context.Context, _ string, stage, revision, fingerprint string, files []bc.SourceFile) (string, error) {
 			votes++
+			if stage == standaloneStages[2] {
+				stage3ReviewStage, stage3ReviewRevision, stage3ReviewFingerprint = stage, revision, fingerprint
+				stage3ReviewFiles = append([]bc.SourceFile(nil), files...)
+			}
 			return decision, nil
 		},
 	}
@@ -108,10 +118,69 @@ func TestStandaloneRevisionFlow(t *testing.T) {
 	oldApproved := rows[3]
 	request.Draft.StageName = standaloneStages[2]
 	request.Draft.BaseRevision = oldApproved.ID
-	request.Draft.Files[0] = bc.SourceFile{Path: "Architecture.sysml", Contents: "package Architecture {}"}
-	if r, e := s.Submit(t.Context(), request); e != nil || r.Outcome != api.UC01OutcomeRejected || len(rows) != 4 {
-		t.Error("unqualified stage advanced")
+	request.Draft.Files[0] = bc.SourceFile{Path: "Requirements.sysml", Contents: "package Bad {}"}
+	stage2Votes := votes
+	run("failed")
+	failedDraft := request.Draft
+	request.Draft = nil
+	failedStatus, e := s.Submit(t.Context(), request)
+	request.Draft = failedDraft
+	if e != nil || failedStatus.Standalone == nil || len(failedStatus.Standalone.Findings) != 1 ||
+		failedStatus.Standalone.Findings[0] != "invalid" || votes != stage2Votes || len(rows) != 5 {
+		t.Fatal("invalid requirements draft was offered")
 	}
+
+	request.Draft.BaseRevision = rows[4].ID
+	request.Draft.Files[0].Contents = "package Requirements {}"
+	decision = ""
+	run("pending")
+	if votes != stage2Votes+1 || len(rows) != 6 || len(stage3Validated) != 3 ||
+		stage3Validated[0].Path != "Needs.sysml" || stage3Validated[1].Path != "UseCases.sysml" ||
+		stage3Validated[2].Path != "Requirements.sysml" {
+		t.Fatal("requirements validation omitted approved inputs")
+	}
+
+	review := "review:" + rows[5].ID
+	offer := rows[5].Offer
+	request.Draft.BaseRevision = "review:stale"
+	if r, e := s.Submit(t.Context(), request); e != nil || r.Outcome != api.UC01OutcomeRejected || votes != stage2Votes+1 || rows[5].Offer != offer {
+		t.Fatal("stale requirements review changed state")
+	}
+
+	decision = "withheld"
+	request.Draft.BaseRevision = review
+	run("withheld")
+	if votes != stage2Votes+2 {
+		t.Fatal("withheld requirements decision advanced")
+	}
+	request.Draft.BaseRevision = rows[5].ID
+	request.Draft.Files[0].Contents = "package CorrectedRequirements {}"
+	decision = "approved"
+	run("approved")
+	if votes != stage2Votes+3 || len(rows) != 7 {
+		t.Fatal("corrected requirements draft was not approved")
+	}
+	stage3 := rows[6]
+	if len(stage3.Inputs) != 2 || stage3.Inputs[0] != rows[2].ID || stage3.Inputs[1] != rows[3].ID ||
+		stage3ReviewStage != stage3.Stage || stage3ReviewRevision != stage3.ID ||
+		stage3ReviewFingerprint != stage3.Fingerprint || len(stage3ReviewFiles) != 1 ||
+		stage3ReviewFiles[0] != stage3.Files[0] {
+		t.Fatal("requirements approval was not bound to its exact draft and approved inputs")
+	}
+
+	request.Draft.StageName = standaloneStages[3]
+	request.Draft.BaseRevision = stage3.ID
+	request.Draft.Files[0] = bc.SourceFile{Path: "Behaviour.sysml", Contents: "package Behaviour {}"}
+	if r, e := s.Submit(t.Context(), request); e != nil || r.Outcome != api.UC01OutcomeRejected || len(rows) != 7 || votes != stage2Votes+3 {
+		t.Error("later stage advanced during the requirements slice")
+	}
+	afterStage3 := request.Draft
+	request.Draft = nil
+	status, e := s.Submit(t.Context(), request)
+	if e != nil || status.Standalone == nil || status.Standalone.NextStage != standaloneStages[3] {
+		t.Fatalf("approved model sequence not reported after requirements: %+v %v", status, e)
+	}
+	request.Draft = afterStage3
 	rows = rows[:1]
 	request.Draft.StageName = "Needs"
 	request.Draft.BaseRevision = rows[0].ID
