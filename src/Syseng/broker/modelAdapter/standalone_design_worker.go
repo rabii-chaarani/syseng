@@ -15,6 +15,11 @@ import (
 // ValidateStandaloneDesign validates supplied SysML bytes in a private workspace
 // with the pinned OpenSysML worker. Source order is preserved for resolution.
 func ValidateStandaloneDesign(ctx context.Context, sysml, scratch string, files []bc.SourceFile) ([]string, error) {
+	return ValidateStandaloneStage(ctx, sysml, scratch, files, false)
+}
+
+// ValidateStandaloneStage checks the assembled architecture once it is in scope.
+func ValidateStandaloneStage(ctx context.Context, sysml, scratch string, files []bc.SourceFile, architecture bool) ([]string, error) {
 	if ctx == nil {
 		return nil, errors.New("standalone design validation requires a context")
 	}
@@ -36,10 +41,10 @@ func ValidateStandaloneDesign(ctx context.Context, sysml, scratch string, files 
 	if err != nil {
 		return nil, err
 	}
-	return validateStandaloneDesignWorkspace(ctx, tool, scratchRoot, files, paths)
+	return validateStandaloneDesignWorkspace(ctx, tool, scratchRoot, files, paths, architecture)
 }
 
-func validateStandaloneDesignWorkspace(ctx context.Context, tool, scratch string, files []bc.SourceFile, paths []string) (findings []string, err error) {
+func validateStandaloneDesignWorkspace(ctx context.Context, tool, scratch string, files []bc.SourceFile, paths []string, architecture bool) (findings []string, err error) {
 	workspace, err := os.MkdirTemp(scratch, "standalone-design-")
 	if err != nil {
 		return nil, fmt.Errorf("create standalone design workspace: %w", err)
@@ -88,5 +93,17 @@ func validateStandaloneDesignWorkspace(ctx context.Context, tool, scratch string
 	if runErr != nil {
 		return nil, errors.New(commandFailure("OpenSysML standalone design validation", stderr, runErr))
 	}
-	return []string{}, nil
+	if !architecture {
+		return []string{}, nil
+	}
+	diagnostics, err := architectureChecks(ctx, workspace, tool, sources)
+	if err != nil {
+		return nil, err
+	}
+	if diagnostics != nil {
+		for _, finding := range diagnostics.Entries {
+			findings = append(findings, finding.Text+": "+*finding.SourceLocation)
+		}
+	}
+	return findings, nil
 }

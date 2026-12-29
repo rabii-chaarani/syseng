@@ -97,7 +97,7 @@ func validateStandaloneSave(
 	}
 
 	head := records[len(records)-1]
-	if expected != head.Revision.ID {
+	if !matchesStandaloneHead(head.Revision, expected, next) {
 		return false, head.Revision.ID, staleStandalone("expected revision does not match current head")
 	}
 	if head.Design != design || head.Profile != attempt.ProfileId || !sameStandaloneInterview(head.Interview, interview) {
@@ -125,6 +125,24 @@ func validateStandaloneSave(
 		return false, head.Revision.ID, errors.New("standalone revision does not match the next approved stage")
 	}
 	return true, head.Revision.ID, nil
+}
+
+// Later retries must still own the observed state when the write fence is held.
+func matchesStandaloneHead(head StandaloneRevision, expected string, next StandaloneRevision) bool {
+	if len(head.Inputs) < 3 || head.Stage != next.Stage {
+		return expected == head.ID
+	}
+	if next.ID == head.ID {
+		return expected == head.ID && !(head.Status == "pending" && next.Status == "pending")
+	}
+	if !slices.Equal(head.Files, next.Files) {
+		return expected == head.ID
+	}
+	if next.Fingerprint != head.Fingerprint || !slices.Equal(next.Inputs, head.Inputs) {
+		return false
+	}
+	return head.Status == "pending" && expected == "review:"+head.ID ||
+		head.Status == "validating" && expected == "validate:"+head.ID
 }
 
 func sameStandaloneRevisionBasis(current, next StandaloneRevision) bool {

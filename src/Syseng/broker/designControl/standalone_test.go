@@ -7,6 +7,7 @@ import (
 	bc "github.com/rabii-chaarani/syseng/src/Syseng/broker/contracts"
 	st "github.com/rabii-chaarani/syseng/src/Syseng/broker/internal/standalone"
 	api "github.com/rabii-chaarani/syseng/src/Syseng/contracts"
+	"strings"
 	"testing"
 )
 
@@ -25,7 +26,7 @@ func TestStandaloneRevisionFlow(t *testing.T) {
 		Project: "pilot",
 		Read:    func(context.Context, string) ([]st.Revision, error) { return append([]st.Revision(nil), rows...), nil },
 		Save: func(_ context.Context, _ string, _ api.UC01CapturedNeeds, expected string, r st.Revision) error {
-			if len(rows) > 0 && rows[len(rows)-1].ID != expected {
+			if len(rows) > 0 && rows[len(rows)-1].ID != strings.TrimPrefix(strings.TrimPrefix(expected, "review:"), "validate:") {
 				return errors.New("stale")
 			}
 			if r.ID == expected {
@@ -171,9 +172,6 @@ func TestStandaloneRevisionFlow(t *testing.T) {
 	request.Draft.StageName = standaloneStages[3]
 	request.Draft.BaseRevision = stage3.ID
 	request.Draft.Files[0] = bc.SourceFile{Path: "Behaviour.sysml", Contents: "package Behaviour {}"}
-	if r, e := s.Submit(t.Context(), request); e != nil || r.Outcome != api.UC01OutcomeRejected || len(rows) != 7 || votes != stage2Votes+3 {
-		t.Error("later stage advanced during the requirements slice")
-	}
 	afterStage3 := request.Draft
 	request.Draft = nil
 	status, e := s.Submit(t.Context(), request)
@@ -181,6 +179,54 @@ func TestStandaloneRevisionFlow(t *testing.T) {
 		t.Fatalf("approved model sequence not reported after requirements: %+v %v", status, e)
 	}
 	request.Draft = afterStage3
+	decision = ""
+	check := s.Validate
+	s.Validate = func(context.Context, []bc.SourceFile) ([]string, error) { return nil, errors.New("interrupted") }
+	if _, err := s.Submit(t.Context(), request); err == nil {
+		t.Fatal("lost worker interruption")
+	}
+	interrupted := rows[len(rows)-1]
+	s.Validate = check
+	request.Draft.BaseRevision = "validate:" + interrupted.ID
+	run("pending")
+	pending := rows[len(rows)-1]
+	if interrupted.Status != "validating" || pending.ID == interrupted.ID || pending.Parent != interrupted.ID || pending.Fingerprint != interrupted.Fingerprint || votes != stage2Votes+4 {
+		t.Fatal("later recovery lost the interrupted draft or repeated review")
+	}
+	request.Draft.BaseRevision = "review:" + pending.ID
+	s.Validate = func(_ context.Context, files []bc.SourceFile) ([]string, error) {
+		if len(files) != 4 || files[2] != stage3.Files[0] || files[3] != pending.Files[0] {
+			t.Fatal("recheck omitted approved inputs or changed draft")
+		}
+		return []string{"requiredApis: ComponentA"}, nil
+	}
+	before := votes
+	run("failed")
+	failed := rows[len(rows)-1]
+	if votes != before || failed.ID == pending.ID || failed.Parent != pending.ID || failed.Fingerprint != pending.Fingerprint || len(failed.Findings) != 1 {
+		t.Fatal("failed recheck left the old offer current or lost the finding")
+	}
+	s.Validate = check
+	if r, err := s.Submit(t.Context(), request); err != nil || r.Outcome != api.UC01OutcomeRejected || votes != before {
+		t.Fatal("stale offer was replayed")
+	}
+	request.Draft.BaseRevision = failed.ID
+	request.Draft.Files[0].Contents = "package Revised {}"
+	run("pending")
+	decision = "approved"
+	request.Draft.BaseRevision = "review:" + rows[len(rows)-1].ID
+	run("approved")
+	request.Draft.StageName = standaloneStages[4]
+	request.Draft.BaseRevision = rows[len(rows)-1].ID
+	request.Draft.Files[0] = bc.SourceFile{Path: "Verification.sysml", Contents: "package Verification {}"}
+	run("approved")
+	request.Draft.StageName = "Final validation"
+	request.Draft.BaseRevision = rows[len(rows)-1].ID
+	request.Draft.Files[0] = bc.SourceFile{Path: "Final.sysml", Contents: "package Final {}"}
+	before = votes
+	if r, err := s.Submit(t.Context(), request); err != nil || r.Outcome != api.UC01OutcomeRejected || votes != before {
+		t.Fatal("ordinary draft reached final review")
+	}
 	rows = rows[:1]
 	request.Draft.StageName = "Needs"
 	request.Draft.BaseRevision = rows[0].ID
@@ -196,6 +242,9 @@ func TestStandaloneRevisionFlow(t *testing.T) {
 	decision = ""
 	run("pending")
 	current := rows[len(rows)-1]
+	if current.Parent != rows[1].ID || current.ID == rows[1].ID || current.Fingerprint != rows[1].Fingerprint {
+		t.Fatal("validation recovery lost draft identity or interrupted history")
+	}
 	request.Draft.BaseRevision = "review:" + current.ID
 	oldSave := s.Save
 	s.Save = func(ctx context.Context, id string, info api.UC01CapturedNeeds, expected string, r st.Revision) error {

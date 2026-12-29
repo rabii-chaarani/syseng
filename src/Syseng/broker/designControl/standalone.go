@@ -52,8 +52,8 @@ func statusReply(id string, head st.Revision, next string) api.DesignReply {
 	case "approved":
 		r.Outcome = api.UC01OutcomeAccepted
 		r.Reason = "Engineer approved " + head.Stage + ". Next stage: " + next + "."
-		if head.Stage == "Requirements and verification planning" {
-			r.Reason += " This pilot stops after Requirements and verification planning."
+		if next == "Final validation" {
+			r.Reason += " Completion is blocked until a separate final review is available."
 		}
 	}
 	return r
@@ -115,15 +115,18 @@ func (s Standalone) submitDraft(ctx context.Context, id string, needs api.UC01Ca
 	}
 	files := slices.Clone([]bc.SourceFile(d.Files))
 	exact := d.StageName == head.Stage && slices.Equal(files, head.Files)
-	if strings.HasPrefix(d.BaseRevision, "review:") {
+	reoffer := strings.HasPrefix(d.BaseRevision, "review:")
+	if reoffer {
 		if !exact || head.Status != "pending" || d.BaseRevision != "review:"+head.ID {
 			return rejectDraft("That review is no longer current."), nil
 		}
-		head.Offer = rand.Text()
-		if err := s.Save(ctx, id, needs, head.ID, head); err != nil {
-			return api.DesignReply{}, err
+		if len(inputs) < 3 {
+			head.Offer = rand.Text()
+			if err := s.Save(ctx, id, needs, head.ID, head); err != nil {
+				return api.DesignReply{}, err
+			}
+			return s.review(ctx, id, needs, head, len(inputs))
 		}
-		return s.review(ctx, id, needs, head, len(inputs))
 	}
 	base := head.ID
 	if base == "" {
@@ -137,7 +140,10 @@ func (s Standalone) submitDraft(ctx context.Context, id string, needs api.UC01Ca
 		return statusReply(id, head, next), nil
 	}
 	recheck := exact && head.Status == "validating" && d.BaseRevision == "validate:"+head.ID
-	if (!recheck && d.BaseRevision != base) || d.StageName != next || len(inputs) >= 3 {
+	if next == "Final validation" {
+		return rejectDraft("Final validation requires a separate final review."), nil
+	}
+	if (!recheck && !reoffer && d.BaseRevision != base) || d.StageName != next {
 		return rejectDraft("Read the current design status before submitting this stage."), nil
 	}
 	for _, f := range files {
@@ -149,7 +155,11 @@ func (s Standalone) submitDraft(ctx context.Context, id string, needs api.UC01Ca
 	}
 	rev := st.Revision{ID: rand.Text(), Parent: head.ID, Stage: next, Status: "validating", Files: files, Inputs: inputs,
 		Fingerprint: designDigest([]any{id, next, inputs, files})}
-	if err := s.Save(ctx, id, needs, head.ID, rev); err != nil {
+	expected := head.ID
+	if len(inputs) >= 3 && (recheck || reoffer) {
+		expected = d.BaseRevision
+	}
+	if err := s.Save(ctx, id, needs, expected, rev); err != nil {
 		return api.DesignReply{}, err
 	}
 	findings, err := s.Validate(ctx, append(approved, files...))

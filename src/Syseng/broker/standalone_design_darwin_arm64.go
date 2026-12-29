@@ -50,11 +50,14 @@ func (routes nativeGoSourceRoutes) runStandalone(ctx context.Context, p *gateway
 		}
 		return e
 	}
+	request := call.Request.(api.DesignCall)
 	design.Validate = func(c context.Context, files []bc.SourceFile) ([]string, error) {
 		if e := effect(writer.beforeWrite); e != nil {
 			return nil, e
 		}
-		return adapter.ValidateStandaloneDesign(c, routes.providers.sysml, routes.providers.scratchParent, files)
+		stages := st.Stages()
+		architecture := request.Draft.StageName == stages[3] || request.Draft.StageName == stages[4]
+		return adapter.ValidateStandaloneStage(c, routes.providers.sysml, routes.providers.scratchParent, files, architecture)
 	}
 	design.Review = func(c context.Context, project, stage, revision, fp string, files []bc.SourceFile) (string, error) {
 		if e := effect(writer.beforeWrite); e != nil {
@@ -62,7 +65,7 @@ func (routes nativeGoSourceRoutes) runStandalone(ctx context.Context, p *gateway
 		}
 		return routes.reviewer(c, project, stage, revision, fp, files)
 	}
-	reply, err := design.Submit(ctx, call.Request.(api.DesignCall))
+	reply, err := design.Submit(ctx, request)
 	if errors.Is(err, pr.ErrStandaloneStale) {
 		reply = api.DesignReply{Outcome: api.UC01OutcomeRejected, Reason: "The design has changed. Read its status before trying again."}
 	} else if err != nil {

@@ -222,8 +222,60 @@ func TestStandaloneRequirementsRevisionSurvivesReopen(t *testing.T) {
 		if err := stage("use-cases", "needs", "Use cases", "fingerprint-use-cases", "UseCases.sysml", "package UseCases {}", []string{"needs"}); err != nil {
 			return err
 		}
-		return stage("requirements", "use-cases", "Requirements and verification planning", "fingerprint-requirements",
-			"Requirements.sysml", "package Requirements {}", []string{"needs", "use-cases"})
+		if err := stage("requirements", "use-cases", "Requirements and verification planning", "fingerprint-requirements",
+			"Requirements.sysml", "package Requirements {}", []string{"needs", "use-cases"}); err != nil {
+			return err
+		}
+		r := projectRecords.StandaloneRevision{ID: "design", Parent: "requirements", Stage: "Behaviour, architecture and interfaces", Status: "validating", Fingerprint: "fp", Files: []bc.SourceFile{{Path: "Design.sysml", Contents: "package Design {}"}}, Inputs: []string{"needs", "use-cases", "requirements"}}
+		save := func(expected string, next projectRecords.StandaloneRevision) error {
+			return store.SaveStandalone(ctx, attempt, design, interview, expected, next)
+		}
+		stale := func(expected string, next projectRecords.StandaloneRevision) {
+			t.Helper()
+			if err := save(expected, next); !errors.Is(err, projectRecords.ErrStandaloneStale) {
+				t.Fatalf("expected stale %s, got %v", expected, err)
+			}
+		}
+		if err := save(r.Parent, r); err != nil {
+			return err
+		}
+		retry := r
+		retry.Parent, retry.ID = r.ID, "recheck"
+		if err := save("validate:"+r.ID, retry); err != nil {
+			return err
+		}
+		r.Status, r.Offer = "pending", "old"
+		stale(r.ID, r)
+		fresh := retry
+		fresh.ID, fresh.Parent = "fresh", retry.ID
+		retry.Status, retry.Offer = "pending", "current"
+		if err := save(retry.ID, retry); err != nil {
+			return err
+		}
+		stale("validate:"+retry.ID, fresh)
+		stale(retry.ID, fresh)
+		rotation := retry
+		rotation.Offer = "other"
+		stale(retry.ID, rotation)
+		if err := save("review:"+retry.ID, fresh); err != nil {
+			return err
+		}
+		retry.Status, retry.Reviewer = "approved", "engineer"
+		stale(retry.ID, retry)
+		retry.Status = "withheld"
+		stale(retry.ID, retry)
+		late := fresh
+		late.ID, late.Parent = "late", fresh.ID
+		fresh.Status, fresh.Offer = "pending", "latest"
+		if err := save(fresh.ID, fresh); err != nil {
+			return err
+		}
+		fresh.Status, fresh.Reviewer = "withheld", "engineer"
+		if err := save(fresh.ID, fresh); err != nil {
+			return err
+		}
+		stale("review:"+fresh.ID, late)
+		return nil
 	})
 
 	if err := store.Close(); err != nil {
@@ -247,8 +299,8 @@ func TestStandaloneRequirementsRevisionSurvivesReopen(t *testing.T) {
 		if err != nil {
 			return err
 		}
-		if len(rows) != 3 {
-			t.Fatalf("reopened history has %d revisions, want 3", len(rows))
+		if len(rows) != 6 || rows[5].Status != "withheld" {
+			t.Fatalf("reopened history has %d revisions, want 6 ending in withheld", len(rows))
 		}
 		requirements := rows[2]
 		if requirements.ID != "requirements" || requirements.Parent != "use-cases" ||

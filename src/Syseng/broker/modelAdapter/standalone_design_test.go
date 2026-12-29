@@ -62,6 +62,7 @@ func TestValidateStandaloneDesignUsesPinnedWorker(t *testing.T) {
 		file    bc.SourceFile
 		invalid bool
 	}{
+		{name: "early draft without architecture checks", file: bc.SourceFile{Path: "Draft.sysml", Contents: "package Example { part def A; port def P; dependency missing from A to P; }"}},
 		{name: "valid ordered sources", file: bc.SourceFile{Path: "draft/UC01_design.sysml", Contents: "package DraftUC01 { part def NewDesign; }"}},
 		{name: "rejected source", file: bc.SourceFile{Path: "draft/rejected.sysml", Contents: "package Broken { part def } sensitive-canary-token"}, invalid: true},
 	} {

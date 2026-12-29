@@ -12,6 +12,7 @@ import (
 	api "github.com/rabii-chaarani/syseng/src/Syseng/contracts"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 )
@@ -102,5 +103,41 @@ func TestStandaloneNativeRestart(t *testing.T) {
 	draft.StageName = resumed.NextStage
 	draft.BaseRevision = resumed.Revision
 	draft.Files[0] = bc.SourceFile{Path: "Cases.sysml", Contents: "package Cases { part reviewer : Example::Developer; }"}
-	run("approved")
+	cases := run("approved")
+	draft.StageName, draft.BaseRevision = cases.NextStage, cases.Revision
+	draft.Files[0] = bc.SourceFile{Path: "Requirements.sysml", Contents: "package Spec { requirement evidence; }"}
+	requirements := run("approved")
+	for _, defect := range []struct{ rule, source, element string }{
+		{"componentCycles", "part def ComponentB; dependency ab from ComponentA to ComponentB; dependency ba from ComponentB to ComponentA;", "ComponentB"},
+		{"requiredApis", "port def Required; dependency api from ComponentA to Required;", "Required"},
+	} {
+		draft.StageName, draft.BaseRevision = requirements.NextStage, requirements.Revision
+		draft.Files[0] = bc.SourceFile{Path: "Design.sysml", Contents: "package Design { part def ComponentA; " + defect.source + " }"}
+		before := count
+		failure := run("failed")
+		message := strings.Join(failure.Findings, " ")
+		if count != before || !strings.Contains(message, defect.rule) || !strings.Contains(message, "ComponentA") || !strings.Contains(message, defect.element) {
+			t.Fatalf("wrong architecture finding or premature review: %v", failure)
+		}
+		draft.BaseRevision = failure.Revision
+		draft.Files[0].Contents = "package Design { port def Required; part def ComponentA { port p : Required; } dependency api from ComponentA to Required; }"
+		vote = "withheld"
+		if defect.rule == "requiredApis" {
+			vote = "approved"
+		}
+		corrected := run(vote)
+		if count != before+1 || corrected.Fingerprint == failure.Fingerprint {
+			t.Fatal("correction did not get a fresh review")
+		}
+		requirements = corrected
+	}
+	draft.StageName, draft.BaseRevision = requirements.NextStage, requirements.Revision
+	draft.Files[0] = bc.SourceFile{Path: "VerificationCases.sysml", Contents: "package Checks { verification def VerifyEvidence { objective { verify Spec::evidence; } } }"}
+	verification := run("approved")
+	call.Draft = nil
+	before := count
+	got := run("approved")
+	if got.DesignId != approved.DesignId || got.Revision != verification.Revision || got.Fingerprint != verification.Fingerprint || got.NextStage != "Final validation" || count != before {
+		t.Fatal("restart lost the approved verification stage or replayed a review")
+	}
 }
