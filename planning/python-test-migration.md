@@ -55,5 +55,5 @@ Run the [managed harness](../tests/Syseng/broker/managed/README.md) on Darwin ar
 | verify_renewal.py | renewal | 8 |
 | verify_needs.py | needs | 23 |
 
-Both owner executables returned 2 for count zero and a Linux target. The native Go binary requires cgo. Use a built binary to observe usage exits since go run maps nonzero exits to 1.
+Both owner executables returned 2 for count zero and a Linux target. Both owner runs with CGO_ENABLED=0 and no race flag passed the same 35 events. Race runs require cgo. Use a built binary to observe usage exits since go run maps nonzero exits to 1.
 The original renewal test failed compilation because the lease swap now takes optional N1 metadata. Commit d40b895 passes nil for this fixture's legacy activation table. Both renewal runs used the pinned codebaseGraph Git directory after the fix. These are disposable development controls only.

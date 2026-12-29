@@ -29,9 +29,9 @@ func main() {
 		flag.Usage()
 		os.Exit(2)
 	}
-	platform, err := exec.Command("go", "env", "GOOS", "GOARCH", "CGO_ENABLED").Output()
-	if err != nil || string(platform) != "darwin\narm64\n1\n" {
-		fmt.Fprintln(os.Stderr, "the native interview requires Darwin arm64 with cgo")
+	platform, err := exec.Command("go", "env", "GOOS", "GOARCH").Output()
+	if err != nil || string(platform) != "darwin\narm64\n" {
+		fmt.Fprintln(os.Stderr, "the native interview requires Darwin arm64")
 		os.Exit(2)
 	}
 	if err := run(*suite, *race, *count); err != nil {
