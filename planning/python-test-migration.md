@@ -252,3 +252,9 @@ TMPDIR=/private/tmp go test -tags syseng_native_go_test -count=1 -json ./tests/S
 ```
 
 The original and Go runs used the same binary SHA-256 `e6e4a66e9a6e6805c0f88125c2d42cdaa49b0a7d0185812224fa9f978ca0a5d6`. All 46 decoded RPC replies matched in order. TestNativeDesignRoute covered disabled, discovery, denied, allowed and draft with 22 replies. Each subtest passed once without skips, including an isolated build of the route and harness alone. TestNativeDesignEffects replaces verify_native_design_effects.py with ten replies and TestNativeCompleteInterview replaces verify_native_complete_interview.py with fourteen. The refusal and observation controls reject empty or false errors and absent, malformed, mismatched and duplicated attempts. The route's Python source remains in the historical pin until the independent transition conditions are met.
+
+## Examination client comparison
+
+`go test -count=1 ./tests/Syseng/nativeGo/examination` runs an offline app-server fixture and checks citations with the real Git executable on a synthetic commit. The Go candidate and verify_codex_examination.py matched stdout, exit status and session counts for ten paired cases. The two discovery formats passed. Missing tools or server, changed citations, RPC errors, null errors, invalid or missing receipts and loss of a tool on restart failed.
+
+Keep the original qualification active. The network-denied local app-server run verified three citations and rediscovered the tools, then the nested macOS validation sandbox refused startup. The first Go integration run failed to parse the tool dictionary. Offline tests now cover that response, but the revised client has no live qualification. No receipt from a synthetic app-server establishes live validation.
