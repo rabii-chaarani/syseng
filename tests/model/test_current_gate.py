@@ -21,15 +21,17 @@ class CurrentGateTest(unittest.TestCase):
         self.assertFalse(trace.use_current_evidence("f" * 64, False))
 
     def test_public_projection_and_unrelated_generated_bytes_are_pinned(self):
-        for file in ("src/Syseng/contracts/types.gen.go", "src/Syseng/internal/contractbase/types.gen.go"):
+        for file, suffix in (("src/Syseng/contracts/types.gen.go", b"\n"),
+                             ("src/Syseng/internal/contractbase/types.gen.go", b"\n"),
+                             (current.PUBLIC, b" "), (current.BROKER, b" ")):
             original = current.verifier.read
 
             def changed(root, name):
                 data = original(root, name)
-                return data + b"\n" if name == file else data
+                return data + suffix if name == file else data
 
             with self.subTest(file=file), patch.object(current.verifier, "read", changed):
-                with self.assertRaisesRegex(ValueError, "changed evidence"):
+                with self.assertRaisesRegex(ValueError, "changed evidence: " + file):
                     current.installed(current.ROOT)
 
     def test_changed_guard_with_intact_site_keys_refused_before_any_witness(self):

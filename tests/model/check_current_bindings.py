@@ -19,8 +19,6 @@ import owner_evidence
 import check_uc12_execution as uc12_execution
 from check_owner_actions import assess_owners, CASES, OWNER_INPUTS, RECORDS
 from check_traceability import action_package, model_digest, name, provider_sites, verification_packages
-from check_uc01_final_contracts import compare, declaration
-import check_uc12_contracts as uc12
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "planning"))
@@ -39,9 +37,11 @@ HISTORY = "c7bb70e7712af755244af3d30b0e27f493878a6a824268c44610cdd4994a7a10"
 
 
 CURRENT_MODEL = "14333fddf17fd249c97500979a5e8cf7f789878049681a92afbdaa040ca57ffa"
+PUBLIC = "src/Syseng/contracts/types.gen.go"
+BROKER = "src/Syseng/broker/contracts/types.gen.go"
 PROJECTIONS = {
-    uc12.PUBLIC: "c9fa6b03844343c6e156cd092a32ff96e70a15ebd9cac131b149fcb9292704de",
-    uc12.BROKER: "49b05be0b3ed0a8f116b8f0861f3e2246edbd9321005d0e227557c1cde683b91",
+    PUBLIC: "c9fa6b03844343c6e156cd092a32ff96e70a15ebd9cac131b149fcb9292704de",
+    BROKER: "49b05be0b3ed0a8f116b8f0861f3e2246edbd9321005d0e227557c1cde683b91",
 }
 
 
@@ -53,21 +53,21 @@ def require_snapshot(root, revision, sources):
 def verify_projection(root, model, components, revision, base, go):
     catalog = Catalog(model, components, {}, resolve_connections(model, components))
     gofmt = go.with_name("gofmt")
-    rendered = {"/".join(path): uc12.formatted(gofmt, text)
+    rendered = {"/".join(path): text
                 for path, text in catalog.render(revision) if "/".join(path) in PROJECTIONS}
     if not any(name(e) == "SysengUC12Interface::ChangeImpactEvidenceDispatch::completedBaseScope"
                for e in model.elements.values()):
         raise ValueError("Missing UC12 specialized dispatch base scope")
     historical = json.loads(checked_bytes(root, verifier.MANIFEST, HISTORY))
-    for path, expected in PROJECTIONS.items():
-        prior = uc12.PUBLIC_BASE if path == uc12.PUBLIC else historical["files"][path]
-        uc12.verify(gofmt, path, checked_bytes(root, path, expected).decode(), rendered[path], revision, prior)
-    public = rendered[uc12.PUBLIC]
-    if declaration(public, "ImpactPath") != declaration(verifier.read(root, uc12.IMPACT).decode(), "ImpactPath"):
-        raise ValueError("The UC12 path type differs from its Code Evidence owner")
-    owner = "src/Syseng/broker/designControl/contracts/types.gen.go"
-    compare(public, verifier.read(root, uc12.PUBLIC).decode(),
-            verifier.read(root, owner).decode(), base, revision)
+    live = {path: checked_bytes(root, path, expected).decode() for path, expected in PROJECTIONS.items()}
+    for owner in ("codeEvidence", "designControl"):
+        path = f"src/Syseng/broker/{owner}/contracts/types.gen.go"
+        live[path] = verifier.read(root, path).decode()
+    data = dict(Live=live, Rendered=rendered, Revision=revision, Base=base, BrokerBase=historical["files"][BROKER])
+    run = subprocess.run([str(go), "run", "./tests/model/projection", "--current", str(gofmt)],
+                         cwd=root, text=True, input=json.dumps(data), capture_output=True, timeout=300)
+    if run.returncode:
+        raise ValueError(run.stderr.strip())
 
 
 def current_runtime(root, revision):
