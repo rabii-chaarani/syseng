@@ -149,3 +149,7 @@ Run `go test -count=1 ./tests/model/internal/provider`. Both traceability entry 
 ## Generated binding verifier
 
 `go test -count=1 ./tests/model/gocompiler` also runs all eight test_go_binding_verifier.py cases. Both suites passed on Go 1.27.4. The seven binding rows and three unformatted source templates match the Python fixtures exactly. TestRegeneratedSites confirms the six provider sites. TestPublicationRows rejects empty, stale, duplicate and wrong-target rows. TestForgedSource, TestLinkedSource, TestRuntimeAsPublisherOutput and TestRuntimeControlFlow reject changed compiler bytes, symlinks, ownership changes and a changed runtime guard. TestPR1SourceTree rejects added source and TestRuntimeDispatch exercises the Go parser on a changed provider lookup.
+
+## Runtime provenance
+
+`go test -count=1 ./tests/model/runtimeinputs` replaces test_runtime_module_inputs.py. Five original cases and five Go cases with four byte-mutation subtests passed. They check published and UC05 alias maps by content, changed module and runtime bytes, the legacy fallback, the UC08 model/input swap and exact PR1 disposition identity. Rejections require ValueError and the fingerprint diagnostic. The two fixture helpers still used by test_current_bindings.py moved to that caller.

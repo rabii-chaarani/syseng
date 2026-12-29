@@ -1,7 +1,9 @@
 """Regression checks for the separate current-model binding diagnostic."""
 
 from copy import deepcopy
+import hashlib
 import json
+import shutil
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
@@ -68,9 +70,30 @@ class CurrentBindingsTest(unittest.TestCase):
             self.assertNotEqual(audit.input_digest(root), before)
 
 
+def runtime_fingerprint(root):
+    paths = [root / "go.mod"]
+    sums = root / "go.sum"
+    if sums.exists() or sums.is_symlink():
+        paths.append(sums)
+    for name in audit.verifier.RUNTIME_DIRECTORIES:
+        paths.extend(path for path in (root / name).rglob("*") if path.is_file())
+    fingerprint = hashlib.sha256()
+    for path in sorted(paths):
+        name = path.relative_to(root).as_posix()
+        fingerprint.update(name.encode() + b"\0" + hashlib.sha256(path.read_bytes()).digest())
+    return fingerprint.hexdigest()
+
+
+def copy_runtime_inputs(source, target):
+    shutil.copyfile(source / "go.mod", target / "go.mod")
+    if (source / "go.sum").is_file():
+        shutil.copyfile(source / "go.sum", target / "go.sum")
+    for name in audit.verifier.RUNTIME_DIRECTORIES:
+        shutil.copytree(source / name, target / name)
+
+
 class CurrentRuntimeTest(unittest.TestCase):
     def test_runtime_review_is_exclusive_to_the_current_diagnostic(self):
-        from test_runtime_module_inputs import copy_runtime_inputs, runtime_fingerprint
         from check_traceability import model_digest
         root = audit.ROOT
         revision = model_digest(root, sorted((root / "model").rglob("*.sysml")))
