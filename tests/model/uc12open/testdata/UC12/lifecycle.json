@@ -1,0 +1,152 @@
+{
+  "states": [
+    {
+      "name": "proposal",
+      "terminal": "completeReported"
+    },
+    {
+      "name": "otherRevision",
+      "terminal": "completeReported"
+    },
+    {
+      "name": "emptyScope",
+      "terminal": "completeReported"
+    },
+    {
+      "name": "unresolvedChange",
+      "terminal": "partialReported"
+    },
+    {
+      "name": "original",
+      "terminal": "partialReported"
+    },
+    {
+      "name": "clarified",
+      "terminal": "completeReported"
+    }
+  ],
+  "pins": {
+    "proposal_single": true,
+    "proposal_partial": false,
+    "proposal_direct": [
+      "A"
+    ],
+    "proposal_unresolvedTargets": [],
+    "proposal_unresolvedRelations": [],
+    "proposal_effects": [
+      "B",
+      "C"
+    ],
+    "proposal_nodes1": [
+      "A",
+      "B"
+    ],
+    "proposal_relationIds1": [
+      "ab"
+    ],
+    "proposal_nodes2": [
+      "A",
+      "B",
+      "C"
+    ],
+    "proposal_relationIds2": [
+      "ab",
+      "bc"
+    ],
+    "otherRevision_single": true,
+    "otherRevision_partial": false,
+    "otherRevision_direct": [
+      "A"
+    ],
+    "otherRevision_unresolvedTargets": [],
+    "otherRevision_unresolvedRelations": [],
+    "otherRevision_effects": [
+      "B"
+    ],
+    "otherRevision_nodes1": [
+      "A",
+      "B"
+    ],
+    "otherRevision_relationIds1": [
+      "ab"
+    ],
+    "emptyScope_single": true,
+    "emptyScope_partial": false,
+    "emptyScope_direct": [],
+    "emptyScope_unresolvedTargets": [],
+    "emptyScope_unresolvedRelations": [],
+    "emptyScope_effects": [],
+    "unresolvedChange_single": true,
+    "unresolvedChange_partial": true,
+    "unresolvedChange_direct": [],
+    "unresolvedChange_unresolvedTargets": [
+      "X"
+    ],
+    "unresolvedChange_unresolvedRelations": [],
+    "unresolvedChange_effects": [],
+    "original_single": true,
+    "original_partial": true,
+    "original_direct": [
+      "A"
+    ],
+    "original_unresolvedTargets": [],
+    "original_unresolvedRelations": [
+      "gap"
+    ],
+    "original_effects": [
+      "B",
+      "C"
+    ],
+    "original_nodes1": [
+      "A",
+      "B"
+    ],
+    "original_relationIds1": [
+      "ab"
+    ],
+    "original_nodes2": [
+      "A",
+      "B",
+      "C"
+    ],
+    "original_relationIds2": [
+      "ab",
+      "bc"
+    ],
+    "clarified_single": true,
+    "clarified_partial": false,
+    "clarified_direct": [
+      "A"
+    ],
+    "clarified_unresolvedTargets": [],
+    "clarified_unresolvedRelations": [],
+    "clarified_effects": [
+      "D",
+      "B",
+      "C"
+    ],
+    "clarified_nodes1": [
+      "A",
+      "D"
+    ],
+    "clarified_relationIds1": [
+      "gap"
+    ],
+    "clarified_nodes2": [
+      "A",
+      "B"
+    ],
+    "clarified_relationIds2": [
+      "ab"
+    ],
+    "clarified_nodes3": [
+      "A",
+      "B",
+      "C"
+    ],
+    "clarified_relationIds3": [
+      "ab",
+      "bc"
+    ]
+  }
+}

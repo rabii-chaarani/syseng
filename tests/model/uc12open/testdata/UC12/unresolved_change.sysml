@@ -1,0 +1,22 @@
+package UC12Trace {
+        private import ScalarValues::*;
+        private import SysengUC12Evidence::*;
+        private import SysengUC12Workflow::*;
+        action exercise {
+            out attribute directKeys : String[*] ordered;
+out attribute targetsMissing : String[*] ordered;
+out attribute relationsMissing : String[*] ordered;
+out attribute effects : String[*] ordered;
+            out attribute partial : Boolean;
+            first start;
+            then action call : AssessCodeChangeImpactWorkflow {
+                in item :>> submittedRepository = new RepositoryEvidence(elements = ("A", "B", "C", "Other"), relations = (new ImpactRelation(identity = "ab", origin = "A", affected = ("B"))));
+                in item :>> submittedChange = new SubmittedChange(targets = ("X"), evidencedElements = (), superseded = (), relations = ());
+            }
+            then action inspect { assign directKeys := call.report.direct;
+assign targetsMissing := call.report.unresolvedTargets;
+assign relationsMissing := call.report.unresolvedRelations;
+assign effects := call.report.downstream.effect; assign partial := call.report.incomplete; }
+            then done;
+        }
+    }

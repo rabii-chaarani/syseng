@@ -1,6 +1,8 @@
 package verificationcontrols
 
 import (
+	"github.com/rabii-chaarani/syseng/tests/model/internal/solver"
+
 	"fmt"
 	"maps"
 	"strings"
@@ -9,7 +11,7 @@ import (
 )
 
 func TestUC01ScenarioInterfaces(t *testing.T) {
-	fixture, err := template.New("scenario").Delims("[[", "]]").Parse(read(t, "testdata/UC01_scenarios.sysml.tmpl"))
+	fixture, err := template.New("scenario").Delims("[[", "]]").Parse(solver.Read(t, "testdata/UC01_scenarios.sysml.tmpl"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -20,11 +22,11 @@ func TestUC01ScenarioInterfaces(t *testing.T) {
 		t.Run(suite.name, func(t *testing.T) {
 			producer := suite.name == "producer"
 			var source strings.Builder
-			source.WriteString(read(t, "testdata/agreement.sysml.txt"))
+			source.WriteString(solver.Read(t, "testdata/agreement.sysml.txt"))
 			if err := fixture.Execute(&source, producer); err != nil {
 				t.Fatal(err)
 			}
-			names := strings.Fields(read(t, "testdata/"+suite.name+".names"))
+			names := strings.Fields(solver.Read(t, "testdata/"+suite.name+".names"))
 			if len(names) != suite.count {
 				t.Fatalf("got %d controls want %d", len(names), suite.count)
 			}
@@ -33,7 +35,7 @@ func TestUC01ScenarioInterfaces(t *testing.T) {
 				flags = append([]string{"-trace"}, flags...)
 			}
 			c := checked(t, source.String(), flags, []string{"UC01_workflow_fixtures.sysml"}, 1)[0]
-			pins := editPins(c)
+			pins := solver.Pins(c)
 			for i, name := range names {
 				t.Run(name, func(t *testing.T) {
 					if pins[fmt.Sprintf("passed%d", i+1)] != "true" {

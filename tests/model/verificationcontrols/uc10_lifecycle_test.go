@@ -1,6 +1,8 @@
 package verificationcontrols
 
 import (
+	"github.com/rabii-chaarani/syseng/tests/model/internal/solver"
+
 	"encoding/json"
 	"fmt"
 	"maps"
@@ -18,7 +20,7 @@ type linkedAttempts struct {
 
 func TestUC10Lifecycle(t *testing.T) {
 	var want linkedAttempts
-	if err := json.Unmarshal([]byte(read(t, linkedData+"lifecycle.json")), &want); err != nil || len(want.States) != 9 || len(want.Paths) != 9 {
+	if err := json.Unmarshal([]byte(solver.Read(t, linkedData+"lifecycle.json")), &want); err != nil || len(want.States) != 9 || len(want.Paths) != 9 {
 		t.Fatalf("attempt expectations: %v", err)
 	}
 	for _, mode := range []string{"exhibited", "declared", "reverse"} {
@@ -37,9 +39,9 @@ func TestUC10Lifecycle(t *testing.T) {
 				}
 			}
 			flags = append(flags, "-action", "Fixture::observe", "-advance", "3")
-			reports := checked(t, read(t, linkedData+fixture+".sysml"), flags, nil, n)
+			reports := checked(t, solver.Read(t, linkedData+fixture+".sysml"), flags, nil, n)
 			if mode == "exhibited" {
-				pins := editPins(reports[0])
+				pins := solver.Pins(reports[0])
 				if pins["firstRead"] != "true" || pins["laterRead"] != "true" {
 					t.Fatalf("exhibited replies %v", pins)
 				}
@@ -102,7 +104,7 @@ func (want linkedAttempts) checkOverlap(t *testing.T, lines []string, states []c
 	}
 	for _, state := range states {
 		i := attemptIndex(t, state.Subject, `attempt(\d+)::life`, n)
-		pins := editPins(state)
+		pins := solver.Pins(state)
 		if pins["state"] != want.States[i] || pins["reply"] != retained[i] || retained[i] == "" {
 			t.Fatalf("attempt %d retained %v", i, pins)
 		}

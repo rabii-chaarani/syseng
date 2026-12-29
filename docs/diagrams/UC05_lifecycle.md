@@ -30,4 +30,4 @@ Only the awaiting state accepts a submission. After the workflow completes, file
 
 The native traces exercise nine instances and both first-dispatch orders. Three additional submissions target occupied instances, one in each terminal state. The checks inspect all retained reply fields after every send, including earlier blocked replies alongside their corrected submissions. They verify declared dispatch order and do not measure simultaneous ingress.
 
-[Lifecycle model](../../model/behaviour/state_machines/UC05_lifecycle.sysml) · [Approved workflow diagram](UC05_workflow.md) · [Lifecycle traces](../../tests/model/check_uc05_lifecycle.py)
+[Lifecycle model](../../model/behaviour/state_machines/UC05_lifecycle.sysml) · [Approved workflow diagram](UC05_workflow.md) · [Lifecycle traces](../../tests/model/verificationcontrols/uc05_test.go)

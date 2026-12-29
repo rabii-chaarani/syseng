@@ -1,22 +1,15 @@
 package verificationcontrols
 
 import (
+	"github.com/rabii-chaarani/syseng/tests/model/internal/solver"
+
 	"fmt"
-	"os"
+
 	"path/filepath"
 	"regexp"
 	"strings"
 	"testing"
 )
-
-func read(t *testing.T, path string) string {
-	t.Helper()
-	data, err := os.ReadFile(path)
-	if err != nil {
-		t.Fatal(err)
-	}
-	return string(data)
-}
 
 func TestStage9Links(t *testing.T) {
 	definition := regexp.MustCompile(`^\s*verification\s+def\s+<'([^']+)'>`)
@@ -26,7 +19,7 @@ func TestStage9Links(t *testing.T) {
 	}
 	definitions := map[string]string{}
 	for _, path := range paths {
-		for i, line := range strings.Split(read(t, path), "\n") {
+		for i, line := range strings.Split(solver.Read(t, path), "\n") {
 			m := definition.FindStringSubmatch(line)
 			if m == nil {
 				continue
@@ -41,7 +34,7 @@ func TestStage9Links(t *testing.T) {
 		t.Fatalf("got %d definitions, want 63", len(definitions))
 	}
 	link := regexp.MustCompile("^\\[(`?)(VC-UC[\\w-]+)(`?)\\]\\(([^)]+)\\)$")
-	for _, line := range strings.Split(read(t, "../../../docs/stage-9-verification.md"), "\n") {
+	for _, line := range strings.Split(solver.Read(t, "../../../docs/stage-9-verification.md"), "\n") {
 		if !strings.Contains(line, "|") {
 			continue
 		}

@@ -16,4 +16,4 @@ flowchart TD
 
 After either diagnostic, the agent can submit a corrected model as a new invocation. Processing starts at the top and reads the corrected submission.
 
-[SysML workflow](../../model/behaviour/workflows/UC04_workflow.sysml) · [Focused execution traces](../../tests/model/check_uc04_workflow.py)
+[SysML workflow](../../model/behaviour/workflows/UC04_workflow.sysml) · [Focused execution traces](../../tests/model/verificationcontrols/uc04_workflow_test.go)

@@ -1,6 +1,8 @@
 package verificationcontrols
 
 import (
+	"github.com/rabii-chaarani/syseng/tests/model/internal/solver"
+
 	"encoding/json"
 	"fmt"
 	"reflect"
@@ -27,14 +29,14 @@ func TestUC10Workflow(t *testing.T) {
 		Steps                             []string
 		Check, Functions, Build, Criteria any
 	}
-	if err := json.Unmarshal([]byte(read(t, linkedData+"workflow.json")), &scenarios); err != nil || len(scenarios) != 14 {
+	if err := json.Unmarshal([]byte(solver.Read(t, linkedData+"workflow.json")), &scenarios); err != nil || len(scenarios) != 14 {
 		t.Fatalf("workflow expectations: %v", err)
 	}
 	for i, s := range scenarios {
 		t.Run(fmt.Sprintf("call%d", i), func(t *testing.T) {
-			source := read(t, fmt.Sprintf("%scall%d.sysml", linkedData, i))
+			source := solver.Read(t, fmt.Sprintf("%scall%d.sysml", linkedData, i))
 			c := checked(t, source, []string{"-trace", "-action", "UC10Trace::exercise"}, nil, 1)[0]
-			pins := editPins(c)
+			pins := solver.Pins(c)
 			if pins["correct"] != "true" {
 				t.Fatal("incorrect linked verification reply")
 			}

@@ -1,6 +1,8 @@
 package verificationcontrols
 
 import (
+	"github.com/rabii-chaarani/syseng/tests/model/internal/solver"
+
 	"maps"
 	"strings"
 	"testing"
@@ -15,7 +17,7 @@ func TestUC02TrustedLifecycle(t *testing.T) {
 			}
 			flags = append(flags, "-action", "UC02TrustedLifecycleControl::drive", "-advance", "33")
 			inputs := []string{uc02 + "trusted_evidence.sysml", uc02 + "trusted_settlement.sysml"}
-			c := checked(t, read(t, "../"+uc02+"trusted_lifecycle.sysml"), flags, inputs, 1)[0]
+			c := checked(t, solver.Read(t, "../"+uc02+"trusted_lifecycle.sysml"), flags, inputs, 1)[0]
 			assertTrusted(t, c, `conflictingLiveViewRejected conflictingLivePinRejected confirmedClosure failureKeptCandidate
  mismatchedInitialCandidateRejected forgedRecoveryRejected recoveredClosure retriesHeldBetweenEffects
  remainingRetriesRefusedAfterRecovery queuedRetryWaitsForCurrentEvidence queuedRetryRunsAfterConfirmedFailure
@@ -47,7 +49,7 @@ func TestUC02TrustedLifecycle(t *testing.T) {
 				t.Run(control.action, func(t *testing.T) {
 					const scope = "UC02FencedSaveRecoveryControl::"
 					flags := []string{"-trace", "-schedule", schedule, "-instantiate", scope + "original", "-instantiate", scope + "cold", "-action", scope + control.action, "-advance", "15"}
-					c := checked(t, read(t, "../"+uc02+"fenced_save_recovery.sysml"), flags, append(inputs, uc02+"trusted_lifecycle.sysml"), 1)[0]
+					c := checked(t, solver.Read(t, "../"+uc02+"fenced_save_recovery.sysml"), flags, append(inputs, uc02+"trusted_lifecycle.sysml"), 1)[0]
 					assertTrusted(t, c, control.observations, map[string]int{
 						"awaitingSubmission -> reconcilingTrustedEffect":     control.restored,
 						"evaluatingTrusted -> awaitingTrustedOutcome":        1 + control.restored,

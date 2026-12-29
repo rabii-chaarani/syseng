@@ -1,0 +1,303 @@
+{
+  "pins": {
+    "returnedFiles0": [],
+    "remainingImplementation0": [],
+    "affectedParts0": [],
+    "unresolvedDependencies0": [],
+    "blockers0": [
+      "unreadable model"
+    ],
+    "replyLanguage0": [],
+    "incomplete0": false,
+    "hasReply0": true,
+    "executionFault0": [],
+    "artifactPaths0": [],
+    "artifactContents0": [],
+    "returnedFiles1": [
+      "core.c",
+      "core.h",
+      "adapter.h"
+    ],
+    "remainingImplementation1": [
+      "adapter.h"
+    ],
+    "affectedParts1": [],
+    "unresolvedDependencies1": [],
+    "blockers1": [],
+    "replyLanguage1": [
+      "C"
+    ],
+    "incomplete1": false,
+    "hasReply1": true,
+    "executionFault1": [],
+    "artifactPaths1": [
+      "adapter.h",
+      "core.h",
+      "core.c"
+    ],
+    "artifactContents1": [
+      "int adapt(void);\n",
+      "int ready(void);\n",
+      "#include \"core.h\"\nint ready(void) { return 1; }\n"
+    ],
+    "returnedFiles2": [],
+    "remainingImplementation2": [],
+    "affectedParts2": [],
+    "unresolvedDependencies2": [],
+    "blockers2": [
+      "unusable target language"
+    ],
+    "replyLanguage2": [],
+    "incomplete2": false,
+    "hasReply2": true,
+    "executionFault2": [],
+    "artifactPaths2": [],
+    "artifactContents2": [],
+    "returnedFiles3": [
+      "main.rs"
+    ],
+    "remainingImplementation3": [],
+    "affectedParts3": [],
+    "unresolvedDependencies3": [],
+    "blockers3": [],
+    "replyLanguage3": [
+      "Rust"
+    ],
+    "incomplete3": false,
+    "hasReply3": true,
+    "executionFault3": [],
+    "artifactPaths3": [
+      "main.rs"
+    ],
+    "artifactContents3": [
+      "fn main() {}\n"
+    ],
+    "returnedFiles4": [],
+    "remainingImplementation4": [],
+    "affectedParts4": [],
+    "unresolvedDependencies4": [],
+    "blockers4": [
+      "unreadable model",
+      "unusable target language"
+    ],
+    "replyLanguage4": [],
+    "incomplete4": false,
+    "hasReply4": true,
+    "executionFault4": [],
+    "artifactPaths4": [],
+    "artifactContents4": [],
+    "returnedFiles5": [
+      "core.c",
+      "core.h",
+      "adapter.h"
+    ],
+    "remainingImplementation5": [
+      "adapter.h"
+    ],
+    "affectedParts5": [
+      "Dependent"
+    ],
+    "unresolvedDependencies5": [
+      "Protocol"
+    ],
+    "blockers5": [],
+    "replyLanguage5": [
+      "C"
+    ],
+    "incomplete5": true,
+    "hasReply5": true,
+    "executionFault5": [],
+    "artifactPaths5": [
+      "adapter.h",
+      "core.h",
+      "core.c"
+    ],
+    "artifactContents5": [
+      "int adapt(void);\n",
+      "int ready(void);\n",
+      "#include \"core.h\"\nint ready(void) { return 1; }\n"
+    ],
+    "returnedFiles6": [],
+    "remainingImplementation6": [],
+    "affectedParts6": [
+      "Dependent"
+    ],
+    "unresolvedDependencies6": [
+      "Protocol"
+    ],
+    "blockers6": [
+      "model gaps"
+    ],
+    "replyLanguage6": [],
+    "incomplete6": false,
+    "hasReply6": true,
+    "executionFault6": [],
+    "artifactPaths6": [],
+    "artifactContents6": [],
+    "returnedFiles7": [],
+    "remainingImplementation7": [],
+    "affectedParts7": [],
+    "unresolvedDependencies7": [],
+    "blockers7": [
+      "empty generation scope"
+    ],
+    "replyLanguage7": [],
+    "incomplete7": false,
+    "hasReply7": true,
+    "executionFault7": [],
+    "artifactPaths7": [],
+    "artifactContents7": [],
+    "returnedFiles8": [],
+    "remainingImplementation8": [],
+    "affectedParts8": [],
+    "unresolvedDependencies8": [],
+    "blockers8": [],
+    "replyLanguage8": [],
+    "incomplete8": false,
+    "hasReply8": false,
+    "executionFault8": [
+      "source emission is missing"
+    ],
+    "artifactPaths8": [],
+    "artifactContents8": [],
+    "returnedFiles9": [],
+    "remainingImplementation9": [],
+    "affectedParts9": [],
+    "unresolvedDependencies9": [],
+    "blockers9": [],
+    "replyLanguage9": [],
+    "incomplete9": false,
+    "hasReply9": false,
+    "executionFault9": [
+      "emitted files do not match assessed paths"
+    ],
+    "artifactPaths9": [],
+    "artifactContents9": [],
+    "returnedFiles10": [],
+    "remainingImplementation10": [],
+    "affectedParts10": [],
+    "unresolvedDependencies10": [],
+    "blockers10": [],
+    "replyLanguage10": [],
+    "incomplete10": false,
+    "hasReply10": false,
+    "executionFault10": [
+      "emitted files do not match assessed paths"
+    ],
+    "artifactPaths10": [],
+    "artifactContents10": [],
+    "returnedFiles11": [],
+    "remainingImplementation11": [],
+    "affectedParts11": [],
+    "unresolvedDependencies11": [],
+    "blockers11": [],
+    "replyLanguage11": [],
+    "incomplete11": false,
+    "hasReply11": false,
+    "executionFault11": [
+      "emitted files do not match assessed paths"
+    ],
+    "artifactPaths11": [],
+    "artifactContents11": [],
+    "returnedFiles12": [],
+    "remainingImplementation12": [],
+    "affectedParts12": [],
+    "unresolvedDependencies12": [],
+    "blockers12": [],
+    "replyLanguage12": [],
+    "incomplete12": false,
+    "hasReply12": false,
+    "executionFault12": [
+      "generator failed"
+    ],
+    "artifactPaths12": [],
+    "artifactContents12": []
+  },
+  "tracked": [
+    "assessOutputs",
+    "checkInputs",
+    "collectFiles",
+    "deliver",
+    "generateFiles",
+    "markIncomplete",
+    "reportEmissionFault",
+    "reportInputBlockers",
+    "reportZeroFiles"
+  ],
+  "paths": [
+    [
+      "checkInputs",
+      "reportInputBlockers"
+    ],
+    [
+      "checkInputs",
+      "assessOutputs",
+      "generateFiles",
+      "collectFiles",
+      "deliver"
+    ],
+    [
+      "checkInputs",
+      "reportInputBlockers"
+    ],
+    [
+      "checkInputs",
+      "assessOutputs",
+      "generateFiles",
+      "collectFiles",
+      "deliver"
+    ],
+    [
+      "checkInputs",
+      "reportInputBlockers"
+    ],
+    [
+      "checkInputs",
+      "assessOutputs",
+      "generateFiles",
+      "collectFiles",
+      "markIncomplete",
+      "deliver"
+    ],
+    [
+      "checkInputs",
+      "assessOutputs",
+      "reportZeroFiles"
+    ],
+    [
+      "checkInputs",
+      "assessOutputs",
+      "reportZeroFiles"
+    ],
+    [
+      "checkInputs",
+      "assessOutputs",
+      "generateFiles",
+      "reportEmissionFault"
+    ],
+    [
+      "checkInputs",
+      "assessOutputs",
+      "generateFiles",
+      "reportEmissionFault"
+    ],
+    [
+      "checkInputs",
+      "assessOutputs",
+      "generateFiles",
+      "reportEmissionFault"
+    ],
+    [
+      "checkInputs",
+      "assessOutputs",
+      "generateFiles",
+      "reportEmissionFault"
+    ],
+    [
+      "checkInputs",
+      "assessOutputs",
+      "generateFiles",
+      "reportEmissionFault"
+    ]
+  ]
+}

@@ -1,6 +1,8 @@
 package verificationcontrols
 
 import (
+	"github.com/rabii-chaarani/syseng/tests/model/internal/solver"
+
 	"encoding/json"
 	"maps"
 	"strings"
@@ -12,21 +14,8 @@ const uc02 = "verification/UC02/Stage5_UC02_"
 func checked(t *testing.T, source string, flags, extra []string, count int) []check {
 	t.Helper()
 	r, code := execute(t, source, flags, extra)
-	return requireChecks(t, r, code, count)
+	return solver.RequireChecks(t, r, code, count)
 }
-func requireChecks(t *testing.T, r report, code, count int) []check {
-	t.Helper()
-	if code != 0 || r.Exit == nil || *r.Exit != 0 || len(r.Diagnostics)+len(r.Errors) != 0 || len(r.Checks) != count {
-		t.Fatalf("sysml exit %d, checks %d of %d, diagnostics %s errors %s", code, len(r.Checks), count, r.Diagnostics, r.Errors)
-	}
-	for _, c := range r.Checks {
-		if c.Status != "holds" {
-			t.Fatalf("%s: %s", c.Subject, c.Status)
-		}
-	}
-	return r.Checks
-}
-
 func TestUC02Receipts(t *testing.T) {
 	for _, suite := range []struct {
 		name  string
@@ -45,7 +34,7 @@ func TestUC02Receipts(t *testing.T) {
 			}
 			flags := []string{"-instantiate", scope + subject}
 			var expected []string
-			for row := range strings.Lines(read(t, "testdata/"+suite.name+".tsv")) {
+			for row := range strings.Lines(solver.Read(t, "testdata/"+suite.name+".tsv")) {
 				want, args, ok := strings.Cut(strings.TrimSuffix(row, "\n"), "\t")
 				if !ok {
 					t.Fatalf("invalid control %q", row)
@@ -56,7 +45,7 @@ func TestUC02Receipts(t *testing.T) {
 			if len(expected) != suite.count {
 				t.Fatalf("expected %d controls, got %d", suite.count, len(expected))
 			}
-			for i, result := range checked(t, read(t, "../"+fixture), flags, nil, suite.count) {
+			for i, result := range checked(t, solver.Read(t, "../"+fixture), flags, nil, suite.count) {
 				if len(result.Values) != 1 {
 					t.Fatalf("%s: expected one value, got %v", result.Subject, result.Values)
 				}
@@ -74,10 +63,10 @@ func TestUC02Receipts(t *testing.T) {
 
 func TestUC05SourceEvidence(t *testing.T) {
 	var want map[string]bool
-	if err := json.Unmarshal([]byte(read(t, "testdata/UC05.json")), &want); err != nil {
+	if err := json.Unmarshal([]byte(solver.Read(t, "testdata/UC05.json")), &want); err != nil {
 		t.Fatal(err)
 	}
-	c := checked(t, read(t, "testdata/UC05.sysml"), []string{"-action", "UC05AuthorityTrace::check"}, nil, 1)[0]
+	c := checked(t, solver.Read(t, "testdata/UC05.sysml"), []string{"-action", "UC05AuthorityTrace::check"}, nil, 1)[0]
 	got := map[string]bool{}
 	for _, p := range c.Values {
 		if _, ok := want[p.Name]; !ok {

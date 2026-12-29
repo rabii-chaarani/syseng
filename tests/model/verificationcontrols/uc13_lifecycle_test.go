@@ -1,6 +1,8 @@
 package verificationcontrols
 
 import (
+ "github.com/rabii-chaarani/syseng/tests/model/internal/solver"
+
 	"slices"
 	"strings"
 	"testing"
@@ -26,7 +28,7 @@ func exerciseEdits(t *testing.T, order []string) {
 	states := slices.Clone(flags)
 	var parts, pins, reads, expected []string
 	for _, name := range order {
-		defs = append(defs, read(t, "testdata/UC13_"+name+".sysml.txt"))
+		defs = append(defs, solver.Read(t, "testdata/UC13_"+name+".sysml.txt"))
 		parts = append(parts, "part "+name+" { exhibit state life : Life_"+name+"; }")
 		flags = append(flags, "-instantiate", "Fixture::"+name)
 		states = append(states, "-state", "Fixture::Life_"+name)
@@ -47,7 +49,7 @@ func exerciseEdits(t *testing.T, order []string) {
 	}
 	source := slices.Concat(defs, parts, []string{"action inspectAll {"}, pins, []string{"first start; then accept after 1 [SI::s]; then action inspect {"}, reads, []string{"} then done; } }"})
 	flags = append(flags, "-action", "Fixture::inspectAll", "-advance", "2")
-	observed := editPins(checked(t, strings.Join(source, "\n"), flags, nil, 1)[0])
+	observed := solver.Pins(checked(t, strings.Join(source, "\n"), flags, nil, 1)[0])
 	for _, name := range order {
 		cases[name].assert(t, observed, name+"_", "status")
 	}

@@ -30,4 +30,4 @@ stateDiagram-v2
 
 The focused state checks drive 13 instances per mode, inspect retained replies and confirm the transition sequence. They exercise both dispatch orders for distinguishable submissions, corrected selections, replacement models and a retry with a persistent and a newly unresolved category.
 
-[SysML lifecycle](../../model/behaviour/state_machines/UC03_lifecycle.sysml) · [Approved workflow](../../model/behaviour/workflows/UC03/UC03_workflow.sysml) · [Executable lifecycle checks](../../tests/model/check_uc03_lifecycle.py)
+[SysML lifecycle](../../model/behaviour/state_machines/UC03_lifecycle.sysml) · [Approved workflow](../../model/behaviour/workflows/UC03/UC03_workflow.sysml) · [Executable lifecycle checks](../../tests/model/verificationcontrols/uc03_test.go)

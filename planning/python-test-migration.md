@@ -92,9 +92,15 @@ The [built enrollmentcheck command](../tests/Syseng/nativeSetup/ENROLLMENT.md#ev
 
 ## Replay commands for historical verification procedures
 
-The approved model and generated acceptance catalog quote the original driver names. Use the selectors below in the current checkout with `go test -count=1 ./tests/model/verificationcontrols -run SELECTOR`. For historical evidence, use the corresponding pinned checkout and verifier.
+The approved model and generated acceptance catalog quote the original driver names. Run `go test -count=1 ./tests/model/verificationcontrols -run SELECTOR` for the main package. For UC12, UC14 and UC15 use the indicated package instead. For historical evidence, use the corresponding pinned checkout and verifier.
 
 | Original workflow and lifecycle drivers | Selector | Model observations |
 | --- | --- | --- |
 | check_uc10_workflow.py and check_uc10_lifecycle.py | TestUC10 | 14 linked executions and nine retained replies read twice, then nine simultaneous attempts for each schedule. All 17 calls matched. |
-| check_uc14_workflow.py and check_uc14_lifecycle.py | TestUC14 | Seven examination routes with 43 pins and seven lifecycle traces. All eight calls matched, including inaccessible and ambiguous requests and the v1 through v4 correction sequence. |
+| check_uc14_workflow.py and check_uc14_lifecycle.py | ./tests/model/uc14open -run TestUC14 | Seven examination routes with 43 pins and seven lifecycle traces. All eight calls matched, including inaccessible and ambiguous requests and the v1 through v4 correction sequence. |
+| check_uc03_workflow.py and check_uc03_lifecycle.py | TestUC03 | Setup and comparison each exercise 12 workflows, 13 retained invocations and two extra submissions. |
+| check_uc04_workflow.py and check_uc04_lifecycle.py | TestUC04 | Five scaffold workflows and six lifecycle traces. Both runs use identical fixtures with two equivalent CLI options in different order for lifecycle. |
+| check_uc05_workflow.py and check_uc05_lifecycle.py | TestUC05 | Thirteen generation requests and eleven lifecycle instances, 22 transitions, four extra dispatches and exact artifact order. |
+| check_uc09_workflow.py and check_uc09_lifecycle.py | TestUC09 | Ten requests, then eight instances in each of two orders with identity and retention checks. |
+| check_uc12_workflow.py and check_uc12_lifecycle.py | ./tests/model/uc12open -run TestUC12 | Eleven impact workflows and six lifecycle instances with ordered dependency paths and retained replies. |
+| check_uc15_workflow.py and check_uc15_lifecycle.py | ./tests/model/uc15open -run TestUC15 | Twenty-three gateway attempts, seventeen lifecycles including repeated effects, and exact pass, denial and staleness routes. |

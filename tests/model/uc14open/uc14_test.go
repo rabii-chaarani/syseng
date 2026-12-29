@@ -1,8 +1,11 @@
-package verificationcontrols
+package uc14open
 
 import (
+	"github.com/rabii-chaarani/syseng/tests/model/internal/solver"
+
 	"encoding/json"
 	"fmt"
+	"regexp"
 	"slices"
 	"strings"
 	"testing"
@@ -55,12 +58,12 @@ func TestUC14Workflow(t *testing.T) {
 		Pins  map[string]bool
 		Steps []examination
 	}
-	if err := json.Unmarshal([]byte(read(t, examinationData+"workflow.json")), &want); err != nil || len(want.Steps) != 7 {
+	if err := json.Unmarshal([]byte(solver.Read(t, examinationData+"workflow.json")), &want); err != nil || len(want.Steps) != 7 {
 		t.Fatalf("invalid workflow expectations: %v", err)
 	}
-	r, code := runInputs(t, read(t, examinationData+"workflow.sysml"), []string{"-trace", "-action", "UC14Trace::exercise"}, append(examinationInputs, examinationWorkflow))
-	c := requireChecks(t, r, code, 1)[0]
-	pins := editPins(c)
+	r, code := solver.RunInputs(t, solver.Read(t, examinationData+"workflow.sysml"), []string{"-trace", "-action", "UC14Trace::exercise"}, append(examinationInputs, examinationWorkflow))
+	c := solver.RequireChecks(t, r, code, 1)[0]
+	pins := solver.Pins(c)
 	for k, v := range want.Pins {
 		if pins[k] != fmt.Sprint(v) {
 			t.Errorf("%s got %q want %v", k, pins[k], v)
@@ -68,7 +71,7 @@ func TestUC14Workflow(t *testing.T) {
 	}
 	var tokens []string
 	for _, line := range c.Lines {
-		if m := actionToken.FindStringSubmatch(line); m != nil {
+		if m := solver.Token.FindStringSubmatch(line); m != nil {
 			tokens = append(tokens, m[1])
 		}
 	}
@@ -84,23 +87,23 @@ func TestUC14Workflow(t *testing.T) {
 
 func TestUC14Lifecycle(t *testing.T) {
 	var cases []examination
-	if err := json.Unmarshal([]byte(read(t, examinationData+"lifecycle.json")), &cases); err != nil || len(cases) != 7 {
+	if err := json.Unmarshal([]byte(solver.Read(t, examinationData+"lifecycle.json")), &cases); err != nil || len(cases) != 7 {
 		t.Fatalf("invalid lifecycle expectations: %v", err)
 	}
 	inputs := append(examinationInputs, "../../model/requirements/UC14_requirements.sysml", "../../model/verification/UC14_verification.sysml", examinationWorkflow, "../../model/behaviour/state_machines/UC14_lifecycle.sysml")
 	flags := []string{"-trace", "-schedule", "declared", "-instantiate", "TraceUC14::receiver", "-action", "TraceUC14::exercise", "-advance", "2"}
 	for _, c := range cases {
 		t.Run(c.Name, func(t *testing.T) {
-			r, code := runInputs(t, read(t, examinationData+c.Name+".sysml"), flags, inputs)
-			result := requireChecks(t, r, code, 1)[0]
+			r, code := solver.RunInputs(t, solver.Read(t, examinationData+c.Name+".sysml"), flags, inputs)
+			result := solver.RequireChecks(t, r, code, 1)[0]
 			trace := strings.Join(result.Lines, "\n")
 			var moves, tokens []string
 			for _, line := range result.Lines {
-				if m := transition.FindStringSubmatch(line); m != nil {
+				if m := regexp.MustCompile(`^\[trace\] transition: (\w+ -> \w+)`).FindStringSubmatch(line); m != nil {
 					moves = append(moves, m[1])
 				}
 			}
-			for _, m := range actionToken.FindAllStringSubmatch(trace, -1) {
+			for _, m := range solver.Token.FindAllStringSubmatch(trace, -1) {
 				tokens = append(tokens, m[1])
 			}
 			c.verifyRoute(t, tokens)
@@ -120,7 +123,7 @@ func TestUC14Lifecycle(t *testing.T) {
 			if strings.Contains(trace, "choice step") || strings.Count(trace, "ModellingInvocation was consumed by no transition") != ignored {
 				t.Error("ambiguous choice or unexpected redispatch")
 			}
-			pins := editPins(result)
+			pins := solver.Pins(result)
 			for _, pin := range c.Pins {
 				if pins[pin] != "true" {
 					t.Errorf("%s got %q", pin, pins[pin])

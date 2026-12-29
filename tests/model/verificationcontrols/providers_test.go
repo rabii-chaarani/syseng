@@ -1,6 +1,8 @@
 package verificationcontrols
 
 import (
+	"github.com/rabii-chaarani/syseng/tests/model/internal/solver"
+
 	"encoding/json"
 	"io/fs"
 	"os"
@@ -28,10 +30,10 @@ func agreementInputs(t *testing.T) []string {
 		t.Fatal(err)
 	}
 	var bindings map[string]string
-	if err := json.Unmarshal([]byte(read(t, "testdata/providers.json")), &bindings); err != nil || len(bindings) != 6 {
+	if err := json.Unmarshal([]byte(solver.Read(t, "testdata/providers.json")), &bindings); err != nil || len(bindings) != 6 {
 		t.Fatalf("provider bindings: %v", err)
 	}
-	source := read(t, providers)
+	source := solver.Read(t, providers)
 	for marker, response := range bindings {
 		if strings.Count(source, marker) != 1 {
 			t.Fatalf("expected one provider site for %s", marker)

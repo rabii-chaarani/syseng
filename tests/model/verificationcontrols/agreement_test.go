@@ -1,6 +1,8 @@
 package verificationcontrols
 
 import (
+	"github.com/rabii-chaarani/syseng/tests/model/internal/solver"
+
 	"encoding/json"
 	"reflect"
 	"regexp"
@@ -14,14 +16,14 @@ func TestUC01Agreements(t *testing.T) {
 		Name string
 		Pins map[string]any
 	}
-	if err := json.Unmarshal([]byte(read(t, "testdata/agreement.json")), &cases); err != nil || len(cases) != 30 {
+	if err := json.Unmarshal([]byte(solver.Read(t, "testdata/agreement.json")), &cases); err != nil || len(cases) != 30 {
 		t.Fatalf("cases %d: %v", len(cases), err)
 	}
 	flags := []string{"-trace"}
 	for _, c := range cases {
 		flags = append(flags, "-action", "UC01Fixture::"+c.Name)
 	}
-	source := read(t, "testdata/agreement.sysml.txt") + "}\n"
+	source := solver.Read(t, "testdata/agreement.sysml.txt") + "}\n"
 	results := checked(t, source, flags, []string{"UC01_workflow_fixtures.sysml"}, len(cases))
 	byName := map[string]check{}
 	for _, r := range results {
@@ -36,7 +38,7 @@ func TestUC01Agreements(t *testing.T) {
 			if !ok {
 				t.Fatal("missing scenario")
 			}
-			pins := editPins(r)
+			pins := solver.Pins(r)
 			for k, want := range c.Pins {
 				raw, ok := pins[k]
 				var got any
@@ -93,17 +95,17 @@ func TestUC01AgreementLifecycle(t *testing.T) {
 		Observations [][2]string
 		Selections   int
 	}
-	if err := json.Unmarshal([]byte(read(t, "testdata/lifecycle.json")), &want); err != nil {
+	if err := json.Unmarshal([]byte(solver.Read(t, "testdata/lifecycle.json")), &want); err != nil {
 		t.Fatal(err)
 	}
 	if len(want.Moves) != 34 || len(want.Observations) != 55 || want.Selections != 16 {
 		t.Fatal("incomplete agreement lifecycle controls")
 	}
-	_, body, _ := strings.Cut(read(t, "testdata/agreement.sysml.txt"), "\n")
-	source := strings.Replace(read(t, "testdata/UC01_lifecycle.sysml.tmpl"), "[[agreement]]", body, 1)
-	r, code := runInputs(t, source, want.Flags, agreementInputs(t))
-	c := requireChecks(t, r, code, 1)[0]
-	pins := editPins(c)
+	_, body, _ := strings.Cut(solver.Read(t, "testdata/agreement.sysml.txt"), "\n")
+	source := strings.Replace(solver.Read(t, "testdata/UC01_lifecycle.sysml.tmpl"), "[[agreement]]", body, 1)
+	r, code := solver.RunInputs(t, source, want.Flags, agreementInputs(t))
+	c := solver.RequireChecks(t, r, code, 1)[0]
+	pins := solver.Pins(c)
 	for _, pair := range want.Observations {
 		if pins[pair[0]] != "true" {
 			t.Errorf("unexpected response or retained evidence for %s", pair[1])

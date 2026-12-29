@@ -1,0 +1,165 @@
+{
+  "pins": {
+    "invocation0_key": "Core",
+    "invocation0_structurePresent": true,
+    "invocation0_failurePresent": false,
+    "invocation0_use": true,
+    "invocation0_folders": [
+      "src",
+      "tests"
+    ],
+    "invocation0_modules": [
+      "Core"
+    ],
+    "invocation0_internalParts": [
+      "Worker"
+    ],
+    "invocation0_interfaces": [],
+    "invocation0_dependencies": [
+      "Base"
+    ],
+    "invocation1_key": "First",
+    "invocation1_structurePresent": false,
+    "invocation1_failurePresent": true,
+    "invocation1_reason": "unreadable model",
+    "invocation1_selection": [],
+    "invocation1_gaps": [],
+    "invocation2_key": "Unknown",
+    "invocation2_structurePresent": false,
+    "invocation2_failurePresent": true,
+    "invocation2_reason": "no matching component",
+    "invocation2_selection": [
+      "Unknown"
+    ],
+    "invocation2_gaps": [],
+    "invocation3_key": "Core",
+    "invocation3_structurePresent": true,
+    "invocation3_failurePresent": false,
+    "invocation3_use": true,
+    "invocation3_folders": [
+      "src",
+      "tests"
+    ],
+    "invocation3_modules": [
+      "Core"
+    ],
+    "invocation3_internalParts": [
+      "Worker"
+    ],
+    "invocation3_interfaces": [],
+    "invocation3_dependencies": [
+      "Base"
+    ],
+    "invocation4_key": "Core",
+    "invocation4_structurePresent": false,
+    "invocation4_failurePresent": true,
+    "invocation4_reason": "multiple matching components",
+    "invocation4_selection": [
+      "Core"
+    ],
+    "invocation4_gaps": [],
+    "invocation5_key": "Core",
+    "invocation5_structurePresent": true,
+    "invocation5_failurePresent": false,
+    "invocation5_use": true,
+    "invocation5_folders": [
+      "src",
+      "tests"
+    ],
+    "invocation5_modules": [
+      "Core"
+    ],
+    "invocation5_internalParts": [
+      "Worker"
+    ],
+    "invocation5_interfaces": [],
+    "invocation5_dependencies": [
+      "Base"
+    ],
+    "invocation6_key": "Core",
+    "invocation6_structurePresent": false,
+    "invocation6_failurePresent": true,
+    "invocation6_reason": "unresolved categories",
+    "invocation6_selection": [],
+    "invocation6_gaps": [
+      "folders"
+    ],
+    "invocation7_key": "Core",
+    "invocation7_structurePresent": false,
+    "invocation7_failurePresent": true,
+    "invocation7_reason": "unresolved categories",
+    "invocation7_selection": [],
+    "invocation7_gaps": [
+      "modules"
+    ],
+    "invocation8_key": "Core",
+    "invocation8_structurePresent": false,
+    "invocation8_failurePresent": true,
+    "invocation8_reason": "unresolved categories",
+    "invocation8_selection": [],
+    "invocation8_gaps": [
+      "internal parts"
+    ],
+    "invocation9_key": "Core",
+    "invocation9_structurePresent": false,
+    "invocation9_failurePresent": true,
+    "invocation9_reason": "unresolved categories",
+    "invocation9_selection": [],
+    "invocation9_gaps": [
+      "interfaces"
+    ],
+    "invocation10_key": "Core",
+    "invocation10_structurePresent": false,
+    "invocation10_failurePresent": true,
+    "invocation10_reason": "unresolved categories",
+    "invocation10_selection": [],
+    "invocation10_gaps": [
+      "dependencies"
+    ],
+    "invocation11_key": "Core",
+    "invocation11_structurePresent": false,
+    "invocation11_failurePresent": true,
+    "invocation11_reason": "unresolved categories",
+    "invocation11_selection": [],
+    "invocation11_gaps": [
+      "folders"
+    ],
+    "invocation12_key": "Core",
+    "invocation12_structurePresent": false,
+    "invocation12_failurePresent": true,
+    "invocation12_reason": "unresolved categories",
+    "invocation12_selection": [],
+    "invocation12_gaps": [
+      "folders",
+      "modules"
+    ]
+  },
+  "moves": [
+    "awaitingSubmission -> evaluating",
+    "evaluating -> structureReturned",
+    "awaitingSubmission -> evaluating",
+    "evaluating -> failureReported",
+    "awaitingSubmission -> evaluating",
+    "evaluating -> failureReported",
+    "awaitingSubmission -> evaluating",
+    "evaluating -> structureReturned",
+    "awaitingSubmission -> evaluating",
+    "evaluating -> failureReported",
+    "awaitingSubmission -> evaluating",
+    "evaluating -> structureReturned",
+    "awaitingSubmission -> evaluating",
+    "evaluating -> failureReported",
+    "awaitingSubmission -> evaluating",
+    "evaluating -> failureReported",
+    "awaitingSubmission -> evaluating",
+    "evaluating -> failureReported",
+    "awaitingSubmission -> evaluating",
+    "evaluating -> failureReported",
+    "awaitingSubmission -> evaluating",
+    "evaluating -> failureReported",
+    "awaitingSubmission -> evaluating",
+    "evaluating -> failureReported",
+    "awaitingSubmission -> evaluating",
+    "evaluating -> failureReported"
+  ]
+}

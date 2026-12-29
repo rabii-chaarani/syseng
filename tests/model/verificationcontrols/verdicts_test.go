@@ -1,6 +1,8 @@
 package verificationcontrols
 
 import (
+	"github.com/rabii-chaarani/syseng/tests/model/internal/solver"
+
 	"encoding/json"
 	"strings"
 	"testing"
@@ -12,7 +14,7 @@ func TestVerificationVerdicts(t *testing.T) {
 		Objects                  []string
 		Controls                 []struct{ Name, Args, Verdict string }
 	}
-	if err := json.Unmarshal([]byte(read(t, "testdata/controls.json")), &cases); err != nil {
+	if err := json.Unmarshal([]byte(solver.Read(t, "testdata/controls.json")), &cases); err != nil {
 		t.Fatal(err)
 	}
 	total := 0
@@ -20,7 +22,7 @@ func TestVerificationVerdicts(t *testing.T) {
 		subject := "SysengSystem::Syseng"
 		source := ""
 		if c.Fixture != "" {
-			source = read(t, "testdata/"+c.Fixture)
+			source = solver.Read(t, "testdata/"+c.Fixture)
 			subject = "Stage9VerdictFixture::system"
 		}
 		flags := []string{"-instantiate", subject}
@@ -47,7 +49,7 @@ func TestRunnerRejections(t *testing.T) {
 	const proc = "SysengUC03Verification::VerifyGenerationIsReadOnly"
 	const pinJSON = `{"name":"verdict","value":"[VerdictKind::pass]"}`
 	const success = `{"exit":0,"checks":[{"subject":"` + proc + `(true, true, false, false)","status":"holds","values":[` + pinJSON + `]}]}`
-	r, err := decodeReport([]byte(success))
+	r, err := solver.DecodeReport([]byte(success))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -70,7 +72,7 @@ func TestRunnerRejections(t *testing.T) {
 		{"absent exit", `"exit":0,`, "", 0},
 	} {
 		t.Run(c.name, func(t *testing.T) {
-			r, err := decodeReport([]byte(strings.Replace(success, c.from, c.to, 1)))
+			r, err := solver.DecodeReport([]byte(strings.Replace(success, c.from, c.to, 1)))
 			if err != nil {
 				t.Fatal(err)
 			}

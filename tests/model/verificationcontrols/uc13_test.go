@@ -1,6 +1,8 @@
 package verificationcontrols
 
 import (
+	"github.com/rabii-chaarani/syseng/tests/model/internal/solver"
+
 	"encoding/json"
 	"fmt"
 	"regexp"
@@ -64,29 +66,21 @@ func editEvents(checks []check, lifecycle bool) []string {
 	return events
 }
 
-func editPins(c check) map[string]string {
-	pins := map[string]string{}
-	for _, p := range c.Values {
-		pins[p.Name] = p.Value
-	}
-	return pins
-}
-
 func TestUC13Workflow(t *testing.T) {
 	var cases []struct {
 		Name, Intent, Evidence string
 		editReply
 	}
-	if err := json.Unmarshal([]byte(read(t, "testdata/UC13.json")), &cases); err != nil || len(cases) != 7 {
+	if err := json.Unmarshal([]byte(solver.Read(t, "testdata/UC13.json")), &cases); err != nil || len(cases) != 7 {
 		t.Fatalf("cases %d: %v", len(cases), err)
 	}
-	template := read(t, "testdata/UC13_workflow.sysml.tmpl")
+	template := solver.Read(t, "testdata/UC13_workflow.sysml.tmpl")
 	inputs := []string{"../../model/architecture/system.sysml", "../../model/needs/stakeholders.sysml", "../../model/needs/needs.sysml", "../../model/use_cases/UC13.sysml", "../../model/behaviour/workflows/UC13"}
 	for _, c := range cases {
 		t.Run(c.Name, func(t *testing.T) {
-			r, code := runInputs(t, fmt.Sprintf(template, c.Intent, c.Evidence), []string{"-trace", "-action", "UC13Trace::exercise"}, inputs)
-			reports := requireChecks(t, r, code, 1)
-			c.assert(t, editPins(reports[0]), "observed_", "complete")
+			r, code := solver.RunInputs(t, fmt.Sprintf(template, c.Intent, c.Evidence), []string{"-trace", "-action", "UC13Trace::exercise"}, inputs)
+			reports := solver.RequireChecks(t, r, code, 1)
+			c.assert(t, solver.Pins(reports[0]), "observed_", "complete")
 			if got, want := editEvents(reports, false), append(c.path(), "inspect"); !slices.Equal(got, want) {
 				t.Fatalf("events %v want %v", got, want)
 			}

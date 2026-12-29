@@ -28,4 +28,4 @@ Every modeled outcome reaches both states. The only completion guard tests prese
 
 The focused driver creates eight live instances in each of two orders. It checks the workflow branch, the retained reply identity read by the guard, entry into Answered, and all four reply fields after every instance has answered and simulated time has advanced. OpenSysML executes these blocking entry actions serially during instantiation. The test exercises overlapping instance lifetimes; simultaneous execution inside two entry actions remains untested.
 
-[Lifecycle model](../../model/behaviour/state_machines/UC09_lifecycle.sysml) · [Approved workflow order](UC09_workflow.md) · [Lifecycle traces](../../tests/model/check_uc09_lifecycle.py)
+[Lifecycle model](../../model/behaviour/state_machines/UC09_lifecycle.sysml) · [Approved workflow order](UC09_workflow.md) · [Lifecycle traces](../../tests/model/verificationcontrols/uc09_lifecycle_test.go)

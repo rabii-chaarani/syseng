@@ -1,0 +1,284 @@
+{
+  "pins": {
+    "invocation0_returnedFiles": [],
+    "invocation0_remainingImplementation": [],
+    "invocation0_affectedParts": [],
+    "invocation0_unresolvedDependencies": [],
+    "invocation0_replyLanguage": [],
+    "invocation0_blockers": [
+      "unreadable model"
+    ],
+    "invocation0_incomplete": false,
+    "invocation0_hasReply": true,
+    "invocation0_hasPendingEmission": false,
+    "invocation0_executionFault": [],
+    "invocation0_artifactPaths": [],
+    "invocation0_artifactContents": [],
+    "invocation1_returnedFiles": [
+      "main.c"
+    ],
+    "invocation1_remainingImplementation": [],
+    "invocation1_affectedParts": [],
+    "invocation1_unresolvedDependencies": [],
+    "invocation1_replyLanguage": [
+      "C"
+    ],
+    "invocation1_blockers": [],
+    "invocation1_incomplete": false,
+    "invocation1_hasReply": true,
+    "invocation1_hasPendingEmission": false,
+    "invocation1_executionFault": [],
+    "invocation1_artifactPaths": [
+      "main.c"
+    ],
+    "invocation1_artifactContents": [
+      "int main(void) { return 0; }\n"
+    ],
+    "invocation2_returnedFiles": [],
+    "invocation2_remainingImplementation": [],
+    "invocation2_affectedParts": [],
+    "invocation2_unresolvedDependencies": [],
+    "invocation2_replyLanguage": [],
+    "invocation2_blockers": [
+      "unusable target language"
+    ],
+    "invocation2_incomplete": false,
+    "invocation2_hasReply": true,
+    "invocation2_hasPendingEmission": false,
+    "invocation2_executionFault": [],
+    "invocation2_artifactPaths": [],
+    "invocation2_artifactContents": [],
+    "invocation3_returnedFiles": [
+      "fixed.rs"
+    ],
+    "invocation3_remainingImplementation": [],
+    "invocation3_affectedParts": [],
+    "invocation3_unresolvedDependencies": [],
+    "invocation3_replyLanguage": [
+      "Rust"
+    ],
+    "invocation3_blockers": [],
+    "invocation3_incomplete": false,
+    "invocation3_hasReply": true,
+    "invocation3_hasPendingEmission": false,
+    "invocation3_executionFault": [],
+    "invocation3_artifactPaths": [
+      "fixed.rs"
+    ],
+    "invocation3_artifactContents": [
+      "fn main() {}\n"
+    ],
+    "invocation4_returnedFiles": [],
+    "invocation4_remainingImplementation": [],
+    "invocation4_affectedParts": [],
+    "invocation4_unresolvedDependencies": [],
+    "invocation4_replyLanguage": [],
+    "invocation4_blockers": [
+      "unreadable model",
+      "unusable target language"
+    ],
+    "invocation4_incomplete": false,
+    "invocation4_hasReply": true,
+    "invocation4_hasPendingEmission": false,
+    "invocation4_executionFault": [],
+    "invocation4_artifactPaths": [],
+    "invocation4_artifactContents": [],
+    "invocation5_returnedFiles": [
+      "adapter.h"
+    ],
+    "invocation5_remainingImplementation": [
+      "adapter.h"
+    ],
+    "invocation5_affectedParts": [],
+    "invocation5_unresolvedDependencies": [],
+    "invocation5_replyLanguage": [
+      "C"
+    ],
+    "invocation5_blockers": [],
+    "invocation5_incomplete": false,
+    "invocation5_hasReply": true,
+    "invocation5_hasPendingEmission": false,
+    "invocation5_executionFault": [],
+    "invocation5_artifactPaths": [
+      "adapter.h"
+    ],
+    "invocation5_artifactContents": [
+      "int adapt(void);\n"
+    ],
+    "invocation6_returnedFiles": [
+      "adapter.h",
+      "main.c"
+    ],
+    "invocation6_remainingImplementation": [
+      "adapter.h"
+    ],
+    "invocation6_affectedParts": [
+      "Driver"
+    ],
+    "invocation6_unresolvedDependencies": [
+      "Device"
+    ],
+    "invocation6_replyLanguage": [
+      "C"
+    ],
+    "invocation6_blockers": [],
+    "invocation6_incomplete": true,
+    "invocation6_hasReply": true,
+    "invocation6_hasPendingEmission": false,
+    "invocation6_executionFault": [],
+    "invocation6_artifactPaths": [
+      "adapter.h",
+      "main.c"
+    ],
+    "invocation6_artifactContents": [
+      "int adapt(void);\n",
+      "int main(void) { return 0; }\n"
+    ],
+    "invocation7_returnedFiles": [],
+    "invocation7_remainingImplementation": [],
+    "invocation7_affectedParts": [
+      "Driver"
+    ],
+    "invocation7_unresolvedDependencies": [
+      "Device"
+    ],
+    "invocation7_replyLanguage": [],
+    "invocation7_blockers": [
+      "model gaps"
+    ],
+    "invocation7_incomplete": false,
+    "invocation7_hasReply": true,
+    "invocation7_hasPendingEmission": false,
+    "invocation7_executionFault": [],
+    "invocation7_artifactPaths": [],
+    "invocation7_artifactContents": [],
+    "invocation8_returnedFiles": [],
+    "invocation8_remainingImplementation": [],
+    "invocation8_affectedParts": [],
+    "invocation8_unresolvedDependencies": [],
+    "invocation8_replyLanguage": [],
+    "invocation8_blockers": [
+      "empty generation scope"
+    ],
+    "invocation8_incomplete": false,
+    "invocation8_hasReply": true,
+    "invocation8_hasPendingEmission": false,
+    "invocation8_executionFault": [],
+    "invocation8_artifactPaths": [],
+    "invocation8_artifactContents": [],
+    "invocation9_returnedFiles": [],
+    "invocation9_remainingImplementation": [],
+    "invocation9_affectedParts": [],
+    "invocation9_unresolvedDependencies": [],
+    "invocation9_replyLanguage": [],
+    "invocation9_blockers": [],
+    "invocation9_incomplete": false,
+    "invocation9_hasReply": false,
+    "invocation9_hasPendingEmission": false,
+    "invocation9_executionFault": [
+      "generation failed"
+    ],
+    "invocation9_artifactPaths": [],
+    "invocation9_artifactContents": [],
+    "invocation10_returnedFiles": [
+      "main.c"
+    ],
+    "invocation10_remainingImplementation": [],
+    "invocation10_affectedParts": [],
+    "invocation10_unresolvedDependencies": [],
+    "invocation10_replyLanguage": [
+      "C"
+    ],
+    "invocation10_blockers": [],
+    "invocation10_incomplete": false,
+    "invocation10_hasReply": true,
+    "invocation10_hasPendingEmission": false,
+    "invocation10_executionFault": [],
+    "invocation10_artifactPaths": [
+      "main.c"
+    ],
+    "invocation10_artifactContents": [
+      "int main(void) { return 0; }\n"
+    ]
+  },
+  "tracked": [
+    "assessOutputs",
+    "checkInputs",
+    "collectFiles",
+    "deliver",
+    "generateFiles",
+    "markIncomplete",
+    "reportEmissionFault",
+    "reportInputBlockers",
+    "reportZeroFiles"
+  ],
+  "moves": [
+    "awaitingSubmission -> evaluating",
+    "evaluating -> blocked",
+    "awaitingSubmission -> evaluating",
+    "evaluating -> delivered",
+    "awaitingSubmission -> evaluating",
+    "evaluating -> blocked",
+    "awaitingSubmission -> evaluating",
+    "evaluating -> delivered",
+    "awaitingSubmission -> evaluating",
+    "evaluating -> blocked",
+    "awaitingSubmission -> evaluating",
+    "evaluating -> delivered",
+    "awaitingSubmission -> evaluating",
+    "evaluating -> deliveredIncomplete",
+    "awaitingSubmission -> evaluating",
+    "evaluating -> blocked",
+    "awaitingSubmission -> evaluating",
+    "evaluating -> blocked",
+    "awaitingSubmission -> evaluating",
+    "evaluating -> executionFailed",
+    "awaitingSubmission -> evaluating",
+    "evaluating -> delivered"
+  ],
+  "actions": [
+    "checkInputs",
+    "reportInputBlockers",
+    "checkInputs",
+    "assessOutputs",
+    "generateFiles",
+    "collectFiles",
+    "deliver",
+    "checkInputs",
+    "reportInputBlockers",
+    "checkInputs",
+    "assessOutputs",
+    "generateFiles",
+    "collectFiles",
+    "deliver",
+    "checkInputs",
+    "reportInputBlockers",
+    "checkInputs",
+    "assessOutputs",
+    "generateFiles",
+    "collectFiles",
+    "deliver",
+    "checkInputs",
+    "assessOutputs",
+    "generateFiles",
+    "collectFiles",
+    "markIncomplete",
+    "deliver",
+    "checkInputs",
+    "assessOutputs",
+    "reportZeroFiles",
+    "checkInputs",
+    "assessOutputs",
+    "reportZeroFiles",
+    "checkInputs",
+    "assessOutputs",
+    "generateFiles",
+    "reportEmissionFault",
+    "checkInputs",
+    "assessOutputs",
+    "generateFiles",
+    "collectFiles",
+    "deliver"
+  ],
+  "ignored": 4
+}

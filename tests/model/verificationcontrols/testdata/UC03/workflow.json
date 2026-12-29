@@ -1,0 +1,220 @@
+{
+  "pins": {
+    "hasStructure0": false,
+    "hasFailure0": true,
+    "why0": "unreadable model",
+    "selection0": [],
+    "categories0": [],
+    "hasStructure1": false,
+    "hasFailure1": true,
+    "why1": "no matching component",
+    "selection1": [
+      "Unknown"
+    ],
+    "categories1": [],
+    "hasStructure2": true,
+    "hasFailure2": false,
+    "correctUse2": true,
+    "folders2": [
+      "src",
+      "tests"
+    ],
+    "modules2": [
+      "Core"
+    ],
+    "internalParts2": [
+      "Worker"
+    ],
+    "interfaces2": [],
+    "dependencies2": [
+      "Base"
+    ],
+    "hasStructure3": false,
+    "hasFailure3": true,
+    "why3": "multiple matching components",
+    "selection3": [
+      "Core"
+    ],
+    "categories3": [],
+    "hasStructure4": true,
+    "hasFailure4": false,
+    "correctUse4": true,
+    "folders4": [
+      "src",
+      "tests"
+    ],
+    "modules4": [
+      "Core"
+    ],
+    "internalParts4": [
+      "Worker"
+    ],
+    "interfaces4": [],
+    "dependencies4": [
+      "Base"
+    ],
+    "hasStructure5": false,
+    "hasFailure5": true,
+    "why5": "unresolved categories",
+    "selection5": [],
+    "categories5": [
+      "folders"
+    ],
+    "hasStructure6": false,
+    "hasFailure6": true,
+    "why6": "unresolved categories",
+    "selection6": [],
+    "categories6": [
+      "modules"
+    ],
+    "hasStructure7": false,
+    "hasFailure7": true,
+    "why7": "unresolved categories",
+    "selection7": [],
+    "categories7": [
+      "internal parts"
+    ],
+    "hasStructure8": false,
+    "hasFailure8": true,
+    "why8": "unresolved categories",
+    "selection8": [],
+    "categories8": [
+      "interfaces"
+    ],
+    "hasStructure9": false,
+    "hasFailure9": true,
+    "why9": "unresolved categories",
+    "selection9": [],
+    "categories9": [
+      "dependencies"
+    ],
+    "hasStructure10": false,
+    "hasFailure10": true,
+    "why10": "unresolved categories",
+    "selection10": [],
+    "categories10": [
+      "folders",
+      "dependencies"
+    ],
+    "hasStructure11": false,
+    "hasFailure11": true,
+    "why11": "unresolved categories",
+    "selection11": [],
+    "categories11": [
+      "folders",
+      "modules"
+    ]
+  },
+  "paths": [
+    [
+      "identify",
+      "checkReadability",
+      "reportUnreadable",
+      "returnFailure"
+    ],
+    [
+      "identify",
+      "checkReadability",
+      "resolveSelection",
+      "reportSelection",
+      "returnFailure"
+    ],
+    [
+      "identify",
+      "checkReadability",
+      "resolveSelection",
+      "acceptSelection",
+      "assessCategories",
+      "checkMemberships",
+      "returnStructure",
+      "reply"
+    ],
+    [
+      "identify",
+      "checkReadability",
+      "resolveSelection",
+      "reportSelection",
+      "returnFailure"
+    ],
+    [
+      "identify",
+      "checkReadability",
+      "resolveSelection",
+      "acceptSelection",
+      "assessCategories",
+      "checkMemberships",
+      "returnStructure",
+      "reply"
+    ],
+    [
+      "identify",
+      "checkReadability",
+      "resolveSelection",
+      "acceptSelection",
+      "assessCategories",
+      "checkMemberships",
+      "reportCategories",
+      "reply"
+    ],
+    [
+      "identify",
+      "checkReadability",
+      "resolveSelection",
+      "acceptSelection",
+      "assessCategories",
+      "checkMemberships",
+      "reportCategories",
+      "reply"
+    ],
+    [
+      "identify",
+      "checkReadability",
+      "resolveSelection",
+      "acceptSelection",
+      "assessCategories",
+      "checkMemberships",
+      "reportCategories",
+      "reply"
+    ],
+    [
+      "identify",
+      "checkReadability",
+      "resolveSelection",
+      "acceptSelection",
+      "assessCategories",
+      "checkMemberships",
+      "reportCategories",
+      "reply"
+    ],
+    [
+      "identify",
+      "checkReadability",
+      "resolveSelection",
+      "acceptSelection",
+      "assessCategories",
+      "checkMemberships",
+      "reportCategories",
+      "reply"
+    ],
+    [
+      "identify",
+      "checkReadability",
+      "resolveSelection",
+      "acceptSelection",
+      "assessCategories",
+      "checkMemberships",
+      "reportCategories",
+      "reply"
+    ],
+    [
+      "identify",
+      "checkReadability",
+      "resolveSelection",
+      "acceptSelection",
+      "assessCategories",
+      "checkMemberships",
+      "reportCategories",
+      "reply"
+    ]
+  ]
+}

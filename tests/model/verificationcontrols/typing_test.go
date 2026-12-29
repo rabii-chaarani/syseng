@@ -1,6 +1,8 @@
 package verificationcontrols
 
 import (
+	"github.com/rabii-chaarani/syseng/tests/model/internal/solver"
+
 	"bytes"
 	"context"
 	"io/fs"
@@ -50,7 +52,7 @@ func TestItemTyping(t *testing.T) {
 			defer cancel()
 			cmd := exec.CommandContext(ctx, tool, args...)
 			cmd.Dir = root
-			cmd.Stdin = strings.NewReader(read(t, "testdata/"+c.name+".sysml"))
+			cmd.Stdin = strings.NewReader(solver.Read(t, "testdata/"+c.name+".sysml"))
 			var stderr bytes.Buffer
 			cmd.Stderr = &stderr
 			out, err := cmd.Output()
