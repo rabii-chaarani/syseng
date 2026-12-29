@@ -7,7 +7,7 @@ The private installer verifies an Ed25519-signed project assignment, the exact r
 Use Go 1.27.4 on Darwin arm64 with the codebaseGraph repository containing commit `9321292cea1465f13df0dedb8ce00f8c04e05b57`. The installed Git path is `/opt/homebrew/bin/git`. Run these commands at the Syseng checkout root.
 
 ```sh
-python3 -B tests/Syseng/broker/managed/verify_provision.py --git-dir /absolute/path/to/codebaseGraph/.git --race
+go run ./tests/Syseng/broker/managed/verify_provision --git-dir /absolute/path/to/codebaseGraph/.git --race
 TMPDIR=/private/tmp go run ./tests/Syseng/broker/managed --race --count 3
 ```
 
