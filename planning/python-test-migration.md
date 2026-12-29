@@ -34,3 +34,7 @@ The original temporary clone and raw evidence directory were lost. The following
 - The default MCI path lacked extension 0.62.0. With 0.65.0 and server 0.51.0, 360 files scored below 50 and 152,044 checks had zero violations or unevaluated results. The import audit was interrupted. The separate import fixture expected a name conflict and got two unused imports.
 - Model unittest discovery ran 91 tests with the 11 stale anchors above. All 10 compiler tests ran with GO set. Run Syseng unittest discovery in modelvalue, nativeGo and nativeSetup/pilot separately because discovery from their parent found zero tests.
 - The elevated Go suite exited 1 with worker configuration and canonical temporary path findings. ProjectRecords passed outside the sandbox. Native enrollment needs cgo, signed roles and controlled fixtures. Mach checks need a GUI session. Linux amd64, Windows worker probes and live platform qualification remain unverified.
+
+## Milestone One event gates
+
+The six embedded Python checks now use `tests/ci/requirepasses`. The results, m5, review, worker, enroll and artifacts gates require 19, 21, 12, 13, 7 and 15 passing events respectively. For each gate, the old and new programs agreed on stdout, stderr and status for the full stream, empty stream and each individual pass replaced by a skip. The results gate also rejected a correct test name from the wrong package. These 100 synthetic comparisons exercise the event checker only. The original branch and platform restrictions still apply to the native jobs.
