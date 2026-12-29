@@ -140,3 +140,8 @@ Run `go test -count=1 ./tests/model/internal/provider`. Both traceability entry 
 - TestSaveWitness replaces test_uc02_provider_binding.py. The count profile must cover exactly the providerCalls increment once. Missing, doubled, end-exclusive, overlapping, changed callback and unrelated test evidence fail.
 - TestScenarioWitness and TestDispatchRows replace test_uc08_provider_bindings.py. Require one pass, one ordered five-site observation and one dispatch per site. Reject partial, reversed, absent, duplicate, foreign and invalid events and missing or doubled bindings.
 - TestOwnerCallbacks runs both actual broker tests uncached. The original and Go checkers returned the same save site and five scenario sites. Both rejected empty and doubled bindings with matching diagnostics. The six original unit cases and 15 current-binding and gate cases passed. Both event parsers reject mis-cased event keys.
+
+## Compiler binding and expression evidence
+
+- test_go_action_bindings.py maps to TestUC02StateEntry, TestPinnedExecutionSites and TestMachineEntryOrder in `./tests/model/internal/provider`. Both runs checked the planning call and action body, 26 unique dispatch sites, four early simulation bindings and root-before-initial entry order.
+- tests/Syseng/modelvalue/test_compiler.py maps to TestGeneratedExpressionMatchesNativeCalculation in `./tests/Syseng/modelvalue`. The unchanged recursive model evaluated to `notenote` natively. Both tests compiled and executed the generated Go expression against that oracle with an empty PATH and cgo disabled. compiler_observation.py serializes the production planning library's expression ID and Go source. Go checks the result and rejects malformed, absent and multiple native values.
