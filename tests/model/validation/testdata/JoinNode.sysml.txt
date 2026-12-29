@@ -1,0 +1,17 @@
+
+package Fixture {
+    action def Example {
+        doc /* Exercise an unsupported control-flow shape. */
+
+        first start;
+        then fork split;
+        then action left;
+        succession first split then right;
+        action right;
+        join converge;
+        succession first left then converge;
+        succession first right then converge;
+        then done;
+
+    }
+}

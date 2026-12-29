@@ -216,3 +216,29 @@ The original verify_mach.py and the new Go command each passed the duplicate, du
 The historical renderer note in the reviewed qualify.sh template refers to verify.py. To inspect the same template now, run `go run ./tests/Syseng/nativeSetup/pilot/verifycmd`. To prepare a rehearsal without installing it, pass `--build` with a new private stage below /private/tmp as the desktop user. For exact CLI statuses build the command first and invoke the executable directly. No root launch is part of the test.
 
 With both builders on 1b677ae5, all five role binaries and job.plist were byte-identical. The rendered scripts matched after normalizing the two temporary stage paths. Each rejected UID 501 with status 77 before any system effect. The Go unit cases cover argument errors, missing and duplicate template pins, teardown, malformed paths and permission guards. The asset tests for private_assets.py stay in verifytests and the rehearsal checks now live in verifycmd.
+
+## Current owner input transition
+
+Independent proposal review and the engineering decision conditionally cleared proposal 2, SHA-256 `cff99dd70fa29bcb753c5741edd412f75f5a63b90010b783e6ac383fb8f2fcb2`, at 7b4f9668. The reviewed owner hash identifies relative paths and raw file bytes. An archive substituted under an old logical path would misidentify the active test. The original route and owner pins remain authoritative until all of these checks pass.
+
+- Compare the route and its three importers on disposable fixtures. Freeze the binary identity. Require one pass per disabled, discovery, denied, allowed and draft case with no skips. Check nonempty attempt identity, exactly one corresponding observation, missing and conflicting IDs, refusal semantics and the discovery diagnostic.
+- Pin the actual Go route and shared test sources. Independently recompute the raw catalog hash and the sorted, deduplicated owner input hash. Reject a separate mutation of each new file before the 13 owner selectors. The three provider callback families run earlier.
+- Recheck the final pins independently and run traceability from a clean checkout. Require all 503 bindings, 38 owner operations and 14 enriched impact groups. The source set and hash update do not authorize a model change or native activation.
+
+## Validation candidate and retained gates
+
+The mandatory Python validation gate stays active during comparison. Run the Go candidate from the repository root with Node, the JamieD 0.62.0 extension and server 0.45.0, Go 1.27.4 and OpenSysML 0.13.0. Build a binary for status-sensitive use.
+
+```sh
+go test -count=1 ./tests/model/validation
+go test -tags syseng_mci -count=1 ./tests/model/validation
+validation_dir=$(mktemp -d)
+go build -o "$validation_dir/validate" ./tests/model/validation
+"$validation_dir/validate"
+"$validation_dir/validate" --complexity-only
+"$validation_dir/validate" --complexity-only --cyclomatic
+```
+
+The Python and Go default reports matched byte for byte, SHA-256 0f36c8bdf0bb052eb5d31169112bcb99696d0c23e84fd46002e91e1bf4c0e4c3. Each checked 360 files, 152,044 self-model checks and 1,947 imports with no violations, unevaluated checks, duplicate or unused imports. The optional cyclomatic command returned 2 in both implementations for unsupported SuccessionAsUsage in SysengUC01ScenarioAgreementOwner::ProcessProtectedScenarioReview. The fixture suite covers threshold and expansion, four unsupported control-flow shapes, stale exports, nonzero, missing, malformed and empty output, timeout and missing Node. The explicit syseng_mci suite checks both MCI entry points at 49 and 50 and the high cyclomatic fixture.
+
+Run `python3 tests/model/check_model_imports.py` separately. Its original name-conflict expectation is still failing. Both validators return two unused-import diagnostics on this input. All 16 import fixtures produced identical exit codes, stdout and stderr when run independently, including the five after the original runner's first failure. The separate Go import diagnostic suite remains pending at that same assertion. Keep all original validation tests and gates until this discrepancy is resolved.
