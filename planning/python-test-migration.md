@@ -83,3 +83,9 @@ The [role readiness test](../tests/Syseng/nativeSetup/ENROLLMENT.md#verify-launc
 - check_uc01_scenario_interfaces.py and check_uc01_scenario_producer.py map to TestUC01ScenarioInterfaces. The interfaces and producer name lists preserve 104 and 109 ordered controls. The formal analysis must pass complete evidence and reject all seven missing observations. The no-intent branch must refuse before dispatch. All five UC01 solver runs matched after normalizing the temporary provider directory.
 
 The fixtures contain the original SysML stimuli and predeclared expectations. The current provider definitions are loaded on every lifecycle run and receive six controlled bindings. Set SYSML to select the executable and SYSENG_VERIFICATION_EVIDENCE_DIR for raw reports.
+
+## Native layout and offline qualification
+
+TestNativeLayout replaces verify_layout.py. Both sequences passed with disposable private directories, including capacity and lease refusals, no-overwrite and reopen, link, mode, inode and content checks, scan failures and scoped retirement. The Go run compares the full tree after each refused operation.
+
+The [built enrollmentcheck command](../tests/Syseng/nativeSetup/ENROLLMENT.md#evaluate-a-managed-run) replaces verify_enrollment.py. On 38 synthetic inputs Python and Go agreed on exit, stdout and stderr (one verified, one absence and 36 invalid). OS-specific missing-file wording differs. This comparison does not qualify an installation.

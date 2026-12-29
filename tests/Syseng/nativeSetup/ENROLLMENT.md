@@ -30,8 +30,11 @@ set -eu
 P3_RUN=$(mktemp -d)
 go run tests/Syseng/nativeSetup/verify_receipts.go "$RUN" > "$P3_RUN/launch.log"
 cp "$RUN/launch.exit" "$RUN/postflight.log" "$RUN/postflight.exit" "$P3_RUN/"
-python3 -IB tests/Syseng/nativeSetup/verify_enrollment.py "$P3_RUN"
+go build -o "$P3_RUN/enrollmentcheck" ./tests/Syseng/nativeSetup/enrollmentcheck
+"$P3_RUN/enrollmentcheck" "$P3_RUN"
 ```
+
+The checker exits 0 for verified observations, 1 for witnessed absence of all enrollments and 2 for invalid evidence.
 
 The signed test proves disposable enrollment only. It grants no Design operation, project access or authority to use the business lanes. A live deployment still needs qualified writer arbitration, confined workers, transport, backup and recovery.
 
