@@ -110,3 +110,7 @@ The approved model and generated acceptance catalog quote the original driver na
 | check_uc07_workflow.py and check_uc07_lifecycle.py | TestUC07 | Eight reviews plus forward and reverse entry order and retained reply checks. |
 | check_uc08_workflow.py and check_uc08_lifecycle.py | TestUC08 | Ten workflow traces, eight simultaneous lifecycle instances and the invalid observation guard. The fault must return exit 2 with the receiver still evaluating. |
 | check_uc11_workflow.py and check_uc11_lifecycle.py | TestUC11 | Eight test selection requests with an unsupported update control, and eleven lifecycle instances in each order. |
+
+## Independent early simulator entry
+
+Run `go test -count=1 -v ./tests/Syseng/broker -run '^TestEarlyProfileReadiness$' > profile.log` on Darwin arm64. Then run `go run ./tests/Syseng/broker/earlyentry profile.log NEW_DIRECTORY` from the checkout root. This replaces verify_early_entry.py. The old and new commands matched all report fields other than the process IDs, including the trace, graph and closure hashes and the selected, decoy and prior results (3, 8, 2). Both rejected missing, duplicate and changed admissions. These are independent simulator observations, separate from a broker launch.
