@@ -12,14 +12,6 @@ ignored:
       message: Too many Lines of code (175 > 100)
       count: 1
     - rule: cyclomatic_complexity
-      file: tests/model/check_interface_contracts.py
-      message: 'Cyclomatic complexity too high: got 64 (max: 10)'
-      count: 1
-    - rule: max_loc
-      file: tests/model/check_interface_contracts.py
-      message: Too many Lines of code (231 > 100)
-      count: 1
-    - rule: cyclomatic_complexity
       file: tests/model/check_model.py
       message: 'Cyclomatic complexity too high: got 112 (max: 10)'
       count: 1
@@ -36,44 +28,12 @@ ignored:
       message: Too many Lines of code (165 > 100)
       count: 1
     - rule: cyclomatic_complexity
-      file: tests/model/check_modeled_verification.py
-      message: 'Cyclomatic complexity too high: got 113 (max: 10)'
-      count: 1
-    - rule: max_loc
-      file: tests/model/check_modeled_verification.py
-      message: Too many Lines of code (302 > 100)
-      count: 1
-    - rule: cyclomatic_complexity
       file: tests/model/check_traceability.py
       message: 'Cyclomatic complexity too high: got 65 (max: 10)'
       count: 1
     - rule: max_loc
       file: tests/model/check_traceability.py
       message: Too many Lines of code (163 > 100)
-      count: 1
-    - rule: cyclomatic_complexity
-      file: tests/model/check_uc01_workflow.py
-      message: 'Cyclomatic complexity too high: got 167 (max: 10)'
-      count: 1
-    - rule: max_loc
-      file: tests/model/check_uc01_workflow.py
-      message: Too many Lines of code (702 > 100)
-      count: 1
-    - rule: cyclomatic_complexity
-      file: tests/model/check_uc02_lifecycle.py
-      message: 'Cyclomatic complexity too high: got 34 (max: 10)'
-      count: 1
-    - rule: max_loc
-      file: tests/model/check_uc02_lifecycle.py
-      message: Too many Lines of code (175 > 100)
-      count: 1
-    - rule: cyclomatic_complexity
-      file: tests/model/check_uc02_workflow.py
-      message: 'Cyclomatic complexity too high: got 66 (max: 10)'
-      count: 1
-    - rule: max_loc
-      file: tests/model/check_uc02_workflow.py
-      message: Too many Lines of code (275 > 100)
       count: 1
     - rule: cyclomatic_complexity
       file: tests/model/check_workflow_complexity.py
