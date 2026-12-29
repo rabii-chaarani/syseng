@@ -69,3 +69,7 @@ The Go verificationcontrols package also replaces three focused checks. The orig
 | check_uc05_source_evidence.py | TestUC05SourceEvidence | 16 Boolean checks for exchange, selection, read failures and module identity |
 
 The Python compiler tests and generator remain active until a separate Go implementation passes quality and integration gates.
+
+## Darwin identity checks
+
+Run `go test -count=1 ./tests/Syseng/nativeSetup` on Apple Silicon as an ordinary login. TestInstalledEntryIdentity replaces verify_controller.py and verify_identity.py. The eight caller-controlled launches returned exit 1 with empty stdout and exact role-specific diagnostics. Both original and migrated checks accepted the fixed jobs and rejected both plists when RunAtLoad was changed to true in a separate checkout.
