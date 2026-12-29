@@ -39,6 +39,15 @@ func TestGatesRequireEachPass(t *testing.T) {
 			if name == "results" && check(name, strings.NewReader(strings.Replace(stream, "github.com", "wrong", 1))) == nil {
 				t.Fatal("credited foreign package")
 			}
+			for _, field := range []string{"Action", "Package", "Test"} {
+				if field == "Package" && name != "results" {
+					continue
+				}
+				aliased := strings.Replace(stream, field, strings.ToLower(field), 1)
+				if check(name, strings.NewReader(aliased)) == nil {
+					t.Errorf("credited lowercase %s", field)
+				}
+			}
 			if check(name, strings.NewReader(stream+"\n{")) == nil {
 				t.Fatal("accepted incomplete JSON")
 			}

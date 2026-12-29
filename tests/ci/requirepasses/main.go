@@ -25,22 +25,23 @@ func check(name string, input io.Reader) error {
 		if len(line) == 0 {
 			break
 		}
-		var event struct{ Action, Package, Test string }
+		var event map[string]any
 		if err := json.Unmarshal(line, &event); err != nil {
 			return fmt.Errorf("line %d: %w", n, err)
 		}
-		if event.Action == "" {
+		if _, ok := event["Action"]; !ok {
 			return fmt.Errorf("line %d: missing Action", n)
 		}
-		if event.Action != "pass" {
+		if event["Action"] != "pass" {
 			continue
 		}
-		key := event.Test
+		key, _ := event["Test"].(string)
 		if name == "results" {
-			if event.Package == "" {
+			pkg, ok := event["Package"].(string)
+			if !ok {
 				return fmt.Errorf("line %d: missing Package", n)
 			}
-			key = event.Package + " " + key
+			key = pkg + " " + key
 		}
 		passed[key] = true
 	}

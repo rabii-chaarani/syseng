@@ -34,7 +34,7 @@ Run these from a fresh Cloud shell. Use the [document queries](../README.md#docu
 
 ```sh
 bash scripts/setup-codex-cloud.sh --refresh
-go test ./...
+go test -count=1 ./...
 python3 tests/model/check_model.py
 python3 tests/model/check_traceability.py
 ast-metrics lint

@@ -94,8 +94,8 @@ func TestAstMetricsStopOnlyImplementationChangesTriggerLintForCurrentTurn(t *tes
 	if err != nil {
 		t.Fatalf("read lint calls: %v", err)
 	}
-	if got := strings.Split(strings.TrimSpace(string(calls)), "\n"); len(got) != 1 || got[0] != "run" {
-		t.Fatalf("lint calls = %q, want [run]", got)
+	if string(calls) != "run\n" {
+		t.Fatalf("lint calls = %q, want one run", calls)
 	}
 }
 
