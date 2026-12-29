@@ -36,7 +36,9 @@ Run these from a fresh Cloud shell. Use the [document queries](../README.md#docu
 bash scripts/setup-codex-cloud.sh --refresh
 go test -count=1 ./...
 python3 tests/model/check_model.py
-python3 tests/model/check_traceability.py
+audit_dir=$(mktemp -d)
+GOENV=off GOWORK=off GOFLAGS= GOTOOLCHAIN=local go build -mod=readonly -o "$audit_dir/traceability" ./tests/model/traceability
+"$audit_dir/traceability"
 ast-metrics lint
 ```
 

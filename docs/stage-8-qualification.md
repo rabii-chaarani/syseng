@@ -227,7 +227,7 @@ The draft checks used OpenSysML 0.13.0 on macOS Apple Silicon.
 |---|---:|---|
 | [Whole-model validation](../tests/model/check_model.py) | 0 | All 164 files have MCI below 50. The analysis file scored 27. The 75,094 self-checks reported zero violations or unevaluated checks. Validation found zero warnings and zero invalid, duplicate or unused imports across 800 imports. |
 | [Document queries](../README.md#document-queries) | 0 | The 11 UC01 coverage rows have satisfaction and verification links. The positive satisfaction query returned 57 rows. |
-| [Traceability audit](../tests/model/check_traceability.py) | 1 | All 57 requirements have design and verification links. Implementation traceability is open because `src/` has no implementation sources and the model has no approved action-to-function binding format. |
+| [Traceability audit](https://github.com/rabii-chaarani/syseng/blob/020292069b7ae2d5266996712d6e9d203c2255ec/tests/model/check_traceability.py) | 1 | All 57 requirements have design and verification links. Implementation traceability is open because `src/` has no implementation sources and the model has no approved action-to-function binding format. |
 | [Interface checker](https://github.com/rabii-chaarani/syseng/blob/020292069b7ae2d5266996712d6e9d203c2255ec/tests/model/check_interface_contracts.py) | 0 | 23 typed connections, 17 caller request types, 15 model fixture checks, and four UC02 planning dispatches passed. |
 | [Analysis verdict exercise](https://github.com/rabii-chaarani/syseng/blob/020292069b7ae2d5266996712d6e9d203c2255ec/tests/model/check_desktop_qualification.py) | 0 | The complete case passed, observed failure took precedence, and incomplete, unconfirmed, empty, and omitted evidence stayed pending. |
 

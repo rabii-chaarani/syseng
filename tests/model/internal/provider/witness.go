@@ -7,13 +7,14 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"github.com/rabii-chaarani/syseng/tests/model/internal/coverage"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"slices"
 	"strings"
 	"time"
+
+	"github.com/rabii-chaarani/syseng/tests/model/internal/coverage"
 )
 
 const (
@@ -23,7 +24,7 @@ const (
 	scope  = "SysengUC08Workflow::ExerciseScenarioWorkflow::"
 )
 
-type Binding map[string]any
+type Binding = map[string]any
 
 type witness struct {
 	owner, pkg, file, test string
@@ -242,4 +243,15 @@ func Verify(ctx context.Context, root, goTool, owner string, rows []Binding) ([]
 		return nil, err
 	}
 	return slices.Clone(w.sites), nil
+}
+
+// Sites returns the ordered dispatches required for one provider.
+func Sites(owner string) []string {
+	switch owner {
+	case "UC02":
+		return slices.Clone(save.sites)
+	case "UC08":
+		return slices.Clone(scenario.sites)
+	}
+	return nil
 }

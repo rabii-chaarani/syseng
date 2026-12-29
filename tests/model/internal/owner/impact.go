@@ -14,7 +14,7 @@ import (
 )
 
 const (
-	siteSignature = "2dd7084d9099498ff5f46f03f8cd5ff97d21a6f1966e596fa74f29d06714eced"
+	SiteSignature = "2dd7084d9099498ff5f46f03f8cd5ff97d21a6f1966e596fa74f29d06714eced"
 	build         = "32179c8ab79bf94920d32bbc28e0da26c3e08118bff0e801c0355c7133f09089"
 	trace         = "TestRunImpactEvidenceAssessmentPreservesWorkflowTraceScopes"
 	impactPackage = broker + "/codeEvidence"
@@ -82,7 +82,7 @@ func checkDispatch(root, profile, mode string) error {
 }
 
 func (c catalog) execute(ctx context.Context, r Runner, actual string) (map[string]Proof, Receipt, error) {
-	receipt := Receipt{Build: build, Cases: map[string]string{}, Trace: impactPackage + "/" + trace, SiteDigest: siteSignature}
+	receipt := Receipt{Build: build, Cases: map[string]string{}, Trace: impactPackage + "/" + trace, SiteDigest: SiteSignature}
 	if actual != build {
 		return nil, receipt, errors.New("Unreviewed UC12 build or verification source")
 	}
@@ -149,7 +149,7 @@ func requireSites(groups []Group, pin string) error {
 
 func (c catalog) verifyImpact(ctx context.Context, r Runner, input Input) (map[string]Proof, Receipt, error) {
 	groups := input.UnmatchedSites
-	if err := requireSites(groups, siteSignature); err != nil {
+	if err := requireSites(groups, SiteSignature); err != nil {
 		return nil, Receipt{}, err
 	}
 	live, expected := map[string]bool{}, map[string]bool{}
@@ -201,4 +201,17 @@ func (c catalog) verifyImpact(ctx context.Context, r Runner, input Input) (map[s
 		receipt.Sites = append(receipt.Sites, signature(group))
 	}
 	return proofs, receipt, nil
+}
+
+// Confirmed requires both the reviewed whole occurrence and each ordered group digest.
+func Confirmed(groups []Group, receipt Receipt, pin string) bool {
+	if signature(groups) != pin || receipt.SiteDigest != pin || len(receipt.Sites) != len(groups) {
+		return false
+	}
+	for i, g := range groups {
+		if receipt.Sites[i] != signature(g) {
+			return false
+		}
+	}
+	return true
 }

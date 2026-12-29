@@ -135,7 +135,7 @@ Run the [current interface checks](../README.md#stage-7-interfaces) serially. Th
 
 ## UC02 and UC08 provider callbacks
 
-Run `go test -count=1 ./tests/model/internal/provider`. Both traceability entry points call `go run ./tests/model/providercheck OWNER GO` with the matched rows on stdin, independently for each eligible owner. Compare against the reviewed bindings before crediting any operation.
+Run `go test -count=1 ./tests/model/internal/provider`. The Go traceability command calls provider.Verify separately for each eligible owner with the matched rows. Compare against the reviewed bindings before crediting any operation.
 
 - TestSaveWitness replaces test_uc02_provider_binding.py. The count profile must cover exactly the providerCalls increment once. Missing, doubled, end-exclusive, overlapping, changed callback and unrelated test evidence fail.
 - TestScenarioWitness and TestDispatchRows replace test_uc08_provider_bindings.py. Require one pass, one ordered five-site observation and one dispatch per site. Reject partial, reversed, absent, duplicate, foreign and invalid events and missing or doubled bindings.
@@ -152,7 +152,7 @@ Run `go test -count=1 ./tests/model/internal/provider`. Both traceability entry 
 
 ## Runtime provenance
 
-`go test -count=1 ./tests/model/runtimeinputs` replaces test_runtime_module_inputs.py. Five original cases and five Go cases with four byte-mutation subtests passed. They check published and UC05 alias maps by content, changed module and runtime bytes, the legacy fallback, the UC08 model/input swap and exact PR1 disposition identity. Rejections require ValueError and the fingerprint diagnostic. The two fixture helpers still used by test_current_bindings.py moved to that caller.
+`go test -count=1 ./tests/model/runtimeinputs` replaces test_runtime_module_inputs.py. Five original cases and five Go cases with four byte-mutation subtests passed. They check published and UC05 alias maps by content, changed module and runtime bytes, the legacy fallback, the UC08 model/input swap and exact PR1 disposition identity. Rejections require ValueError and the fingerprint diagnostic. TestRuntimeReviewExclusiveToCurrent checks the current pair separately. TestPR1Identity now runs in the traceability package.
 
 ## Modeled Stage 9 replay
 
@@ -164,7 +164,7 @@ Run `go test -count=1 ./tests/model/stage9` for malformed references, registry d
 
 The staged 300f187 provider integration passed the whole traceability audit. All 56 requirements linked to needs, design and verification. All 63 verification cases linked to requirements. Current evidence covered 503 of 503 actions, including 38 reviewed owner operations and 14 enriched impact groups. Document queries covered ten UC01 requirements and 56 positive satisfactions.
 
-Run `go run ./tests/model/projection GENERATED_DIRECTORY` against the contract generator output. This replaces check_uc01_final_contracts.py. Both commands accepted the fresh model and rejected eight changed declarations and one changed provenance marker with identical diagnostics. The current binding audit passes the rendered catalog to the same Go checker for the UC12 projections and ImpactPath declaration. TestLivePins and TestUC12Projection check the protected files, prior declarations, base scope and graph generation. The installed-file mutations also remain in test_current_gate.py.
+Run `go run ./tests/model/projection GENERATED_DIRECTORY` against the contract generator output. This replaces check_uc01_final_contracts.py. Both commands accepted the fresh model and rejected eight changed declarations and one changed provenance marker with identical diagnostics. The current binding audit passes the rendered catalog to the same Go checker for the UC12 projections and ImpactPath declaration. TestLivePins and TestUC12Projection check the protected files, prior declarations, base scope and graph generation. TestGeneratedPins also changes the installed files directly.
 
 ## UC05 materialization
 
@@ -174,10 +174,23 @@ The repositoryAdapter Go test binary replaces uc05_materialization_protection_pr
 
 Run `go test -count=1 ./tests/model/internal/owner ./tests/model/internal/provider`. The full traceability audit runs the real owner jobs and verifies reviewed source digests before granting coverage. The Python and Go paths passed on Darwin arm64, including 38 handwritten operations, 20 UC01 provider sites and 14 UC12 occurrence groups.
 
-- owner_evidence.py and test_owner_evidence.py map to exact pass, coverage block, overlay, source, condition/return, explicit CLI, callback family, identity and input mutation tests. The shared coverage parser retains half-open block bounds and rejects missing or ambiguous counts. Checks on installed inventory and altered generated registrations remain in test_current_gate.py.
+- owner_evidence.py and test_owner_evidence.py map to exact pass, coverage block, overlay, source, condition/return, explicit CLI, callback family, identity and input mutation tests. The shared coverage parser retains half-open block bounds and rejects missing or ambiguous counts. TestInstalledProviderInventory and TestGeneratedPins check the inventory and altered registrations.
 - check_owner_actions.py maps to the 13 test selectors and 38 operation statements in the pinned owner catalog. TestReviewedOperations checks the terminal publication and both scenario retirement causes, invalidation and delivery. TestQualifiedOwnerCredit rejects changed selectors and excludes the legacy impact caller.
 - check_uc12_execution.py and test_uc12_execution.py map to TestReviewedSelection, TestImpactSignature and the real trace and ten mode-specific runs. The four successful routes check exact dispatch and publication counts, including both partial cases. The current gate still checks exact receipt closure.
 
 ## Pilot asset controls
 
 `go test -count=1 ./tests/Syseng/nativeSetup/pilot/verifytests` replaces test_private_assets.py. The eight original cases and 25 Go checks passed on Darwin arm64, including the unrendered script refusing UID 501 with exit 77 before installation. The tests cover exact job permissions, pinned regular files, manifest, duration and build isolation, retirement checks, source pins, shell syntax and bounded transfer controls. Unix-specific assertions need a shell. The transfer requires UID 501, /private/tmp and Perl. Linux and Windows test binaries were cross-compiled only. The source asset builder remains the subject under test. No system job was installed.
+
+## Whole-model traceability
+
+Use the [compiled audit command](../docs/pr1-action-binding-audit.md#run-the-audit) and `go test -count=1 ./tests/model/traceability`. The diagnostic and default audit share the current gate. The historical PR #1 exception still requires both exact hashes. The compiler observer only exposes the production planning API results. Go checks the model revision, inventory, published files, rebuilt projections, runtime pair, callback eligibility, actual execution and receipt identity.
+
+| Former source | Go coverage |
+| --- | --- |
+| check_traceability.py and test_pr1_baseline_traceability.py | TestPR1Scope builds 389 actions and 320 binding rows. The default gate stays open. The scoped case passes only with approved evidence. Missing, stale, retargeted and changed revision cases fail. |
+| test_traceability_input_binding.py | TestCompilerRejectsDifferentSnapshotFirst checks the verifier before export or runtime checks. TestChangedDisposition rejects modified bytes. TestSameSnapshot changes the original source after export. |
+| check_current_bindings.py and test_current_bindings.py | TestExactSites covers unexecuted, witnessed, retargeted, moved and duplicate callbacks. TestGeneratedPins and TestParserChangesInputDigest check evidence bytes. TestRuntimeReviewExclusiveToCurrent checks runtime and module mutations. |
+| test_current_gate.py | TestNoFallback checks exact selection and forbids retries. TestChangedGuard, TestGeneratedPins, TestOwnerCredit, TestReceiptClosure and TestInstalledProviderInventory retain model, generated-file, credit and receipt controls. |
+
+The integrated Go audit and the original gate produced byte-identical stdout on the 360-file model. For the separate JSON diagnostic, all fields matched except the other_head profile digest. Repeating the same underlying Go test 18 times reproduced both hashes with 18 passes. The five differing coverage blocks are in impact_evidence_owner.go lines 34–45 where shutdown observes cancellation or a closed dispatch channel. The original profile digest was d681f4b85efe9b3aba50099ed532b1f6978a5b041c889f3e93c6fbc781a55433 and the second was 9515452ccd7494c3196f48a7dfa1076d9cc55becdc8ee2cb900f80eb0b25d0f8. Every witness and approval check remains active. Each run reports its own digest.

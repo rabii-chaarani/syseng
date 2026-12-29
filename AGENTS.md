@@ -133,7 +133,9 @@ After every change to the SysML model or its validation rules, run the checks be
 3. Run the whole-model traceability audit. Require exit `0`. Review any missing links among needs, use cases, requirements, design satisfiers, and verification cases, along with any unassessed implementation links.
 
    ```sh
-   python3 tests/model/check_traceability.py
+   audit_dir=$(mktemp -d)
+   GOENV=off GOWORK=off GOFLAGS= GOTOOLCHAIN=local go build -mod=readonly -o "$audit_dir/traceability" ./tests/model/traceability
+   "$audit_dir/traceability"
    ```
 
 When changing workflow control flow, also run focused execution traces for the affected branches and confirm the expected action order and outcome. When changing a validation rule, test representative inputs that should pass and fail.

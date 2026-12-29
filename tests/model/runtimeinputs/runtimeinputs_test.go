@@ -149,21 +149,6 @@ func (client verifier) fallback(t *testing.T, model string) string {
 	return value
 }
 
-func (client verifier) pr1(t *testing.T, model string, metadata map[string]string, approved string) bool {
-	t.Helper()
-	response, err := client.call(t, observerRequest{
-		"operation": "pr1", "model": model, "metadata": metadata, "approved": approved,
-	})
-	if err != nil {
-		t.Fatal(err)
-	}
-	var value bool
-	if err := json.Unmarshal(response.Value, &value); err != nil {
-		t.Fatalf("invalid PR1 identity result: %v", err)
-	}
-	return value
-}
-
 func TestPublishedRuntimeAndUC05Aliases(t *testing.T) {
 	client := newVerifier(t)
 	old := filepath.Join(t.TempDir(), "runtime")
@@ -269,20 +254,6 @@ func TestUC08ModelAndReviewedInputsCannotBeSwapped(t *testing.T) {
 		t.Fatal("UC05 aliases returned different reviewed runtime bytes")
 	}
 	requireRejected(t, client, old, wrongModel)
-}
-
-func TestPR1ScopeRequiresExactModelAndDispositionHashes(t *testing.T) {
-	client := newVerifier(t)
-	disposition := map[string]string{"approvedModelSha256": pr1Model}
-	if !client.pr1(t, pr1Model, disposition, pr1Model) {
-		t.Fatal("accepted PR1 disposition for the exact model")
-	}
-	if client.pr1(t, publishedModel, disposition, pr1Model) {
-		t.Fatal("accepted a different model for PR1")
-	}
-	if client.pr1(t, pr1Model, map[string]string{"approvedModelSha256": publishedModel}, pr1Model) {
-		t.Fatal("accepted a different disposition model")
-	}
 }
 
 func copyPublished(t *testing.T, client verifier, target string) {
