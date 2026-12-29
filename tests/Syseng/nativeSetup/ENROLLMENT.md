@@ -34,3 +34,9 @@ python3 -IB tests/Syseng/nativeSetup/verify_enrollment.py "$P3_RUN"
 ```
 
 The signed test proves disposable enrollment only. It grants no Design operation, project access or authority to use the business lanes. A live deployment still needs qualified writer arbitration, confined workers, transport, backup and recovery.
+
+## Verify launch identity before enrollment
+
+From the checkout root on Darwin arm64, run `go test -count=1 ./tests/Syseng/nativeSetup` under an ordinary login. The broker and controller checks exercise a temporary build and inspect both job definitions.
+
+For the separate readiness check, sign in as the approved foreground user (UID 501) with an active Aqua session. Run `go test -count=1 -tags syseng_role_readiness ./tests/Syseng/nativeSetup/roles`. It calls `go run ./tests/Syseng/nativeSetup/roles PRIVATE_DIRECTORY` twice, verifying the two hardened probe identities, six denied launches, and refusal to overwrite either binary. The builder requires an empty private directory owned by the current user.

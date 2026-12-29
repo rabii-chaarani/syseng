@@ -73,3 +73,5 @@ The Python compiler tests and generator remain active until a separate Go implem
 ## Darwin identity checks
 
 Run `go test -count=1 ./tests/Syseng/nativeSetup` on Apple Silicon as an ordinary login. TestInstalledEntryIdentity replaces verify_controller.py and verify_identity.py. The eight caller-controlled launches returned exit 1 with empty stdout and exact role-specific diagnostics. Both original and migrated checks accepted the fixed jobs and rejected both plists when RunAtLoad was changed to true in a separate checkout.
+
+The [role readiness test](../tests/Syseng/nativeSetup/ENROLLMENT.md#verify-launch-identity-before-enrollment) replaces verify_roles.py and build_roles.py. The Python and Go runs both passed the signed identity, denied launch and no-overwrite controls in the approved foreground session. No jobs were installed.
