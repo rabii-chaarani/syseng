@@ -206,3 +206,7 @@ The Darwin arm64 provider built from df402e904b2d227aef4718b908adcf3630241706 ma
 Use the [provisioning](../tests/Syseng/broker/managed/README.md) and [Mach](../tests/Syseng/broker/managed/MACH.md) commands on Darwin arm64. The original verify_provision.py and the Go command passed the race-enabled Provision and Deployment tests with temporary stores and a process-local umask of 077. The CLI returns 0 for help and 2 for usage errors when invoked as a built binary.
 
 The original verify_mach.py and the new Go command each passed the duplicate, dual-role, wrong-instance, wrong-code and wrong-secret cases. Both confirmed five job teardowns, two independent store checks with no reservation, spend or Design, two closed gateway denials, one duplicate refusal, one replay/loss refusal and all three negative terminal refusals. Each run used its own temporary ad hoc signatures, service names and process IDs. This is development transport evidence only.
+
+## Examination signing opt-in
+
+`go test -count=1 ./tests/Syseng/nativeGo/provision` replaces test_design_provision.py. It exercises the prepare-codex-examination.py provision function in a temporary destination with the same simulated build and signing commands. Both cases check the command count, the opt-in identity, verification after signing and the recorded image digest.
