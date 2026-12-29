@@ -37,7 +37,6 @@ bash scripts/setup-codex-cloud.sh --refresh
 go test ./...
 python3 tests/model/check_model.py
 python3 tests/model/check_traceability.py
-python3 -B tests/tooling/test_ast_metrics_stop.py
 ast-metrics lint
 ```
 

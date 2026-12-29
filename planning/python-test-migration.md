@@ -38,3 +38,7 @@ The original temporary clone and raw evidence directory were lost. The following
 ## Milestone One event gates
 
 The six embedded Python checks now use `tests/ci/requirepasses`. The results, m5, review, worker, enroll and artifacts gates require 19, 21, 12, 13, 7 and 15 passing events respectively. For each gate, the old and new programs agreed on stdout, stderr and status for the full stream, empty stream and each individual pass replaced by a skip. The results gate also rejected a correct test name from the wrong package. These 100 synthetic comparisons exercise the event checker only. The original branch and platform restrictions still apply to the native jobs.
+
+## Tooling
+
+`tests/tooling/test_ast_metrics_stop.py` maps to the four TestAstMetricsStop tests in `tests/tooling/ast_metrics_stop_test.go`. Both runs passed clean lint, one diagnostic, empty error output and current-turn implementation-only filtering. The hook itself remains the subject under test. Run `go test -count=1 ./tests/tooling`.
