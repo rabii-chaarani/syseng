@@ -93,6 +93,7 @@ jobs:
           export SYSENG_UC08_TEST_PROVIDER="$RUNNER_TEMP/uc08-provider"
           bash scripts/build-uc08-provider.sh "$upstream" darwin arm64 "$SYSENG_UC08_TEST_PROVIDER"
           echo "$SYSENG_UC08_TEST_PROVIDER_SHA256  $SYSENG_UC08_TEST_PROVIDER" | shasum -a 256 -c -
+          go test -count=1 -tags uc08_native_qualification ./tests/opensysml/uc08provider
           go test -count=1 -tags uc08_native_qualification -json ./src/Syseng/broker ./tests/Syseng/broker \
             ./src/Syseng/broker/gateway ./tests/Syseng/broker/gateway/UC15 ./tests/Syseng/broker/repositoryAdapter ./tests/Syseng/broker/modelAdapter ./tests/Syseng/broker/codeEvidence/... ./tests/Syseng/broker/modelReviewAndExecution/... \
             -run '^Test(Milestone5|PrepareExercise|RunPreparedScenario|EngineerUC08ExercisesNativeBranches|UC06|UC11|UC13|VCUC13)' \
