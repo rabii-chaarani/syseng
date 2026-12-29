@@ -221,7 +221,11 @@ func loadMaterializedModel(t *testing.T, root string, scope contracts.EvidenceSc
 		return ctx.Err()
 	}
 	if loaded.Blocker != nil || loaded.Resolved == nil {
-		return fmt.Errorf("load result blocker=%v resolved=%+v", loaded.Blocker, loaded.Resolved)
+		blocker := "<nil>"
+		if loaded.Blocker != nil {
+			blocker = *loaded.Blocker
+		}
+		return fmt.Errorf("load result blocker=%q resolved=%+v", blocker, loaded.Resolved)
 	}
 	roots := make(map[string]bool, len(loaded.Resolved.RootNamespaces))
 	for _, root := range loaded.Resolved.RootNamespaces {
