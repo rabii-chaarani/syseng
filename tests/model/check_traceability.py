@@ -13,6 +13,17 @@ from tempfile import TemporaryDirectory
 PR1_DISPOSITION_SHA256 = "ea505cc09b982643684140ba6fdae13707e771aded2fa373eab4efcb2147e74f"
 
 
+def provider_sites(root, go, owner, rows):
+    run = subprocess.run([str(go), "run", "./tests/model/providercheck", owner, str(go)],
+                         cwd=root, input=json.dumps(rows), text=True, capture_output=True, timeout=300)
+    if run.returncode:
+        raise ValueError(run.stderr.strip())
+    sites = json.loads(run.stdout)
+    if not isinstance(sites, list) or not all(isinstance(site, str) for site in sites):
+        raise ValueError("Invalid provider witness response")
+    return tuple(sites)
+
+
 def reference(element, field):
     return (element.get(field) or {}).get("@id")
 
@@ -358,10 +369,8 @@ def main():
                 )
                 concrete_sites = ()
                 if not args.pr1_baseline:
-                    from check_uc02_provider_binding import verify_uc02_provider_binding
-                    from check_uc08_provider_bindings import verify_uc08_provider_bindings
-                    concrete_sites = (verify_uc08_provider_bindings(root, args.go, action_bindings)
-                                      + verify_uc02_provider_binding(root, args.go, action_bindings))
+                    concrete_sites = (provider_sites(root, args.go, "UC08", action_bindings)
+                                      + provider_sites(root, args.go, "UC02", action_bindings))
                     observed_model_sha256, _ = snapshot_model(scratch / "witness-model", root=root)
                     if observed_model_sha256 != current_model_sha256:
                         raise ValueError("The model changed during traceability verification")

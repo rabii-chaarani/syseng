@@ -132,3 +132,11 @@ Run `go test -count=1 -v ./tests/Syseng/broker -run '^TestEarlyProfileReadiness$
 ## Stage 7 interface audit
 
 Run the [current interface checks](../README.md#stage-7-interfaces) serially. The original check_interface_contracts.py passed with test_interface_audit.py (seven cases). The Go audit passed with the same 24 modeled connections, catalog checks, missing and duplicate links, crossed hosts, invalid routes, direction and type mutations. It also rejects provider and gateway type changes and missing or malformed graph element types. TestInterfaceBoundaries checks 15 Boolean pins. TestPlanningInterfaceProjection checks four dispatches and 41 observations. The two original ExportFailures cases still exercise the Python exporter used by whole-model validation.
+
+## UC02 and UC08 provider callbacks
+
+Run `go test -count=1 ./tests/model/internal/provider`. Both traceability entry points call `go run ./tests/model/providercheck OWNER GO` with the matched rows on stdin, independently for each eligible owner. Compare against the reviewed bindings before crediting any operation.
+
+- TestSaveWitness replaces test_uc02_provider_binding.py. The count profile must cover exactly the providerCalls increment once. Missing, doubled, end-exclusive, overlapping, changed callback and unrelated test evidence fail.
+- TestScenarioWitness and TestDispatchRows replace test_uc08_provider_bindings.py. Require one pass, one ordered five-site observation and one dispatch per site. Reject partial, reversed, absent, duplicate, foreign and invalid events and missing or doubled bindings.
+- TestOwnerCallbacks runs both actual broker tests uncached. The original and Go checkers returned the same save site and five scenario sites. Both rejected empty and doubled bindings with matching diagnostics. The six original unit cases and 15 current-binding and gate cases passed. Both event parsers reject mis-cased event keys.

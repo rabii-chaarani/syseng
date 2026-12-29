@@ -18,11 +18,9 @@ from tempfile import TemporaryDirectory
 import owner_evidence
 import check_uc12_execution as uc12_execution
 from check_owner_actions import assess_owners, CASES, OWNER_INPUTS, RECORDS
-from check_traceability import action_package, model_digest, name, verification_packages
+from check_traceability import action_package, model_digest, name, provider_sites, verification_packages
 from check_uc01_final_contracts import compare, declaration
 import check_uc12_contracts as uc12
-from check_uc02_provider_binding import SITE as SAVE, verify_uc02_provider_binding
-from check_uc08_provider_bindings import SITES, verify_uc08_provider_bindings
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "planning"))
@@ -32,6 +30,10 @@ from go_compiler_graphs import definitions, export_behaviors
 from go_compiler_model import discover, export_model, resolve_connections, snapshot_model
 from go_compiler_contracts import Catalog
 
+
+SAVE = "SysengUC02Save::SaveAndReturn::saveCandidate"
+SITES = tuple("SysengUC08Workflow::ExerciseScenarioWorkflow::" + operation for operation in
+              ("readModel", "resolveSelection", "checkInputs", "checkStartBehaviour", "runScenario"))
 
 HISTORY = "c7bb70e7712af755244af3d30b0e27f493878a6a824268c44610cdd4994a7a10"
 
@@ -225,8 +227,8 @@ def run(root, scratch, *, go="go", sysml="sysml", snapshot=None):
                and action_package(e) not in packages}
     if not actions or not current:
         raise ValueError("No current production actions or lifecycle routes")
-    witnesses = [((SAVE,), partial(verify_uc02_provider_binding, root, str(go))),
-                 (SITES, partial(verify_uc08_provider_bindings, root, str(go)))]
+    witnesses = [((SAVE,), partial(provider_sites, root, go, "UC02")),
+                 (SITES, partial(provider_sites, root, go, "UC08"))]
     callbacks = {}
     for sites in (owner_evidence.EARLY, owner_evidence.FIRST, owner_evidence.DRAFT):
         witnesses.append((sites, partial(owner_evidence.verify_callbacks, root, str(go), callbacks, sites, sysml=sysml)))
