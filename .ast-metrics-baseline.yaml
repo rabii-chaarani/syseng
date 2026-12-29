@@ -224,14 +224,6 @@ ignored:
       message: Too many Lines of code (113 > 100)
       count: 1
     - rule: cyclomatic_complexity
-      file: tests/model/check_verification_verdicts.py
-      message: 'Cyclomatic complexity too high: got 19 (max: 10)'
-      count: 1
-    - rule: max_loc
-      file: tests/model/check_verification_verdicts.py
-      message: Too many Lines of code (188 > 100)
-      count: 1
-    - rule: cyclomatic_complexity
       file: tests/model/check_workflow_complexity.py
       message: 'Cyclomatic complexity too high: got 68 (max: 10)'
       count: 1

@@ -360,8 +360,11 @@ observations, existing model and prototype evidence, and draft verification.
 Native qualification is pending on both approved targets.
 
 Review snapshot `08c54f099bb9d13c750536ceac3ba8a8dadbf3218967c18cc0c151ea21c041b9`
-uses the Stage 6 digest algorithm over the analysis case, evidence matrix, and
-[focused checker](tests/model/check_desktop_qualification.py) in path order.
+uses the Stage 6 digest algorithm over the [analysis case](https://github.com/rabii-chaarani/syseng/blob/020292069b7ae2d5266996712d6e9d203c2255ec/model/analysis/desktop_qualification.sysml), [evidence matrix](https://github.com/rabii-chaarani/syseng/blob/020292069b7ae2d5266996712d6e9d203c2255ec/docs/stage-8-qualification.md), and
+[original focused checker](https://github.com/rabii-chaarani/syseng/blob/020292069b7ae2d5266996712d6e9d203c2255ec/tests/model/check_desktop_qualification.py) in path order.
+Run the current qualification, item typing, verdict and ledger link checks with
+`go test -count=1 ./tests/model/verificationcontrols`. Set `SYSML` to override
+the executable for item typing. The other controls use `sysml` on PATH.
 
 ## Stage 9 verification cases
 

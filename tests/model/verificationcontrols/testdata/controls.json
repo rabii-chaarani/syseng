@@ -1,0 +1,373 @@
+[
+  {
+    "case": "VC-UC01-05",
+    "procedure": "SysengUC01Verification::VerifyValidationBeforeApproval",
+    "controls": [
+      {
+        "name": "ordered observed validation and offer",
+        "args": "true, \"original\", \"corrected\", \"componentDependencyCycle\", (\"ComponentA\", \"ComponentB\"), (Stage9VerdictFixture::failing, Stage9VerdictFixture::corrected), (Stage9VerdictFixture::blocked, Stage9VerdictFixture::ready), (Stage9VerdictFixture::offered)",
+        "verdict": "pass"
+      },
+      {
+        "name": "wrong expected rule",
+        "args": "true, \"original\", \"corrected\", \"componentMissingRequiredApi\", (\"ComponentA\", \"ComponentB\"), (Stage9VerdictFixture::failing, Stage9VerdictFixture::corrected), (Stage9VerdictFixture::blocked, Stage9VerdictFixture::ready), (Stage9VerdictFixture::offered)",
+        "verdict": "fail"
+      },
+      {
+        "name": "capture incomplete",
+        "args": "false, \"original\", \"corrected\", \"componentDependencyCycle\", (\"ComponentA\", \"ComponentB\"), (Stage9VerdictFixture::failing, Stage9VerdictFixture::corrected), (Stage9VerdictFixture::blocked, Stage9VerdictFixture::ready), (Stage9VerdictFixture::offered)",
+        "verdict": "inconclusive"
+      }
+    ],
+    "fixture": "UC01.sysml",
+    "objects": [
+      "finding",
+      "failing",
+      "corrected",
+      "blocked",
+      "ready",
+      "offered"
+    ]
+  },
+  {
+    "case": "VC-UC03-01",
+    "procedure": "SysengUC03Verification::VerifyReturnedComponentStructure",
+    "controls": [
+      {
+        "name": "exact five memberships",
+        "args": "true, true, (new SysengUC03Verification::CategoryObservation(category=\"folders\", expectedMembership=Stage9VerdictFixture::foldersExpected, observedMembership=Stage9VerdictFixture::foldersObserved, presentInResponse=true), new SysengUC03Verification::CategoryObservation(category=\"modules\", expectedMembership=Stage9VerdictFixture::modulesExpected, observedMembership=Stage9VerdictFixture::modulesObserved, presentInResponse=true), new SysengUC03Verification::CategoryObservation(category=\"internal parts\", expectedMembership=Stage9VerdictFixture::partsExpected, observedMembership=Stage9VerdictFixture::partsObserved, presentInResponse=true), new SysengUC03Verification::CategoryObservation(category=\"interfaces\", expectedMembership=Stage9VerdictFixture::interfacesExpected, observedMembership=Stage9VerdictFixture::interfacesObserved, presentInResponse=true), new SysengUC03Verification::CategoryObservation(category=\"dependencies\", expectedMembership=Stage9VerdictFixture::dependenciesExpected, observedMembership=Stage9VerdictFixture::dependenciesObserved, presentInResponse=true))",
+        "verdict": "pass"
+      },
+      {
+        "name": "removed expected folder",
+        "args": "true, true, (new SysengUC03Verification::CategoryObservation(category=\"folders\", expectedMembership=Stage9VerdictFixture::foldersExpected, observedMembership=Stage9VerdictFixture::removed, presentInResponse=true), new SysengUC03Verification::CategoryObservation(category=\"modules\", expectedMembership=Stage9VerdictFixture::modulesExpected, observedMembership=Stage9VerdictFixture::modulesObserved, presentInResponse=true), new SysengUC03Verification::CategoryObservation(category=\"internal parts\", expectedMembership=Stage9VerdictFixture::partsExpected, observedMembership=Stage9VerdictFixture::partsObserved, presentInResponse=true), new SysengUC03Verification::CategoryObservation(category=\"interfaces\", expectedMembership=Stage9VerdictFixture::interfacesExpected, observedMembership=Stage9VerdictFixture::interfacesObserved, presentInResponse=true), new SysengUC03Verification::CategoryObservation(category=\"dependencies\", expectedMembership=Stage9VerdictFixture::dependenciesExpected, observedMembership=Stage9VerdictFixture::dependenciesObserved, presentInResponse=true))",
+        "verdict": "fail"
+      },
+      {
+        "name": "repository membership substituted",
+        "args": "true, true, (new SysengUC03Verification::CategoryObservation(category=\"folders\", expectedMembership=Stage9VerdictFixture::foldersExpected, observedMembership=Stage9VerdictFixture::foldersObserved, presentInResponse=true), new SysengUC03Verification::CategoryObservation(category=\"modules\", expectedMembership=Stage9VerdictFixture::modulesExpected, observedMembership=Stage9VerdictFixture::repositoryOnly, presentInResponse=true), new SysengUC03Verification::CategoryObservation(category=\"internal parts\", expectedMembership=Stage9VerdictFixture::partsExpected, observedMembership=Stage9VerdictFixture::partsObserved, presentInResponse=true), new SysengUC03Verification::CategoryObservation(category=\"interfaces\", expectedMembership=Stage9VerdictFixture::interfacesExpected, observedMembership=Stage9VerdictFixture::interfacesObserved, presentInResponse=true), new SysengUC03Verification::CategoryObservation(category=\"dependencies\", expectedMembership=Stage9VerdictFixture::dependenciesExpected, observedMembership=Stage9VerdictFixture::dependenciesObserved, presentInResponse=true))",
+        "verdict": "fail"
+      },
+      {
+        "name": "missing category capture",
+        "args": "true, true, (new SysengUC03Verification::CategoryObservation(category=\"folders\", expectedMembership=Stage9VerdictFixture::foldersExpected, observedMembership=Stage9VerdictFixture::foldersObserved, presentInResponse=true), new SysengUC03Verification::CategoryObservation(category=\"modules\", expectedMembership=Stage9VerdictFixture::modulesExpected, observedMembership=Stage9VerdictFixture::modulesObserved, presentInResponse=true), new SysengUC03Verification::CategoryObservation(category=\"internal parts\", expectedMembership=Stage9VerdictFixture::partsExpected, observedMembership=Stage9VerdictFixture::partsObserved, presentInResponse=true), new SysengUC03Verification::CategoryObservation(category=\"interfaces\", expectedMembership=Stage9VerdictFixture::interfacesExpected, observedMembership=Stage9VerdictFixture::interfacesObserved, presentInResponse=true))",
+        "verdict": "inconclusive"
+      }
+    ],
+    "fixture": "UC03.sysml",
+    "objects": [
+      "foldersExpected",
+      "foldersObserved",
+      "modulesExpected",
+      "modulesObserved",
+      "partsExpected",
+      "partsObserved",
+      "interfacesExpected",
+      "interfacesObserved",
+      "dependenciesExpected",
+      "dependenciesObserved",
+      "removed",
+      "repositoryOnly",
+      "expectedGap",
+      "observedGap",
+      "missingGap"
+    ]
+  },
+  {
+    "case": "VC-UC03-02",
+    "procedure": "SysengUC03Verification::VerifyBlockedGenerationReport",
+    "controls": [
+      {
+        "name": "failure report only",
+        "args": "true, \"unresolved categories\", \"unresolved categories\", Stage9VerdictFixture::expectedGap, Stage9VerdictFixture::observedGap, true, false",
+        "verdict": "pass"
+      },
+      {
+        "name": "omitted unresolved item",
+        "args": "true, \"unresolved categories\", \"unresolved categories\", Stage9VerdictFixture::expectedGap, Stage9VerdictFixture::missingGap, true, false",
+        "verdict": "fail"
+      },
+      {
+        "name": "unresolved category rendered as empty structure",
+        "args": "true, \"unresolved categories\", \"unresolved categories\", Stage9VerdictFixture::expectedGap, Stage9VerdictFixture::observedGap, true, true",
+        "verdict": "fail"
+      },
+      {
+        "name": "missing observed reasons and items",
+        "args": "true, \"unresolved categories\", (), Stage9VerdictFixture::expectedGap, (), true, false",
+        "verdict": "inconclusive"
+      }
+    ],
+    "fixture": "UC03.sysml",
+    "objects": [
+      "foldersExpected",
+      "foldersObserved",
+      "modulesExpected",
+      "modulesObserved",
+      "partsExpected",
+      "partsObserved",
+      "interfacesExpected",
+      "interfacesObserved",
+      "dependenciesExpected",
+      "dependenciesObserved",
+      "removed",
+      "repositoryOnly",
+      "expectedGap",
+      "observedGap",
+      "missingGap"
+    ]
+  },
+  {
+    "case": "VC-UC03-03",
+    "procedure": "SysengUC03Verification::VerifyGenerationIsReadOnly",
+    "controls": [
+      {
+        "name": "outcome and zero writes",
+        "args": "true, true, false, false",
+        "verdict": "pass"
+      },
+      {
+        "name": "working model write",
+        "args": "true, true, true, false",
+        "verdict": "fail"
+      },
+      {
+        "name": "source repository write",
+        "args": "true, true, false, true",
+        "verdict": "fail"
+      },
+      {
+        "name": "wrong request outcome",
+        "args": "true, false, false, false",
+        "verdict": "fail"
+      },
+      {
+        "name": "incomplete write capture",
+        "args": "false, true, false, false",
+        "verdict": "inconclusive"
+      }
+    ]
+  },
+  {
+    "case": "VC-UC03-04",
+    "procedure": "SysengUC03Verification::VerifyRetryUsesNewSubmission",
+    "controls": [
+      {
+        "name": "current request reply matches",
+        "args": "true, true, true",
+        "verdict": "pass"
+      },
+      {
+        "name": "old reply substituted",
+        "args": "true, true, false",
+        "verdict": "fail"
+      },
+      {
+        "name": "initial failure mismatch",
+        "args": "true, false, true",
+        "verdict": "fail"
+      },
+      {
+        "name": "incomplete retry capture",
+        "args": "false, true, true",
+        "verdict": "inconclusive"
+      }
+    ]
+  },
+  {
+    "case": "VC-UC11-01",
+    "procedure": "SysengUC11Verification::VerifyChangedFileTestSelections",
+    "controls": [
+      {
+        "name": "all criteria observed",
+        "args": "true, true, true, true",
+        "verdict": "pass"
+      },
+      {
+        "name": "update list mismatch",
+        "args": "true, false, true, true",
+        "verdict": "fail"
+      },
+      {
+        "name": "run list mismatch",
+        "args": "true, true, false, true",
+        "verdict": "fail"
+      },
+      {
+        "name": "basis mismatch",
+        "args": "true, true, true, false",
+        "verdict": "fail"
+      },
+      {
+        "name": "required observation absent",
+        "args": "true, true, true, ()",
+        "verdict": "inconclusive"
+      }
+    ]
+  },
+  {
+    "case": "VC-UC11-02",
+    "procedure": "SysengUC11Verification::VerifyTestSelectionGapsAndRetention",
+    "controls": [
+      {
+        "name": "all criteria observed",
+        "args": "true, true, true, true",
+        "verdict": "pass"
+      },
+      {
+        "name": "gaps mismatch",
+        "args": "true, false, true, true",
+        "verdict": "fail"
+      },
+      {
+        "name": "actions and bases mismatch",
+        "args": "true, true, false, true",
+        "verdict": "fail"
+      },
+      {
+        "name": "clarified reply mismatch",
+        "args": "true, true, true, false",
+        "verdict": "fail"
+      },
+      {
+        "name": "required observation absent",
+        "args": "true, true, true, ()",
+        "verdict": "inconclusive"
+      }
+    ]
+  },
+  {
+    "case": "VC-UC12-01",
+    "procedure": "SysengUC12Verification::VerifyChangeImpactAndDependencyPaths",
+    "controls": [
+      {
+        "name": "all criteria observed",
+        "args": "true, true, true, true",
+        "verdict": "pass"
+      },
+      {
+        "name": "direct impacts mismatch",
+        "args": "true, false, true, true",
+        "verdict": "fail"
+      },
+      {
+        "name": "downstream impacts mismatch",
+        "args": "true, true, false, true",
+        "verdict": "fail"
+      },
+      {
+        "name": "paths mismatch",
+        "args": "true, true, true, false",
+        "verdict": "fail"
+      },
+      {
+        "name": "required observation absent",
+        "args": "true, true, true, ()",
+        "verdict": "inconclusive"
+      }
+    ]
+  },
+  {
+    "case": "VC-UC12-02",
+    "procedure": "SysengUC12Verification::VerifyImpactGapsAndRetention",
+    "controls": [
+      {
+        "name": "all criteria observed",
+        "args": "true, true, true, true, true",
+        "verdict": "pass"
+      },
+      {
+        "name": "gaps mismatch",
+        "args": "true, false, true, true, true",
+        "verdict": "fail"
+      },
+      {
+        "name": "impacts mismatch",
+        "args": "true, true, false, true, true",
+        "verdict": "fail"
+      },
+      {
+        "name": "paths mismatch",
+        "args": "true, true, true, false, true",
+        "verdict": "fail"
+      },
+      {
+        "name": "clarified reply mismatch",
+        "args": "true, true, true, true, false",
+        "verdict": "fail"
+      },
+      {
+        "name": "required observation absent",
+        "args": "true, true, true, true, ()",
+        "verdict": "inconclusive"
+      }
+    ]
+  },
+  {
+    "case": "VC-UC13-01",
+    "procedure": "SysengUC13Verification::VerifyExactEditTargetsBeforeSourceAccess",
+    "controls": [
+      {
+        "name": "all criteria observed",
+        "args": "true, true, true, true",
+        "verdict": "pass"
+      },
+      {
+        "name": "exact targets mismatch",
+        "args": "true, false, true, true",
+        "verdict": "fail"
+      },
+      {
+        "name": "order mismatch",
+        "args": "true, true, false, true",
+        "verdict": "fail"
+      },
+      {
+        "name": "locations mismatch",
+        "args": "true, true, true, false",
+        "verdict": "fail"
+      },
+      {
+        "name": "required observation absent",
+        "args": "true, true, true, ()",
+        "verdict": "inconclusive"
+      }
+    ]
+  },
+  {
+    "case": "VC-UC13-02",
+    "procedure": "SysengUC13Verification::VerifyIncompleteEditTargetsBeforeSourceAccess",
+    "controls": [
+      {
+        "name": "all criteria observed",
+        "args": "true, true, true, true, true",
+        "verdict": "pass"
+      },
+      {
+        "name": "gaps and status mismatch",
+        "args": "true, false, true, true, true",
+        "verdict": "fail"
+      },
+      {
+        "name": "exact claims mismatch",
+        "args": "true, true, false, true, true",
+        "verdict": "fail"
+      },
+      {
+        "name": "order mismatch",
+        "args": "true, true, true, false, true",
+        "verdict": "fail"
+      },
+      {
+        "name": "clarified reply mismatch",
+        "args": "true, true, true, true, false",
+        "verdict": "fail"
+      },
+      {
+        "name": "required observation absent",
+        "args": "true, true, true, true, ()",
+        "verdict": "inconclusive"
+      }
+    ]
+  }
+]

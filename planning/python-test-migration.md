@@ -1,0 +1,36 @@
+# Python test migration
+
+[SYS-13](https://linear.app/syseng/issue/SYS-13/migrate-python-tests-and-compiler-tooling-to-go) tracks branch `codex/python-tests-to-go` (agent 01a2b55c-ecbb-7bf0-b92b-1cef3385ce9a).
+The [source inventory](python-test-migration-inventory.txt) comes from `git ls-tree -r --name-only 89e6c5c7 | rg '\.py$'`.
+The first slice was adopted as 28702e00 directly on 89e6c5c7. The restored branch starts there.
+
+## Scope and sequence
+
+The baseline includes 72 model files, 27 Syseng test and support files, one tooling test and 19 Python files outside tests.
+Keep the original gates until the corresponding Go checks pass against the same fixtures. Compare rejection diagnostics, exits, timing, ordering and evidence retention as well as success.
+Port the compiler dependencies in planning in order from model export and contract ownership through behavior graphs, emission and binding audit. Preserve the contract-only CLI and independent OpenSysML expression oracle.
+Migrate the remaining model workflow, lifecycle, validation and traceability drivers, then native integration harnesses and CI result parsers. Keep unrelated planning, setup and source tooling.
+Check embedded Python in Go fixtures, the UC05 protection probe, the UC08 provider checker and all callers before final removal. Preserve historical evidence references.
+
+## Case map
+
+Use Go 1.27.4 and OpenSysML 0.13.0. Run `go test -count=1 ./tests/model/uc01open ./tests/model/verificationcontrols` from the root. Results below are from Darwin arm64.
+
+| Original under tests/model | Go check | Evidence |
+| --- | --- | --- |
+| check_uc01_workflow.py (partial) | TestUC01UseCaseStageOpenSysML | Default, chosen and misordered sequences, multipleSlicesPerPart and wrongOrder. Python remains required for the full 94 traces, 2 VC05 and 7 R11 verdicts and 16 lifecycle traces. |
+| test_stage9_links.py | TestStage9Links | Both runners rejected the same 11 stale links from VC-UC01-02 through E2E and passed all 63 after the anchor corrections. Run the old test via unittest discovery. |
+| check_item_typing.py | TestItemTyping | Typed declarations, bare and generic items, unknown type and incompatible binding gave exits 0, 1, 2 and 2 with the original diagnostic checks. |
+| check_desktop_qualification.py | TestDesktopQualification | Complete evidence passes, observed failure fails, incomplete, unconfirmed, empty and omitted evidence remain pending. |
+| check_verification_verdicts.py | TestVerificationVerdicts and TestRunnerRejections | [Named arguments and expected verdicts](../tests/model/verificationcontrols/testdata/controls.json) preserve the independent Python expectations for all 11 cases. The 52 processes returned 11 pass, 30 fail and 11 inconclusive. All eight malformed controls plus duplicate verdict and missing exit were rejected. |
+
+To compare solver calls, use separate absolute SYSENG_VERIFICATION_EVIDENCE_DIR directories for the old and new runs in the same checkout. For the 52 verdict calls and one desktop invocation, the command, executable, fixture SHA-256, stderr, diagnostics, errors, process and report exits, subjects, statuses and verdicts matched as multisets.
+
+## Earlier baseline observations
+
+The original temporary clone and raw evidence directory were lost. The following are prior observations and require a fresh run for final acceptance.
+
+- Stage 9 after the UC01 addition completed 62 modeled cases and 294 scenarios with expected negative controls. Elevated traceability passed 503/503 implementation bindings, 56/56 requirements and 63/63 verification cases.
+- The default MCI path lacked extension 0.62.0. With 0.65.0 and server 0.51.0, 360 files scored below 50 and 152,044 checks had zero violations or unevaluated results. The import audit was interrupted. The separate import fixture expected a name conflict and got two unused imports.
+- Model unittest discovery ran 91 tests with the 11 stale anchors above. All 10 compiler tests ran with GO set. Run Syseng unittest discovery in modelvalue, nativeGo and nativeSetup/pilot separately because discovery from their parent found zero tests.
+- The elevated Go suite exited 1 with worker configuration and canonical temporary path findings. ProjectRecords passed outside the sandbox. Native enrollment needs cgo, signed roles and controlled fixtures. Mach checks need a GUI session. Linux amd64, Windows worker probes and live platform qualification remain unverified.
