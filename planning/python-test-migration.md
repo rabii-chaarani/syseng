@@ -114,3 +114,7 @@ The approved model and generated acceptance catalog quote the original driver na
 ## Independent early simulator entry
 
 Run `go test -count=1 -v ./tests/Syseng/broker -run '^TestEarlyProfileReadiness$' > profile.log` on Darwin arm64. Then run `go run ./tests/Syseng/broker/earlyentry profile.log NEW_DIRECTORY` from the checkout root. This replaces verify_early_entry.py. The old and new commands matched all report fields other than the process IDs, including the trace, graph and closure hashes and the selected, decoy and prior results (3, 8, 2). Both rejected missing, duplicate and changed admissions. These are independent simulator observations, separate from a broker launch.
+
+## TDD plan projection
+
+`go test -count=1 ./tests/model/planprojection` replaces test_generate_tdd_plan.py. Both runs passed all four cases. TestSplitEndpoints checks the same plan before and after default, split and default calls. TestKeepSingleAndAmbiguous preserves broad tasks. TestConflictingContracts keeps unaffected endpoint splits. TestExistingEndpoint requires the duplicate ID diagnostic and the compatibility API's ValueError. Go asserts the project command output and every compatibility result against the same fixtures.
