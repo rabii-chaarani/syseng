@@ -242,3 +242,13 @@ go build -o "$validation_dir/validate" ./tests/model/validation
 The Python and Go default reports matched byte for byte, SHA-256 0f36c8bdf0bb052eb5d31169112bcb99696d0c23e84fd46002e91e1bf4c0e4c3. Each checked 360 files, 152,044 self-model checks and 1,947 imports with no violations, unevaluated checks, duplicate or unused imports. The optional cyclomatic command returned 2 in both implementations for unsupported SuccessionAsUsage in SysengUC01ScenarioAgreementOwner::ProcessProtectedScenarioReview. The fixture suite covers threshold and expansion, four unsupported control-flow shapes, stale exports, nonzero, missing, malformed and empty output, timeout and missing Node. The explicit syseng_mci suite checks both MCI entry points at 49 and 50 and the high cyclomatic fixture.
 
 Run `python3 tests/model/check_model_imports.py` separately. Its original name-conflict expectation is still failing. Both validators return two unused-import diagnostics on this input. All 16 import fixtures produced identical exit codes, stdout and stderr when run independently, including the five after the original runner's first failure. The separate Go import diagnostic suite remains pending at that same assertion. Keep all original validation tests and gates until this discrepancy is resolved.
+
+## Native Design Control drivers
+
+Run on Darwin arm64 with Go 1.27.4, the reviewed Git and OpenSysML executables on PATH and permission to use private Unix sockets. Set `SYSENG_NATIVE_GO_BINARY` to an absolute, reviewed Syseng executable for paired acceptance. Set `SYSENG_NATIVE_GO_EVIDENCE_DIR` to a fresh private directory for host logs, RPC responses and binary hashes. Without the binary override the harness identifies its own source build separately.
+
+```sh
+TMPDIR=/private/tmp go test -tags syseng_native_go_test -count=1 -json ./tests/Syseng/nativeGo -run '^TestNative(DesignRoute|DesignEffects|CompleteInterview|GoObservationPairingOracleControls|GoRefusalOracleControls)$'
+```
+
+The original and Go runs used the same binary SHA-256 `e6e4a66e9a6e6805c0f88125c2d42cdaa49b0a7d0185812224fa9f978ca0a5d6`. All 46 decoded RPC replies matched in order. TestNativeDesignRoute covered disabled, discovery, denied, allowed and draft with 22 replies. Each subtest passed once without skips, including an isolated build of the route and harness alone. TestNativeDesignEffects replaces verify_native_design_effects.py with ten replies and TestNativeCompleteInterview replaces verify_native_complete_interview.py with fourteen. The refusal and observation controls reject empty or false errors and absent, malformed, mismatched and duplicated attempts. The route's Python source remains in the historical pin until the independent transition conditions are met.
