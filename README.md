@@ -249,7 +249,14 @@ Reversing the deployment model amendment reproduces the earlier reviewed snapsho
 The digest uses the Stage 6 digest algorithm and sorts the architecture
 model, interface catalog, architecture diagram, and the
 [interface fixtures](tests/model/Stage7_interface_fixtures.sysml) and
-[checker](tests/model/check_interface_contracts.py) together by path.
+[checker](https://github.com/rabii-chaarani/syseng/blob/020292069b7ae2d5266996712d6e9d203c2255ec/tests/model/check_interface_contracts.py) together by path.
+
+Run the current topology, catalog and interface fixture checks from the repository root.
+
+```sh
+go test -count=1 ./tests/model/interfaceaudit
+go test -count=1 ./tests/model/verificationcontrols -run '^(TestInterfaceBoundaries|TestPlanningInterfaceProjection)$'
+```
 
 The successful amendment B whole-model validation applies to this model snapshot.
 The interface checker and document queries exited 0 in the recheck.

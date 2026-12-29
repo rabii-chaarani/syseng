@@ -128,3 +128,7 @@ Run `go test -count=1 -v ./tests/Syseng/broker -run '^TestEarlyProfileReadiness$
 ## TDD plan projection
 
 `go test -count=1 ./tests/model/planprojection` replaces test_generate_tdd_plan.py. Both runs passed all four cases. TestSplitEndpoints checks the same plan before and after default, split and default calls. TestKeepSingleAndAmbiguous preserves broad tasks. TestConflictingContracts keeps unaffected endpoint splits. TestExistingEndpoint requires the duplicate ID diagnostic and the compatibility API's ValueError. Go asserts the project command output and every compatibility result against the same fixtures.
+
+## Stage 7 interface audit
+
+Run the [current interface checks](../README.md#stage-7-interfaces) serially. The original check_interface_contracts.py passed with test_interface_audit.py (seven cases). The Go audit passed with the same 24 modeled connections, catalog checks, missing and duplicate links, crossed hosts, invalid routes, direction and type mutations. It also rejects provider and gateway type changes and missing or malformed graph element types. TestInterfaceBoundaries checks 15 Boolean pins. TestPlanningInterfaceProjection checks four dispatches and 41 observations. The two original ExportFailures cases still exercise the Python exporter used by whole-model validation.
