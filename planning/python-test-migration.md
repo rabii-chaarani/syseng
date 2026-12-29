@@ -42,3 +42,18 @@ The six embedded Python checks now use `tests/ci/requirepasses`. The results, m5
 ## Tooling
 
 `tests/tooling/test_ast_metrics_stop.py` maps to the four TestAstMetricsStop tests in `tests/tooling/ast_metrics_stop_test.go`. Both runs passed clean lint, one diagnostic, empty error output and current-turn implementation-only filtering. The hook itself remains the subject under test. Run `go test -count=1 ./tests/tooling`.
+
+## Managed broker overlays
+
+Run the [managed harness](../tests/Syseng/broker/managed/README.md) on Darwin arm64 with cgo from the checkout root. Each Go suite uses the original Go test bodies. The Python and Go runs had identical multisets of test and subtest names and outcomes, with no skips. Counts include parent events.
+
+| Former driver | Suite | Passing events |
+| --- | --- | ---: |
+| verify.py | owner --race --count 3 | 105 |
+| verify_access.py | access | 4 |
+| verify_storage.py | storage | 13 |
+| verify_renewal.py | renewal | 8 |
+| verify_needs.py | needs | 23 |
+
+Both owner executables returned 2 for count zero and a Linux target. The native Go binary requires cgo. Use a built binary to observe usage exits since go run maps nonzero exits to 1.
+The original renewal test failed compilation because the lease swap now takes optional N1 metadata. Commit d40b895 passes nil for this fixture's legacy activation table. Both renewal runs used the pinned codebaseGraph Git directory after the fix. These are disposable development controls only.

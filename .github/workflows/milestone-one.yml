@@ -63,7 +63,7 @@ jobs:
         if: runner.os == 'Linux'
         shell: bash
         run: |
-          python3 -m unittest discover -s tests/model -p 'test_go_compiler*.py'
+          GO="$(command -v go)" python3 -m unittest discover -s tests/model -p 'test_go_compiler*.py'
           go test -count=1 ./...
           go test -race -count=1 ./src/Syseng/broker/... ./tests/Syseng/broker/...
           go vet ./src/Syseng/broker/... ./tests/Syseng/broker/...
@@ -133,7 +133,7 @@ jobs:
           go test -count=1 -race -json -tags syseng_enrollment -overlay "$overlay" ./src/Syseng/nativeSetup/... ./tests/Syseng/nativeSetup | tee "$RUNNER_TEMP/enroll.jsonl"
           "$RUNNER_TEMP/requirepasses" enroll < "$RUNNER_TEMP/enroll.jsonl"
           go vet -tags syseng_enrollment -overlay "$overlay" ./src/Syseng/nativeSetup/... ./tests/Syseng/nativeSetup
-          python3 -B tests/Syseng/broker/managed/verify.py --race --count 3
+          go run ./tests/Syseng/broker/managed --race --count 3
 
       - name: Observe read-only generation and protected artifact setup
         if: runner.os == 'macOS' && (github.head_ref == 'codex/m4-scaffold-contracts' || github.head_ref == 'codex/m6-qualification')
