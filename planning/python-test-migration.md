@@ -75,3 +75,11 @@ The Python compiler tests and generator remain active until a separate Go implem
 Run `go test -count=1 ./tests/Syseng/nativeSetup` on Apple Silicon as an ordinary login. TestInstalledEntryIdentity replaces verify_controller.py and verify_identity.py. The eight caller-controlled launches returned exit 1 with empty stdout and exact role-specific diagnostics. Both original and migrated checks accepted the fixed jobs and rejected both plists when RunAtLoad was changed to true in a separate checkout.
 
 The [role readiness test](../tests/Syseng/nativeSetup/ENROLLMENT.md#verify-launch-identity-before-enrollment) replaces verify_roles.py and build_roles.py. The Python and Go runs both passed the signed identity, denied launch and no-overwrite controls in the approved foreground session. No jobs were installed.
+
+## Edit targets and agreement controls
+
+- check_uc13_workflow.py maps to TestUC13Workflow. [Seven intents](../tests/model/verificationcontrols/testdata/UC13.json) retain the independent location, relevance, gap and action order expectations. check_uc13_lifecycle.py maps to TestUC13Lifecycle, with two orders of five simultaneous instances. All 11 OpenSysML invocation and fixture identities matched. The solver must run from the repository root for the scoped UC13 imports.
+- check_uc01_scenario_agreement.py maps to TestUC01Agreements with 30 vote and agreement traces. check_uc01_scenario_agreement_lifecycle.py maps to TestUC01AgreementLifecycle with 34 transitions, 55 retained evidence pins and exact selection, admission and launch counts of 16, 6 and 5.
+- check_uc01_scenario_interfaces.py and check_uc01_scenario_producer.py map to TestUC01ScenarioInterfaces. The interfaces and producer name lists preserve 104 and 109 ordered controls. The formal analysis must pass complete evidence and reject all seven missing observations. The no-intent branch must refuse before dispatch. All five UC01 solver runs matched after normalizing the temporary provider directory.
+
+The fixtures contain the original SysML stimuli and predeclared expectations. The current provider definitions are loaded on every lifecycle run and receive six controlled bindings. Set SYSML to select the executable and SYSENG_VERIFICATION_EVIDENCE_DIR for raw reports.

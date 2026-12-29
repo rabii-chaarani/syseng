@@ -1,0 +1,1161 @@
+package UC01ScenarioAgreementFixture {
+private import SysengUC01EarlySimulation::RunRequestedEarlySimulation;
+private import SysengUC01ScenarioAgreement::*;
+[[agreement]]private import SysengUC01ScenarioAgreementEvidence::*;
+private import SysengUC01ScenarioAgreementLifecycle::*;
+private import SysengUC01ScenarioAgreementOwner::*;
+private import SysengUC01ScenarioRetirementOwner::*;
+private import SysengUC01RetainedScenarioSelection::*;
+private import SysengUC01EarlyObservations::*;
+private import SysengUC01Feedback::*;
+private import SysengUC01Reassessment::*;
+item currentScopeOffer : UC01ApprovalOffer {
+    attribute :>> offerId = "matchingAgreementStageAttempt";
+    item :>> draft = matchingAgreementStageDraft;
+}
+item currentScope : UC01ScenarioReviewScope {
+    item :>> offer = currentScopeOffer;
+    item :>> reviewer = authenticatedEngineer;
+}
+item staleReviewOffer : UC01ApprovalOffer {
+    attribute :>> offerId = "older-attempt";
+    item :>> draft = matchingAgreementStageDraft;
+}
+item staleReview : UC01ScenarioReviewScope {
+    item :>> offer = staleReviewOffer;
+    item :>> reviewer = authenticatedEngineer;
+}
+item foreignReviewOffer : UC01ApprovalOffer {
+    attribute :>> offerId = "matchingAgreementStageAttempt";
+    item :>> draft = matchingAgreementStageDraft;
+}
+item foreignReview : UC01ScenarioReviewScope {
+    item :>> offer = foreignReviewOffer;
+    item :>> reviewer = otherAuthenticatedProject;
+}
+item fabricatedMatchingRetirement : UC01ScenarioAgreementRetirement {
+    attribute :>> cause = UC01ScenarioRetirementCause::reopened;
+    item :>> previous = currentScope;
+}
+item unrelatedReopen : UC01ScenarioAgreementRetirement {
+    attribute :>> cause = UC01ScenarioRetirementCause::reopened;
+    item :>> previous = staleReview;
+}
+item foreignReopen : UC01ScenarioAgreementRetirement {
+    attribute :>> cause = UC01ScenarioRetirementCause::reopened;
+    item :>> previous = foreignReview;
+}
+item sameEvidence : UC01AcceptedEarlyScenario {
+    item :>> reviewedOffer = currentScopeOffer;
+    item :>> reviewedScenario = matchingAgreementProposal;
+    item :>> verified = matchingAgreementVerifier;
+}
+item oldOfferEvidence : UC01AcceptedEarlyScenario {
+    item :>> reviewedOffer = staleReviewOffer;
+    item :>> reviewedScenario = matchingAgreementProposal;
+    item :>> verified = matchingAgreementVerifier;
+}
+item olderDraft : UC01Draft {
+    attribute :>> draftId = "matchingAgreementStageDraft";
+    attribute :>> inputsObserved = true;
+    item :>> revision = olderRevision;
+    item :>> slices = (behaviourSlice);
+    item :>> inputs = (needsRevision);
+}
+item olderRevisionScopeOffer : UC01ApprovalOffer {
+    attribute :>> offerId = "matchingAgreementStageAttempt";
+    item :>> draft = olderDraft;
+}
+item olderRevisionScope : UC01ScenarioReviewScope {
+    item :>> offer = olderRevisionScopeOffer;
+    item :>> reviewer = authenticatedEngineer;
+}
+item olderVerifiedScenario : UC01VerifiedEarlyScenario {
+    item :>> revision = olderRevision;
+    item :>> terms = canonicalTerms;
+    item :>> checkedInputs = (needsRevision);
+}
+item staleRevisionEvidence : UC01AcceptedEarlyScenario {
+    item :>> reviewedOffer = olderRevisionScopeOffer;
+    item :>> reviewedScenario = matchingAgreementProposal;
+    item :>> verified = olderVerifiedScenario;
+}
+item foreignEvidence : UC01AcceptedEarlyScenario {
+    item :>> reviewedOffer = foreignReviewOffer;
+    item :>> reviewedScenario = crossProjectProposal;
+    item :>> verified = crossProjectSourceVerifier;
+}
+item differentVerifiedTerms : UC01VerifiedEarlyScenario {
+    item :>> revision = designRevision;
+    item :>> terms = otherInputs;
+    item :>> checkedInputs = (needsRevision);
+}
+item differentProposal : UC01EarlyScenarioProposal {
+    item :>> reviewer = authenticatedEngineer;
+    item :>> terms = otherInputs;
+}
+item competingEvidence : UC01AcceptedEarlyScenario {
+    item :>> reviewedOffer = currentScopeOffer;
+    item :>> reviewedScenario = differentProposal;
+    item :>> verified = differentVerifiedTerms;
+}
+item conflictingEvidence : UC01AcceptedEarlyScenario {
+    item :>> reviewedOffer = currentScopeOffer;
+    item :>> reviewedScenario = matchingAgreementProposal;
+    item :>> verified = differentVerifiedTerms;
+}
+item noRetirementCause : UC01ScenarioAgreementRetirement {
+    item :>> previous = currentScope;
+}
+item freshReviewRevision : UC01RevisionBinding {
+    attribute :>> stageName = "Behaviour";
+    attribute :>> revisionKey = "freshReviewRevision";
+    attribute :>> fingerprint = "fp-freshReviewRevision";
+}
+item freshStageDraft : UC01Draft {
+    attribute :>> inputsObserved = true;
+    attribute :>> draftId = "freshStageDraft";
+    item :>> revision = freshReviewRevision;
+    item :>> slices = (behaviourSlice);
+    item :>> inputs = (needsRevision);
+}
+item freshStageEdit : UC01EditEvidence {
+    attribute :>> touchedSlices = ("behaviourSlice");
+    attribute :>> writeSucceeded = true;
+    item :>> changes = fileChange;
+    item :>> rules = knownRules;
+}
+part freshStageAttemptEvent : DraftValidationEvent {
+    attribute :>> draftFingerprint = "fp-freshReviewRevision";
+    attribute :>> sequence = 32;
+    attribute :>> checksPassed = true;
+    item :>> findings = ();
+}
+item freshStageAttempt : UC01ValidationAttempt {
+    attribute :>> sequence = 32;
+    attribute :>> disposition = UC01ValidationState::passed;
+    attribute :>> checksRun = (UC01CheckKind::modelRules, UC01CheckKind::componentCycles, UC01CheckKind::requiredApis);
+    attribute :>> attemptId = "freshStageAttempt";
+    item :>> checked = freshReviewRevision;
+    item :>> checkedInputs = (needsRevision);
+    ref :>> completed = freshStageAttemptEvent;
+}
+item freshStageReply : UC01ApprovalReply {
+    attribute :>> offerId = "freshStageAttempt";
+    attribute :>> draftId = "freshStageDraft";
+    attribute :>> responder = UC01Actor::engineer;
+    attribute :>> choice = UC01Decision::approve;
+}
+item freshStagePlan : UC01StageWorkPlan {
+    item :>> candidate = freshStageDraft;
+    item :>> prior = ();
+    item :>> discussion = emptyDiscussion;
+    item :>> edit = freshStageEdit;
+    item :>> validation = freshStageAttempt;
+    item :>> reply = freshStageReply;
+    item :>> standaloneRevision = ();
+}
+item freshStage : UC01WorkStep {
+    item :>> plan = freshStagePlan;
+    item :>> feedback = ();
+}
+item freshScopeOffer : UC01ApprovalOffer {
+    attribute :>> offerId = "freshStageAttempt";
+    item :>> draft = freshStageDraft;
+}
+item freshScope : UC01ScenarioReviewScope {
+    item :>> offer = freshScopeOffer;
+    item :>> reviewer = authenticatedEngineer;
+}
+item freshScenarioReply : UC01EarlyScenarioConfirmation {
+    attribute :>> explicitlyAgreed = true;
+    attribute :>> offerId = "freshStageAttempt";
+    attribute :>> draftId = "freshStageDraft";
+    item :>> caller = authenticatedEngineer;
+    item :>> revision = freshReviewRevision;
+    item :>> terms = canonicalTerms;
+}
+item freshVerifiedScenario : UC01VerifiedEarlyScenario {
+    item :>> revision = freshReviewRevision;
+    item :>> terms = canonicalTerms;
+    item :>> checkedInputs = (needsRevision);
+}
+item freshScenarioReview : UC01EarlyScenarioReview {
+    item :>> proposal = matchingAgreementProposal;
+    item :>> confirmation = freshScenarioReply;
+    item :>> verified = freshVerifiedScenario;
+}
+item heldRevision : UC01RevisionBinding {
+    attribute :>> stageName = "Interfaces";
+    attribute :>> revisionKey = "heldRevision";
+    attribute :>> fingerprint = "fp-heldRevision";
+}
+item heldSlice : UC01ArtifactSlice {
+    attribute :>> sliceId = "heldSlice";
+    attribute :>> modelPart = UC01ModelPart::architectureAndInterfaces;
+}
+item heldStageDraft : UC01Draft {
+    attribute :>> inputsObserved = true;
+    attribute :>> draftId = "heldStageDraft";
+    item :>> revision = heldRevision;
+    item :>> slices = (heldSlice);
+    item :>> inputs = (needsRevision, designRevision);
+}
+item heldStageEdit : UC01EditEvidence {
+    attribute :>> touchedSlices = ("heldSlice");
+    attribute :>> writeSucceeded = true;
+    item :>> changes = fileChange;
+    item :>> rules = knownRules;
+}
+part heldStageAttemptEvent : DraftValidationEvent {
+    attribute :>> draftFingerprint = "fp-heldRevision";
+    attribute :>> sequence = 33;
+    attribute :>> checksPassed = true;
+    item :>> findings = ();
+}
+item heldStageAttempt : UC01ValidationAttempt {
+    attribute :>> sequence = 33;
+    attribute :>> disposition = UC01ValidationState::passed;
+    attribute :>> checksRun = (UC01CheckKind::modelRules, UC01CheckKind::componentCycles, UC01CheckKind::requiredApis);
+    attribute :>> attemptId = "heldStageAttempt";
+    item :>> checked = heldRevision;
+    item :>> checkedInputs = (needsRevision, designRevision);
+    ref :>> completed = heldStageAttemptEvent;
+}
+item heldStageReply : UC01ApprovalReply {
+    attribute :>> offerId = "heldStageAttempt";
+    attribute :>> draftId = "heldStageDraft";
+    attribute :>> responder = UC01Actor::engineer;
+    attribute :>> choice = UC01Decision::withhold;
+}
+item heldStagePlan : UC01StageWorkPlan {
+    item :>> candidate = heldStageDraft;
+    item :>> prior = ();
+    item :>> discussion = emptyDiscussion;
+    item :>> edit = heldStageEdit;
+    item :>> validation = heldStageAttempt;
+    item :>> reply = heldStageReply;
+    item :>> standaloneRevision = ();
+}
+item heldStage : UC01WorkStep {
+    item :>> plan = heldStagePlan;
+    item :>> feedback = ();
+}
+item approvedReopeningReply : UC01ReopenReply {
+    attribute :>> responder = UC01Actor::engineer;
+    attribute :>> withheldOfferId = "heldStageAttempt";
+    attribute :>> earlierOfferId = "matchingAgreementStageAttempt";
+    attribute :>> reopen = true;
+}
+item approvedReopening : UC01ReviewFeedback {
+    attribute :>> offerId = "heldStageAttempt";
+    attribute :>> kind = UC01FeedbackKind::affectsEarlierApproval;
+    attribute :>> earlierOfferId = "matchingAgreementStageAttempt";
+    item :>> reopening = approvedReopeningReply;
+}
+item refusedReopeningReply : UC01ReopenReply {
+    attribute :>> responder = UC01Actor::engineer;
+    attribute :>> withheldOfferId = "heldStageAttempt";
+    attribute :>> earlierOfferId = "matchingAgreementStageAttempt";
+    attribute :>> reopen = false;
+}
+item refusedReopening : UC01ReviewFeedback {
+    attribute :>> offerId = "heldStageAttempt";
+    attribute :>> kind = UC01FeedbackKind::affectsEarlierApproval;
+    attribute :>> earlierOfferId = "matchingAgreementStageAttempt";
+    item :>> reopening = refusedReopeningReply;
+}
+item replacementRevision : UC01RevisionBinding {
+    attribute :>> stageName = "Behaviour";
+    attribute :>> revisionKey = "replacementRevision";
+    attribute :>> fingerprint = "fp-replacementRevision";
+}
+item replacementDraft : UC01Draft {
+    attribute :>> draftId = "replacementDraft";
+    attribute :>> inputsObserved = true;
+    item :>> revision = replacementRevision;
+    item :>> slices = (behaviourSlice);
+    item :>> inputs = (needsRevision);
+}
+item originalTarget : UC01EarlyTarget {
+    attribute :>> attemptId = "original";
+    attribute :>> scenarioId = "ScenarioModel::Inspect";
+    item :>> revision = designRevision;
+}
+item decoyTarget : UC01EarlyTarget {
+    attribute :>> attemptId = "decoy";
+    attribute :>> scenarioId = "DecoyModel::Inspect";
+    item :>> revision = designRevision;
+}
+item newerTarget : UC01EarlyTarget {
+    attribute :>> attemptId = "newer";
+    attribute :>> scenarioId = "ScenarioModel::Inspect";
+    item :>> revision = freshReviewRevision;
+}
+item replayedSelectedOfferTarget : UC01EarlyTarget {
+    attribute :>> attemptId = "replayedSelectedOffer";
+    attribute :>> scenarioId = "ScenarioModel::Inspect";
+    item :>> revision = designRevision;
+}
+item reissuedStageDraft : UC01Draft {
+    attribute :>> inputsObserved = true;
+    attribute :>> draftId = "reissuedStageDraft";
+    item :>> revision = designRevision;
+    item :>> slices = (behaviourSlice);
+    item :>> inputs = (needsRevision);
+}
+item reissuedStageEdit : UC01EditEvidence {
+    attribute :>> touchedSlices = ("behaviourSlice");
+    attribute :>> writeSucceeded = true;
+    item :>> changes = fileChange;
+    item :>> rules = knownRules;
+}
+part reissuedStageAttemptEvent : DraftValidationEvent {
+    attribute :>> draftFingerprint = "fp-designRevision";
+    attribute :>> sequence = 34;
+    attribute :>> checksPassed = true;
+    item :>> findings = ();
+}
+item reissuedStageAttempt : UC01ValidationAttempt {
+    attribute :>> sequence = 34;
+    attribute :>> disposition = UC01ValidationState::passed;
+    attribute :>> checksRun = (UC01CheckKind::modelRules, UC01CheckKind::componentCycles, UC01CheckKind::requiredApis);
+    attribute :>> attemptId = "reissuedStageAttempt";
+    item :>> checked = designRevision;
+    item :>> checkedInputs = (needsRevision);
+    ref :>> completed = reissuedStageAttemptEvent;
+}
+item reissuedStageReply : UC01ApprovalReply {
+    attribute :>> offerId = "reissuedStageAttempt";
+    attribute :>> draftId = "reissuedStageDraft";
+    attribute :>> responder = UC01Actor::engineer;
+    attribute :>> choice = UC01Decision::approve;
+}
+item reissuedStagePlan : UC01StageWorkPlan {
+    item :>> candidate = reissuedStageDraft;
+    item :>> prior = ();
+    item :>> discussion = emptyDiscussion;
+    item :>> edit = reissuedStageEdit;
+    item :>> validation = reissuedStageAttempt;
+    item :>> reply = reissuedStageReply;
+    item :>> standaloneRevision = ();
+}
+item reissuedStage : UC01WorkStep {
+    item :>> plan = reissuedStagePlan;
+    item :>> feedback = ();
+}
+item reissuedScopeOffer : UC01ApprovalOffer {
+    attribute :>> offerId = "reissuedStageAttempt";
+    item :>> draft = reissuedStageDraft;
+}
+item reissuedScope : UC01ScenarioReviewScope {
+    item :>> offer = reissuedScopeOffer;
+    item :>> reviewer = authenticatedEngineer;
+}
+item reissuedConfirmation : UC01EarlyScenarioConfirmation {
+    attribute :>> explicitlyAgreed = true;
+    attribute :>> offerId = "reissuedStageAttempt";
+    attribute :>> draftId = "reissuedStageDraft";
+    item :>> caller = authenticatedEngineer;
+    item :>> revision = designRevision;
+    item :>> terms = canonicalTerms;
+}
+item reissuedScenarioReview : UC01EarlyScenarioReview {
+    item :>> proposal = matchingAgreementProposal;
+    item :>> confirmation = reissuedConfirmation;
+    item :>> verified = matchingAgreementVerifier;
+}
+part selectionMemory {
+        ref item agreement : UC01AcceptedEarlyScenario[0..1];
+        ref item effectReopening : UC01FeedbackResolution[0..1];
+    }
+item prerequisiteRevision : UC01RevisionBinding {
+    attribute :>> stageName = "Requirements";
+    attribute :>> revisionKey = "prerequisiteRevision";
+    attribute :>> fingerprint = "fp-prerequisiteRevision";
+}
+item prerequisiteSlice : UC01ArtifactSlice {
+    attribute :>> sliceId = "prerequisiteSlice";
+    attribute :>> modelPart = UC01ModelPart::requirements;
+}
+item prerequisiteStageDraft : UC01Draft {
+    attribute :>> inputsObserved = true;
+    attribute :>> draftId = "prerequisiteStageDraft";
+    item :>> revision = prerequisiteRevision;
+    item :>> slices = (prerequisiteSlice);
+    item :>> inputs = (needsRevision);
+}
+item prerequisiteStageEdit : UC01EditEvidence {
+    attribute :>> touchedSlices = ("prerequisiteSlice");
+    attribute :>> writeSucceeded = true;
+    item :>> changes = fileChange;
+    item :>> rules = knownRules;
+}
+part prerequisiteStageAttemptEvent : DraftValidationEvent {
+    attribute :>> draftFingerprint = "fp-prerequisiteRevision";
+    attribute :>> sequence = 35;
+    attribute :>> checksPassed = true;
+    item :>> findings = ();
+}
+item prerequisiteStageAttempt : UC01ValidationAttempt {
+    attribute :>> sequence = 35;
+    attribute :>> disposition = UC01ValidationState::passed;
+    attribute :>> checksRun = (UC01CheckKind::modelRules, UC01CheckKind::componentCycles, UC01CheckKind::requiredApis);
+    attribute :>> attemptId = "prerequisiteStageAttempt";
+    item :>> checked = prerequisiteRevision;
+    item :>> checkedInputs = (needsRevision);
+    ref :>> completed = prerequisiteStageAttemptEvent;
+}
+item prerequisiteStageReply : UC01ApprovalReply {
+    attribute :>> offerId = "prerequisiteStageAttempt";
+    attribute :>> draftId = "prerequisiteStageDraft";
+    attribute :>> responder = UC01Actor::engineer;
+    attribute :>> choice = UC01Decision::approve;
+}
+item prerequisiteStagePlan : UC01StageWorkPlan {
+    item :>> candidate = prerequisiteStageDraft;
+    item :>> prior = ();
+    item :>> discussion = emptyDiscussion;
+    item :>> edit = prerequisiteStageEdit;
+    item :>> validation = prerequisiteStageAttempt;
+    item :>> reply = prerequisiteStageReply;
+    item :>> standaloneRevision = ();
+}
+item prerequisiteStage : UC01WorkStep {
+    item :>> plan = prerequisiteStagePlan;
+    item :>> feedback = ();
+}
+item correctedPrerequisite : UC01RevisionBinding {
+    attribute :>> stageName = "Requirements";
+    attribute :>> revisionKey = "correctedPrerequisite";
+    attribute :>> fingerprint = "fp-correctedPrerequisite";
+}
+item affectedRevision : UC01RevisionBinding {
+    attribute :>> stageName = "Architecture";
+    attribute :>> revisionKey = "affectedRevision";
+    attribute :>> fingerprint = "fp-affectedRevision";
+}
+item affectedSlice : UC01ArtifactSlice {
+    attribute :>> sliceId = "affectedSlice";
+    attribute :>> modelPart = UC01ModelPart::architectureAndInterfaces;
+}
+item affectedStageDraft : UC01Draft {
+    attribute :>> inputsObserved = true;
+    attribute :>> draftId = "affectedStageDraft";
+    item :>> revision = affectedRevision;
+    item :>> slices = (affectedSlice);
+    item :>> inputs = (prerequisiteRevision);
+}
+item affectedStageEdit : UC01EditEvidence {
+    attribute :>> touchedSlices = ("affectedSlice");
+    attribute :>> writeSucceeded = true;
+    item :>> changes = fileChange;
+    item :>> rules = knownRules;
+}
+part affectedStageAttemptEvent : DraftValidationEvent {
+    attribute :>> draftFingerprint = "fp-affectedRevision";
+    attribute :>> sequence = 36;
+    attribute :>> checksPassed = true;
+    item :>> findings = ();
+}
+item affectedStageAttempt : UC01ValidationAttempt {
+    attribute :>> sequence = 36;
+    attribute :>> disposition = UC01ValidationState::passed;
+    attribute :>> checksRun = (UC01CheckKind::modelRules, UC01CheckKind::componentCycles, UC01CheckKind::requiredApis);
+    attribute :>> attemptId = "affectedStageAttempt";
+    item :>> checked = affectedRevision;
+    item :>> checkedInputs = (prerequisiteRevision);
+    ref :>> completed = affectedStageAttemptEvent;
+}
+item affectedStageReply : UC01ApprovalReply {
+    attribute :>> offerId = "affectedStageAttempt";
+    attribute :>> draftId = "affectedStageDraft";
+    attribute :>> responder = UC01Actor::engineer;
+    attribute :>> choice = UC01Decision::approve;
+}
+item affectedStagePlan : UC01StageWorkPlan {
+    item :>> candidate = affectedStageDraft;
+    item :>> prior = ();
+    item :>> discussion = emptyDiscussion;
+    item :>> edit = affectedStageEdit;
+    item :>> validation = affectedStageAttempt;
+    item :>> reply = affectedStageReply;
+    item :>> standaloneRevision = ();
+}
+item affectedStage : UC01WorkStep {
+    item :>> plan = affectedStagePlan;
+    item :>> feedback = ();
+}
+item affectedScopeOffer : UC01ApprovalOffer {
+    attribute :>> offerId = "affectedStageAttempt";
+    item :>> draft = affectedStageDraft;
+}
+item affectedScope : UC01ScenarioReviewScope {
+    item :>> offer = affectedScopeOffer;
+    item :>> reviewer = authenticatedEngineer;
+}
+item affectedConfirmation : UC01EarlyScenarioConfirmation {
+    attribute :>> explicitlyAgreed = true;
+    attribute :>> offerId = "affectedStageAttempt";
+    attribute :>> draftId = "affectedStageDraft";
+    item :>> caller = authenticatedEngineer;
+    item :>> revision = affectedRevision;
+    item :>> terms = canonicalTerms;
+}
+item affectedVerification : UC01VerifiedEarlyScenario {
+    item :>> revision = affectedRevision;
+    item :>> terms = canonicalTerms;
+    item :>> checkedInputs = (prerequisiteRevision);
+}
+item affectedReview : UC01EarlyScenarioReview {
+    item :>> proposal = matchingAgreementProposal;
+    item :>> confirmation = affectedConfirmation;
+    item :>> verified = affectedVerification;
+}
+item unaffectedRevision : UC01RevisionBinding {
+    attribute :>> stageName = "Verification";
+    attribute :>> revisionKey = "unaffectedRevision";
+    attribute :>> fingerprint = "fp-unaffectedRevision";
+}
+item unaffectedSlice : UC01ArtifactSlice {
+    attribute :>> sliceId = "unaffectedSlice";
+    attribute :>> modelPart = UC01ModelPart::verificationCases;
+}
+item unaffectedStageDraft : UC01Draft {
+    attribute :>> inputsObserved = true;
+    attribute :>> draftId = "unaffectedStageDraft";
+    item :>> revision = unaffectedRevision;
+    item :>> slices = (unaffectedSlice);
+    item :>> inputs = (needsRevision);
+}
+item unaffectedStageEdit : UC01EditEvidence {
+    attribute :>> touchedSlices = ("unaffectedSlice");
+    attribute :>> writeSucceeded = true;
+    item :>> changes = fileChange;
+    item :>> rules = knownRules;
+}
+part unaffectedStageAttemptEvent : DraftValidationEvent {
+    attribute :>> draftFingerprint = "fp-unaffectedRevision";
+    attribute :>> sequence = 37;
+    attribute :>> checksPassed = true;
+    item :>> findings = ();
+}
+item unaffectedStageAttempt : UC01ValidationAttempt {
+    attribute :>> sequence = 37;
+    attribute :>> disposition = UC01ValidationState::passed;
+    attribute :>> checksRun = (UC01CheckKind::modelRules, UC01CheckKind::componentCycles, UC01CheckKind::requiredApis);
+    attribute :>> attemptId = "unaffectedStageAttempt";
+    item :>> checked = unaffectedRevision;
+    item :>> checkedInputs = (needsRevision);
+    ref :>> completed = unaffectedStageAttemptEvent;
+}
+item unaffectedStageReply : UC01ApprovalReply {
+    attribute :>> offerId = "unaffectedStageAttempt";
+    attribute :>> draftId = "unaffectedStageDraft";
+    attribute :>> responder = UC01Actor::engineer;
+    attribute :>> choice = UC01Decision::approve;
+}
+item unaffectedStagePlan : UC01StageWorkPlan {
+    item :>> candidate = unaffectedStageDraft;
+    item :>> prior = ();
+    item :>> discussion = emptyDiscussion;
+    item :>> edit = unaffectedStageEdit;
+    item :>> validation = unaffectedStageAttempt;
+    item :>> reply = unaffectedStageReply;
+    item :>> standaloneRevision = ();
+}
+item unaffectedStage : UC01WorkStep {
+    item :>> plan = unaffectedStagePlan;
+    item :>> feedback = ();
+}
+item unaffectedScopeOffer : UC01ApprovalOffer {
+    attribute :>> offerId = "unaffectedStageAttempt";
+    item :>> draft = unaffectedStageDraft;
+}
+item unaffectedScope : UC01ScenarioReviewScope {
+    item :>> offer = unaffectedScopeOffer;
+    item :>> reviewer = authenticatedEngineer;
+}
+item unaffectedConfirmation : UC01EarlyScenarioConfirmation {
+    attribute :>> explicitlyAgreed = true;
+    attribute :>> offerId = "unaffectedStageAttempt";
+    attribute :>> draftId = "unaffectedStageDraft";
+    item :>> caller = authenticatedEngineer;
+    item :>> revision = unaffectedRevision;
+    item :>> terms = canonicalTerms;
+}
+item unaffectedVerification : UC01VerifiedEarlyScenario {
+    item :>> revision = unaffectedRevision;
+    item :>> terms = canonicalTerms;
+    item :>> checkedInputs = (needsRevision);
+}
+item unaffectedReview : UC01EarlyScenarioReview {
+    item :>> proposal = matchingAgreementProposal;
+    item :>> confirmation = unaffectedConfirmation;
+    item :>> verified = unaffectedVerification;
+}
+item dependentHoldRevision : UC01RevisionBinding {
+    attribute :>> stageName = "Final review";
+    attribute :>> revisionKey = "dependentHoldRevision";
+    attribute :>> fingerprint = "fp-dependentHoldRevision";
+}
+item dependentHoldSlice : UC01ArtifactSlice {
+    attribute :>> sliceId = "dependentHoldSlice";
+    attribute :>> modelPart = UC01ModelPart::behaviour;
+}
+item dependentHoldDraft : UC01Draft {
+    attribute :>> inputsObserved = true;
+    attribute :>> draftId = "dependentHoldDraft";
+    item :>> revision = dependentHoldRevision;
+    item :>> slices = (dependentHoldSlice);
+    item :>> inputs = (prerequisiteRevision);
+}
+item dependentHoldEdit : UC01EditEvidence {
+    attribute :>> touchedSlices = ("dependentHoldSlice");
+    attribute :>> writeSucceeded = true;
+    item :>> changes = fileChange;
+    item :>> rules = knownRules;
+}
+part dependentHoldAttemptEvent : DraftValidationEvent {
+    attribute :>> draftFingerprint = "fp-dependentHoldRevision";
+    attribute :>> sequence = 38;
+    attribute :>> checksPassed = true;
+    item :>> findings = ();
+}
+item dependentHoldAttempt : UC01ValidationAttempt {
+    attribute :>> sequence = 38;
+    attribute :>> disposition = UC01ValidationState::passed;
+    attribute :>> checksRun = (UC01CheckKind::modelRules, UC01CheckKind::componentCycles, UC01CheckKind::requiredApis);
+    attribute :>> attemptId = "dependentHoldAttempt";
+    item :>> checked = dependentHoldRevision;
+    item :>> checkedInputs = (prerequisiteRevision);
+    ref :>> completed = dependentHoldAttemptEvent;
+}
+item dependentHoldReply : UC01ApprovalReply {
+    attribute :>> offerId = "dependentHoldAttempt";
+    attribute :>> draftId = "dependentHoldDraft";
+    attribute :>> responder = UC01Actor::engineer;
+    attribute :>> choice = UC01Decision::withhold;
+}
+item dependentHoldPlan : UC01StageWorkPlan {
+    item :>> candidate = dependentHoldDraft;
+    item :>> prior = ();
+    item :>> discussion = emptyDiscussion;
+    item :>> edit = dependentHoldEdit;
+    item :>> validation = dependentHoldAttempt;
+    item :>> reply = dependentHoldReply;
+    item :>> standaloneRevision = ();
+}
+item dependentHold : UC01WorkStep {
+    item :>> plan = dependentHoldPlan;
+    item :>> feedback = ();
+}
+item correctedStageDraft : UC01Draft {
+    attribute :>> inputsObserved = true;
+    attribute :>> draftId = "correctedStageDraft";
+    item :>> revision = correctedPrerequisite;
+    item :>> slices = (prerequisiteSlice);
+    item :>> inputs = (needsRevision);
+}
+item correctedStageEdit : UC01EditEvidence {
+    attribute :>> touchedSlices = ("prerequisiteSlice");
+    attribute :>> writeSucceeded = true;
+    item :>> changes = fileChange;
+    item :>> rules = knownRules;
+}
+part correctedStageAttemptEvent : DraftValidationEvent {
+    attribute :>> draftFingerprint = "fp-correctedPrerequisite";
+    attribute :>> sequence = 39;
+    attribute :>> checksPassed = true;
+    item :>> findings = ();
+}
+item correctedStageAttempt : UC01ValidationAttempt {
+    attribute :>> sequence = 39;
+    attribute :>> disposition = UC01ValidationState::passed;
+    attribute :>> checksRun = (UC01CheckKind::modelRules, UC01CheckKind::componentCycles, UC01CheckKind::requiredApis);
+    attribute :>> attemptId = "correctedStageAttempt";
+    item :>> checked = correctedPrerequisite;
+    item :>> checkedInputs = (needsRevision);
+    ref :>> completed = correctedStageAttemptEvent;
+}
+item correctedStageReply : UC01ApprovalReply {
+    attribute :>> offerId = "correctedStageAttempt";
+    attribute :>> draftId = "correctedStageDraft";
+    attribute :>> responder = UC01Actor::engineer;
+    attribute :>> choice = UC01Decision::approve;
+}
+item correctedStagePlan : UC01StageWorkPlan {
+    item :>> candidate = correctedStageDraft;
+    item :>> prior = prerequisiteRevision;
+    item :>> discussion = emptyDiscussion;
+    item :>> edit = correctedStageEdit;
+    item :>> validation = correctedStageAttempt;
+    item :>> reply = correctedStageReply;
+    item :>> standaloneRevision = ();
+}
+item correctedStage : UC01WorkStep {
+    item :>> plan = correctedStagePlan;
+    item :>> feedback = ();
+}
+item reopenPrerequisiteReply : UC01ReopenReply {
+    attribute :>> responder = UC01Actor::engineer;
+    attribute :>> withheldOfferId = "dependentHoldAttempt";
+    attribute :>> earlierOfferId = "prerequisiteStageAttempt";
+    attribute :>> reopen = true;
+}
+item reopenPrerequisite : UC01ReviewFeedback {
+    attribute :>> offerId = "dependentHoldAttempt";
+    attribute :>> kind = UC01FeedbackKind::affectsEarlierApproval;
+    attribute :>> earlierOfferId = "prerequisiteStageAttempt";
+    item :>> reopening = reopenPrerequisiteReply;
+}
+part current : UC01ScenarioReviewOccurrence {
+    exhibit state :>> life { ref item :>> currentReview = currentScope; }
+}
+part retireFirst : UC01ScenarioReviewOccurrence {
+    exhibit state :>> life { ref item :>> currentReview = currentScope; }
+}
+part fresh : UC01ScenarioReviewOccurrence {
+    exhibit state :>> life { ref item :>> currentReview = freshScope; }
+}
+part reissued : UC01ScenarioReviewOccurrence {
+    exhibit state :>> life { ref item :>> currentReview = reissuedScope; }
+}
+part effectRecord : UC01ScenarioReviewOccurrence {
+    exhibit state :>> life { ref item :>> currentReview = currentScope; }
+}
+part queuedAgreementFirst : UC01ScenarioReviewOccurrence {
+    exhibit state :>> life { ref item :>> currentReview = currentScope; }
+}
+part queuedRetirementFirst : UC01ScenarioReviewOccurrence {
+    exhibit state :>> life { ref item :>> currentReview = currentScope; }
+}
+part affectedRecord : UC01ScenarioReviewOccurrence {
+    exhibit state :>> life { ref item :>> currentReview = affectedScope; }
+}
+part unaffectedRecord : UC01ScenarioReviewOccurrence {
+    exhibit state :>> life { ref item :>> currentReview = unaffectedScope; }
+}
+action exerciseAgreementLifecycle {
+out attribute observed0 : Boolean = false;
+out attribute observed1 : Boolean = false;
+out attribute observed2 : Boolean = false;
+out attribute observed3 : Boolean = false;
+out attribute observed4 : Boolean = false;
+out attribute observed5 : Boolean = false;
+out attribute observed6 : Boolean = false;
+out attribute observed7 : Boolean = false;
+out attribute observed8 : Boolean = false;
+out attribute observed9 : Boolean = false;
+out attribute observed10 : Boolean = false;
+out attribute observed11 : Boolean = false;
+out attribute observed12 : Boolean = false;
+out attribute observed13 : Boolean = false;
+out attribute observed14 : Boolean = false;
+out attribute observed15 : Boolean = false;
+out attribute observed16 : Boolean = false;
+out attribute observed17 : Boolean = false;
+out attribute observed18 : Boolean = false;
+out attribute observed19 : Boolean = false;
+out attribute observed20 : Boolean = false;
+out attribute observed21 : Boolean = false;
+out attribute observed22 : Boolean = false;
+out attribute observed23 : Boolean = false;
+out attribute observed24 : Boolean = false;
+out attribute observed25 : Boolean = false;
+out attribute observed26 : Boolean = false;
+out attribute observed27 : Boolean = false;
+out attribute observed28 : Boolean = false;
+out attribute observed29 : Boolean = false;
+out attribute observed30 : Boolean = false;
+out attribute observed31 : Boolean = false;
+out attribute observed32 : Boolean = false;
+out attribute observed33 : Boolean = false;
+out attribute observed34 : Boolean = false;
+out attribute observed35 : Boolean = false;
+out attribute observed36 : Boolean = false;
+out attribute observed37 : Boolean = false;
+out attribute observed38 : Boolean = false;
+out attribute observed39 : Boolean = false;
+out attribute observed40 : Boolean = false;
+out attribute observed41 : Boolean = false;
+out attribute observed42 : Boolean = false;
+out attribute observed43 : Boolean = false;
+out attribute observed44 : Boolean = false;
+out attribute observed45 : Boolean = false;
+out attribute observed46 : Boolean = false;
+out attribute observed47 : Boolean = false;
+out attribute observed48 : Boolean = false;
+out attribute observed49 : Boolean = false;
+out attribute observed50 : Boolean = false;
+out attribute observed51 : Boolean = false;
+out attribute observed52 : Boolean = false;
+out attribute observed53 : Boolean = false;
+out attribute observed54 : Boolean = false;
+first start;
+then action reviewNeeds : DesignNewSystemWorkflow {
+    in item :>> request = new UC01DesignRequest(problemInput = problem, needsInput = needs,
+        projectOrderInput = ("Needs", "Behaviour", "Final validation"),
+        stagePlans = (firstStage));
+}
+then send fabricatedMatchingRetirement to current;
+then accept after 1 [SI::s];
+then action { assign observed0 := current.life.lastOutcome == UC01ScenarioAgreementOutcome::unavailable and current.life.retainedAgreement->isEmpty(); }
+then send sameEvidence to current;
+then accept after 1 [SI::s];
+then action { assign observed1 := current.life.lastOutcome == UC01ScenarioAgreementOutcome::unavailable and current.life.retainedAgreement->isEmpty(); }
+then action fabricatedFirstUnavailable : RunRequestedEarlySimulation {
+    in item :>> requested = new UC01EarlyTarget(attemptId = "fabricatedFirstUnavailable",
+        revision = originalTarget.revision, scenarioId = originalTarget.scenarioId);
+}
+then action { assign observed2 := fabricatedFirstUnavailable.started->isEmpty() and fabricatedFirstUnavailable.outcome == UC01Outcome::unavailable and fabricatedFirstUnavailable.reason == "a current design revision or unique agreed scenario is unavailable" and LiveRetainedAgreement(originalTarget, authenticatedEngineer, current)->isEmpty(); }
+then send oldOfferEvidence to current;
+then accept after 1 [SI::s];
+then action { assign observed3 := current.life.lastOutcome == UC01ScenarioAgreementOutcome::unavailable and current.life.retainedAgreement->isEmpty(); }
+then send staleRevisionEvidence to current;
+then accept after 1 [SI::s];
+then action { assign observed4 := current.life.lastOutcome == UC01ScenarioAgreementOutcome::unavailable and current.life.retainedAgreement->isEmpty(); }
+then send foreignEvidence to current;
+then accept after 1 [SI::s];
+then action { assign observed5 := current.life.lastOutcome == UC01ScenarioAgreementOutcome::unavailable and current.life.retainedAgreement->isEmpty(); }
+then send conflictingEvidence to current;
+then accept after 1 [SI::s];
+then action { assign observed6 := current.life.lastOutcome == UC01ScenarioAgreementOutcome::unavailable and current.life.retainedAgreement->isEmpty(); }
+then send unrelatedReopen to current;
+then accept after 1 [SI::s];
+then action { assign observed7 := current.life.lastOutcome == UC01ScenarioAgreementOutcome::unavailable and current.life.retainedAgreement->isEmpty(); }
+then action reviewCurrent : ProcessProtectedScenarioReview {
+    in item :>> stageInputs = new UC01ReviewCall(plan = matchingAgreementStagePlan, current = reviewNeeds.designResult.stageEvidence.ledger, order = ("Needs", "Behaviour"),
+        expectedStage = "Behaviour", reopened = (),
+        capturedNeeds = reviewNeeds.designResult.stageEvidence.ledger.working#(1).needsBasis);
+    in item :>> scenarioReview = matchingAgreementEvidence;
+    in ref part :>> reviewOwner = current;
+}
+then accept after 1 [SI::s];
+then action { assign observed8 := current.life.lastOutcome == UC01ScenarioAgreementOutcome::recorded and current.life.retainedAgreement.reviewedOffer.offerId == "matchingAgreementStageAttempt" and current.life.retainedAgreement.verified.terms.boundInputs == "{\"mode\":\"review\"}"; }
+then action matchedBeforeAdmission : RunRequestedEarlySimulation {
+    in item :>> requested = new UC01EarlyTarget(attemptId = "matchedBeforeAdmission",
+        revision = originalTarget.revision, scenarioId = originalTarget.scenarioId);
+}
+then action { assign observed9 := matchedBeforeAdmission.started->isEmpty() and matchedBeforeAdmission.outcome == UC01Outcome::blocked and matchedBeforeAdmission.reason == "the governed start was refused at the simulator entry gate" and LiveRetainedAgreement(originalTarget, authenticatedEngineer, current).verified.terms.closureFingerprint == "closure-hash" and LiveRetainedAgreement(originalTarget, authenticatedEngineer, current).verified.terms.boundInputs == "{\"mode\":\"review\"}" and LiveRetainedAgreement(originalTarget, authenticatedEngineer, current).verified.terms.expectedBehaviour == "The inspection records the boundary response."; }
+then action defaultProviderRun : RunRequestedEarlySimulation {
+    in item :>> requested = new UC01EarlyTarget(attemptId = "defaultProviderRun",
+        revision = originalTarget.revision, scenarioId = originalTarget.scenarioId);
+}
+then action { assign observed10 := defaultProviderRun.outcome == UC01Outcome::blocked and defaultProviderRun.reason == "the governed start was refused at the simulator entry gate" and defaultProviderRun.started->isEmpty(); }
+then action retainSelectedOffer {
+        assign selectionMemory.agreement :=
+            LiveRetainedAgreement(replayedSelectedOfferTarget, authenticatedEngineer, current);
+    }
+then action missingSelectionWitness : RunRequestedEarlySimulation {
+    in item :>> requested = new UC01EarlyTarget(attemptId = "missingSelectionWitness",
+        revision = originalTarget.revision, scenarioId = originalTarget.scenarioId);
+}
+then action { assign observed11 := missingSelectionWitness.outcome == UC01Outcome::unavailable and missingSelectionWitness.started->isEmpty(); }
+then action wrongProjectedScenario : RunRequestedEarlySimulation {
+    in item :>> requested = new UC01EarlyTarget(attemptId = "wrongProjectedScenario",
+        revision = originalTarget.revision, scenarioId = originalTarget.scenarioId);
+}
+then action { assign observed12 := wrongProjectedScenario.outcome == UC01Outcome::unavailable and wrongProjectedScenario.started->isEmpty(); }
+then action sameNameDecoyUnavailable : RunRequestedEarlySimulation {
+    in item :>> requested = new UC01EarlyTarget(attemptId = "sameNameDecoyUnavailable",
+        revision = decoyTarget.revision, scenarioId = decoyTarget.scenarioId);
+}
+then action { assign observed13 := sameNameDecoyUnavailable.started->isEmpty() and sameNameDecoyUnavailable.outcome == UC01Outcome::unavailable and sameNameDecoyUnavailable.reason == "a current design revision or unique agreed scenario is unavailable" and LiveRetainedAgreement(decoyTarget, authenticatedEngineer, current)->isEmpty(); }
+then action crossProjectUnavailable : RunRequestedEarlySimulation {
+    in item :>> requested = new UC01EarlyTarget(attemptId = "crossProjectUnavailable",
+        revision = originalTarget.revision, scenarioId = originalTarget.scenarioId);
+}
+then action { assign observed14 := crossProjectUnavailable.started->isEmpty() and crossProjectUnavailable.outcome == UC01Outcome::unavailable and crossProjectUnavailable.reason == "a current design revision or unique agreed scenario is unavailable" and LiveRetainedAgreement(originalTarget, otherAuthenticatedProject, current)->isEmpty(); }
+then send sameEvidence to current;
+then accept after 1 [SI::s];
+then action { assign observed15 := current.life.lastOutcome == UC01ScenarioAgreementOutcome::duplicate and current.life.retainedAgreement.reviewedOffer.offerId == "matchingAgreementStageAttempt" and current.life.retainedAgreement.verified.terms.boundInputs == "{\"mode\":\"review\"}"; }
+then send competingEvidence to current;
+then accept after 1 [SI::s];
+then action { assign observed16 := current.life.lastOutcome == UC01ScenarioAgreementOutcome::unavailable and current.life.retainedAgreement.reviewedOffer.offerId == "matchingAgreementStageAttempt" and current.life.retainedAgreement.verified.terms.boundInputs == "{\"mode\":\"review\"}"; }
+then send foreignReopen to current;
+then accept after 1 [SI::s];
+then action { assign observed17 := current.life.lastOutcome == UC01ScenarioAgreementOutcome::unavailable and current.life.retainedAgreement.reviewedOffer.offerId == "matchingAgreementStageAttempt" and current.life.retainedAgreement.verified.terms.boundInputs == "{\"mode\":\"review\"}"; }
+then send fabricatedMatchingRetirement to current;
+then accept after 1 [SI::s];
+then action { assign observed18 := current.life.lastOutcome == UC01ScenarioAgreementOutcome::unavailable and current.life.retainedAgreement.reviewedOffer.offerId == "matchingAgreementStageAttempt" and current.life.retainedAgreement.verified.terms.boundInputs == "{\"mode\":\"review\"}"; }
+then action { assign observed19 := not current.life.invalidated and current.life.retirementWitness->isEmpty(); }
+then send noRetirementCause to current;
+then accept after 1 [SI::s];
+then action { assign observed20 := current.life.lastOutcome == UC01ScenarioAgreementOutcome::unavailable and current.life.retainedAgreement.reviewedOffer.offerId == "matchingAgreementStageAttempt" and current.life.retainedAgreement.verified.terms.boundInputs == "{\"mode\":\"review\"}"; }
+then action reviewHeld : ReviewCurrentStage {
+    in item :>> reviewCall = new UC01ReviewCall(
+        plan = heldStagePlan, current = reviewCurrent.stageReview.current,
+        order = ("Needs", "Behaviour", "Interfaces"), expectedStage = "Interfaces",
+        capturedNeeds = reviewNeeds.designResult.stageEvidence.ledger.working#(1).needsBasis);
+}
+then action authorizeReopen : RespondToWithheldApproval {
+    in item :>> withheldReview = reviewHeld.stageReview;
+    in item :>> feedback = approvedReopening;
+    in attribute :>> order = ("Needs", "Behaviour", "Interfaces");
+}
+then action denyReopen : RespondToWithheldApproval {
+    in item :>> withheldReview = reviewHeld.stageReview;
+    in item :>> feedback = refusedReopening;
+    in attribute :>> order = ("Needs", "Behaviour", "Interfaces");
+}
+then action reviewEffectRecord : ProcessProtectedScenarioReview {
+    in item :>> stageInputs = new UC01ReviewCall(plan = matchingAgreementStagePlan, current = reviewNeeds.designResult.stageEvidence.ledger, order = ("Needs", "Behaviour"),
+        expectedStage = "Behaviour", reopened = (),
+        capturedNeeds = reviewNeeds.designResult.stageEvidence.ledger.working#(1).needsBasis);
+    in item :>> scenarioReview = matchingAgreementEvidence;
+    in ref part :>> reviewOwner = effectRecord;
+}
+then accept after 1 [SI::s];
+then action { assign observed21 := effectRecord.life.lastOutcome == UC01ScenarioAgreementOutcome::recorded and effectRecord.life.retainedAgreement.reviewedOffer.offerId == "matchingAgreementStageAttempt" and effectRecord.life.retainedAgreement.verified.terms.boundInputs == "{\"mode\":\"review\"}"; }
+then action retainAuthorizedReopening {
+        assign selectionMemory.effectReopening := authorizeReopen.feedbackResult;
+    }
+then action invalidatedAtEffect : RunRequestedEarlySimulation {
+    in item :>> requested = new UC01EarlyTarget(attemptId = "invalidatedAtEffect",
+        revision = originalTarget.revision, scenarioId = originalTarget.scenarioId);
+}
+then action { assign observed22 := effectRecord.life.invalidated and effectRecord.life.retainedAgreement->notEmpty() and invalidatedAtEffect.outcome == UC01Outcome::blocked and invalidatedAtEffect.reason == "the agreement was invalidated before entry" and invalidatedAtEffect.started->isEmpty(); }
+then action applyDeniedReopen : ApplyAuthorizedScenarioReopening {
+    in ref part :>> ownerReview = current;
+    in item :>> feedbackResult = denyReopen.feedbackResult;
+}
+then action { assign observed23 := not current.life.invalidated and current.life.retirementWitness->isEmpty(); }
+then action applyOwnerReopen : ApplyAuthorizedScenarioReopening {
+    in ref part :>> ownerReview = current;
+    in item :>> feedbackResult = authorizeReopen.feedbackResult;
+}
+then action { assign observed24 := current.life.invalidated and current.life.retirementWitness->notEmpty() and current.life.retainedAgreement->notEmpty(); }
+then action invalidatedBeforeNotice : RunRequestedEarlySimulation {
+    in item :>> requested = new UC01EarlyTarget(attemptId = "invalidatedBeforeNotice",
+        revision = originalTarget.revision, scenarioId = originalTarget.scenarioId);
+}
+then action { assign observed25 := invalidatedBeforeNotice.started->isEmpty() and invalidatedBeforeNotice.outcome == UC01Outcome::unavailable and invalidatedBeforeNotice.reason == "a current design revision or unique agreed scenario is unavailable" and LiveRetainedAgreement(originalTarget, authenticatedEngineer, current)->isEmpty(); }
+then action { assign observed26 := not RetainedSelectionStillCurrent(originalTarget, selectionMemory.agreement, authenticatedEngineer, current) and LiveRetainedAgreement(originalTarget, authenticatedEngineer, current)->isEmpty(); }
+then send reviewCurrent.scenarioAgreement to current;
+then accept after 1 [SI::s];
+then action { assign observed27 := current.life.lastOutcome == UC01ScenarioAgreementOutcome::unavailable and current.life.retainedAgreement.reviewedOffer.offerId == "matchingAgreementStageAttempt" and current.life.retainedAgreement.verified.terms.boundInputs == "{\"mode\":\"review\"}"; }
+then action {
+    first start;
+    then action notify : DispatchWitnessedScenarioRetirement {
+        in ref part :>> ownerReview = current;
+    }
+    then done;
+}
+then accept after 1 [SI::s];
+then action { assign observed28 := current.life.lastOutcome == UC01ScenarioAgreementOutcome::retired and current.life.retainedAgreement->isEmpty(); }
+then action retiredUnavailable : RunRequestedEarlySimulation {
+    in item :>> requested = new UC01EarlyTarget(attemptId = "retiredUnavailable",
+        revision = originalTarget.revision, scenarioId = originalTarget.scenarioId);
+}
+then action { assign observed29 := retiredUnavailable.started->isEmpty() and retiredUnavailable.outcome == UC01Outcome::unavailable and retiredUnavailable.reason == "a current design revision or unique agreed scenario is unavailable" and LiveRetainedAgreement(originalTarget, authenticatedEngineer, current)->isEmpty(); }
+then send reviewCurrent.scenarioAgreement to current;
+then accept after 1 [SI::s];
+then action { assign observed30 := current.life.lastOutcome == UC01ScenarioAgreementOutcome::unavailable and current.life.retainedAgreement->isEmpty(); }
+then send unrelatedReopen to current;
+then accept after 1 [SI::s];
+then action { assign observed31 := current.life.lastOutcome == UC01ScenarioAgreementOutcome::unavailable and current.life.retainedAgreement->isEmpty(); }
+then action {
+    first start;
+    then action notify : DispatchWitnessedScenarioRetirement {
+        in ref part :>> ownerReview = current;
+    }
+    then done;
+}
+then accept after 1 [SI::s];
+then action { assign observed32 := current.life.lastOutcome == UC01ScenarioAgreementOutcome::retired and current.life.retainedAgreement->isEmpty(); }
+then action reviewReissued : ProcessProtectedScenarioReview {
+    in item :>> stageInputs = new UC01ReviewCall(plan = reissuedStagePlan, current = reviewNeeds.designResult.stageEvidence.ledger, order = ("Needs", "Behaviour"),
+        expectedStage = "Behaviour", reopened = (),
+        capturedNeeds = reviewNeeds.designResult.stageEvidence.ledger.working#(1).needsBasis);
+    in item :>> scenarioReview = reissuedScenarioReview;
+    in ref part :>> reviewOwner = reissued;
+}
+then accept after 1 [SI::s];
+then action { assign observed33 := reissued.life.lastOutcome == UC01ScenarioAgreementOutcome::recorded and reissued.life.retainedAgreement.reviewedOffer.offerId == "reissuedStageAttempt" and reissued.life.retainedAgreement.verified.terms.boundInputs == "{\"mode\":\"review\"}"; }
+then action replayedSelectedOffer : RunRequestedEarlySimulation {
+    in item :>> requested = new UC01EarlyTarget(attemptId = "replayedSelectedOffer",
+        revision = replayedSelectedOfferTarget.revision, scenarioId = replayedSelectedOfferTarget.scenarioId);
+}
+then action { assign observed34 := selectionMemory.agreement.reviewedOffer.offerId == "matchingAgreementStageAttempt" and SameScenarioTerms(selectionMemory.agreement.verified.terms, reissued.life.retainedAgreement.verified.terms) and replayedSelectedOffer.outcome == UC01Outcome::blocked and replayedSelectedOffer.reason == "governed start admission for this attempt is unavailable or stale" and replayedSelectedOffer.started->isEmpty(); }
+then action currentReissuedOffer : RunRequestedEarlySimulation {
+    in item :>> requested = new UC01EarlyTarget(attemptId = "currentReissuedOffer",
+        revision = originalTarget.revision, scenarioId = originalTarget.scenarioId);
+}
+then action { assign observed35 := currentReissuedOffer.outcome == UC01Outcome::accepted and currentReissuedOffer.started.runId == "current-b-run"; }
+then action applyRetireFirst : ApplyAuthorizedScenarioReopening {
+    in ref part :>> ownerReview = retireFirst;
+    in item :>> feedbackResult = authorizeReopen.feedbackResult;
+}
+then action {
+    first start;
+    then action notify : DispatchWitnessedScenarioRetirement {
+        in ref part :>> ownerReview = retireFirst;
+    }
+    then done;
+}
+then accept after 1 [SI::s];
+then action { assign observed36 := retireFirst.life.lastOutcome == UC01ScenarioAgreementOutcome::retired and retireFirst.life.retainedAgreement->isEmpty(); }
+then send reviewCurrent.scenarioAgreement to retireFirst;
+then accept after 1 [SI::s];
+then action { assign observed37 := retireFirst.life.lastOutcome == UC01ScenarioAgreementOutcome::unavailable and retireFirst.life.retainedAgreement->isEmpty(); }
+then send reviewCurrent.scenarioAgreement to fresh;
+then accept after 1 [SI::s];
+then action { assign observed38 := fresh.life.lastOutcome == UC01ScenarioAgreementOutcome::unavailable and fresh.life.retainedAgreement->isEmpty(); }
+then action reviewFresh : ProcessProtectedScenarioReview {
+    in item :>> stageInputs = new UC01ReviewCall(plan = freshStagePlan, current = reviewNeeds.designResult.stageEvidence.ledger, order = ("Needs", "Behaviour"),
+        expectedStage = "Behaviour", reopened = (),
+        capturedNeeds = reviewNeeds.designResult.stageEvidence.ledger.working#(1).needsBasis);
+    in item :>> scenarioReview = freshScenarioReview;
+    in ref part :>> reviewOwner = fresh;
+}
+then accept after 1 [SI::s];
+then action { assign observed39 := fresh.life.lastOutcome == UC01ScenarioAgreementOutcome::recorded and fresh.life.retainedAgreement.reviewedOffer.offerId == "freshStageAttempt" and fresh.life.retainedAgreement.verified.terms.boundInputs == "{\"mode\":\"review\"}"; }
+then send fabricatedMatchingRetirement to fresh;
+then accept after 1 [SI::s];
+then action { assign observed40 := fresh.life.lastOutcome == UC01ScenarioAgreementOutcome::unavailable and fresh.life.retainedAgreement.reviewedOffer.offerId == "freshStageAttempt" and fresh.life.retainedAgreement.verified.terms.boundInputs == "{\"mode\":\"review\"}"; }
+then action staleRevisionUnavailable : RunRequestedEarlySimulation {
+    in item :>> requested = new UC01EarlyTarget(attemptId = "staleRevisionUnavailable",
+        revision = originalTarget.revision, scenarioId = originalTarget.scenarioId);
+}
+then action { assign observed41 := staleRevisionUnavailable.started->isEmpty() and staleRevisionUnavailable.outcome == UC01Outcome::unavailable and staleRevisionUnavailable.reason == "a current design revision or unique agreed scenario is unavailable" and LiveRetainedAgreement(originalTarget, authenticatedEngineer, fresh)->isEmpty(); }
+then action freshRevisionBeforeAdmission : RunRequestedEarlySimulation {
+    in item :>> requested = new UC01EarlyTarget(attemptId = "freshRevisionBeforeAdmission",
+        revision = newerTarget.revision, scenarioId = newerTarget.scenarioId);
+}
+then action { assign observed42 := freshRevisionBeforeAdmission.started->isEmpty() and freshRevisionBeforeAdmission.outcome == UC01Outcome::blocked and freshRevisionBeforeAdmission.reason == "the governed start was refused at the simulator entry gate" and LiveRetainedAgreement(newerTarget, authenticatedEngineer, fresh).verified.terms.closureFingerprint == "closure-hash" and LiveRetainedAgreement(newerTarget, authenticatedEngineer, fresh).verified.terms.boundInputs == "{\"mode\":\"review\"}" and LiveRetainedAgreement(newerTarget, authenticatedEngineer, fresh).verified.terms.expectedBehaviour == "The inspection records the boundary response."; }
+then action reassess : ReassessDependentDrafts {
+    in item :>> previousLedger = reviewFresh.stageReview.current;
+    in item :>> committedDraft = replacementDraft;
+    in attribute :>> selectedOrder = ("Needs", "Behaviour");
+}
+
+then action applyFreshCommit : ApplyCommittedScenarioSupersession {
+    in ref part :>> ownerReview = fresh;
+    in item :>> beforeCommit = reviewFresh.stageReview.current;
+    in item :>> afterCommit = reassess.updatedLedger;
+    in attribute :>> reassessedStages = reassess.affectedStages;
+}
+then action { assign observed43 := fresh.life.invalidated and fresh.life.retirementWitness->notEmpty() and fresh.life.retainedAgreement->notEmpty(); }
+then action supersededBeforeNotice : RunRequestedEarlySimulation {
+    in item :>> requested = new UC01EarlyTarget(attemptId = "supersededBeforeNotice",
+        revision = newerTarget.revision, scenarioId = newerTarget.scenarioId);
+}
+then action { assign observed44 := supersededBeforeNotice.started->isEmpty() and supersededBeforeNotice.outcome == UC01Outcome::unavailable and supersededBeforeNotice.reason == "a current design revision or unique agreed scenario is unavailable" and LiveRetainedAgreement(newerTarget, authenticatedEngineer, fresh)->isEmpty(); }
+then action {
+    first start;
+    then action notify : DispatchWitnessedScenarioRetirement {
+        in ref part :>> ownerReview = fresh;
+    }
+    then done;
+}
+then accept after 1 [SI::s];
+then action { assign observed45 := fresh.life.lastOutcome == UC01ScenarioAgreementOutcome::retired and fresh.life.retainedAgreement->isEmpty(); }
+then action supersededUnavailable : RunRequestedEarlySimulation {
+    in item :>> requested = new UC01EarlyTarget(attemptId = "supersededUnavailable",
+        revision = newerTarget.revision, scenarioId = newerTarget.scenarioId);
+}
+then action { assign observed46 := supersededUnavailable.started->isEmpty() and supersededUnavailable.outcome == UC01Outcome::unavailable and supersededUnavailable.reason == "a current design revision or unique agreed scenario is unavailable" and LiveRetainedAgreement(newerTarget, authenticatedEngineer, fresh)->isEmpty(); }
+then send reviewFresh.scenarioAgreement to fresh;
+then accept after 1 [SI::s];
+then action { assign observed47 := fresh.life.lastOutcome == UC01ScenarioAgreementOutcome::unavailable and fresh.life.retainedAgreement->isEmpty(); }
+then action reviewQueued : ProcessProtectedScenarioReview {
+    in item :>> stageInputs = new UC01ReviewCall(plan = matchingAgreementStagePlan, current = reviewNeeds.designResult.stageEvidence.ledger, order = ("Needs", "Behaviour"),
+        expectedStage = "Behaviour", reopened = (),
+        capturedNeeds = reviewNeeds.designResult.stageEvidence.ledger.working#(1).needsBasis);
+    in item :>> scenarioReview = matchingAgreementEvidence;
+    in ref part :>> reviewOwner = queuedAgreementFirst;
+}
+then action applyQueuedAgreementFirst : ApplyAuthorizedScenarioReopening {
+    in ref part :>> ownerReview = queuedAgreementFirst;
+    in item :>> feedbackResult = authorizeReopen.feedbackResult;
+}
+then action {
+    first start;
+    then action notify : DispatchWitnessedScenarioRetirement {
+        in ref part :>> ownerReview = queuedAgreementFirst;
+    }
+    then done;
+}
+then accept after 1 [SI::s];
+then action { assign observed48 := queuedAgreementFirst.life.lastOutcome == UC01ScenarioAgreementOutcome::retired and queuedAgreementFirst.life.retainedAgreement->isEmpty(); }
+then action applyQueuedRetirementFirst : ApplyAuthorizedScenarioReopening {
+    in ref part :>> ownerReview = queuedRetirementFirst;
+    in item :>> feedbackResult = authorizeReopen.feedbackResult;
+}
+then action {
+    first start;
+    then action notify : DispatchWitnessedScenarioRetirement {
+        in ref part :>> ownerReview = queuedRetirementFirst;
+    }
+    then done;
+}
+then send reviewCurrent.scenarioAgreement to queuedRetirementFirst;
+then accept after 1 [SI::s];
+then action { assign observed49 := queuedRetirementFirst.life.lastOutcome == UC01ScenarioAgreementOutcome::unavailable and queuedRetirementFirst.life.retainedAgreement->isEmpty(); }
+then action beforePrerequisite : ReviewCurrentStage {
+    in item :>> reviewCall = new UC01ReviewCall(plan = prerequisiteStagePlan, current = reviewNeeds.designResult.stageEvidence.ledger, order = ("Needs", "Requirements", "Architecture", "Verification", "Final review"),
+        expectedStage = "Requirements", reopened = (),
+        capturedNeeds = reviewNeeds.designResult.stageEvidence.ledger.working#(1).needsBasis);
+}
+then action reviewAffected : ProcessProtectedScenarioReview {
+    in item :>> stageInputs = new UC01ReviewCall(plan = affectedStagePlan, current = beforePrerequisite.stageReview.current, order = ("Needs", "Requirements", "Architecture", "Verification", "Final review"),
+        expectedStage = "Architecture", reopened = (),
+        capturedNeeds = reviewNeeds.designResult.stageEvidence.ledger.working#(1).needsBasis);
+    in item :>> scenarioReview = affectedReview;
+    in ref part :>> reviewOwner = affectedRecord;
+}
+then accept after 1 [SI::s];
+then action { assign observed50 := affectedRecord.life.lastOutcome == UC01ScenarioAgreementOutcome::recorded and affectedRecord.life.retainedAgreement.reviewedOffer.offerId == "affectedStageAttempt" and affectedRecord.life.retainedAgreement.verified.terms.boundInputs == "{\"mode\":\"review\"}"; }
+then action reviewUnaffected : ProcessProtectedScenarioReview {
+    in item :>> stageInputs = new UC01ReviewCall(plan = unaffectedStagePlan, current = reviewAffected.stageReview.current, order = ("Needs", "Requirements", "Architecture", "Verification", "Final review"),
+        expectedStage = "Verification", reopened = (),
+        capturedNeeds = reviewNeeds.designResult.stageEvidence.ledger.working#(1).needsBasis);
+    in item :>> scenarioReview = unaffectedReview;
+    in ref part :>> reviewOwner = unaffectedRecord;
+}
+then accept after 1 [SI::s];
+then action { assign observed51 := unaffectedRecord.life.lastOutcome == UC01ScenarioAgreementOutcome::recorded and unaffectedRecord.life.retainedAgreement.reviewedOffer.offerId == "unaffectedStageAttempt" and unaffectedRecord.life.retainedAgreement.verified.terms.boundInputs == "{\"mode\":\"review\"}"; }
+then action holdDependentReview : ReviewCurrentStage {
+    in item :>> reviewCall =
+        new UC01ReviewCall(plan = dependentHoldPlan, current = reviewUnaffected.stageReview.current, order = ("Needs", "Requirements", "Architecture", "Verification", "Final review"),
+        expectedStage = "Final review", reopened = (),
+        capturedNeeds = reviewNeeds.designResult.stageEvidence.ledger.working#(1).needsBasis);
+}
+then action authorizePrerequisite : RespondToWithheldApproval {
+    in item :>> withheldReview = holdDependentReview.stageReview;
+    in item :>> feedback = reopenPrerequisite;
+    in attribute :>> order = ("Needs", "Requirements", "Architecture", "Verification", "Final review");
+}
+then action commitPrerequisite : ReviewCurrentStage {
+    in item :>> reviewCall = new UC01ReviewCall(plan = correctedStagePlan, current = holdDependentReview.stageReview.current, order = ("Needs", "Requirements", "Architecture", "Verification", "Final review"),
+        expectedStage = "Requirements", reopened = authorizePrerequisite.feedbackResult.earlierApproval,
+        capturedNeeds = reviewNeeds.designResult.stageEvidence.ledger.working#(1).needsBasis);
+}
+then action applyAffected : ApplyCommittedScenarioSupersession {
+    in ref part :>> ownerReview = affectedRecord;
+    in item :>> beforeCommit = holdDependentReview.stageReview.current;
+    in item :>> afterCommit = commitPrerequisite.stageReview.current;
+    in attribute :>> reassessedStages = commitPrerequisite.stageReview.affectedStages;
+}
+then action applyUnaffected : ApplyCommittedScenarioSupersession {
+    in ref part :>> ownerReview = unaffectedRecord;
+    in item :>> beforeCommit = holdDependentReview.stageReview.current;
+    in item :>> afterCommit = commitPrerequisite.stageReview.current;
+    in attribute :>> reassessedStages = commitPrerequisite.stageReview.affectedStages;
+}
+then action { assign observed52 := commitPrerequisite.stageReview.affectedStages->includes("Architecture") and not commitPrerequisite.stageReview.affectedStages->includes("Verification") and affectedRecord.life.invalidated and affectedRecord.life.retirementWitness->notEmpty() and affectedRecord.life.retainedAgreement->notEmpty() and not unaffectedRecord.life.invalidated and unaffectedRecord.life.retirementWitness->isEmpty(); }
+then action {
+    first start;
+    then action notify : DispatchWitnessedScenarioRetirement {
+        in ref part :>> ownerReview = affectedRecord;
+    }
+    then done;
+}
+then accept after 1 [SI::s];
+then action { assign observed53 := affectedRecord.life.lastOutcome == UC01ScenarioAgreementOutcome::retired and affectedRecord.life.retainedAgreement->isEmpty(); }
+then accept after 1 [SI::s];
+then action { assign observed54 := unaffectedRecord.life.lastOutcome == UC01ScenarioAgreementOutcome::recorded and unaffectedRecord.life.retainedAgreement.reviewedOffer.offerId == "unaffectedStageAttempt" and unaffectedRecord.life.retainedAgreement.verified.terms.boundInputs == "{\"mode\":\"review\"}"; }
+then done;
+}
+}

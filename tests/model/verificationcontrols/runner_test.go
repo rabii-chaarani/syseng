@@ -34,18 +34,29 @@ func run(t *testing.T, source string, flags ...string) (report, int) {
 
 func execute(t *testing.T, source string, flags, extra []string) (report, int) {
 	t.Helper()
-	model, err := filepath.Abs("../../../model")
+	return runInputs(t, source, flags, append([]string{"../../model"}, extra...))
+}
+func runInputs(t *testing.T, source string, flags, inputs []string) (report, int) {
+	t.Helper()
+	base, err := filepath.Abs("..")
 	if err != nil {
 		t.Fatal(err)
 	}
 	args := append([]string{"-no-record-cache", "-warnings-as-errors", "-format", "json"}, flags...)
 	ctx, cancel := context.WithTimeout(t.Context(), time.Minute)
 	defer cancel()
-	args = append(args, model)
-	for _, input := range extra {
-		args = append(args, filepath.Join(filepath.Dir(model), "tests/model", input))
+	for _, input := range inputs {
+		if !filepath.IsAbs(input) {
+			input = filepath.Join(base, input)
+		}
+		args = append(args, input)
 	}
-	cmd := exec.CommandContext(ctx, "sysml", append(args, "-")...)
+	tool := os.Getenv("SYSML")
+	if tool == "" {
+		tool = "sysml"
+	}
+	cmd := exec.CommandContext(ctx, tool, append(args, "-")...)
+	cmd.Dir = filepath.Join(base, "../..")
 	cmd.Stdin = strings.NewReader(source)
 	var stderr bytes.Buffer
 	cmd.Stderr = &stderr
@@ -56,6 +67,9 @@ func execute(t *testing.T, source string, flags, extra []string) (report, int) {
 	}
 	exit := cmd.ProcessState.ExitCode()
 	if dir := os.Getenv("SYSENG_VERIFICATION_EVIDENCE_DIR"); dir != "" {
+		if !filepath.IsAbs(dir) {
+			dir = filepath.Join(cmd.Dir, dir)
+		}
 		if err := os.MkdirAll(dir, 0700); err != nil {
 			t.Fatal(err)
 		}
@@ -64,7 +78,11 @@ func execute(t *testing.T, source string, flags, extra []string) (report, int) {
 			t.Fatal(err)
 		}
 		defer file.Close()
-		exe, err := filepath.EvalSymlinks(cmd.Path)
+		path := cmd.Path
+		if !filepath.IsAbs(path) {
+			path = filepath.Join(cmd.Dir, path)
+		}
+		exe, err := filepath.EvalSymlinks(path)
 		if err != nil {
 			t.Fatal(err)
 		}

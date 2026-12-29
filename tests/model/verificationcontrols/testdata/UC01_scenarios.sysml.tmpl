@@ -1,0 +1,1620 @@
+private import SysengUC01ReviewInterface::*;
+private import SysengUC01ScenarioReviewPayloads::*;
+private import SysengUC01ScenarioAgreementEvidence::*;
+private import SysengUC01ScenarioRecords::*;
+private import SysengUC01ScenarioClosure::*;
+private import SysengModelEvidenceInterface::*;
+private import SysengUC01EarlyObservations::*;
+private import SysengUC01EarlySimulationInterface::*;
+private import SysengUC01ScenarioEffectGate::*;
+private import SysengRecordsInterface::*;
+private import SysengUC01ScenarioOfferIssue::*;
+private import SysengUC01ScenarioAgreementOwner::*;
+private import SysengUC01ScenarioRetirementOwner::*;
+private import SysengUC01Feedback::*;
+private import SysengUC01Drafts::*;
+private import SysengUC01RetainedScenarioSelection::*;
+item exactOffer : UC01ApprovalOffer {
+    attribute :>> offerId = "matchingAgreementStageAttempt";
+    item :>> draft = matchingAgreementStageDraft;
+}
+item exactReviewScope : UC01ScenarioReviewScope {
+    item :>> reviewer = authenticatedEngineer;
+    item :>> offer = exactOffer;
+}
+item olderOffer : UC01ApprovalOffer {
+    attribute :>> offerId = "earlier-offer";
+    item :>> draft = matchingAgreementStageDraft;
+}
+item olderReviewScope : UC01ScenarioReviewScope {
+    item :>> reviewer = authenticatedEngineer;
+    item :>> offer = olderOffer;
+}
+item closingScenario : UC01ScenarioClosureRequest {
+    item :>> offer = exactOffer;
+    item :>> proposed = canonicalTerms;
+}
+item expectedExchange : EvidenceExchange {
+    attribute :>> invocationId = "acceptedAttempt";
+    attribute :>> requestId = "validate-exact-draft";
+}
+item oldExchange : EvidenceExchange {
+    attribute :>> invocationId = "acceptedAttempt";
+    attribute :>> requestId = "older-validate";
+}
+attribute validateOperation : ModelEvidenceOperation = ModelEvidenceOperation::validate;
+item validationCall : ModelEvidenceCall {
+    attribute :>> modelEntry = "model/system_model.sysml";
+    attribute :>> operation = UC01Fixture::validateOperation;
+    item :>> scope = canonicalTermsScope;
+    item :>> exchange = expectedExchange;
+    item :>> draft = ();
+    item :>> scenarioClosure = closingScenario;
+}
+item matchedPreflightClosureReceipt : UC01ScenarioClosureReceipt {
+    attribute :>> offerId = "matchingAgreementStageAttempt";
+    attribute :>> draftId = "matchingAgreementStageDraft";
+    item :>> verified = matchingAgreementVerifier;
+}
+item matchedPreflight : ModelEvidenceResult {
+    attribute :>> blocker = ();
+    item :>> scope = canonicalTermsScope;
+    item :>> exchange = expectedExchange;
+    item :>> scenarioClosure = matchedPreflightClosureReceipt;
+}
+item stalePreflightClosureReceipt : UC01ScenarioClosureReceipt {
+    attribute :>> offerId = "matchingAgreementStageAttempt";
+    attribute :>> draftId = "matchingAgreementStageDraft";
+    item :>> verified = matchingAgreementVerifier;
+}
+item stalePreflight : ModelEvidenceResult {
+    attribute :>> blocker = ();
+    item :>> scope = canonicalTermsScope;
+    item :>> exchange = oldExchange;
+    item :>> scenarioClosure = stalePreflightClosureReceipt;
+}
+item unboundOfferPreflightClosureReceipt : UC01ScenarioClosureReceipt {
+    attribute :>> offerId = "old-attempt";
+    attribute :>> draftId = "matchingAgreementStageDraft";
+    item :>> verified = matchingAgreementVerifier;
+}
+item unboundOfferPreflight : ModelEvidenceResult {
+    attribute :>> blocker = ();
+    item :>> scope = canonicalTermsScope;
+    item :>> exchange = expectedExchange;
+    item :>> scenarioClosure = unboundOfferPreflightClosureReceipt;
+}
+item overlayProof : UC01VerifiedEarlyScenario {
+    item :>> revision = designRevision;
+    item :>> terms = otherOverlay;
+    item :>> checkedInputs = (needsRevision);
+}
+item wrongOverlayPreflightClosureReceipt : UC01ScenarioClosureReceipt {
+    attribute :>> offerId = "matchingAgreementStageAttempt";
+    attribute :>> draftId = "matchingAgreementStageDraft";
+    item :>> verified = overlayProof;
+}
+item wrongOverlayPreflight : ModelEvidenceResult {
+    attribute :>> blocker = ();
+    item :>> scope = canonicalTermsScope;
+    item :>> exchange = expectedExchange;
+    item :>> scenarioClosure = wrongOverlayPreflightClosureReceipt;
+}
+item wrongReadsProof : UC01VerifiedEarlyScenario {
+    item :>> revision = designRevision;
+    item :>> terms = canonicalTerms;
+    item :>> checkedInputs = (staleInput);
+}
+item wrongReadSetPreflightClosureReceipt : UC01ScenarioClosureReceipt {
+    attribute :>> offerId = "matchingAgreementStageAttempt";
+    attribute :>> draftId = "matchingAgreementStageDraft";
+    item :>> verified = wrongReadsProof;
+}
+item wrongReadSetPreflight : ModelEvidenceResult {
+    attribute :>> blocker = ();
+    item :>> scope = canonicalTermsScope;
+    item :>> exchange = expectedExchange;
+    item :>> scenarioClosure = wrongReadSetPreflightClosureReceipt;
+}
+item blockedPreflightClosureReceipt : UC01ScenarioClosureReceipt {
+    attribute :>> offerId = "matchingAgreementStageAttempt";
+    attribute :>> draftId = "matchingAgreementStageDraft";
+    item :>> verified = matchingAgreementVerifier;
+}
+item blockedPreflight : ModelEvidenceResult {
+    attribute :>> blocker = "dependency could not be read";
+    item :>> scope = canonicalTermsScope;
+    item :>> exchange = expectedExchange;
+    item :>> scenarioClosure = blockedPreflightClosureReceipt;
+}
+item displayedScenario : UC01ProtectedScenarioTerms[0..1] = PresentProtectedScenario(authenticatedEngineer, exactReviewScope, matchingAgreementProposal, BindReviewedScenarioPreflight(validationCall, matchedPreflight, UC01ScenarioReviewRoute::protectedReview, true, authenticatedEngineer));
+item decoyScenario : SimulationRequest {
+    attribute :>> scenarioName = "DecoyModel::Inspect";
+}
+item explicitReviewDecision : UC01ProtectedScenarioDecision {
+    attribute :>> agreed = true;
+    item :>> reviewedTerms = displayedScenario;
+}
+item explicitReview : DecideReviewOffer {
+    attribute :>> offerId = "matchingAgreementStageAttempt";
+    attribute :>> draftId = "matchingAgreementStageDraft";
+    attribute :>> choice = UC01Decision::approve;
+    item :>> scenarioDecision = explicitReviewDecision;
+}
+item withheldReviewDecision : UC01ProtectedScenarioDecision {
+    attribute :>> agreed = true;
+    item :>> reviewedTerms = displayedScenario;
+}
+item withheldReview : DecideReviewOffer {
+    attribute :>> offerId = "matchingAgreementStageAttempt";
+    attribute :>> draftId = "matchingAgreementStageDraft";
+    attribute :>> choice = UC01Decision::withhold;
+    item :>> scenarioDecision = withheldReviewDecision;
+}
+item ordinaryReview : DecideReviewOffer {
+    attribute :>> offerId = "matchingAgreementStageAttempt";
+    attribute :>> draftId = "matchingAgreementStageDraft";
+    attribute :>> choice = UC01Decision::approve;
+}
+item declinedScenarioDecision : UC01ProtectedScenarioDecision {
+    attribute :>> agreed = false;
+    item :>> reviewedTerms = displayedScenario;
+}
+item declinedScenario : DecideReviewOffer {
+    attribute :>> offerId = "matchingAgreementStageAttempt";
+    attribute :>> draftId = "matchingAgreementStageDraft";
+    attribute :>> choice = UC01Decision::approve;
+    item :>> scenarioDecision = declinedScenarioDecision;
+}
+item staleOfferDecisionDecision : UC01ProtectedScenarioDecision {
+    attribute :>> agreed = true;
+    item :>> reviewedTerms = displayedScenario;
+}
+item staleOfferDecision : DecideReviewOffer {
+    attribute :>> offerId = "earlier-offer";
+    attribute :>> draftId = "matchingAgreementStageDraft";
+    attribute :>> choice = UC01Decision::approve;
+    item :>> scenarioDecision = staleOfferDecisionDecision;
+}
+item wrongDraftDecisionDecision : UC01ProtectedScenarioDecision {
+    attribute :>> agreed = true;
+    item :>> reviewedTerms = displayedScenario;
+}
+item wrongDraftDecision : DecideReviewOffer {
+    attribute :>> offerId = "matchingAgreementStageAttempt";
+    attribute :>> draftId = "other-draft";
+    attribute :>> choice = UC01Decision::approve;
+    item :>> scenarioDecision = wrongDraftDecisionDecision;
+}
+item olderTerms : UC01ProtectedScenarioTerms {
+    attribute :>> baseSnapshotId = "base-hash";
+    attribute :>> modelEntry = "model/system_model.sysml";
+    attribute :>> overlaySnapshotId = "overlay-hash";
+    attribute :>> closureFingerprint = "closure-hash";
+    attribute :>> boundInputs = "{\"mode\":\"review\"}";
+    attribute :>> expectedBehaviour = "The inspection records the boundary response.";
+    item :>> scenario = canonicalTermsRequest;
+    item :>> revision = olderRevision;
+}
+item staleRevisionDecisionDecision : UC01ProtectedScenarioDecision {
+    attribute :>> agreed = true;
+    item :>> reviewedTerms = olderTerms;
+}
+item staleRevisionDecision : DecideReviewOffer {
+    attribute :>> offerId = "matchingAgreementStageAttempt";
+    attribute :>> draftId = "matchingAgreementStageDraft";
+    attribute :>> choice = UC01Decision::approve;
+    item :>> scenarioDecision = staleRevisionDecisionDecision;
+}
+item decoyTerms : UC01ProtectedScenarioTerms {
+    attribute :>> baseSnapshotId = "base-hash";
+    attribute :>> modelEntry = "model/system_model.sysml";
+    attribute :>> overlaySnapshotId = "overlay-hash";
+    attribute :>> closureFingerprint = "closure-hash";
+    attribute :>> boundInputs = "{\"mode\":\"review\"}";
+    attribute :>> expectedBehaviour = "The inspection records the boundary response.";
+    item :>> scenario = decoyScenario;
+    item :>> revision = designRevision;
+}
+item wrongQualifiedScenarioDecision : UC01ProtectedScenarioDecision {
+    attribute :>> agreed = true;
+    item :>> reviewedTerms = decoyTerms;
+}
+item wrongQualifiedScenario : DecideReviewOffer {
+    attribute :>> offerId = "matchingAgreementStageAttempt";
+    attribute :>> draftId = "matchingAgreementStageDraft";
+    attribute :>> choice = UC01Decision::approve;
+    item :>> scenarioDecision = wrongQualifiedScenarioDecision;
+}
+item changedInputTerms : UC01ProtectedScenarioTerms {
+    attribute :>> baseSnapshotId = "base-hash";
+    attribute :>> modelEntry = "model/system_model.sysml";
+    attribute :>> overlaySnapshotId = "overlay-hash";
+    attribute :>> closureFingerprint = "closure-hash";
+    attribute :>> boundInputs = "{\"mode\":\"changed\"}";
+    attribute :>> expectedBehaviour = "The inspection records the boundary response.";
+    item :>> scenario = canonicalTermsRequest;
+    item :>> revision = designRevision;
+}
+item wrongInputsDecisionDecision : UC01ProtectedScenarioDecision {
+    attribute :>> agreed = true;
+    item :>> reviewedTerms = changedInputTerms;
+}
+item wrongInputsDecision : DecideReviewOffer {
+    attribute :>> offerId = "matchingAgreementStageAttempt";
+    attribute :>> draftId = "matchingAgreementStageDraft";
+    attribute :>> choice = UC01Decision::approve;
+    item :>> scenarioDecision = wrongInputsDecisionDecision;
+}
+item changedExpectedTerms : UC01ProtectedScenarioTerms {
+    attribute :>> baseSnapshotId = "base-hash";
+    attribute :>> modelEntry = "model/system_model.sysml";
+    attribute :>> overlaySnapshotId = "overlay-hash";
+    attribute :>> closureFingerprint = "closure-hash";
+    attribute :>> boundInputs = "{\"mode\":\"review\"}";
+    attribute :>> expectedBehaviour = "Other outcome";
+    item :>> scenario = canonicalTermsRequest;
+    item :>> revision = designRevision;
+}
+item wrongExpectedDecisionDecision : UC01ProtectedScenarioDecision {
+    attribute :>> agreed = true;
+    item :>> reviewedTerms = changedExpectedTerms;
+}
+item wrongExpectedDecision : DecideReviewOffer {
+    attribute :>> offerId = "matchingAgreementStageAttempt";
+    attribute :>> draftId = "matchingAgreementStageDraft";
+    attribute :>> choice = UC01Decision::approve;
+    item :>> scenarioDecision = wrongExpectedDecisionDecision;
+}
+item clearFeedback : DecideReviewOffer {
+    attribute :>> offerId = "matchingAgreementStageAttempt";
+    attribute :>> draftId = "matchingAgreementStageDraft";
+    attribute :>> choice = UC01Decision::withhold;
+    attribute :>> feedbackKind = UC01FeedbackKind::clearCorrection;
+}
+item ambiguousFeedback : DecideReviewOffer {
+    attribute :>> offerId = "matchingAgreementStageAttempt";
+    attribute :>> draftId = "matchingAgreementStageDraft";
+    attribute :>> choice = UC01Decision::withhold;
+    attribute :>> feedbackKind = UC01FeedbackKind::unresolvedDecision;
+}
+item earlierFeedback : DecideReviewOffer {
+    attribute :>> offerId = "matchingAgreementStageAttempt";
+    attribute :>> draftId = "matchingAgreementStageDraft";
+    attribute :>> choice = UC01Decision::withhold;
+    attribute :>> feedbackKind = UC01FeedbackKind::affectsEarlierApproval;
+    attribute :>> earlierOfferId = "earlier-offer";
+}
+item feedbackApproval : DecideReviewOffer {
+    attribute :>> offerId = "matchingAgreementStageAttempt";
+    attribute :>> draftId = "matchingAgreementStageDraft";
+    attribute :>> choice = UC01Decision::approve;
+    attribute :>> feedbackKind = UC01FeedbackKind::clearCorrection;
+}
+item missingEarlierOffer : DecideReviewOffer {
+    attribute :>> offerId = "matchingAgreementStageAttempt";
+    attribute :>> draftId = "matchingAgreementStageDraft";
+    attribute :>> choice = UC01Decision::withhold;
+    attribute :>> feedbackKind = UC01FeedbackKind::affectsEarlierApproval;
+}
+item emptyEarlierOffer : DecideReviewOffer {
+    attribute :>> offerId = "matchingAgreementStageAttempt";
+    attribute :>> draftId = "matchingAgreementStageDraft";
+    attribute :>> choice = UC01Decision::withhold;
+    attribute :>> feedbackKind = UC01FeedbackKind::affectsEarlierApproval;
+    attribute :>> earlierOfferId = "";
+}
+item unrelatedEarlierOffer : DecideReviewOffer {
+    attribute :>> offerId = "matchingAgreementStageAttempt";
+    attribute :>> draftId = "matchingAgreementStageDraft";
+    attribute :>> choice = UC01Decision::withhold;
+    attribute :>> feedbackKind = UC01FeedbackKind::clearCorrection;
+    attribute :>> earlierOfferId = "earlier-offer";
+}
+item orphanEarlierOffer : DecideReviewOffer {
+    attribute :>> offerId = "matchingAgreementStageAttempt";
+    attribute :>> draftId = "matchingAgreementStageDraft";
+    attribute :>> choice = UC01Decision::withhold;
+    attribute :>> earlierOfferId = "earlier-offer";
+}
+item legacyReviewReceipt : ReviewReceipt {
+    attribute :>> outcome = UC01Outcome::accepted;
+    attribute :>> reason = "";
+    item :>> offer = exactOffer;
+}
+item originalCheckedOffer : UC01CheckedScenarioOffer {
+    attribute :>> validationSequence = 1;
+    item :>> scope = exactReviewScope;
+    item :>> proposal = matchingAgreementProposal;
+    item :>> verified = matchingAgreementVerifier;
+}
+item scopedAgreement : UC01AcceptedEarlyScenario {
+    item :>> reviewedOffer = exactOffer;
+    item :>> reviewedScenario = matchingAgreementProposal;
+    item :>> verified = matchingAgreementVerifier;
+}
+item changedClosure : UC01VerifiedEarlyScenario {
+    item :>> revision = designRevision;
+    item :>> terms = otherOverlay;
+    item :>> checkedInputs = (needsRevision);
+}
+item changedProposal : UC01EarlyScenarioProposal {
+    item :>> reviewer = authenticatedEngineer;
+    item :>> terms = otherOverlay;
+}
+item conflictingAgreement : UC01AcceptedEarlyScenario {
+    item :>> reviewedOffer = exactOffer;
+    item :>> reviewedScenario = changedProposal;
+    item :>> verified = changedClosure;
+}
+item authorizedRetirement : UC01ScenarioAgreementRetirement {
+    attribute :>> cause = UC01ScenarioRetirementCause::reopened;
+    item :>> previous = exactReviewScope;
+}
+item staleRetirement : UC01ScenarioAgreementRetirement {
+    attribute :>> cause = UC01ScenarioRetirementCause::superseded;
+    item :>> previous = olderReviewScope;
+}
+item active : UC01ScenarioAgreementRecord {
+    item :>> review = exactReviewScope;
+    item :>> accepted = scopedAgreement;
+    item :>> retiredBy = ();
+    item :>> checkedOffer = originalCheckedOffer;
+}
+item alternateCheckedClosure : UC01CheckedScenarioOffer {
+    attribute :>> validationSequence = 1;
+    item :>> scope = exactReviewScope;
+    item :>> proposal = changedProposal;
+    item :>> verified = changedClosure;
+}
+item differentClosureRecord : UC01ScenarioAgreementRecord {
+    item :>> review = exactReviewScope;
+    item :>> accepted = conflictingAgreement;
+    item :>> retiredBy = ();
+    item :>> checkedOffer = alternateCheckedClosure;
+}
+item retired : UC01ScenarioAgreementRecord {
+    item :>> review = exactReviewScope;
+    item :>> accepted = scopedAgreement;
+    item :>> retiredBy = authorizedRetirement;
+    item :>> checkedOffer = originalCheckedOffer;
+}
+item fresh : UC01ScenarioAgreementRecord {
+    item :>> review = olderReviewScope;
+    item :>> accepted = ();
+    item :>> retiredBy = ();
+    item :>> checkedOffer = ();
+}
+item retain : UC01ScenarioAgreementChange {
+    item :>> expected = exactReviewScope;
+    item :>> acceptAgreement = scopedAgreement;
+    item :>> retireAgreement = ();
+    item :>> issueOffer = ();
+}
+item retainDifferent : UC01ScenarioAgreementChange {
+    item :>> expected = exactReviewScope;
+    item :>> acceptAgreement = conflictingAgreement;
+    item :>> retireAgreement = ();
+    item :>> issueOffer = ();
+}
+item retire : UC01ScenarioAgreementChange {
+    item :>> expected = exactReviewScope;
+    item :>> acceptAgreement = ();
+    item :>> retireAgreement = authorizedRetirement;
+    item :>> issueOffer = ();
+}
+item retireStale : UC01ScenarioAgreementChange {
+    item :>> expected = exactReviewScope;
+    item :>> acceptAgreement = ();
+    item :>> retireAgreement = staleRetirement;
+    item :>> issueOffer = ();
+}
+item competingChange : UC01ScenarioAgreementChange {
+    item :>> expected = exactReviewScope;
+    item :>> acceptAgreement = scopedAgreement;
+    item :>> retireAgreement = authorizedRetirement;
+    item :>> issueOffer = ();
+}
+item absentChange : UC01ScenarioAgreementChange {
+    item :>> expected = exactReviewScope;
+    item :>> acceptAgreement = ();
+    item :>> retireAgreement = ();
+    item :>> issueOffer = ();
+}
+item legacyRecordsUpdate : ProjectRecordUpdate {
+    item :>> caller = authenticatedEngineer;
+}
+item legacyCommitReceipt : StoreReceipt {
+    attribute :>> committed = true;
+}
+item scenarioChangeBatch : UC01ScenarioAgreementUpdates {
+    item :>> changes = (retain);
+}
+item protectedRecordsUpdate : ProjectRecordUpdate {
+    item :>> caller = authenticatedEngineer;
+    item :>> scenarioUpdates = scenarioChangeBatch;
+}
+item exactTarget : UC01EarlyTarget {
+    attribute :>> attemptId = "acceptedAttempt";
+    attribute :>> scenarioId = "ScenarioModel::Inspect";
+    item :>> revision = designRevision;
+}
+item exactSelection : UC01EarlySelection {
+    item :>> target = exactTarget;
+    item :>> scenario = canonicalTermsRequest;
+}
+item decoySelection : UC01EarlySelection {
+    item :>> target = exactTarget;
+    item :>> scenario = decoyScenario;
+}
+item effectRequest : EarlySimulationLaunch {
+    item :>> selected = exactSelection;
+    item :>> admitted = exactTarget;
+}
+item effectExchange : EvidenceExchange {
+    attribute :>> invocationId = "acceptedAttempt";
+    attribute :>> requestId = "launch";
+}
+item earlyLaunch : EarlySimulationCall {
+    item :>> exchange = effectExchange;
+    item :>> launch = effectRequest;
+}
+item gatewayAdmission : EarlySimulationAdmissionBinding {
+    attribute :>> invocationId = "acceptedAttempt";
+    item :>> selected = exactSelection;
+    item :>> scenarioAuthority = active;
+}
+item gatewayAdmissionWithoutAuthority : EarlySimulationAdmissionBinding {
+    attribute :>> invocationId = "acceptedAttempt";
+    item :>> selected = exactSelection;
+    item :>> scenarioAuthority = ();
+}
+item gatewayRunnerBinding : EarlySimulationRunnerLaunch[0..1] = BindAuthorizedEarlyRunnerLaunch(earlyLaunch, EarlySimulationLaunchLane::earlySimulation, true, "acceptedAttempt", authenticatedEngineer, gatewayAdmission, active, scopedAgreement);
+item alternativeRunnerLaunch : EarlySimulationRunnerLaunch {
+    item :>> target = exactTarget;
+    item :>> agreedScenario = canonicalTermsRequest;
+    item :>> executableScenario = changedClosure;
+}
+item actualMaterializedScope : EvidenceScope {
+    attribute :>> projectId = "project";
+    attribute :>> snapshotId = "exact-assembled-closure";
+}
+item actualMaterializedModel : BoundModelSelection {
+    attribute :>> modelEntry = "model/system_model.sysml";
+    item :>> scope = actualMaterializedScope;
+}
+item observedEntry : UC01EarlyStart {
+    attribute :>> runId = "actual-run";
+    item :>> target = exactTarget;
+}
+item observedClosureStart : EarlySimulationRunnerStart {
+    item :>> model = actualMaterializedModel;
+    item :>> run = observedEntry;
+    item :>> observedClosure = matchingAgreementVerifier;
+}
+item baseInsteadOfClosureStart : EarlySimulationRunnerStart {
+    item :>> model = canonicalTermsModel;
+    item :>> run = observedEntry;
+    item :>> observedClosure = matchingAgreementVerifier;
+}
+item differentClosureAtEntryStart : EarlySimulationRunnerStart {
+    item :>> model = actualMaterializedModel;
+    item :>> run = observedEntry;
+    item :>> observedClosure = changedClosure;
+}
+item missingClosureObservationStart : EarlySimulationRunnerStart {
+    item :>> model = actualMaterializedModel;
+    item :>> run = observedEntry;
+    item :>> observedClosure = ();
+}
+item matchingAlternativeStart : EarlySimulationRunnerStart {
+    item :>> model = actualMaterializedModel;
+    item :>> run = observedEntry;
+    item :>> observedClosure = changedClosure;
+}
+item issueFirst : UC01ScenarioAgreementChange {
+    item :>> expected = ();
+    item :>> acceptAgreement = ();
+    item :>> retireAgreement = ();
+    item :>> issueOffer = exactReviewScope;
+}
+item issueMismatchedKey : UC01ScenarioAgreementChange {
+    item :>> expected = ();
+    item :>> acceptAgreement = ();
+    item :>> retireAgreement = ();
+    item :>> issueOffer = olderReviewScope;
+}
+item earlyIntentA : UC01EarlyIntent {
+    attribute :>> requester = UC01Actor::engineer;
+    attribute :>> explicitlyRequested = true;
+    attribute :>> authenticatedAndAuthorized = true;
+    item :>> target = exactTarget;
+}
+item heldRevision : UC01RevisionBinding {
+    attribute :>> stageName = "Interfaces";
+    attribute :>> revisionKey = "heldRevision";
+    attribute :>> fingerprint = "fp-heldRevision";
+}
+item heldScopeSlice : UC01ArtifactSlice {
+    attribute :>> sliceId = "heldScopeSlice";
+    attribute :>> modelPart = UC01ModelPart::architectureAndInterfaces;
+}
+item stageWithholdingDraft : UC01Draft {
+    attribute :>> inputsObserved = true;
+    attribute :>> draftId = "stageWithholdingDraft";
+    item :>> revision = heldRevision;
+    item :>> slices = (heldScopeSlice);
+    item :>> inputs = (needsRevision, designRevision);
+}
+item stageWithholdingEdit : UC01EditEvidence {
+    attribute :>> touchedSlices = ("heldScopeSlice");
+    attribute :>> writeSucceeded = true;
+    item :>> changes = fileChange;
+    item :>> rules = knownRules;
+}
+part stageWithholdingAttemptEvent : DraftValidationEvent {
+    attribute :>> draftFingerprint = "fp-heldRevision";
+    attribute :>> sequence = 32;
+    attribute :>> checksPassed = true;
+    item :>> findings = ();
+}
+item stageWithholdingAttempt : UC01ValidationAttempt {
+    attribute :>> sequence = 32;
+    attribute :>> disposition = UC01ValidationState::passed;
+    attribute :>> checksRun = (UC01CheckKind::modelRules, UC01CheckKind::componentCycles, UC01CheckKind::requiredApis);
+    attribute :>> attemptId = "stageWithholdingAttempt";
+    item :>> checked = heldRevision;
+    item :>> checkedInputs = (needsRevision, designRevision);
+    ref :>> completed = stageWithholdingAttemptEvent;
+}
+item stageWithholdingReply : UC01ApprovalReply {
+    attribute :>> offerId = "stageWithholdingAttempt";
+    attribute :>> draftId = "stageWithholdingDraft";
+    attribute :>> responder = UC01Actor::engineer;
+    attribute :>> choice = UC01Decision::withhold;
+}
+item stageWithholdingPlan : UC01StageWorkPlan {
+    item :>> candidate = stageWithholdingDraft;
+    item :>> prior = ();
+    item :>> discussion = emptyDiscussion;
+    item :>> edit = stageWithholdingEdit;
+    item :>> validation = stageWithholdingAttempt;
+    item :>> reply = stageWithholdingReply;
+    item :>> standaloneRevision = ();
+}
+item stageWithholding : UC01WorkStep {
+    item :>> plan = stageWithholdingPlan;
+    item :>> feedback = ();
+}
+item realReopenReply : UC01ReopenReply {
+    attribute :>> responder = UC01Actor::engineer;
+    attribute :>> withheldOfferId = "stageWithholdingAttempt";
+    attribute :>> earlierOfferId = "matchingAgreementStageAttempt";
+    attribute :>> reopen = true;
+}
+item realReopenFeedback : UC01ReviewFeedback {
+    attribute :>> offerId = "stageWithholdingAttempt";
+    attribute :>> kind = UC01FeedbackKind::affectsEarlierApproval;
+    attribute :>> earlierOfferId = "matchingAgreementStageAttempt";
+    item :>> reopening = realReopenReply;
+}
+item revisedDraft : UC01RevisionBinding {
+    attribute :>> stageName = "Behaviour";
+    attribute :>> revisionKey = "revisedDraft";
+    attribute :>> fingerprint = "fp-revisedDraft";
+}
+item replacementStageDraft : UC01Draft {
+    attribute :>> inputsObserved = true;
+    attribute :>> draftId = "replacementStageDraft";
+    item :>> revision = revisedDraft;
+    item :>> slices = (behaviourSlice);
+    item :>> inputs = (needsRevision);
+}
+item replacementStageEdit : UC01EditEvidence {
+    attribute :>> touchedSlices = ("behaviourSlice");
+    attribute :>> writeSucceeded = true;
+    item :>> changes = fileChange;
+    item :>> rules = knownRules;
+}
+part replacementStageAttemptEvent : DraftValidationEvent {
+    attribute :>> draftFingerprint = "fp-revisedDraft";
+    attribute :>> sequence = 33;
+    attribute :>> checksPassed = true;
+    item :>> findings = ();
+}
+item replacementStageAttempt : UC01ValidationAttempt {
+    attribute :>> sequence = 33;
+    attribute :>> disposition = UC01ValidationState::passed;
+    attribute :>> checksRun = (UC01CheckKind::modelRules, UC01CheckKind::componentCycles, UC01CheckKind::requiredApis);
+    attribute :>> attemptId = "replacementStageAttempt";
+    item :>> checked = revisedDraft;
+    item :>> checkedInputs = (needsRevision);
+    ref :>> completed = replacementStageAttemptEvent;
+}
+item replacementStageReply : UC01ApprovalReply {
+    attribute :>> offerId = "replacementStageAttempt";
+    attribute :>> draftId = "replacementStageDraft";
+    attribute :>> responder = UC01Actor::engineer;
+    attribute :>> choice = UC01Decision::approve;
+}
+item replacementStagePlan : UC01StageWorkPlan {
+    item :>> candidate = replacementStageDraft;
+    item :>> prior = designRevision;
+    item :>> discussion = emptyDiscussion;
+    item :>> edit = replacementStageEdit;
+    item :>> validation = replacementStageAttempt;
+    item :>> reply = replacementStageReply;
+    item :>> standaloneRevision = ();
+}
+item replacementStage : UC01WorkStep {
+    item :>> plan = replacementStagePlan;
+    item :>> feedback = ();
+}
+item expectedReplacementOffer : UC01ApprovalOffer {
+    attribute :>> offerId = "replacementStageAttempt";
+    item :>> draft = replacementStageDraft;
+}
+item expectedReplacementScope : UC01ScenarioReviewScope {
+    item :>> reviewer = authenticatedEngineer;
+    item :>> offer = expectedReplacementOffer;
+}
+item verifiedReplacement : UC01VerifiedEarlyScenario {
+    item :>> revision = revisedDraft;
+    item :>> terms = otherOverlay;
+    item :>> checkedInputs = (needsRevision);
+}
+item issueReplacement : UC01ScenarioAgreementChange {
+    item :>> expected = exactReviewScope;
+    item :>> acceptAgreement = ();
+    item :>> retireAgreement = ();
+    item :>> issueOffer = expectedReplacementScope;
+}
+item issueAgainstWrongPrevious : UC01ScenarioAgreementChange {
+    item :>> expected = olderReviewScope;
+    item :>> acceptAgreement = ();
+    item :>> retireAgreement = ();
+    item :>> issueOffer = expectedReplacementScope;
+}
+item sameRevisionStageDraft : UC01Draft {
+    attribute :>> inputsObserved = true;
+    attribute :>> draftId = "matchingAgreementStageDraft";
+    item :>> revision = designRevision;
+    item :>> slices = (behaviourSlice);
+    item :>> inputs = (needsRevision);
+}
+part sameRevisionStageAttemptEvent : DraftValidationEvent {
+    attribute :>> draftFingerprint = "fp-designRevision";
+    attribute :>> sequence = 34;
+    attribute :>> checksPassed = true;
+    item :>> findings = ();
+}
+item sameRevisionStageAttempt : UC01ValidationAttempt {
+    attribute :>> sequence = 34;
+    attribute :>> disposition = UC01ValidationState::passed;
+    attribute :>> checksRun = (UC01CheckKind::modelRules, UC01CheckKind::componentCycles, UC01CheckKind::requiredApis);
+    attribute :>> attemptId = "sameRevisionStageAttempt";
+    item :>> checked = designRevision;
+    item :>> checkedInputs = (needsRevision);
+    ref :>> completed = sameRevisionStageAttemptEvent;
+}
+item sameRevisionStageReply : UC01ApprovalReply {
+    attribute :>> offerId = "sameRevisionStageAttempt";
+    attribute :>> draftId = "matchingAgreementStageDraft";
+    attribute :>> responder = UC01Actor::engineer;
+    attribute :>> choice = UC01Decision::approve;
+}
+item sameRevisionStagePlan : UC01StageWorkPlan {
+    item :>> candidate = sameRevisionStageDraft;
+    item :>> prior = designRevision;
+    item :>> discussion = emptyDiscussion;
+    item :>> edit = ();
+    item :>> validation = sameRevisionStageAttempt;
+    item :>> reply = sameRevisionStageReply;
+    item :>> standaloneRevision = ();
+}
+item sameRevisionStage : UC01WorkStep {
+    item :>> plan = sameRevisionStagePlan;
+    item :>> feedback = ();
+}
+item sameRevisionOffer : UC01ApprovalOffer {
+    attribute :>> offerId = "sameRevisionStageAttempt";
+    item :>> draft = sameRevisionStageDraft;
+}
+item sameRevisionScope : UC01ScenarioReviewScope {
+    item :>> reviewer = authenticatedEngineer;
+    item :>> offer = sameRevisionOffer;
+}
+item issueSameRevisionOffer : UC01ScenarioAgreementChange {
+    item :>> expected = exactReviewScope;
+    item :>> acceptAgreement = ();
+    item :>> retireAgreement = ();
+    item :>> issueOffer = sameRevisionScope;
+}
+item sameRevisionExchange : EvidenceExchange {
+    attribute :>> invocationId = "acceptedAttempt";
+    attribute :>> requestId = "validate-reissued";
+}
+item sameRevisionPreflightRequest : UC01ScenarioClosureRequest {
+    item :>> offer = sameRevisionOffer;
+    item :>> proposed = canonicalTerms;
+}
+item sameRevisionValidation : ModelEvidenceCall {
+    attribute :>> modelEntry = "model/system_model.sysml";
+    attribute :>> operation = UC01Fixture::validateOperation;
+    item :>> scope = canonicalTermsScope;
+    item :>> exchange = sameRevisionExchange;
+    item :>> draft = ();
+    item :>> scenarioClosure = sameRevisionPreflightRequest;
+}
+item sameRevisionPreflightClosureReceipt : UC01ScenarioClosureReceipt {
+    attribute :>> offerId = "sameRevisionStageAttempt";
+    attribute :>> draftId = "matchingAgreementStageDraft";
+    item :>> verified = matchingAgreementVerifier;
+}
+item sameRevisionPreflight : ModelEvidenceResult {
+    attribute :>> blocker = ();
+    item :>> scope = canonicalTermsScope;
+    item :>> exchange = sameRevisionExchange;
+    item :>> scenarioClosure = sameRevisionPreflightClosureReceipt;
+}
+item agreementOnReissuedOfferDecision : UC01ProtectedScenarioDecision {
+    attribute :>> agreed = true;
+    item :>> reviewedTerms = displayedScenario;
+}
+item agreementOnReissuedOffer : DecideReviewOffer {
+    attribute :>> offerId = "sameRevisionStageAttempt";
+    attribute :>> draftId = "matchingAgreementStageDraft";
+    attribute :>> choice = UC01Decision::approve;
+    item :>> scenarioDecision = agreementOnReissuedOfferDecision;
+}
+item reissuedTarget : UC01EarlyTarget {
+    attribute :>> attemptId = "reissuedAttempt";
+    attribute :>> scenarioId = "ScenarioModel::Inspect";
+    item :>> revision = designRevision;
+}
+item reissuedSelection : UC01EarlySelection {
+    item :>> target = reissuedTarget;
+    item :>> scenario = canonicalTermsRequest;
+}
+item earlyIntentB : UC01EarlyIntent {
+    attribute :>> requester = UC01Actor::engineer;
+    attribute :>> explicitlyRequested = true;
+    attribute :>> authenticatedAndAuthorized = true;
+    item :>> target = reissuedTarget;
+}
+item reissuedLaunchRequest : EarlySimulationLaunch {
+    item :>> selected = reissuedSelection;
+    item :>> admitted = reissuedTarget;
+}
+item reissuedEffectExchange : EvidenceExchange {
+    attribute :>> invocationId = "reissuedAttempt";
+    attribute :>> requestId = "launch-reissued";
+}
+item reissuedLaunch : EarlySimulationCall {
+    item :>> exchange = reissuedEffectExchange;
+    item :>> launch = reissuedLaunchRequest;
+}
+part reviewOccurrence : UC01ScenarioReviewOccurrence {
+    exhibit state :>> life { ref item :>> currentReview = exactReviewScope; }
+}
+part sameRevisionOccurrence : UC01ScenarioReviewOccurrence {
+    exhibit state :>> life { ref item :>> currentReview = sameRevisionScope; }
+}
+[[if .]]private import SysengUC01ScenarioProducerVerification::*;
+private import SysengUC01EarlySimulation::RunRequestedEarlySimulation;
+private import SysengSystem::Syseng;
+private import VerificationCases::VerdictKind;
+part producerAnalysisSubject : Syseng;
+item initialProducerRecord : UC01ScenarioAgreementRecord[0..1] = ();
+item staleProducerTarget : UC01EarlyTarget {
+    attribute :>> attemptId = "acceptedAttempt";
+    attribute :>> scenarioId = "ScenarioModel::Inspect";
+    item :>> revision = olderRevision;
+}
+item analysisPending : UC01ScenarioAgreementRecord = new UC01ScenarioAgreementRecord(
+    review = exactReviewScope, checkedOffer = originalCheckedOffer);
+item completeProducer : ScenarioProducerObservations = new ScenarioProducerObservations(before = new ProducerScopedRead(authority = ReadScenarioAgreementAuthority(authenticatedEngineer, exactTarget, initialProducerRecord)),
+            pending = analysisPending,
+            accepted = scopedAgreement,
+            commit = CompareScenarioAgreementChange(authenticatedEngineer, analysisPending, retain, ()),
+            readback = ReadScenarioAgreementAuthority(authenticatedEngineer, exactTarget, active),
+            replay = CompareScenarioAgreementChange(authenticatedEngineer, active, retain, ()),
+            afterReplay = ReadScenarioAgreementAuthority(authenticatedEngineer, exactTarget, active),
+            omission = new ProducerOmissionObservation(ordinaryVote = BindReviewDecision(ordinaryReview, authenticatedEngineer, analysisPending.review.offer), scenarioAgreement = BindScenarioReviewDecision(ordinaryReview, authenticatedEngineer, analysisPending.review, analysisPending.checkedOffer.proposal, analysisPending.checkedOffer.verified)),
+            withoutIntent = new ProducerNoIntentObservation(currentAgreement = scopedAgreement, outcome = UC01Outcome::rejected, startObservation = new ProducerStartObservation(started = ())),
+            staleReadback = new ProducerScopedRead(authority = ReadScenarioAgreementAuthority(authenticatedEngineer, staleProducerTarget, active)),
+            foreignReadback = new ProducerScopedRead(authority = ReadScenarioAgreementAuthority(otherAuthenticatedProject, exactTarget, active)),
+            retiredReadback = new ProducerScopedRead(authority = ReadScenarioAgreementAuthority(authenticatedEngineer, exactTarget, retired)));
+item missing_before : ScenarioProducerObservations = new ScenarioProducerObservations(before = (),
+            pending = analysisPending,
+            accepted = scopedAgreement,
+            commit = CompareScenarioAgreementChange(authenticatedEngineer, analysisPending, retain, ()),
+            readback = ReadScenarioAgreementAuthority(authenticatedEngineer, exactTarget, active),
+            replay = CompareScenarioAgreementChange(authenticatedEngineer, active, retain, ()),
+            afterReplay = ReadScenarioAgreementAuthority(authenticatedEngineer, exactTarget, active),
+            omission = new ProducerOmissionObservation(ordinaryVote = BindReviewDecision(ordinaryReview, authenticatedEngineer, analysisPending.review.offer), scenarioAgreement = BindScenarioReviewDecision(ordinaryReview, authenticatedEngineer, analysisPending.review, analysisPending.checkedOffer.proposal, analysisPending.checkedOffer.verified)),
+            withoutIntent = new ProducerNoIntentObservation(currentAgreement = scopedAgreement, outcome = UC01Outcome::rejected, startObservation = new ProducerStartObservation(started = ())),
+            staleReadback = new ProducerScopedRead(authority = ReadScenarioAgreementAuthority(authenticatedEngineer, staleProducerTarget, active)),
+            foreignReadback = new ProducerScopedRead(authority = ReadScenarioAgreementAuthority(otherAuthenticatedProject, exactTarget, active)),
+            retiredReadback = new ProducerScopedRead(authority = ReadScenarioAgreementAuthority(authenticatedEngineer, exactTarget, retired)));
+item missing_omission : ScenarioProducerObservations = new ScenarioProducerObservations(before = new ProducerScopedRead(authority = ReadScenarioAgreementAuthority(authenticatedEngineer, exactTarget, initialProducerRecord)),
+            pending = analysisPending,
+            accepted = scopedAgreement,
+            commit = CompareScenarioAgreementChange(authenticatedEngineer, analysisPending, retain, ()),
+            readback = ReadScenarioAgreementAuthority(authenticatedEngineer, exactTarget, active),
+            replay = CompareScenarioAgreementChange(authenticatedEngineer, active, retain, ()),
+            afterReplay = ReadScenarioAgreementAuthority(authenticatedEngineer, exactTarget, active),
+            omission = (),
+            withoutIntent = new ProducerNoIntentObservation(currentAgreement = scopedAgreement, outcome = UC01Outcome::rejected, startObservation = new ProducerStartObservation(started = ())),
+            staleReadback = new ProducerScopedRead(authority = ReadScenarioAgreementAuthority(authenticatedEngineer, staleProducerTarget, active)),
+            foreignReadback = new ProducerScopedRead(authority = ReadScenarioAgreementAuthority(otherAuthenticatedProject, exactTarget, active)),
+            retiredReadback = new ProducerScopedRead(authority = ReadScenarioAgreementAuthority(authenticatedEngineer, exactTarget, retired)));
+item missing_staleReadback : ScenarioProducerObservations = new ScenarioProducerObservations(before = new ProducerScopedRead(authority = ReadScenarioAgreementAuthority(authenticatedEngineer, exactTarget, initialProducerRecord)),
+            pending = analysisPending,
+            accepted = scopedAgreement,
+            commit = CompareScenarioAgreementChange(authenticatedEngineer, analysisPending, retain, ()),
+            readback = ReadScenarioAgreementAuthority(authenticatedEngineer, exactTarget, active),
+            replay = CompareScenarioAgreementChange(authenticatedEngineer, active, retain, ()),
+            afterReplay = ReadScenarioAgreementAuthority(authenticatedEngineer, exactTarget, active),
+            omission = new ProducerOmissionObservation(ordinaryVote = BindReviewDecision(ordinaryReview, authenticatedEngineer, analysisPending.review.offer), scenarioAgreement = BindScenarioReviewDecision(ordinaryReview, authenticatedEngineer, analysisPending.review, analysisPending.checkedOffer.proposal, analysisPending.checkedOffer.verified)),
+            withoutIntent = new ProducerNoIntentObservation(currentAgreement = scopedAgreement, outcome = UC01Outcome::rejected, startObservation = new ProducerStartObservation(started = ())),
+            staleReadback = (),
+            foreignReadback = new ProducerScopedRead(authority = ReadScenarioAgreementAuthority(otherAuthenticatedProject, exactTarget, active)),
+            retiredReadback = new ProducerScopedRead(authority = ReadScenarioAgreementAuthority(authenticatedEngineer, exactTarget, retired)));
+item missing_foreignReadback : ScenarioProducerObservations = new ScenarioProducerObservations(before = new ProducerScopedRead(authority = ReadScenarioAgreementAuthority(authenticatedEngineer, exactTarget, initialProducerRecord)),
+            pending = analysisPending,
+            accepted = scopedAgreement,
+            commit = CompareScenarioAgreementChange(authenticatedEngineer, analysisPending, retain, ()),
+            readback = ReadScenarioAgreementAuthority(authenticatedEngineer, exactTarget, active),
+            replay = CompareScenarioAgreementChange(authenticatedEngineer, active, retain, ()),
+            afterReplay = ReadScenarioAgreementAuthority(authenticatedEngineer, exactTarget, active),
+            omission = new ProducerOmissionObservation(ordinaryVote = BindReviewDecision(ordinaryReview, authenticatedEngineer, analysisPending.review.offer), scenarioAgreement = BindScenarioReviewDecision(ordinaryReview, authenticatedEngineer, analysisPending.review, analysisPending.checkedOffer.proposal, analysisPending.checkedOffer.verified)),
+            withoutIntent = new ProducerNoIntentObservation(currentAgreement = scopedAgreement, outcome = UC01Outcome::rejected, startObservation = new ProducerStartObservation(started = ())),
+            staleReadback = new ProducerScopedRead(authority = ReadScenarioAgreementAuthority(authenticatedEngineer, staleProducerTarget, active)),
+            foreignReadback = (),
+            retiredReadback = new ProducerScopedRead(authority = ReadScenarioAgreementAuthority(authenticatedEngineer, exactTarget, retired)));
+item missing_retiredReadback : ScenarioProducerObservations = new ScenarioProducerObservations(before = new ProducerScopedRead(authority = ReadScenarioAgreementAuthority(authenticatedEngineer, exactTarget, initialProducerRecord)),
+            pending = analysisPending,
+            accepted = scopedAgreement,
+            commit = CompareScenarioAgreementChange(authenticatedEngineer, analysisPending, retain, ()),
+            readback = ReadScenarioAgreementAuthority(authenticatedEngineer, exactTarget, active),
+            replay = CompareScenarioAgreementChange(authenticatedEngineer, active, retain, ()),
+            afterReplay = ReadScenarioAgreementAuthority(authenticatedEngineer, exactTarget, active),
+            omission = new ProducerOmissionObservation(ordinaryVote = BindReviewDecision(ordinaryReview, authenticatedEngineer, analysisPending.review.offer), scenarioAgreement = BindScenarioReviewDecision(ordinaryReview, authenticatedEngineer, analysisPending.review, analysisPending.checkedOffer.proposal, analysisPending.checkedOffer.verified)),
+            withoutIntent = new ProducerNoIntentObservation(currentAgreement = scopedAgreement, outcome = UC01Outcome::rejected, startObservation = new ProducerStartObservation(started = ())),
+            staleReadback = new ProducerScopedRead(authority = ReadScenarioAgreementAuthority(authenticatedEngineer, staleProducerTarget, active)),
+            foreignReadback = new ProducerScopedRead(authority = ReadScenarioAgreementAuthority(otherAuthenticatedProject, exactTarget, active)),
+            retiredReadback = ());
+item missing_withoutIntent : ScenarioProducerObservations = new ScenarioProducerObservations(before = new ProducerScopedRead(authority = ReadScenarioAgreementAuthority(authenticatedEngineer, exactTarget, initialProducerRecord)),
+            pending = analysisPending,
+            accepted = scopedAgreement,
+            commit = CompareScenarioAgreementChange(authenticatedEngineer, analysisPending, retain, ()),
+            readback = ReadScenarioAgreementAuthority(authenticatedEngineer, exactTarget, active),
+            replay = CompareScenarioAgreementChange(authenticatedEngineer, active, retain, ()),
+            afterReplay = ReadScenarioAgreementAuthority(authenticatedEngineer, exactTarget, active),
+            omission = new ProducerOmissionObservation(ordinaryVote = BindReviewDecision(ordinaryReview, authenticatedEngineer, analysisPending.review.offer), scenarioAgreement = BindScenarioReviewDecision(ordinaryReview, authenticatedEngineer, analysisPending.review, analysisPending.checkedOffer.proposal, analysisPending.checkedOffer.verified)),
+            withoutIntent = (),
+            staleReadback = new ProducerScopedRead(authority = ReadScenarioAgreementAuthority(authenticatedEngineer, staleProducerTarget, active)),
+            foreignReadback = new ProducerScopedRead(authority = ReadScenarioAgreementAuthority(otherAuthenticatedProject, exactTarget, active)),
+            retiredReadback = new ProducerScopedRead(authority = ReadScenarioAgreementAuthority(authenticatedEngineer, exactTarget, retired)));
+item missing_startObservation : ScenarioProducerObservations = new ScenarioProducerObservations(before = new ProducerScopedRead(authority = ReadScenarioAgreementAuthority(authenticatedEngineer, exactTarget, initialProducerRecord)),
+            pending = analysisPending,
+            accepted = scopedAgreement,
+            commit = CompareScenarioAgreementChange(authenticatedEngineer, analysisPending, retain, ()),
+            readback = ReadScenarioAgreementAuthority(authenticatedEngineer, exactTarget, active),
+            replay = CompareScenarioAgreementChange(authenticatedEngineer, active, retain, ()),
+            afterReplay = ReadScenarioAgreementAuthority(authenticatedEngineer, exactTarget, active),
+            omission = new ProducerOmissionObservation(ordinaryVote = BindReviewDecision(ordinaryReview, authenticatedEngineer, analysisPending.review.offer), scenarioAgreement = BindScenarioReviewDecision(ordinaryReview, authenticatedEngineer, analysisPending.review, analysisPending.checkedOffer.proposal, analysisPending.checkedOffer.verified)),
+            withoutIntent = new ProducerNoIntentObservation(currentAgreement = scopedAgreement, outcome = UC01Outcome::rejected, startObservation = ()),
+            staleReadback = new ProducerScopedRead(authority = ReadScenarioAgreementAuthority(authenticatedEngineer, staleProducerTarget, active)),
+            foreignReadback = new ProducerScopedRead(authority = ReadScenarioAgreementAuthority(otherAuthenticatedProject, exactTarget, active)),
+            retiredReadback = new ProducerScopedRead(authority = ReadScenarioAgreementAuthority(authenticatedEngineer, exactTarget, retired)));
+[[end]]item heldAgainRevision : UC01RevisionBinding {
+    attribute :>> stageName = "Interfaces";
+    attribute :>> revisionKey = "heldAgainRevision";
+    attribute :>> fingerprint = "fp-heldAgainRevision";
+}
+item stageWithholdingAgainDraft : UC01Draft {
+    attribute :>> inputsObserved = true;
+    attribute :>> draftId = "stageWithholdingAgainDraft";
+    item :>> revision = heldAgainRevision;
+    item :>> slices = (heldScopeSlice);
+    item :>> inputs = (needsRevision, revisedDraft);
+}
+item stageWithholdingAgainEdit : UC01EditEvidence {
+    attribute :>> touchedSlices = ("heldScopeSlice");
+    attribute :>> writeSucceeded = true;
+    item :>> changes = fileChange;
+    item :>> rules = knownRules;
+}
+part stageWithholdingAgainAttemptEvent : DraftValidationEvent {
+    attribute :>> draftFingerprint = "fp-heldAgainRevision";
+    attribute :>> sequence = 35;
+    attribute :>> checksPassed = true;
+    item :>> findings = ();
+}
+item stageWithholdingAgainAttempt : UC01ValidationAttempt {
+    attribute :>> sequence = 35;
+    attribute :>> disposition = UC01ValidationState::passed;
+    attribute :>> checksRun = (UC01CheckKind::modelRules, UC01CheckKind::componentCycles, UC01CheckKind::requiredApis);
+    attribute :>> attemptId = "stageWithholdingAgainAttempt";
+    item :>> checked = heldAgainRevision;
+    item :>> checkedInputs = (needsRevision, revisedDraft);
+    ref :>> completed = stageWithholdingAgainAttemptEvent;
+}
+item stageWithholdingAgainReply : UC01ApprovalReply {
+    attribute :>> offerId = "stageWithholdingAgainAttempt";
+    attribute :>> draftId = "stageWithholdingAgainDraft";
+    attribute :>> responder = UC01Actor::engineer;
+    attribute :>> choice = UC01Decision::withhold;
+}
+item stageWithholdingAgainPlan : UC01StageWorkPlan {
+    item :>> candidate = stageWithholdingAgainDraft;
+    item :>> prior = heldRevision;
+    item :>> discussion = emptyDiscussion;
+    item :>> edit = stageWithholdingAgainEdit;
+    item :>> validation = stageWithholdingAgainAttempt;
+    item :>> reply = stageWithholdingAgainReply;
+    item :>> standaloneRevision = ();
+}
+item stageWithholdingAgain : UC01WorkStep {
+    item :>> plan = stageWithholdingAgainPlan;
+    item :>> feedback = ();
+}
+item reopenReplacementReply : UC01ReopenReply {
+    attribute :>> responder = UC01Actor::engineer;
+    attribute :>> withheldOfferId = "stageWithholdingAgainAttempt";
+    attribute :>> earlierOfferId = "replacementStageAttempt";
+    attribute :>> reopen = true;
+}
+item reopenReplacementFeedback : UC01ReviewFeedback {
+    attribute :>> offerId = "stageWithholdingAgainAttempt";
+    attribute :>> kind = UC01FeedbackKind::affectsEarlierApproval;
+    attribute :>> earlierOfferId = "replacementStageAttempt";
+    item :>> reopening = reopenReplacementReply;
+}
+item newestDraft : UC01RevisionBinding {
+    attribute :>> stageName = "Behaviour";
+    attribute :>> revisionKey = "newestDraft";
+    attribute :>> fingerprint = "fp-newestDraft";
+}
+item newestStageDraft : UC01Draft {
+    attribute :>> inputsObserved = true;
+    attribute :>> draftId = "newestStageDraft";
+    item :>> revision = newestDraft;
+    item :>> slices = (behaviourSlice);
+    item :>> inputs = (needsRevision);
+}
+item newestStageEdit : UC01EditEvidence {
+    attribute :>> touchedSlices = ("behaviourSlice");
+    attribute :>> writeSucceeded = true;
+    item :>> changes = fileChange;
+    item :>> rules = knownRules;
+}
+part newestStageAttemptEvent : DraftValidationEvent {
+    attribute :>> draftFingerprint = "fp-newestDraft";
+    attribute :>> sequence = 36;
+    attribute :>> checksPassed = true;
+    item :>> findings = ();
+}
+item newestStageAttempt : UC01ValidationAttempt {
+    attribute :>> sequence = 36;
+    attribute :>> disposition = UC01ValidationState::passed;
+    attribute :>> checksRun = (UC01CheckKind::modelRules, UC01CheckKind::componentCycles, UC01CheckKind::requiredApis);
+    attribute :>> attemptId = "newestStageAttempt";
+    item :>> checked = newestDraft;
+    item :>> checkedInputs = (needsRevision);
+    ref :>> completed = newestStageAttemptEvent;
+}
+item newestStageReply : UC01ApprovalReply {
+    attribute :>> offerId = "newestStageAttempt";
+    attribute :>> draftId = "newestStageDraft";
+    attribute :>> responder = UC01Actor::engineer;
+    attribute :>> choice = UC01Decision::approve;
+}
+item newestStagePlan : UC01StageWorkPlan {
+    item :>> candidate = newestStageDraft;
+    item :>> prior = revisedDraft;
+    item :>> discussion = emptyDiscussion;
+    item :>> edit = newestStageEdit;
+    item :>> validation = newestStageAttempt;
+    item :>> reply = newestStageReply;
+    item :>> standaloneRevision = ();
+}
+item newestStage : UC01WorkStep {
+    item :>> plan = newestStagePlan;
+    item :>> feedback = ();
+}
+item expectedNewestOffer : UC01ApprovalOffer {
+    attribute :>> offerId = "newestStageAttempt";
+    item :>> draft = newestStageDraft;
+}
+item expectedNewestScope : UC01ScenarioReviewScope {
+    item :>> reviewer = authenticatedEngineer;
+    item :>> offer = expectedNewestOffer;
+}
+item verifiedNewest : UC01VerifiedEarlyScenario {
+    item :>> revision = newestDraft;
+    item :>> terms = otherClosure;
+    item :>> checkedInputs = (needsRevision);
+}
+item newestProposal : UC01EarlyScenarioProposal {
+    item :>> reviewer = authenticatedEngineer;
+    item :>> terms = otherClosure;
+}
+item issueNewest : UC01ScenarioAgreementChange {
+    item :>> expected = expectedReplacementScope;
+    item :>> acceptAgreement = ();
+    item :>> retireAgreement = ();
+    item :>> issueOffer = expectedNewestScope;
+}
+item rebaseHistoricalOffer : UC01ScenarioAgreementChange {
+    item :>> expected = expectedReplacementScope;
+    item :>> acceptAgreement = ();
+    item :>> retireAgreement = ();
+    item :>> issueOffer = exactReviewScope;
+}
+item replacementRetirement : UC01ScenarioAgreementRetirement {
+    attribute :>> cause = UC01ScenarioRetirementCause::reopened;
+    item :>> previous = expectedReplacementScope;
+}
+item retireReplacement : UC01ScenarioAgreementChange {
+    item :>> expected = expectedReplacementScope;
+    item :>> acceptAgreement = ();
+    item :>> retireAgreement = replacementRetirement;
+    item :>> issueOffer = ();
+}
+part replacementOccurrence : UC01ScenarioReviewOccurrence {
+    exhibit state :>> life { ref item :>> currentReview = expectedReplacementScope; }
+}
+action checkScenarioInterfaces {
+out attribute passed1 : Boolean = false;
+out attribute passed2 : Boolean = false;
+out attribute passed3 : Boolean = false;
+out attribute passed4 : Boolean = false;
+out attribute passed5 : Boolean = false;
+out attribute passed6 : Boolean = false;
+out attribute passed7 : Boolean = false;
+out attribute passed8 : Boolean = false;
+out attribute passed9 : Boolean = false;
+out attribute passed10 : Boolean = false;
+out attribute passed11 : Boolean = false;
+out attribute passed12 : Boolean = false;
+out attribute passed13 : Boolean = false;
+out attribute passed14 : Boolean = false;
+out attribute passed15 : Boolean = false;
+out attribute passed16 : Boolean = false;
+out attribute passed17 : Boolean = false;
+out attribute passed18 : Boolean = false;
+out attribute passed19 : Boolean = false;
+out attribute passed20 : Boolean = false;
+out attribute passed21 : Boolean = false;
+out attribute passed22 : Boolean = false;
+out attribute passed23 : Boolean = false;
+out attribute passed24 : Boolean = false;
+out attribute passed25 : Boolean = false;
+out attribute passed26 : Boolean = false;
+out attribute passed27 : Boolean = false;
+out attribute passed28 : Boolean = false;
+out attribute passed29 : Boolean = false;
+out attribute passed30 : Boolean = false;
+out attribute passed31 : Boolean = false;
+out attribute passed32 : Boolean = false;
+out attribute passed33 : Boolean = false;
+out attribute passed34 : Boolean = false;
+out attribute passed35 : Boolean = false;
+out attribute passed36 : Boolean = false;
+out attribute passed37 : Boolean = false;
+out attribute passed38 : Boolean = false;
+out attribute passed39 : Boolean = false;
+out attribute passed40 : Boolean = false;
+out attribute passed41 : Boolean = false;
+out attribute passed42 : Boolean = false;
+out attribute passed43 : Boolean = false;
+out attribute passed44 : Boolean = false;
+out attribute passed45 : Boolean = false;
+out attribute passed46 : Boolean = false;
+out attribute passed47 : Boolean = false;
+out attribute passed48 : Boolean = false;
+out attribute passed49 : Boolean = false;
+out attribute passed50 : Boolean = false;
+out attribute passed51 : Boolean = false;
+out attribute passed52 : Boolean = false;
+out attribute passed53 : Boolean = false;
+out attribute passed54 : Boolean = false;
+out attribute passed55 : Boolean = false;
+out attribute passed56 : Boolean = false;
+out attribute passed57 : Boolean = false;
+out attribute passed58 : Boolean = false;
+out attribute passed59 : Boolean = false;
+out attribute passed60 : Boolean = false;
+out attribute passed61 : Boolean = false;
+out attribute passed62 : Boolean = false;
+out attribute passed63 : Boolean = false;
+out attribute passed64 : Boolean = false;
+out attribute passed65 : Boolean = false;
+out attribute passed66 : Boolean = false;
+out attribute passed67 : Boolean = false;
+out attribute passed68 : Boolean = false;
+out attribute passed69 : Boolean = false;
+out attribute passed70 : Boolean = false;
+out attribute passed71 : Boolean = false;
+out attribute passed72 : Boolean = false;
+out attribute passed73 : Boolean = false;
+out attribute passed74 : Boolean = false;
+out attribute passed75 : Boolean = false;
+out attribute passed76 : Boolean = false;
+out attribute passed77 : Boolean = false;
+out attribute passed78 : Boolean = false;
+out attribute passed79 : Boolean = false;
+out attribute passed80 : Boolean = false;
+out attribute passed81 : Boolean = false;
+out attribute passed82 : Boolean = false;
+out attribute passed83 : Boolean = false;
+out attribute passed84 : Boolean = false;
+out attribute passed85 : Boolean = false;
+out attribute passed86 : Boolean = false;
+out attribute passed87 : Boolean = false;
+out attribute passed88 : Boolean = false;
+out attribute passed89 : Boolean = false;
+out attribute passed90 : Boolean = false;
+out attribute passed91 : Boolean = false;
+out attribute passed92 : Boolean = false;
+out attribute passed93 : Boolean = false;
+out attribute passed94 : Boolean = false;
+out attribute passed95 : Boolean = false;
+out attribute passed96 : Boolean = false;
+out attribute passed97 : Boolean = false;
+out attribute passed98 : Boolean = false;
+out attribute passed99 : Boolean = false;
+out attribute passed100 : Boolean = false;
+out attribute passed101 : Boolean = false;
+out attribute passed102 : Boolean = false;
+out attribute passed103 : Boolean = false;
+out attribute passed104 : Boolean = false;
+[[if .]]out attribute passed105 : Boolean = false;
+out attribute passed106 : Boolean = false;
+out attribute passed107 : Boolean = false;
+out attribute passed108 : Boolean = false;
+out attribute passed109 : Boolean = false;
+[[end]]first start;
+
+then action reviewNeeds : DesignNewSystemWorkflow {
+    in item :>> request = new UC01DesignRequest(problemInput = problem, needsInput = needs,
+        projectOrderInput = ("Needs", "Behaviour", "Interfaces", "Final validation"),
+        stagePlans = (firstStage));
+}
+then action prepareActualOffer : ReviewCurrentStage {
+    in item :>> reviewCall = new UC01ReviewCall(plan = matchingAgreementStagePlan,
+        current = reviewNeeds.designResult.stageEvidence.ledger,
+        order = ("Needs", "Behaviour", "Interfaces"), expectedStage = "Behaviour",
+        capturedNeeds = reviewNeeds.designResult.stageEvidence.ledger.working#(1).needsBasis);
+}
+then action observedCheckedOffer {
+    out item witness : UC01CheckedScenarioOffer[0..1];
+    first start; then action capture {
+        assign witness := CaptureCheckedScenarioOffer(prepareActualOffer.stageReview, matchingAgreementProposal,
+            BindReviewedScenarioPreflight(validationCall, matchedPreflight, UC01ScenarioReviewRoute::protectedReview, true, authenticatedEngineer), UC01ScenarioReviewRoute::protectedReview, true, authenticatedEngineer);
+    } then done;
+[[if .]]}
+
+then action readBeforeIssue {
+    out item capture : ProducerScopedRead;
+    first start;
+    then action scopedRead {
+        assign capture := new ProducerScopedRead(authority = ReadScenarioAgreementAuthority(authenticatedEngineer, exactTarget, initialProducerRecord));
+    }
+    then done;
+[[end]]}
+
+then action persistedPending {
+    out item record : UC01ScenarioAgreementRecord[0..1];
+    first start; then action commit {
+        assign record := CompareAndIssueScenarioOffer((), issueFirst, observedCheckedOffer.witness,
+            UC01ScenarioReviewRoute::protectedReview, true, authenticatedEngineer);
+    } then done;
+}
+then action captureFromPending : ProcessProtectedScenarioReview {
+    in item :>> stageInputs = new UC01ReviewCall(plan = matchingAgreementStagePlan,
+        current = reviewNeeds.designResult.stageEvidence.ledger,
+        order = ("Needs", "Behaviour", "Interfaces"), expectedStage = "Behaviour",
+        capturedNeeds = reviewNeeds.designResult.stageEvidence.ledger.working#(1).needsBasis);
+    in item :>> scenarioReview = BindScenarioReviewDecision(explicitReview, authenticatedEngineer,
+        persistedPending.record.review, ReadIssuedScenarioOffer(authenticatedEngineer, exactReviewScope, persistedPending.record).proposal, ReadIssuedScenarioOffer(authenticatedEngineer, exactReviewScope, persistedPending.record).verified);
+    in ref part :>> reviewOwner = reviewOccurrence;
+}
+then accept after 1 [SI::s];
+then action storedA {
+    out item record : UC01ScenarioAgreementRecord[0..1] = ();
+    first start; then action retainProtectedAcceptance {
+        if CompareScenarioAgreementChange(authenticatedEngineer, persistedPending.record,
+            new UC01ScenarioAgreementChange(expected = persistedPending.record.review,
+                acceptAgreement = captureFromPending.scenarioAgreement), ()) == UC01ScenarioAgreementOutcome::recorded {
+            assign record := new UC01ScenarioAgreementRecord(review = persistedPending.record.review,
+                checkedOffer = persistedPending.record.checkedOffer, accepted = captureFromPending.scenarioAgreement);
+        }
+    } then done;
+}
+then action selectA {
+    out item request : EarlySimulationAdmission;
+    first start; then action rememberSelection {
+        assign request := new EarlySimulationAdmission(selected = exactSelection, intent = earlyIntentA,
+            atSelection = LiveRetainedAgreement(exactSelection.target, authenticatedEngineer, reviewOccurrence));
+    } then done;
+}
+then action admitA {
+    out item admittedRecord : EarlySimulationAdmissionBinding[0..1] = ();
+    first start; then action admit {
+        if HasCurrentEarlyScenarioAdmission(selectA.request.selected, selectA.request.atSelection, authenticatedEngineer, storedA.record, LiveRetainedAgreement(selectA.request.selected.target, authenticatedEngineer, reviewOccurrence)) {
+            assign admittedRecord := new EarlySimulationAdmissionBinding(invocationId = selectA.request.selected.target.attemptId,
+                selected = selectA.request.selected, scenarioAuthority = storedA.record);
+        }
+    } then done;
+[[if .]]}
+
+then action recordAgreement {
+    out attribute result : UC01ScenarioAgreementOutcome = UC01ScenarioAgreementOutcome::unavailable;
+    first start;
+    then action compareAndStore {
+        assign result := CompareScenarioAgreementChange(authenticatedEngineer, persistedPending.record,
+            new UC01ScenarioAgreementChange(expected = persistedPending.record.review, acceptAgreement = captureFromPending.scenarioAgreement), ());
+    }
+    then done;
+}
+then action readAgreement {
+    out item storedAuthority : UC01ScenarioAgreementRecord[0..1];
+    first start;
+    then action scopedRead {
+        assign storedAuthority := ReadScenarioAgreementAuthority(authenticatedEngineer, exactTarget, storedA.record);
+    }
+    then done;
+}
+then action replayAgreement {
+    out attribute result : UC01ScenarioAgreementOutcome;
+    first start;
+    then action compareReplay {
+        assign result := CompareScenarioAgreementChange(authenticatedEngineer, storedA.record,
+            new UC01ScenarioAgreementChange(expected = persistedPending.record.review, acceptAgreement = captureFromPending.scenarioAgreement), ());
+    }
+    then done;
+}
+then action readAfterReplay {
+    out item storedAuthority : UC01ScenarioAgreementRecord[0..1];
+    first start;
+    then action scopedRead {
+        assign storedAuthority := ReadScenarioAgreementAuthority(authenticatedEngineer, exactTarget, storedA.record);
+    }
+    then done;
+}
+then action withoutExplicitIntent : RunRequestedEarlySimulation {
+    in item :>> requested = exactTarget;
+}
+then action observeWithoutIntent {
+    out item capture : ProducerNoIntentObservation;
+    first start;
+    then action observeGuard {
+        assign capture := new ProducerNoIntentObservation(currentAgreement = selectA.request.atSelection, outcome = withoutExplicitIntent.outcome, startObservation = new ProducerStartObservation(started = withoutExplicitIntent.started));
+    }
+    then done;
+[[end]]}
+
+then action prepareWithheld : ReviewCurrentStage {
+    in item :>> reviewCall = new UC01ReviewCall(plan = stageWithholdingPlan,
+        current = prepareActualOffer.stageReview.current,
+        order = ("Needs", "Behaviour", "Interfaces"), expectedStage = "Interfaces",
+        capturedNeeds = reviewNeeds.designResult.stageEvidence.ledger.working#(1).needsBasis);
+}
+then action beforeOwnerRetirement {
+    out item witness : UC01ScenarioAgreementRetirement[0..1];
+    first start; then action before { assign witness := ReadOwnerRetirementWitness(reviewOccurrence, UC01ScenarioReviewRoute::protectedReview, true, authenticatedEngineer); } then done;
+}
+then action approveReopening : RespondToWithheldApproval {
+    in item :>> withheldReview = prepareWithheld.stageReview;
+    in item :>> feedback = realReopenFeedback;
+    in attribute :>> order = ("Needs", "Behaviour", "Interfaces");
+}
+then action applyOwnerRetirement : ApplyAuthorizedScenarioReopening {
+    in ref part :>> ownerReview = reviewOccurrence;
+    in item :>> feedbackResult = approveReopening.feedbackResult;
+}
+then action pendingRetirement {
+    out attribute oldRecordActive : Boolean = false;
+    out attribute admissionDenied : Boolean = false;
+    out item launch : EarlySimulationRunnerLaunch[0..1] = ();
+    first start; then action checkBeforeNotice {
+        assign oldRecordActive := reviewOccurrence.life.invalidated and
+            reviewOccurrence.life.retainedAgreement->notEmpty() and
+            ReadScenarioAgreementAuthority(authenticatedEngineer, exactTarget, storedA.record)->notEmpty();
+        assign admissionDenied := not HasCurrentEarlyScenarioAdmission(selectA.request.selected, selectA.request.atSelection, authenticatedEngineer, storedA.record, LiveRetainedAgreement(exactTarget, authenticatedEngineer, reviewOccurrence));
+        assign launch := BindAuthorizedEarlyRunnerLaunch(earlyLaunch, EarlySimulationLaunchLane::earlySimulation, true, "acceptedAttempt", authenticatedEngineer, admitA.admittedRecord, storedA.record, LiveRetainedAgreement(exactTarget, authenticatedEngineer, reviewOccurrence));
+    } then done;
+}
+then action storedRetirement {
+    out item record : UC01ScenarioAgreementRecord[0..1] = ();
+    first start; then action compareRetirement {
+        if CompareScenarioAgreementChange(authenticatedEngineer, storedA.record, retire, ReadOwnerRetirementWitness(reviewOccurrence, UC01ScenarioReviewRoute::protectedReview, true, authenticatedEngineer))
+            == UC01ScenarioAgreementOutcome::retired {
+            assign record := new UC01ScenarioAgreementRecord(review = exactReviewScope,
+                checkedOffer = persistedPending.record.checkedOffer, accepted = captureFromPending.scenarioAgreement,
+                retiredBy = ReadOwnerRetirementWitness(reviewOccurrence, UC01ScenarioReviewRoute::protectedReview, true, authenticatedEngineer));
+        }
+    } then done;
+}
+then action prepareReissuedOffer : ReviewCurrentStage {
+    in item :>> reviewCall = new UC01ReviewCall(plan = sameRevisionStagePlan,
+        current = prepareWithheld.stageReview.current, order = ("Needs", "Behaviour", "Interfaces"),
+        expectedStage = "Behaviour", reopened = approveReopening.feedbackResult.earlierApproval,
+        capturedNeeds = reviewNeeds.designResult.stageEvidence.ledger.working#(1).needsBasis);
+}
+then action sameRevisionPending {
+    out item record : UC01ScenarioAgreementRecord[0..1] = ();
+    first start; then action issue {
+        assign record := CompareAndIssueScenarioOffer(storedRetirement.record, issueSameRevisionOffer,
+            CaptureCheckedScenarioOffer(prepareReissuedOffer.stageReview, matchingAgreementProposal, BindReviewedScenarioPreflight(sameRevisionValidation, sameRevisionPreflight, UC01ScenarioReviewRoute::protectedReview, true, authenticatedEngineer),
+                UC01ScenarioReviewRoute::protectedReview, true, authenticatedEngineer), UC01ScenarioReviewRoute::protectedReview, true, authenticatedEngineer);
+    } then done;
+}
+then action captureReissuedAgreement : ProcessProtectedScenarioReview {
+    in item :>> stageInputs = new UC01ReviewCall(plan = sameRevisionStagePlan,
+        current = prepareWithheld.stageReview.current, order = ("Needs", "Behaviour", "Interfaces"),
+        expectedStage = "Behaviour", reopened = approveReopening.feedbackResult.earlierApproval,
+        capturedNeeds = reviewNeeds.designResult.stageEvidence.ledger.working#(1).needsBasis);
+    in item :>> scenarioReview = BindScenarioReviewDecision(agreementOnReissuedOffer, authenticatedEngineer,
+        sameRevisionPending.record.review, ReadIssuedScenarioOffer(authenticatedEngineer, sameRevisionScope, sameRevisionPending.record).proposal, ReadIssuedScenarioOffer(authenticatedEngineer, sameRevisionScope, sameRevisionPending.record).verified);
+    in ref part :>> reviewOwner = sameRevisionOccurrence;
+}
+then accept after 1 [SI::s];
+then action storedB {
+    out item record : UC01ScenarioAgreementRecord[0..1] = ();
+    first start; then action retainProtectedAcceptance {
+        if CompareScenarioAgreementChange(authenticatedEngineer, sameRevisionPending.record,
+            new UC01ScenarioAgreementChange(expected = sameRevisionPending.record.review,
+                acceptAgreement = captureReissuedAgreement.scenarioAgreement), ()) == UC01ScenarioAgreementOutcome::recorded {
+            assign record := new UC01ScenarioAgreementRecord(review = sameRevisionPending.record.review,
+                checkedOffer = sameRevisionPending.record.checkedOffer, accepted = captureReissuedAgreement.scenarioAgreement);
+        }
+    } then done;
+}
+then action selectB {
+    out item request : EarlySimulationAdmission;
+    first start; then action rememberSelection {
+        assign request := new EarlySimulationAdmission(selected = reissuedSelection, intent = earlyIntentB,
+            atSelection = LiveRetainedAgreement(reissuedSelection.target, authenticatedEngineer, sameRevisionOccurrence));
+    } then done;
+}
+then action admitB {
+    out item admittedRecord : EarlySimulationAdmissionBinding[0..1] = ();
+    first start; then action admit {
+        if HasCurrentEarlyScenarioAdmission(selectB.request.selected, selectB.request.atSelection, authenticatedEngineer, storedB.record, LiveRetainedAgreement(selectB.request.selected.target, authenticatedEngineer, sameRevisionOccurrence)) {
+            assign admittedRecord := new EarlySimulationAdmissionBinding(invocationId = selectB.request.selected.target.attemptId,
+                selected = selectB.request.selected, scenarioAuthority = storedB.record);
+        }
+    } then done;
+}
+then action enterB {
+    out item launch : EarlySimulationRunnerLaunch[0..1] = ();
+    out item unconsumed : EarlySimulationAdmissionBinding[0..1] = ();
+    first start; then action checkAndConsume {
+        assign unconsumed := admitB.admittedRecord;
+        assign launch := BindAuthorizedEarlyRunnerLaunch(reissuedLaunch, EarlySimulationLaunchLane::earlySimulation, true, "reissuedAttempt", authenticatedEngineer, unconsumed, storedB.record, LiveRetainedAgreement(reissuedTarget, authenticatedEngineer, sameRevisionOccurrence));
+        if launch->notEmpty() { assign unconsumed := (); }
+    } then done;
+}
+then action prepareReplacement : ReviewCurrentStage {
+    in item :>> reviewCall = new UC01ReviewCall(plan = replacementStagePlan,
+        current = prepareWithheld.stageReview.current, order = ("Needs", "Behaviour", "Interfaces"),
+        expectedStage = "Behaviour", reopened = approveReopening.feedbackResult.earlierApproval,
+        capturedNeeds = reviewNeeds.designResult.stageEvidence.ledger.working#(1).needsBasis);
+}
+then action replacementWitness {
+    out item checked : UC01CheckedScenarioOffer[0..1];
+    first start; then action capture {
+        assign checked := CaptureCheckedScenarioOffer(prepareReplacement.stageReview, changedProposal,
+            verifiedReplacement, UC01ScenarioReviewRoute::protectedReview, true, authenticatedEngineer);
+    } then done;
+}
+then action replacementPending {
+    out item record : UC01ScenarioAgreementRecord[0..1];
+    first start; then action compareReplace {
+        assign record := CompareAndIssueScenarioOffer(storedRetirement.record, issueReplacement,
+            replacementWitness.checked, UC01ScenarioReviewRoute::protectedReview, true, authenticatedEngineer);
+    } then done;
+}
+
+then action prepareWithheldAgain : ReviewCurrentStage {
+    in item :>> reviewCall = new UC01ReviewCall(plan = stageWithholdingAgainPlan,
+        current = prepareReplacement.stageReview.current,
+        order = ("Needs", "Behaviour", "Interfaces"), expectedStage = "Interfaces",
+        capturedNeeds = reviewNeeds.designResult.stageEvidence.ledger.working#(1).needsBasis);
+}
+then action approveReopeningReplacement : RespondToWithheldApproval {
+    in item :>> withheldReview = prepareWithheldAgain.stageReview;
+    in item :>> feedback = reopenReplacementFeedback;
+    in attribute :>> order = ("Needs", "Behaviour", "Interfaces");
+}
+then action applyReplacementRetirement : ApplyAuthorizedScenarioReopening {
+    in ref part :>> ownerReview = replacementOccurrence;
+    in item :>> feedbackResult = approveReopeningReplacement.feedbackResult;
+}
+then action storedReplacementRetirement {
+    out item record : UC01ScenarioAgreementRecord[0..1] = ();
+    first start; then action compareRetirement {
+        if CompareScenarioAgreementChange(authenticatedEngineer, replacementPending.record, retireReplacement,
+            ReadOwnerRetirementWitness(replacementOccurrence, UC01ScenarioReviewRoute::protectedReview, true, authenticatedEngineer)) == UC01ScenarioAgreementOutcome::retired {
+            assign record := new UC01ScenarioAgreementRecord(review = replacementPending.record.review,
+                checkedOffer = replacementPending.record.checkedOffer,
+                retiredBy = ReadOwnerRetirementWitness(replacementOccurrence, UC01ScenarioReviewRoute::protectedReview, true, authenticatedEngineer));
+        }
+    } then done;
+}
+then action prepareNewest : ReviewCurrentStage {
+    in item :>> reviewCall = new UC01ReviewCall(plan = newestStagePlan,
+        current = prepareWithheldAgain.stageReview.current, order = ("Needs", "Behaviour", "Interfaces"),
+        expectedStage = "Behaviour", reopened = approveReopeningReplacement.feedbackResult.earlierApproval,
+        capturedNeeds = reviewNeeds.designResult.stageEvidence.ledger.working#(1).needsBasis);
+}
+then action newestWitness {
+    out item checked : UC01CheckedScenarioOffer[0..1];
+    first start; then action capture {
+        assign checked := CaptureCheckedScenarioOffer(prepareNewest.stageReview, newestProposal,
+            verifiedNewest, UC01ScenarioReviewRoute::protectedReview, true, authenticatedEngineer);
+    } then done;
+}
+then action newestPending {
+    out item record : UC01ScenarioAgreementRecord[0..1];
+    first start; then action compareReplace {
+        assign record := CompareAndIssueScenarioOffer(storedReplacementRetirement.record, issueNewest,
+            newestWitness.checked, UC01ScenarioReviewRoute::protectedReview, true, authenticatedEngineer);
+    } then done;
+}
+
+[[if .]]then action prepareProducerObservations {
+    out item evidence : ScenarioProducerObservations;
+    out item missingReadback : ScenarioProducerObservations;
+    first start;
+    then action collect {
+        assign evidence := new ScenarioProducerObservations(before = readBeforeIssue.capture,
+            pending = persistedPending.record,
+            accepted = captureFromPending.scenarioAgreement,
+            commit = recordAgreement.result,
+            readback = readAgreement.storedAuthority,
+            replay = replayAgreement.result,
+            afterReplay = readAfterReplay.storedAuthority,
+            omission = new ProducerOmissionObservation(ordinaryVote = BindReviewDecision(ordinaryReview, authenticatedEngineer, persistedPending.record.review.offer), scenarioAgreement = BindScenarioReviewDecision(ordinaryReview, authenticatedEngineer, persistedPending.record.review, persistedPending.record.checkedOffer.proposal, persistedPending.record.checkedOffer.verified)),
+            withoutIntent = observeWithoutIntent.capture,
+            staleReadback = new ProducerScopedRead(authority = ReadScenarioAgreementAuthority(authenticatedEngineer, staleProducerTarget, storedA.record)),
+            foreignReadback = new ProducerScopedRead(authority = ReadScenarioAgreementAuthority(otherAuthenticatedProject, exactTarget, storedA.record)),
+            retiredReadback = new ProducerScopedRead(authority = ReadScenarioAgreementAuthority(authenticatedEngineer, exactTarget, storedRetirement.record)));
+        assign missingReadback := new ScenarioProducerObservations(before = readBeforeIssue.capture,
+            pending = persistedPending.record,
+            accepted = captureFromPending.scenarioAgreement,
+            commit = recordAgreement.result,
+            readback = (),
+            replay = replayAgreement.result,
+            afterReplay = readAfterReplay.storedAuthority,
+            omission = new ProducerOmissionObservation(ordinaryVote = BindReviewDecision(ordinaryReview, authenticatedEngineer, persistedPending.record.review.offer), scenarioAgreement = BindScenarioReviewDecision(ordinaryReview, authenticatedEngineer, persistedPending.record.review, persistedPending.record.checkedOffer.proposal, persistedPending.record.checkedOffer.verified)),
+            withoutIntent = observeWithoutIntent.capture,
+            staleReadback = new ProducerScopedRead(authority = ReadScenarioAgreementAuthority(authenticatedEngineer, staleProducerTarget, storedA.record)),
+            foreignReadback = new ProducerScopedRead(authority = ReadScenarioAgreementAuthority(otherAuthenticatedProject, exactTarget, storedA.record)),
+            retiredReadback = new ProducerScopedRead(authority = ReadScenarioAgreementAuthority(authenticatedEngineer, exactTarget, storedRetirement.record)));
+    }
+    then done;
+}
+
+[[end]]then action check {
+assign passed1 := CanDispatchProtectedScenarioPreflight(validationCall, UC01ScenarioReviewRoute::protectedReview, true, authenticatedEngineer);
+assign passed2 := not CanDispatchProtectedScenarioPreflight(validationCall, UC01ScenarioReviewRoute::sharedModelRequest, true, authenticatedEngineer);
+assign passed3 := not CanDispatchProtectedScenarioPreflight(validationCall, UC01ScenarioReviewRoute::protectedReview, false, authenticatedEngineer);
+assign passed4 := BindReviewedScenarioPreflight(validationCall, stalePreflight, UC01ScenarioReviewRoute::protectedReview, true, authenticatedEngineer)->isEmpty();
+assign passed5 := BindReviewedScenarioPreflight(validationCall, unboundOfferPreflight, UC01ScenarioReviewRoute::protectedReview, true, authenticatedEngineer)->isEmpty();
+assign passed6 := BindReviewedScenarioPreflight(validationCall, wrongOverlayPreflight, UC01ScenarioReviewRoute::protectedReview, true, authenticatedEngineer)->isEmpty();
+assign passed7 := BindReviewedScenarioPreflight(validationCall, wrongReadSetPreflight, UC01ScenarioReviewRoute::protectedReview, true, authenticatedEngineer)->isEmpty();
+assign passed8 := BindReviewedScenarioPreflight(validationCall, blockedPreflight, UC01ScenarioReviewRoute::protectedReview, true, authenticatedEngineer)->isEmpty();
+assign passed9 := BindReviewedScenarioPreflight(validationCall, matchedPreflight, UC01ScenarioReviewRoute::sharedModelRequest, true, authenticatedEngineer)->isEmpty();
+assign passed10 := BindReviewedScenarioPreflight(validationCall, matchedPreflight, UC01ScenarioReviewRoute::protectedReview, false, authenticatedEngineer)->isEmpty();
+assign passed11 := BindReviewedScenarioPreflight(validationCall, matchedPreflight, UC01ScenarioReviewRoute::protectedReview, true, authenticatedEngineer)->notEmpty();
+assign passed12 := displayedScenario->notEmpty() and displayedScenario.scenario.scenarioName == "ScenarioModel::Inspect";
+assign passed13 := PresentProtectedScenario(otherAuthenticatedProject, exactReviewScope, matchingAgreementProposal, BindReviewedScenarioPreflight(validationCall, matchedPreflight, UC01ScenarioReviewRoute::protectedReview, true, authenticatedEngineer))->isEmpty();
+assign passed14 := PresentProtectedScenario(authenticatedEngineer, exactReviewScope, matchingAgreementProposal, ())->isEmpty();
+assign passed15 := BindScenarioReviewDecision(explicitReview, authenticatedEngineer, exactReviewScope, matchingAgreementProposal, BindReviewedScenarioPreflight(validationCall, matchedPreflight, UC01ScenarioReviewRoute::protectedReview, true, authenticatedEngineer)).confirmation.caller.principalId == authenticatedEngineer.principalId;
+assign passed16 := BindScenarioReviewDecision(withheldReview, authenticatedEngineer, exactReviewScope, matchingAgreementProposal, BindReviewedScenarioPreflight(validationCall, matchedPreflight, UC01ScenarioReviewRoute::protectedReview, true, authenticatedEngineer)).confirmation.caller.principalId == authenticatedEngineer.principalId;
+assign passed17 := BindScenarioReviewDecision(ordinaryReview, authenticatedEngineer, exactReviewScope, matchingAgreementProposal, BindReviewedScenarioPreflight(validationCall, matchedPreflight, UC01ScenarioReviewRoute::protectedReview, true, authenticatedEngineer))->isEmpty();
+assign passed18 := BindScenarioReviewDecision(declinedScenario, authenticatedEngineer, exactReviewScope, matchingAgreementProposal, BindReviewedScenarioPreflight(validationCall, matchedPreflight, UC01ScenarioReviewRoute::protectedReview, true, authenticatedEngineer))->isEmpty();
+assign passed19 := BindScenarioReviewDecision(staleOfferDecision, authenticatedEngineer, exactReviewScope, matchingAgreementProposal, BindReviewedScenarioPreflight(validationCall, matchedPreflight, UC01ScenarioReviewRoute::protectedReview, true, authenticatedEngineer))->isEmpty();
+assign passed20 := BindScenarioReviewDecision(wrongDraftDecision, authenticatedEngineer, exactReviewScope, matchingAgreementProposal, BindReviewedScenarioPreflight(validationCall, matchedPreflight, UC01ScenarioReviewRoute::protectedReview, true, authenticatedEngineer))->isEmpty();
+assign passed21 := BindScenarioReviewDecision(staleRevisionDecision, authenticatedEngineer, exactReviewScope, matchingAgreementProposal, BindReviewedScenarioPreflight(validationCall, matchedPreflight, UC01ScenarioReviewRoute::protectedReview, true, authenticatedEngineer))->isEmpty();
+assign passed22 := BindScenarioReviewDecision(wrongQualifiedScenario, authenticatedEngineer, exactReviewScope, matchingAgreementProposal, BindReviewedScenarioPreflight(validationCall, matchedPreflight, UC01ScenarioReviewRoute::protectedReview, true, authenticatedEngineer))->isEmpty();
+assign passed23 := BindScenarioReviewDecision(wrongInputsDecision, authenticatedEngineer, exactReviewScope, matchingAgreementProposal, BindReviewedScenarioPreflight(validationCall, matchedPreflight, UC01ScenarioReviewRoute::protectedReview, true, authenticatedEngineer))->isEmpty();
+assign passed24 := BindScenarioReviewDecision(wrongExpectedDecision, authenticatedEngineer, exactReviewScope, matchingAgreementProposal, BindReviewedScenarioPreflight(validationCall, matchedPreflight, UC01ScenarioReviewRoute::protectedReview, true, authenticatedEngineer))->isEmpty();
+assign passed25 := BindReviewDecision(clearFeedback, authenticatedEngineer, exactOffer)->notEmpty();
+assign passed26 := BindReviewDecision(ambiguousFeedback, authenticatedEngineer, exactOffer)->notEmpty();
+assign passed27 := BindReviewDecision(earlierFeedback, authenticatedEngineer, exactOffer)->notEmpty();
+assign passed28 := BindReviewDecision(feedbackApproval, authenticatedEngineer, exactOffer)->isEmpty();
+assign passed29 := BindReviewDecision(missingEarlierOffer, authenticatedEngineer, exactOffer)->isEmpty();
+assign passed30 := BindReviewDecision(emptyEarlierOffer, authenticatedEngineer, exactOffer)->isEmpty();
+assign passed31 := BindReviewDecision(unrelatedEarlierOffer, authenticatedEngineer, exactOffer)->isEmpty();
+assign passed32 := BindReviewDecision(orphanEarlierOffer, authenticatedEngineer, exactOffer)->isEmpty();
+assign passed33 := BindReviewDecision(ordinaryReview, authenticatedEngineer, exactOffer)->notEmpty();
+assign passed34 := BindReviewDecision(wrongQualifiedScenario, authenticatedEngineer, exactOffer)->notEmpty();
+assign passed35 := BindScenarioReviewDecision(explicitReview, otherAuthenticatedProject, exactReviewScope, matchingAgreementProposal, BindReviewedScenarioPreflight(validationCall, matchedPreflight, UC01ScenarioReviewRoute::protectedReview, true, authenticatedEngineer))->isEmpty();
+assign passed36 := BindScenarioReviewDecision(explicitReview, authenticatedEngineer, exactReviewScope, matchingAgreementProposal, ())->isEmpty();
+assign passed37 := legacyReviewReceipt.proposedScenario->isEmpty() and legacyReviewReceipt.scenarioOutcome->isEmpty();
+assign passed38 := legacyRecordsUpdate.scenarioUpdates->isEmpty() and legacyCommitReceipt.scenarioOutcomes->isEmpty();
+assign passed39 := protectedRecordsUpdate.scenarioUpdates.changes->size() == 1;
+assign passed40 := CompareScenarioAgreementChange(authenticatedEngineer, active, retain, ()) == UC01ScenarioAgreementOutcome::duplicate;
+assign passed41 := CompareScenarioAgreementChange(authenticatedEngineer, active, retainDifferent, ()) == UC01ScenarioAgreementOutcome::unavailable;
+assign passed42 := CompareScenarioAgreementChange(authenticatedEngineer, active, retire, ReadOwnerRetirementWitness(reviewOccurrence, UC01ScenarioReviewRoute::protectedReview, true, authenticatedEngineer)) == UC01ScenarioAgreementOutcome::retired;
+assign passed43 := CompareScenarioAgreementChange(authenticatedEngineer, retired, retire, ReadOwnerRetirementWitness(reviewOccurrence, UC01ScenarioReviewRoute::protectedReview, true, authenticatedEngineer)) == UC01ScenarioAgreementOutcome::retired;
+assign passed44 := CompareScenarioAgreementChange(authenticatedEngineer, active, retireStale, ()) == UC01ScenarioAgreementOutcome::unavailable;
+assign passed45 := CompareScenarioAgreementChange(authenticatedEngineer, retired, retain, ()) == UC01ScenarioAgreementOutcome::unavailable;
+assign passed46 := CompareScenarioAgreementChange(authenticatedEngineer, fresh, retain, ()) == UC01ScenarioAgreementOutcome::unavailable;
+assign passed47 := CompareScenarioAgreementChange(authenticatedEngineer, active, competingChange, ()) == UC01ScenarioAgreementOutcome::unavailable;
+assign passed48 := CompareScenarioAgreementChange(authenticatedEngineer, active, absentChange, ()) == UC01ScenarioAgreementOutcome::unavailable;
+assign passed49 := CompareScenarioAgreementChange(otherAuthenticatedProject, active, retain, ()) == UC01ScenarioAgreementOutcome::unavailable;
+assign passed50 := CompareScenarioAgreementChange(authenticatedEngineer, active, retire, ()) == UC01ScenarioAgreementOutcome::unavailable;
+assign passed51 := ReadScenarioAgreementAuthority(authenticatedEngineer, exactTarget, active)->notEmpty();
+assign passed52 := ReadScenarioAgreementAuthority(authenticatedEngineer, exactTarget, retired)->isEmpty();
+assign passed53 := ReadScenarioAgreementAuthority(authenticatedEngineer, exactTarget, fresh)->isEmpty();
+assign passed54 := ReadScenarioAgreementAuthority(otherAuthenticatedProject, exactTarget, active)->isEmpty();
+assign passed55 := HasCurrentEarlyScenarioAdmission(exactSelection, scopedAgreement, authenticatedEngineer, active, scopedAgreement);
+assign passed56 := not HasCurrentEarlyScenarioAdmission(decoySelection, scopedAgreement, authenticatedEngineer, active, scopedAgreement);
+assign passed57 := not HasCurrentEarlyScenarioAdmission(exactSelection, (), authenticatedEngineer, active, scopedAgreement);
+assign passed58 := not HasCurrentEarlyScenarioAdmission(exactSelection, conflictingAgreement, authenticatedEngineer, active, scopedAgreement);
+assign passed59 := not HasCurrentEarlyScenarioAdmission(exactSelection, scopedAgreement, otherAuthenticatedProject, active, scopedAgreement);
+assign passed60 := not HasCurrentEarlyScenarioAdmission(exactSelection, scopedAgreement, authenticatedEngineer, active, conflictingAgreement);
+assign passed61 := HasCurrentEarlyScenarioEffect(earlyLaunch, EarlySimulationLaunchLane::earlySimulation, true, "acceptedAttempt", authenticatedEngineer, gatewayAdmission, active, scopedAgreement);
+assign passed62 := not HasCurrentEarlyScenarioEffect(earlyLaunch, EarlySimulationLaunchLane::earlySimulation, true, "acceptedAttempt", authenticatedEngineer, gatewayAdmission, retired, scopedAgreement);
+assign passed63 := not HasCurrentEarlyScenarioEffect(earlyLaunch, EarlySimulationLaunchLane::earlySimulation, true, "acceptedAttempt", authenticatedEngineer, gatewayAdmission, fresh, scopedAgreement);
+assign passed64 := not HasCurrentEarlyScenarioEffect(earlyLaunch, EarlySimulationLaunchLane::earlySimulation, true, "acceptedAttempt", authenticatedEngineer, gatewayAdmission, differentClosureRecord, scopedAgreement);
+assign passed65 := not HasCurrentEarlyScenarioEffect(earlyLaunch, EarlySimulationLaunchLane::earlySimulation, true, "acceptedAttempt", authenticatedEngineer, gatewayAdmissionWithoutAuthority, active, scopedAgreement);
+assign passed66 := not HasCurrentEarlyScenarioEffect(earlyLaunch, EarlySimulationLaunchLane::genericForwarding, true, "acceptedAttempt", authenticatedEngineer, gatewayAdmission, active, scopedAgreement);
+assign passed67 := gatewayRunnerBinding->notEmpty() and MatchesBoundEarlyRunnerLaunch(gatewayRunnerBinding, gatewayRunnerBinding);
+assign passed68 := not MatchesBoundEarlyRunnerLaunch(gatewayRunnerBinding, alternativeRunnerLaunch);
+assign passed69 := MatchesExecutedEarlyScenario(gatewayRunnerBinding, gatewayRunnerBinding, actualMaterializedModel, observedClosureStart);
+assign passed70 := not MatchesExecutedEarlyScenario(gatewayRunnerBinding, gatewayRunnerBinding, actualMaterializedModel, baseInsteadOfClosureStart);
+assign passed71 := not MatchesExecutedEarlyScenario(gatewayRunnerBinding, gatewayRunnerBinding, actualMaterializedModel, differentClosureAtEntryStart);
+assign passed72 := not MatchesExecutedEarlyScenario(gatewayRunnerBinding, gatewayRunnerBinding, actualMaterializedModel, missingClosureObservationStart);
+assign passed73 := not MatchesExecutedEarlyScenario(gatewayRunnerBinding, alternativeRunnerLaunch, actualMaterializedModel, matchingAlternativeStart);
+assign passed74 := CompareAndIssueScenarioOffer((), issueFirst, (), UC01ScenarioReviewRoute::protectedReview, true, authenticatedEngineer)->isEmpty();
+assign passed75 := CompareAndIssueScenarioOffer((), issueMismatchedKey, observedCheckedOffer.witness, UC01ScenarioReviewRoute::protectedReview, true, authenticatedEngineer)->isEmpty();
+assign passed76 := CompareAndIssueScenarioOffer((), issueFirst, observedCheckedOffer.witness, UC01ScenarioReviewRoute::protectedReview, false, authenticatedEngineer)->isEmpty();
+assign passed77 := CompareAndIssueScenarioOffer((), issueFirst, observedCheckedOffer.witness, UC01ScenarioReviewRoute::sharedModelRequest, true, authenticatedEngineer)->isEmpty();
+assign passed78 := persistedPending.record->notEmpty() and persistedPending.record.accepted->isEmpty();
+assign passed79 := ReadIssuedScenarioOffer(authenticatedEngineer, exactReviewScope, persistedPending.record)->notEmpty();
+assign passed80 := ReadScenarioAgreementAuthority(authenticatedEngineer, exactTarget, persistedPending.record)->isEmpty();
+assign passed81 := CompareAndIssueScenarioOffer(persistedPending.record, issueFirst, observedCheckedOffer.witness, UC01ScenarioReviewRoute::protectedReview, true, authenticatedEngineer)->isEmpty();
+assign passed82 := captureFromPending.scenarioAgreement->notEmpty() and CompareScenarioAgreementChange(authenticatedEngineer, persistedPending.record, new UC01ScenarioAgreementChange(expected = persistedPending.record.review, acceptAgreement = captureFromPending.scenarioAgreement), ()) == UC01ScenarioAgreementOutcome::recorded;
+assign passed83 := admitA.admittedRecord->notEmpty() and selectA.request.atSelection.reviewedOffer.offerId == "matchingAgreementStageAttempt";
+assign passed84 := BindAuthorizedEarlyRunnerLaunch(earlyLaunch, EarlySimulationLaunchLane::earlySimulation, true, "acceptedAttempt", authenticatedEngineer, admitA.admittedRecord, storedRetirement.record, LiveRetainedAgreement(exactTarget, authenticatedEngineer, reviewOccurrence))->isEmpty();
+assign passed85 := BindAuthorizedEarlyRunnerLaunch(earlyLaunch, EarlySimulationLaunchLane::earlySimulation, true, "acceptedAttempt", authenticatedEngineer, admitA.admittedRecord, (), scopedAgreement)->isEmpty();
+assign passed86 := pendingRetirement.oldRecordActive;
+assign passed87 := pendingRetirement.admissionDenied;
+assign passed88 := pendingRetirement.launch->isEmpty();
+assign passed89 := storedRetirement.record.retiredBy->notEmpty();
+assign passed90 := CompareScenarioAgreementChange(authenticatedEngineer, active, retire, beforeOwnerRetirement.witness) == UC01ScenarioAgreementOutcome::unavailable;
+assign passed91 := replacementPending.record->notEmpty() and replacementPending.record.review.offer.offerId == expectedReplacementOffer.offerId;
+assign passed92 := CompareAndIssueScenarioOffer(active, issueReplacement, replacementWitness.checked, UC01ScenarioReviewRoute::protectedReview, true, authenticatedEngineer)->isEmpty();
+assign passed93 := CompareAndIssueScenarioOffer(storedRetirement.record, issueAgainstWrongPrevious, replacementWitness.checked, UC01ScenarioReviewRoute::protectedReview, true, authenticatedEngineer)->isEmpty();
+assign passed94 := CompareAndIssueScenarioOffer((), issueReplacement, replacementWitness.checked, UC01ScenarioReviewRoute::protectedReview, true, authenticatedEngineer)->isEmpty();
+assign passed95 := ReadOwnerRetirementWitness(reviewOccurrence, UC01ScenarioReviewRoute::sharedModelRequest, true, authenticatedEngineer)->isEmpty();
+assign passed96 := storedRetirement.record.retiredBy->notEmpty() and storedB.record.review.offer.offerId == "sameRevisionStageAttempt" and SameRevision(storedB.record.accepted.verified.revision, selectA.request.atSelection.verified.revision) and SameScenarioTerms(storedB.record.accepted.verified.terms, selectA.request.atSelection.verified.terms);
+assign passed97 := not HasCurrentEarlyScenarioAdmission(selectA.request.selected, selectA.request.atSelection, authenticatedEngineer, storedB.record, LiveRetainedAgreement(exactTarget, authenticatedEngineer, sameRevisionOccurrence));
+assign passed98 := BindAuthorizedEarlyRunnerLaunch(earlyLaunch, EarlySimulationLaunchLane::earlySimulation, true, "acceptedAttempt", authenticatedEngineer, admitA.admittedRecord, storedB.record, LiveRetainedAgreement(exactTarget, authenticatedEngineer, sameRevisionOccurrence))->isEmpty();
+assign passed99 := admitB.admittedRecord->notEmpty() and enterB.launch->notEmpty() and SameScenarioTerms(enterB.launch.executableScenario.terms, storedB.record.accepted.verified.terms);
+assign passed100 := BindAuthorizedEarlyRunnerLaunch(reissuedLaunch, EarlySimulationLaunchLane::earlySimulation, true, "reissuedAttempt", authenticatedEngineer, enterB.unconsumed, storedB.record, LiveRetainedAgreement(reissuedTarget, authenticatedEngineer, sameRevisionOccurrence))->isEmpty();
+[[if .]]assign passed101 := ScenarioProducerVerdict(prepareProducerObservations.evidence) == VerdictKind::pass;
+assign passed102 := ScenarioProducerVerdict(prepareProducerObservations.missingReadback) == VerdictKind::fail;
+assign passed103 := readAgreement.storedAuthority.accepted.verified.terms.closureFingerprint == "closure-hash";
+assign passed104 := observeWithoutIntent.capture.currentAgreement->notEmpty() and withoutExplicitIntent.outcome == UC01Outcome::rejected and withoutExplicitIntent.started->isEmpty();
+assign passed105 := pendingRetirement.oldRecordActive and pendingRetirement.admissionDenied and pendingRetirement.launch->isEmpty();
+assign passed106 := storedReplacementRetirement.record.retiredBy->notEmpty();
+assign passed107 := observedCheckedOffer.witness.validationSequence < replacementWitness.checked.validationSequence;
+assign passed108 := CompareAndIssueScenarioOffer(storedReplacementRetirement.record, rebaseHistoricalOffer, observedCheckedOffer.witness, UC01ScenarioReviewRoute::protectedReview, true, authenticatedEngineer)->isEmpty();
+assign passed109 := newestPending.record->notEmpty() and newestPending.record.checkedOffer.validationSequence > storedReplacementRetirement.record.checkedOffer.validationSequence;
+[[else]]assign passed101 := storedReplacementRetirement.record.retiredBy->notEmpty();
+assign passed102 := observedCheckedOffer.witness.validationSequence < replacementWitness.checked.validationSequence;
+assign passed103 := CompareAndIssueScenarioOffer(storedReplacementRetirement.record, rebaseHistoricalOffer, observedCheckedOffer.witness, UC01ScenarioReviewRoute::protectedReview, true, authenticatedEngineer)->isEmpty();
+assign passed104 := newestPending.record->notEmpty() and newestPending.record.checkedOffer.validationSequence > storedReplacementRetirement.record.checkedOffer.validationSequence;
+[[end]]} then done;
+}
+}

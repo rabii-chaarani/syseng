@@ -12,6 +12,10 @@ const uc02 = "verification/UC02/Stage5_UC02_"
 func checked(t *testing.T, source string, flags, extra []string, count int) []check {
 	t.Helper()
 	r, code := execute(t, source, flags, extra)
+	return requireChecks(t, r, code, count)
+}
+func requireChecks(t *testing.T, r report, code, count int) []check {
+	t.Helper()
 	if code != 0 || r.Exit == nil || *r.Exit != 0 || len(r.Diagnostics)+len(r.Errors) != 0 || len(r.Checks) != count {
 		t.Fatalf("sysml exit %d, checks %d of %d, diagnostics %s errors %s", code, len(r.Checks), count, r.Diagnostics, r.Errors)
 	}
