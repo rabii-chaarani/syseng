@@ -8,7 +8,7 @@ The first slice was adopted as 28702e00 directly on 89e6c5c7. The restored branc
 
 The baseline includes 72 model files, 27 Syseng test and support files, one tooling test and 19 Python files outside tests.
 Keep the original gates until the corresponding Go checks pass against the same fixtures. Compare rejection diagnostics, exits, timing, ordering and evidence retention as well as success.
-Port the compiler dependencies in planning in order from model export and contract ownership through behavior graphs, emission and binding audit. Preserve the contract-only CLI and independent OpenSysML expression oracle.
+Keep the planning library as the compiler under test. The Go suite supplies the models, drives compilation, checks identities and output, and executes generated programs. This preserves the contract-only CLI and independent OpenSysML expression oracle.
 Migrate the remaining model workflow, lifecycle, validation and traceability drivers, then native integration harnesses and CI result parsers. Keep unrelated planning, setup and source tooling.
 Check embedded Python in Go fixtures, the UC05 protection probe, the UC08 provider checker and all callers before final removal. Preserve historical evidence references.
 
@@ -68,7 +68,17 @@ The Go verificationcontrols package also replaces three focused checks. The orig
 | check_uc02_trusted_lifecycle.py | TestUC02Receipts/CheckSettlement and TestUC02TrustedLifecycle | 22 settlement results plus 72 state observations, transition multiplicities and ignored events in declared and reverse schedules |
 | check_uc05_source_evidence.py | TestUC05SourceEvidence | 16 Boolean checks for exchange, selection, read failures and module identity |
 
-The Python compiler tests and generator remain active until a separate Go implementation passes quality and integration gates.
+## Compiler contracts and generated programs
+
+Run `go test -count=1 ./tests/model/gocompiler` with OpenSysML 0.13.0 and Go 1.27.4 on PATH. CI includes the suite in `go test -count=1 ./...`. All ten legacy cases and all ten Go cases passed on Darwin arm64 without skips. The production Python planning library remains the subject. The Go tests call its APIs to observe data unavailable through the contracts-only CLI.
+
+| Former test file | Go cases and observations |
+| --- | --- |
+| test_go_compiler_contractbase.py | TestSharedRootContractClosureBreaksComponentImportCycle checks the dependency graph, shared aliases and marker methods. |
+| test_go_compiler_wire_payloads.py | TestVariantBelowConcreteRequestKeepsInheritedFields and TestConcreteRequestAndReplySubtypesAreGenerated check inherited fields, owners, users, factories and emitted types. |
+| test_go_compiler_model.py | TestLocalSlotMultiplicity checks all three ranges. TestContractsOnlyCLI checks direction and output scope. TestExportDeadline checks 300 and 120 seconds. TestInheritedOccurrences checks both placements. TestExpressionIdentity checks guard, assignment and trace IDs. TestSelectedOwnerBytesWithoutWrites checks exact bytes and filesystem events. TestMovedComponentExecutable builds and runs the relocated program without a ledger, verifying 41 → 42 and idle → active. |
+
+In a disposable copy, renaming generated subtype markers and reducing the inherited timeout to 120 seconds failed the same four cases in both suites (exit 1).
 
 ## Darwin identity checks
 
