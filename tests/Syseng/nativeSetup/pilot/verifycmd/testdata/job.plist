@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>KeepAlive</key>
+	<false/>
+	<key>Label</key>
+	<string>local.syseng.codebasegraph.pilot</string>
+	<key>MachServices</key>
+	<dict>
+		<key>local.syseng.codebasegraph.pilot.adapter</key>
+		<true/>
+		<key>local.syseng.codebasegraph.pilot.host</key>
+		<true/>
+	</dict>
+	<key>ProgramArguments</key>
+	<array>
+		<string>/private/var/db/syseng-codebasegraph-pilot/bootstrap</string>
+	</array>
+	<key>RunAtLoad</key>
+	<true/>
+	<key>StandardErrorPath</key>
+	<string>/private/var/db/syseng-codebasegraph-pilot/errors.log</string>
+	<key>StandardOutPath</key>
+	<string>/private/var/db/syseng-codebasegraph-pilot/run.log</string>
+	<key>Umask</key>
+	<integer>63</integer>
+	<key>WorkingDirectory</key>
+	<string>/private/var/empty</string>
+</dict>
+</plist>

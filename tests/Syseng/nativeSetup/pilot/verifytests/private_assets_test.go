@@ -21,7 +21,6 @@ from pathlib import Path
 ROOT = Path.cwd()
 sys.path[:0] = [str(ROOT / "tests/Syseng/nativeSetup/pilot"), str(ROOT / "planning"), str(ROOT / "tests/model")]
 import private_assets as assets
-import verify
 request = json.load(sys.stdin)
 try:
     op = request["operation"]
@@ -29,8 +28,6 @@ try:
         value = assets.ROLES
     elif op == "job":
         value = plistlib.loads(assets.job_bytes())
-    elif op == "verify_job":
-        value = verify.job()
     elif op == "copy_pinned":
         assets.copy_pinned(Path(request["source"]), Path(request["destination"]), request["pin"])
         value = True
@@ -40,10 +37,6 @@ try:
         value = assets.duration(request["value"])
     elif op == "build_env":
         value = assets.build_env()
-    elif op == "inspect_template":
-        verify.TEMPLATE = Path(request["template"])
-        verify.inspect_template()
-        value = True
     else:
         raise ValueError("unknown observation " + str(op))
     print(json.dumps({"value": value}))
@@ -227,64 +220,6 @@ func TestDurationsAndBuildIsolation(t *testing.T) {
 			t.Errorf("build environment contains %s", key)
 		}
 	}
-}
-
-func TestVerifyJob(t *testing.T) {
-	response := observe(t, map[string]any{"operation": "verify_job"}, nil)
-	var job map[string]any
-	if err := json.Unmarshal(response.Value, &job); err != nil {
-		t.Fatal(err)
-	}
-	if job["Label"] != "local.syseng.codebasegraph.pilot" ||
-		!equalJSON(job["ProgramArguments"], []any{"/private/var/db/syseng-codebasegraph-pilot/bootstrap"}) ||
-		job["WorkingDirectory"] != "/private/var/empty" || job["RunAtLoad"] != true || job["KeepAlive"] != false || job["Umask"] != float64(0o077) ||
-		job["StandardOutPath"] != "/private/var/db/syseng-codebasegraph-pilot/run.log" || job["StandardErrorPath"] != "/private/var/db/syseng-codebasegraph-pilot/errors.log" {
-		t.Fatalf("verification job %v", job)
-	}
-}
-
-func TestVerifyInspectTemplateUsesSyntheticTemplates(t *testing.T) {
-	if runtime.GOOS == "windows" {
-		t.Skip("verify.py template checks require Unix /bin/sh")
-	}
-	valid := filepath.Join(t.TempDir(), "qualify.sh")
-	if err := os.WriteFile(valid, []byte(validVerifyTemplate()), 0600); err != nil {
-		t.Fatal(err)
-	}
-	response := observe(t, map[string]any{"operation": "inspect_template", "template": valid}, nil)
-	if response.Error != "" {
-		t.Fatalf("valid template rejected: %s", response.Error)
-	}
-	missing := filepath.Join(t.TempDir(), "missing.sh")
-	response = observe(t, map[string]any{"operation": "inspect_template", "template": missing}, nil)
-	requireObservationError(t, response, "SystemExit", "No reviewed system rehearsal installer")
-	for _, test := range []struct{ name, template, want string }{
-		{"missing input pin", strings.Replace(validVerifyTemplate(), "# @host@\n", "", 1), "missing or duplicate input pin for host"},
-		{"duplicate input pin", validVerifyTemplate() + "# @host@\n", "missing or duplicate input pin for host"},
-		{"missing stage pin", strings.Replace(validVerifyTemplate(), "# @stage@\n", "", 1), "installer must name one staging directory"},
-		{"duplicate stage pin", validVerifyTemplate() + "# @stage@\n", "installer must name one staging directory"},
-		{"missing verification marker", strings.Replace(validVerifyTemplate(), "# SYSENG_PILOT_VERIFIED\n", "", 1), "missing verification or teardown"},
-		{"missing teardown", strings.Replace(validVerifyTemplate(), "bootout\n", "", 1), "missing verification or teardown"},
-	} {
-		t.Run(test.name, func(t *testing.T) {
-			path := filepath.Join(t.TempDir(), "qualify.sh")
-			if err := os.WriteFile(path, []byte(test.template), 0600); err != nil {
-				t.Fatal(err)
-			}
-			response := observe(t, map[string]any{"operation": "inspect_template", "template": path}, nil)
-			requireObservationError(t, response, "SystemExit", test.want)
-		})
-	}
-	invalidSyntax := filepath.Join(t.TempDir(), "qualify.sh")
-	if err := os.WriteFile(invalidSyntax, []byte(validVerifyTemplate()+"if then\n"), 0600); err != nil {
-		t.Fatal(err)
-	}
-	response = observe(t, map[string]any{"operation": "inspect_template", "template": invalidSyntax}, nil)
-	requireObservationError(t, response, "CalledProcessError", "returned non-zero exit status")
-}
-
-func validVerifyTemplate() string {
-	return "#!/bin/sh\n# @bootstrap@\n# @controller@\n# @broker@\n# @host@\n# @adapter@\n# @job.plist@\n# @stage@\n# SYSENG_PILOT_VERIFIED\nbootout\n"
 }
 
 func equalStrings(left, right []string) bool {

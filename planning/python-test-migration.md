@@ -210,3 +210,9 @@ The original verify_mach.py and the new Go command each passed the duplicate, du
 ## Examination signing opt-in
 
 `go test -count=1 ./tests/Syseng/nativeGo/provision` replaces test_design_provision.py. It exercises the prepare-codex-examination.py provision function in a temporary destination with the same simulated build and signing commands. Both cases check the command count, the opt-in identity, verification after signing and the recorded image digest.
+
+## Pilot rehearsal command
+
+The historical renderer note in the reviewed qualify.sh template refers to verify.py. To inspect the same template now, run `go run ./tests/Syseng/nativeSetup/pilot/verifycmd`. To prepare a rehearsal without installing it, pass `--build` with a new private stage below /private/tmp as the desktop user. For exact CLI statuses build the command first and invoke the executable directly. No root launch is part of the test.
+
+With both builders on 1b677ae5, all five role binaries and job.plist were byte-identical. The rendered scripts matched after normalizing the two temporary stage paths. Each rejected UID 501 with status 77 before any system effect. The Go unit cases cover argument errors, missing and duplicate template pins, teardown, malformed paths and permission guards. The asset tests for private_assets.py stay in verifytests and the rehearsal checks now live in verifycmd.
