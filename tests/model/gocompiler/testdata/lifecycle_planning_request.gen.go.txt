@@ -1,0 +1,2 @@
+package planning
+const TableLifecyclePlanningRequest = "planning"

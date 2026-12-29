@@ -145,3 +145,7 @@ Run `go test -count=1 ./tests/model/internal/provider`. Both traceability entry 
 
 - test_go_action_bindings.py maps to TestUC02StateEntry, TestPinnedExecutionSites and TestMachineEntryOrder in `./tests/model/internal/provider`. Both runs checked the planning call and action body, 26 unique dispatch sites, four early simulation bindings and root-before-initial entry order.
 - tests/Syseng/modelvalue/test_compiler.py maps to TestGeneratedExpressionMatchesNativeCalculation in `./tests/Syseng/modelvalue`. The unchanged recursive model evaluated to `notenote` natively. Both tests compiled and executed the generated Go expression against that oracle with an empty PATH and cgo disabled. compiler_observation.py serializes the production planning library's expression ID and Go source. Go checks the result and rejects malformed, absent and multiple native values.
+
+## Generated binding verifier
+
+`go test -count=1 ./tests/model/gocompiler` also runs all eight test_go_binding_verifier.py cases. Both suites passed on Go 1.27.4. The seven binding rows and three unformatted source templates match the Python fixtures exactly. TestRegeneratedSites confirms the six provider sites. TestPublicationRows rejects empty, stale, duplicate and wrong-target rows. TestForgedSource, TestLinkedSource, TestRuntimeAsPublisherOutput and TestRuntimeControlFlow reject changed compiler bytes, symlinks, ownership changes and a changed runtime guard. TestPR1SourceTree rejects added source and TestRuntimeDispatch exercises the Go parser on a changed provider lookup.
