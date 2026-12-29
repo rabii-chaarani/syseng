@@ -18,7 +18,7 @@ Use Go 1.27.4 and OpenSysML 0.13.0. Run `go test -count=1 ./tests/model/uc01open
 
 | Original under tests/model | Go check | Evidence |
 | --- | --- | --- |
-| check_uc01_workflow.py (partial) | TestUC01UseCaseStageOpenSysML | Default, chosen and misordered sequences, multipleSlicesPerPart and wrongOrder. Python remains required for the full 94 traces, 2 VC05 and 7 R11 verdicts and 16 lifecycle traces. |
+| check_uc01_workflow.py (stage sequence) | TestUC01UseCaseStageOpenSysML | Default, chosen and misordered sequences, multipleSlicesPerPart and wrongOrder. TestUC01Workflow now covers the full replay. |
 | test_stage9_links.py | TestStage9Links | Both runners rejected the same 11 stale links from VC-UC01-02 through E2E and passed all 63 after the anchor corrections. Run the old test via unittest discovery. |
 | check_item_typing.py | TestItemTyping | Typed declarations, bare and generic items, unknown type and incompatible binding gave exits 0, 1, 2 and 2 with the original diagnostic checks. |
 | check_desktop_qualification.py | TestDesktopQualification | Complete evidence passes, observed failure fails, incomplete, unconfirmed, empty and omitted evidence remain pending. |
@@ -104,3 +104,9 @@ The approved model and generated acceptance catalog quote the original driver na
 | check_uc09_workflow.py and check_uc09_lifecycle.py | TestUC09 | Ten requests, then eight instances in each of two orders with identity and retention checks. |
 | check_uc12_workflow.py and check_uc12_lifecycle.py | ./tests/model/uc12open -run TestUC12 | Eleven impact workflows and six lifecycle instances with ordered dependency paths and retained replies. |
 | check_uc15_workflow.py and check_uc15_lifecycle.py | ./tests/model/uc15open -run TestUC15 | Twenty-three gateway attempts, seventeen lifecycles including repeated effects, and exact pass, denial and staleness routes. |
+| check_uc01_workflow.py | TestUC01Workflow | 94 named action traces, seven explicit action sequences, standalone and prohibited-path controls, two VC05 and seven R11 verdicts computed from live pins, 16 lifecycle traces and three ignored submissions. |
+| check_uc02_workflow.py and check_uc02_lifecycle.py | TestUC02 | 43 calls and 27 lifecycle dispatches, including retries, changed rules, blocked orders and new requests. TestPlanningInterfaceProjection separately checks the four-dispatch interface trace. |
+| check_uc06_workflow.py and check_uc06_lifecycle.py | TestUC06 | Nine workflow calls, eight retained replies and two extra dispatches. |
+| check_uc07_workflow.py and check_uc07_lifecycle.py | TestUC07 | Eight reviews plus forward and reverse entry order and retained reply checks. |
+| check_uc08_workflow.py and check_uc08_lifecycle.py | TestUC08 | Ten workflow traces, eight simultaneous lifecycle instances and the invalid observation guard. The fault must return exit 2 with the receiver still evaluating. |
+| check_uc11_workflow.py and check_uc11_lifecycle.py | TestUC11 | Eight test selection requests with an unsupported update control, and eleven lifecycle instances in each order. |

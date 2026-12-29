@@ -1,0 +1,308 @@
+{
+  "cases": [
+    {
+      "name": "call0",
+      "paths": [
+        "removed",
+        "other",
+        "empty"
+      ],
+      "actions": [
+        "resolvePaths",
+        "assessUpdates",
+        "assessRuns",
+        "returnSelections"
+      ],
+      "values": {
+        "uIds": [
+          "both",
+          "update"
+        ],
+        "u": [
+          "both:other",
+          "both:removed",
+          "update:deleted API"
+        ],
+        "rIds": [
+          "both",
+          "run"
+        ],
+        "r": [
+          "both:deleted API",
+          "run:removed"
+        ],
+        "unresolved": [],
+        "updateGaps": [],
+        "runGaps": [],
+        "emptyUpdates": [
+          "empty"
+        ],
+        "emptyRuns": [
+          "empty",
+          "other"
+        ],
+        "partialUpdates": false,
+        "partialRuns": false
+      }
+    },
+    {
+      "name": "call1",
+      "paths": [
+        "removed",
+        "other",
+        "empty"
+      ],
+      "actions": [
+        "resolvePaths",
+        "assessUpdates",
+        "assessRuns",
+        "returnSelections"
+      ],
+      "values": {
+        "uIds": [],
+        "u": [],
+        "rIds": [
+          "new"
+        ],
+        "r": [
+          "new:replacement"
+        ],
+        "unresolved": [
+          "other:path unresolved"
+        ],
+        "updateGaps": [],
+        "runGaps": [],
+        "emptyUpdates": [
+          "empty",
+          "removed"
+        ],
+        "emptyRuns": [
+          "empty"
+        ],
+        "partialUpdates": true,
+        "partialRuns": true
+      }
+    },
+    {
+      "name": "call2",
+      "paths": [
+        "other"
+      ],
+      "actions": [
+        "resolvePaths",
+        "assessUpdates",
+        "assessRuns",
+        "returnSelections"
+      ],
+      "values": {
+        "uIds": [
+          "both"
+        ],
+        "u": [
+          "both:other"
+        ],
+        "rIds": [],
+        "r": [],
+        "unresolved": [],
+        "updateGaps": [],
+        "runGaps": [],
+        "emptyUpdates": [],
+        "emptyRuns": [
+          "other"
+        ],
+        "partialUpdates": false,
+        "partialRuns": false
+      }
+    },
+    {
+      "name": "call3",
+      "paths": [
+        "removed",
+        "empty"
+      ],
+      "actions": [
+        "resolvePaths",
+        "assessUpdates",
+        "assessRuns",
+        "returnSelections"
+      ],
+      "values": {
+        "uIds": [
+          "both"
+        ],
+        "u": [
+          "both:removed"
+        ],
+        "rIds": [
+          "run"
+        ],
+        "r": [
+          "run:removed"
+        ],
+        "unresolved": [],
+        "updateGaps": [
+          "removed:missing update evidence"
+        ],
+        "runGaps": [],
+        "emptyUpdates": [
+          "empty"
+        ],
+        "emptyRuns": [
+          "empty"
+        ],
+        "partialUpdates": true,
+        "partialRuns": false
+      }
+    },
+    {
+      "name": "call4",
+      "paths": [
+        "removed",
+        "empty"
+      ],
+      "actions": [
+        "resolvePaths",
+        "assessUpdates",
+        "assessRuns",
+        "returnSelections"
+      ],
+      "values": {
+        "uIds": [],
+        "u": [],
+        "rIds": [
+          "run"
+        ],
+        "r": [
+          "run:removed"
+        ],
+        "unresolved": [],
+        "updateGaps": [],
+        "runGaps": [
+          "removed:run evidence timeout"
+        ],
+        "emptyUpdates": [
+          "empty",
+          "removed"
+        ],
+        "emptyRuns": [
+          "empty"
+        ],
+        "partialUpdates": false,
+        "partialRuns": true
+      }
+    },
+    {
+      "name": "call5",
+      "paths": [
+        "removed",
+        "lost",
+        "empty"
+      ],
+      "actions": [
+        "resolvePaths",
+        "assessUpdates",
+        "assessRuns",
+        "returnSelections"
+      ],
+      "values": {
+        "uIds": [
+          "both"
+        ],
+        "u": [
+          "both:removed"
+        ],
+        "rIds": [
+          "run"
+        ],
+        "r": [
+          "run:removed"
+        ],
+        "unresolved": [
+          "lost:path timeout"
+        ],
+        "updateGaps": [
+          "removed:missing update evidence"
+        ],
+        "runGaps": [],
+        "emptyUpdates": [
+          "empty"
+        ],
+        "emptyRuns": [
+          "empty"
+        ],
+        "partialUpdates": true,
+        "partialRuns": true
+      }
+    },
+    {
+      "name": "call6",
+      "paths": [
+        "removed"
+      ],
+      "actions": [
+        "resolvePaths",
+        "assessUpdates",
+        "assessRuns",
+        "returnSelections"
+      ],
+      "values": {
+        "uIds": [],
+        "u": [],
+        "rIds": [],
+        "r": [],
+        "unresolved": [
+          "removed:state unavailable"
+        ],
+        "updateGaps": [],
+        "runGaps": [],
+        "emptyUpdates": [],
+        "emptyRuns": [],
+        "partialUpdates": true,
+        "partialRuns": true
+      }
+    },
+    {
+      "name": "call7",
+      "paths": [
+        "removed"
+      ],
+      "actions": [
+        "resolvePaths",
+        "assessUpdates",
+        "assessRuns",
+        "returnSelections"
+      ],
+      "values": {
+        "uIds": [],
+        "u": [],
+        "rIds": [
+          "new"
+        ],
+        "r": [
+          "new:replacement"
+        ],
+        "unresolved": [],
+        "updateGaps": [],
+        "runGaps": [],
+        "emptyUpdates": [
+          "removed"
+        ],
+        "emptyRuns": [],
+        "partialUpdates": false,
+        "partialRuns": false
+      }
+    }
+  ],
+  "unsupportedUpdateControl": {
+    "pin": "uIds3",
+    "value": [
+      "both",
+      "unsupported"
+    ],
+    "companionPin": "u3",
+    "companionValue": [
+      "both:removed",
+      "unsupported:removed"
+    ]
+  }
+}

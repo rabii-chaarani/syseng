@@ -1,0 +1,234 @@
+{
+  "contexts": {
+    "current": {
+      "actions": [
+        "start",
+        "finish"
+      ],
+      "outcomes": [
+        "ready",
+        "closed"
+      ],
+      "functions": [
+        "open",
+        "close"
+      ],
+      "gaps": []
+    },
+    "partial": {
+      "actions": [
+        "start"
+      ],
+      "outcomes": [
+        "ready"
+      ],
+      "functions": [],
+      "gaps": [
+        "missing function"
+      ]
+    },
+    "empty": {
+      "actions": [],
+      "outcomes": [],
+      "functions": [],
+      "gaps": [
+        "missing behaviour",
+        "missing implementation"
+      ]
+    }
+  },
+  "workflow": [
+    {
+      "name": "missingSelection",
+      "reason": "missing selection",
+      "contextFeature": "",
+      "supported": false,
+      "path": [
+        "resolve",
+        "reportMissing",
+        "returnClarification"
+      ]
+    },
+    {
+      "name": "unmatchedSelection",
+      "reason": "no matching feature",
+      "contextFeature": "",
+      "supported": false,
+      "path": [
+        "resolve",
+        "resolveSelection",
+        "reportUnmatched",
+        "returnClarification"
+      ]
+    },
+    {
+      "name": "ambiguousSelection",
+      "reason": "ambiguous selection",
+      "contextFeature": "",
+      "supported": false,
+      "path": [
+        "resolve",
+        "resolveSelection",
+        "reportAmbiguous",
+        "returnClarification"
+      ]
+    },
+    {
+      "name": "supportedCurrentSymptom",
+      "reason": "",
+      "contextFeature": "current",
+      "supported": true,
+      "path": [
+        "resolve",
+        "resolveSelection",
+        "selectFeature",
+        "collectContext",
+        "compareSymptoms",
+        "reply",
+        "returnContext"
+      ]
+    },
+    {
+      "name": "unsupportedCurrentSymptom",
+      "reason": "",
+      "contextFeature": "current",
+      "supported": false,
+      "path": [
+        "resolve",
+        "resolveSelection",
+        "selectFeature",
+        "collectContext",
+        "compareSymptoms",
+        "reply",
+        "returnContext"
+      ]
+    },
+    {
+      "name": "currentWithoutSymptom",
+      "reason": "",
+      "contextFeature": "current",
+      "supported": false,
+      "path": [
+        "resolve",
+        "resolveSelection",
+        "selectFeature",
+        "collectContext",
+        "compareSymptoms",
+        "reply",
+        "returnContext"
+      ]
+    },
+    {
+      "name": "supportedPartialSymptom",
+      "reason": "",
+      "contextFeature": "partial",
+      "supported": true,
+      "path": [
+        "resolve",
+        "resolveSelection",
+        "selectFeature",
+        "collectContext",
+        "compareSymptoms",
+        "reply",
+        "returnContext"
+      ]
+    },
+    {
+      "name": "partialWithoutSymptom",
+      "reason": "",
+      "contextFeature": "partial",
+      "supported": false,
+      "path": [
+        "resolve",
+        "resolveSelection",
+        "selectFeature",
+        "collectContext",
+        "compareSymptoms",
+        "reply",
+        "returnContext"
+      ]
+    },
+    {
+      "name": "emptyEvidenceWithSymptom",
+      "reason": "",
+      "contextFeature": "empty",
+      "supported": false,
+      "path": [
+        "resolve",
+        "resolveSelection",
+        "selectFeature",
+        "collectContext",
+        "compareSymptoms",
+        "reply",
+        "returnContext"
+      ]
+    }
+  ],
+  "lifecycle": [
+    {
+      "name": "successThenRejected",
+      "reason": "",
+      "contextFeature": "current",
+      "supported": true,
+      "accepted": {
+        "selection": [
+          "A"
+        ],
+        "symptoms": [
+          "stuck"
+        ],
+        "functions": [
+          "open",
+          "close"
+        ]
+      }
+    },
+    {
+      "name": "missingThenRejected",
+      "reason": "missing selection",
+      "contextFeature": "",
+      "supported": false,
+      "accepted": {
+        "selection": [],
+        "symptoms": [],
+        "functions": []
+      }
+    },
+    {
+      "name": "unmatchedSelection",
+      "reason": "no matching feature",
+      "contextFeature": "",
+      "supported": false
+    },
+    {
+      "name": "ambiguousSelection",
+      "reason": "ambiguous selection",
+      "contextFeature": "",
+      "supported": false
+    },
+    {
+      "name": "supportedPartialSymptom",
+      "reason": "",
+      "contextFeature": "partial",
+      "supported": true
+    },
+    {
+      "name": "unsupportedPartialSymptom",
+      "reason": "",
+      "contextFeature": "partial",
+      "supported": false
+    },
+    {
+      "name": "currentWithoutSymptom",
+      "reason": "",
+      "contextFeature": "current",
+      "supported": false
+    },
+    {
+      "name": "emptyEvidenceWithSymptom",
+      "reason": "",
+      "contextFeature": "empty",
+      "supported": false
+    }
+  ]
+}

@@ -1,0 +1,66 @@
+[
+  {
+    "name": "standaloneOffered",
+    "state": "inputRequired"
+  },
+  {
+    "name": "standaloneWithheld",
+    "state": "reworkRequired"
+  },
+  {
+    "name": "standaloneTimedOut",
+    "state": "validationTimedOut"
+  },
+  {
+    "name": "standaloneInvalid",
+    "state": "halted"
+  },
+  {
+    "name": "standaloneAgent",
+    "state": "halted"
+  },
+  {
+    "name": "standaloneStale",
+    "state": "halted"
+  },
+  {
+    "name": "standaloneRevised",
+    "state": "inputRequired"
+  },
+  {
+    "name": "standaloneStalePrior",
+    "state": "halted"
+  },
+  {
+    "name": "reopenedStandaloneComplete",
+    "state": "completed"
+  },
+  {
+    "name": "prefix",
+    "state": "inputRequired"
+  },
+  {
+    "name": "correctWithholding",
+    "state": "reworkRequired"
+  },
+  {
+    "name": "reopenInvalidatesOnCommit",
+    "state": "validationTimedOut"
+  },
+  {
+    "name": "staleReply",
+    "state": "halted"
+  },
+  {
+    "name": "cycle",
+    "state": "halted"
+  },
+  {
+    "name": "unavailableCheck",
+    "state": "halted"
+  },
+  {
+    "name": "reopenedAndReapproved",
+    "state": "completed"
+  }
+]

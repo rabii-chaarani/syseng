@@ -1,0 +1,150 @@
+private import SysengUC01Lifecycle::UC01WorkflowLifecycle;
+part standaloneOfferedInvocation { exhibit state lifecycle : UC01WorkflowLifecycle; }
+part standaloneWithheldInvocation { exhibit state lifecycle : UC01WorkflowLifecycle; }
+part standaloneTimedOutInvocation { exhibit state lifecycle : UC01WorkflowLifecycle; }
+part standaloneInvalidInvocation { exhibit state lifecycle : UC01WorkflowLifecycle; }
+part standaloneAgentInvocation { exhibit state lifecycle : UC01WorkflowLifecycle; }
+part standaloneStaleInvocation { exhibit state lifecycle : UC01WorkflowLifecycle; }
+part standaloneRevisedInvocation { exhibit state lifecycle : UC01WorkflowLifecycle; }
+part standaloneStalePriorInvocation { exhibit state lifecycle : UC01WorkflowLifecycle; }
+part reopenedStandaloneCompleteInvocation { exhibit state lifecycle : UC01WorkflowLifecycle; }
+part prefixInvocation { exhibit state lifecycle : UC01WorkflowLifecycle; }
+part correctWithholdingInvocation { exhibit state lifecycle : UC01WorkflowLifecycle; }
+part reopenInvalidatesOnCommitInvocation { exhibit state lifecycle : UC01WorkflowLifecycle; }
+part staleReplyInvocation { exhibit state lifecycle : UC01WorkflowLifecycle; }
+part cycleInvocation { exhibit state lifecycle : UC01WorkflowLifecycle; }
+part unavailableCheckInvocation { exhibit state lifecycle : UC01WorkflowLifecycle; }
+part reopenedAndReapprovedInvocation { exhibit state lifecycle : UC01WorkflowLifecycle; }
+action submitLifecycleRequests {
+out attribute standaloneOffered_outcome : UC01Outcome = UC01Outcome::notRequested;
+out attribute standaloneOffered_reason : String = "unobserved";
+out attribute standaloneOffered_approvedCount : Integer = -1;
+out attribute standaloneOffered_revision : String = "";
+out attribute standaloneWithheld_outcome : UC01Outcome = UC01Outcome::notRequested;
+out attribute standaloneWithheld_reason : String = "unobserved";
+out attribute standaloneWithheld_approvedCount : Integer = -1;
+out attribute standaloneWithheld_revision : String = "";
+out attribute standaloneTimedOut_outcome : UC01Outcome = UC01Outcome::notRequested;
+out attribute standaloneTimedOut_reason : String = "unobserved";
+out attribute standaloneTimedOut_approvedCount : Integer = -1;
+out attribute standaloneInvalid_outcome : UC01Outcome = UC01Outcome::notRequested;
+out attribute standaloneInvalid_reason : String = "unobserved";
+out attribute standaloneInvalid_approvedCount : Integer = -1;
+out attribute standaloneAgent_outcome : UC01Outcome = UC01Outcome::notRequested;
+out attribute standaloneAgent_reason : String = "unobserved";
+out attribute standaloneAgent_approvedCount : Integer = -1;
+out attribute standaloneStale_outcome : UC01Outcome = UC01Outcome::notRequested;
+out attribute standaloneStale_reason : String = "unobserved";
+out attribute standaloneStale_approvedCount : Integer = -1;
+out attribute standaloneRevised_outcome : UC01Outcome = UC01Outcome::notRequested;
+out attribute standaloneRevised_reason : String = "unobserved";
+out attribute standaloneRevised_approvedCount : Integer = -1;
+out attribute standaloneRevised_revision : String = "";
+out attribute standaloneStalePrior_outcome : UC01Outcome = UC01Outcome::notRequested;
+out attribute standaloneStalePrior_reason : String = "unobserved";
+out attribute standaloneStalePrior_approvedCount : Integer = -1;
+out attribute standaloneStalePrior_revision : String = "";
+out attribute reopenedStandaloneComplete_outcome : UC01Outcome = UC01Outcome::notRequested;
+out attribute reopenedStandaloneComplete_reason : String = "unobserved";
+out attribute reopenedStandaloneComplete_approvedCount : Integer = -1;
+out attribute prefix_outcome : UC01Outcome = UC01Outcome::notRequested;
+out attribute prefix_reason : String = "unobserved";
+out attribute prefix_approvedCount : Integer = -1;
+out attribute correctWithholding_outcome : UC01Outcome = UC01Outcome::notRequested;
+out attribute correctWithholding_reason : String = "unobserved";
+out attribute correctWithholding_approvedCount : Integer = -1;
+out attribute reopenInvalidatesOnCommit_outcome : UC01Outcome = UC01Outcome::notRequested;
+out attribute reopenInvalidatesOnCommit_reason : String = "unobserved";
+out attribute reopenInvalidatesOnCommit_approvedCount : Integer = -1;
+out attribute staleReply_outcome : UC01Outcome = UC01Outcome::notRequested;
+out attribute staleReply_reason : String = "unobserved";
+out attribute staleReply_approvedCount : Integer = -1;
+out attribute cycle_outcome : UC01Outcome = UC01Outcome::notRequested;
+out attribute cycle_reason : String = "unobserved";
+out attribute cycle_approvedCount : Integer = -1;
+out attribute unavailableCheck_outcome : UC01Outcome = UC01Outcome::notRequested;
+out attribute unavailableCheck_reason : String = "unobserved";
+out attribute unavailableCheck_approvedCount : Integer = -1;
+out attribute reopenedAndReapproved_outcome : UC01Outcome = UC01Outcome::notRequested;
+out attribute reopenedAndReapproved_reason : String = "unobserved";
+out attribute reopenedAndReapproved_approvedCount : Integer = -1;
+out attribute finalOfferId : String = "";
+first start;
+then send new UC01DesignRequest(problemInput = problem, needsInput = needs, projectOrderInput = ("Needs", "Design", "Final validation"), stagePlans = (standaloneOffer), finalPlan = ()) to standaloneOfferedInvocation;
+then send new UC01DesignRequest(problemInput = problem, needsInput = needs, projectOrderInput = ("Needs", "Design", "Final validation"), stagePlans = (standaloneNeeds), finalPlan = ()) to standaloneOfferedInvocation;
+then send new UC01DesignRequest(problemInput = problem, needsInput = needs, projectOrderInput = ("Needs", "Design", "Final validation"), stagePlans = (standaloneHold), finalPlan = ()) to standaloneWithheldInvocation;
+then send new UC01DesignRequest(problemInput = problem, needsInput = needs, projectOrderInput = ("Needs", "Design", "Final validation"), stagePlans = (storedTimeout), finalPlan = ()) to standaloneTimedOutInvocation;
+then send new UC01DesignRequest(problemInput = problem, needsInput = needs, projectOrderInput = ("Needs", "Design", "Final validation"), stagePlans = (invalidStored), finalPlan = ()) to standaloneInvalidInvocation;
+then send new UC01DesignRequest(problemInput = problem, needsInput = needs, projectOrderInput = ("Needs", "Design", "Final validation"), stagePlans = (standaloneForged), finalPlan = ()) to standaloneAgentInvocation;
+then send new UC01DesignRequest(problemInput = problem, needsInput = needs, projectOrderInput = ("Needs", "Design", "Final validation"), stagePlans = (standaloneOld), finalPlan = ()) to standaloneStaleInvocation;
+then send new UC01DesignRequest(problemInput = problem, needsInput = needs, projectOrderInput = ("Needs", "Design", "Final validation"), stagePlans = (standaloneHold, standaloneFix), finalPlan = ()) to standaloneRevisedInvocation;
+then send new UC01DesignRequest(problemInput = problem, needsInput = needs, projectOrderInput = ("Needs", "Design", "Final validation"), stagePlans = (standaloneHold, standaloneStaleFix), finalPlan = ()) to standaloneStalePriorInvocation;
+then send new UC01DesignRequest(problemInput = problem, needsInput = needs, projectOrderInput = ("Needs", "Requirements", "Behaviour", "Verification", "Interfaces", "Final validation"), stagePlans = (needsStep, requirements, behaviour, independent, reopenWithheld, reopenedStandalone, revalidateWithoutWrite, resumeWithheld), finalPlan = reassembled) to reopenedStandaloneCompleteInvocation;
+then send new UC01DesignRequest(problemInput = problem, needsInput = needs, projectOrderInput = ("Needs", "Design", "Final validation"), stagePlans = (needsStep), finalPlan = ()) to prefixInvocation;
+then send new UC01DesignRequest(problemInput = problem, needsInput = needs, projectOrderInput = ("Needs", "Design", "Final validation"), stagePlans = (needsStep, designStep), finalPlan = endPlan) to prefixInvocation;
+then send new UC01DesignRequest(problemInput = problem, needsInput = needs, projectOrderInput = ("Needs", "Design", "Final validation"), stagePlans = (needsStep, correctWithheld), finalPlan = ()) to correctWithholdingInvocation;
+then send new UC01DesignRequest(problemInput = problem, needsInput = needs, projectOrderInput = ("Needs", "Requirements", "Behaviour", "Verification", "Interfaces", "Final validation"), stagePlans = (needsStep, requirements, behaviour, independent, reopenWithheld, reopenTimesOut), finalPlan = ()) to reopenInvalidatesOnCommitInvocation;
+then send new UC01DesignRequest(problemInput = problem, needsInput = needs, projectOrderInput = ("Needs", "Design", "Final validation"), stagePlans = (needsStep, staleReplyStep), finalPlan = ()) to staleReplyInvocation;
+then send new UC01DesignRequest(problemInput = problem, needsInput = needs, projectOrderInput = ("Needs", "Design", "Final validation"), stagePlans = (needsStep, cycleStep), finalPlan = ()) to cycleInvocation;
+then send new UC01DesignRequest(problemInput = problem, needsInput = needs, projectOrderInput = ("Needs", "Design", "Final validation"), stagePlans = (needsStep, unavailableCheckStep), finalPlan = ()) to unavailableCheckInvocation;
+then send new UC01DesignRequest(problemInput = problem, needsInput = needs, projectOrderInput = ("Needs", "Requirements", "Behaviour", "Verification", "Interfaces", "Final validation"), stagePlans = (needsStep, requirements, behaviour, independent, reopenWithheld, reopenedRevision, revalidateWithoutWrite, resumeWithheld), finalPlan = reassembled) to reopenedAndReapprovedInvocation;
+then send new UC01DesignRequest(problemInput = problem, needsInput = needs, projectOrderInput = ("Needs", "Design", "Final validation"), stagePlans = (needsStep), finalPlan = ()) to reopenedAndReapprovedInvocation;
+then accept after 1 [SI::s];
+then action inspect {
+assign standaloneOffered_outcome := standaloneOfferedInvocation.lifecycle.latestResult.outcome;
+assign standaloneOffered_reason := standaloneOfferedInvocation.lifecycle.latestResult.reason;
+assign standaloneOffered_approvedCount := standaloneOfferedInvocation.lifecycle.latestResult.stageEvidence.ledger.approved->size();
+assign standaloneOffered_revision := standaloneOfferedInvocation.lifecycle.latestResult.stageEvidence.ledger.working#(1).revision.fingerprint;
+assign standaloneWithheld_outcome := standaloneWithheldInvocation.lifecycle.latestResult.outcome;
+assign standaloneWithheld_reason := standaloneWithheldInvocation.lifecycle.latestResult.reason;
+assign standaloneWithheld_approvedCount := standaloneWithheldInvocation.lifecycle.latestResult.stageEvidence.ledger.approved->size();
+assign standaloneWithheld_revision := standaloneWithheldInvocation.lifecycle.latestResult.stageEvidence.ledger.working#(1).revision.fingerprint;
+assign standaloneTimedOut_outcome := standaloneTimedOutInvocation.lifecycle.latestResult.outcome;
+assign standaloneTimedOut_reason := standaloneTimedOutInvocation.lifecycle.latestResult.reason;
+assign standaloneTimedOut_approvedCount := standaloneTimedOutInvocation.lifecycle.latestResult.stageEvidence.ledger.approved->size();
+assign standaloneInvalid_outcome := standaloneInvalidInvocation.lifecycle.latestResult.outcome;
+assign standaloneInvalid_reason := standaloneInvalidInvocation.lifecycle.latestResult.reason;
+assign standaloneInvalid_approvedCount := standaloneInvalidInvocation.lifecycle.latestResult.stageEvidence.ledger.approved->size();
+assign standaloneAgent_outcome := standaloneAgentInvocation.lifecycle.latestResult.outcome;
+assign standaloneAgent_reason := standaloneAgentInvocation.lifecycle.latestResult.reason;
+assign standaloneAgent_approvedCount := standaloneAgentInvocation.lifecycle.latestResult.stageEvidence.ledger.approved->size();
+assign standaloneStale_outcome := standaloneStaleInvocation.lifecycle.latestResult.outcome;
+assign standaloneStale_reason := standaloneStaleInvocation.lifecycle.latestResult.reason;
+assign standaloneStale_approvedCount := standaloneStaleInvocation.lifecycle.latestResult.stageEvidence.ledger.approved->size();
+assign standaloneRevised_outcome := standaloneRevisedInvocation.lifecycle.latestResult.outcome;
+assign standaloneRevised_reason := standaloneRevisedInvocation.lifecycle.latestResult.reason;
+assign standaloneRevised_approvedCount := standaloneRevisedInvocation.lifecycle.latestResult.stageEvidence.ledger.approved->size();
+assign standaloneRevised_revision := standaloneRevisedInvocation.lifecycle.latestResult.stageEvidence.ledger.working#(1).revision.fingerprint;
+assign standaloneStalePrior_outcome := standaloneStalePriorInvocation.lifecycle.latestResult.outcome;
+assign standaloneStalePrior_reason := standaloneStalePriorInvocation.lifecycle.latestResult.reason;
+assign standaloneStalePrior_approvedCount := standaloneStalePriorInvocation.lifecycle.latestResult.stageEvidence.ledger.approved->size();
+assign standaloneStalePrior_revision := standaloneStalePriorInvocation.lifecycle.latestResult.stageEvidence.ledger.working#(1).revision.fingerprint;
+assign reopenedStandaloneComplete_outcome := reopenedStandaloneCompleteInvocation.lifecycle.latestResult.outcome;
+assign reopenedStandaloneComplete_reason := reopenedStandaloneCompleteInvocation.lifecycle.latestResult.reason;
+assign reopenedStandaloneComplete_approvedCount := reopenedStandaloneCompleteInvocation.lifecycle.latestResult.stageEvidence.ledger.approved->size();
+assign prefix_outcome := prefixInvocation.lifecycle.latestResult.outcome;
+assign prefix_reason := prefixInvocation.lifecycle.latestResult.reason;
+assign prefix_approvedCount := prefixInvocation.lifecycle.latestResult.stageEvidence.ledger.approved->size();
+assign correctWithholding_outcome := correctWithholdingInvocation.lifecycle.latestResult.outcome;
+assign correctWithholding_reason := correctWithholdingInvocation.lifecycle.latestResult.reason;
+assign correctWithholding_approvedCount := correctWithholdingInvocation.lifecycle.latestResult.stageEvidence.ledger.approved->size();
+assign reopenInvalidatesOnCommit_outcome := reopenInvalidatesOnCommitInvocation.lifecycle.latestResult.outcome;
+assign reopenInvalidatesOnCommit_reason := reopenInvalidatesOnCommitInvocation.lifecycle.latestResult.reason;
+assign reopenInvalidatesOnCommit_approvedCount := reopenInvalidatesOnCommitInvocation.lifecycle.latestResult.stageEvidence.ledger.approved->size();
+assign staleReply_outcome := staleReplyInvocation.lifecycle.latestResult.outcome;
+assign staleReply_reason := staleReplyInvocation.lifecycle.latestResult.reason;
+assign staleReply_approvedCount := staleReplyInvocation.lifecycle.latestResult.stageEvidence.ledger.approved->size();
+assign cycle_outcome := cycleInvocation.lifecycle.latestResult.outcome;
+assign cycle_reason := cycleInvocation.lifecycle.latestResult.reason;
+assign cycle_approvedCount := cycleInvocation.lifecycle.latestResult.stageEvidence.ledger.approved->size();
+assign unavailableCheck_outcome := unavailableCheckInvocation.lifecycle.latestResult.outcome;
+assign unavailableCheck_reason := unavailableCheckInvocation.lifecycle.latestResult.reason;
+assign unavailableCheck_approvedCount := unavailableCheckInvocation.lifecycle.latestResult.stageEvidence.ledger.approved->size();
+assign reopenedAndReapproved_outcome := reopenedAndReapprovedInvocation.lifecycle.latestResult.outcome;
+assign reopenedAndReapproved_reason := reopenedAndReapprovedInvocation.lifecycle.latestResult.reason;
+assign reopenedAndReapproved_approvedCount := reopenedAndReapprovedInvocation.lifecycle.latestResult.stageEvidence.ledger.approved->size();
+assign finalOfferId := reopenedAndReapprovedInvocation.lifecycle.latestResult.finalEvidence.offered.approvalOffer.offerId;
+}
+then done;
+}
+}

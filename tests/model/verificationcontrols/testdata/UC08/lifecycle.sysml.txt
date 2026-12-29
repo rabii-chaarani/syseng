@@ -1,0 +1,105 @@
+package UC08LifeTrace { private import SysengUC08Lifecycle::*;
+        private import SysengUC08Exercise::*; private import ScalarValues::*;
+        private import SequenceFunctions::*;
+    part denied { exhibit state life : ExerciseInvocationLifecycle { in item :>> submitted = new ScenarioRequest(modelKey = "unreadable", scenarioKey = "S", suppliedInputs = ("fast")); } }
+state deniedState : ExerciseInvocationLifecycle { in item :>> submitted = new ScenarioRequest(modelKey = "unreadable", scenarioKey = "S", suppliedInputs = ("fast")); }
+part early { exhibit state life : ExerciseInvocationLifecycle { in item :>> submitted = new ScenarioRequest(modelKey = "M", scenarioKey = "S", suppliedInputs = ("immediateStop")); } }
+state earlyState : ExerciseInvocationLifecycle { in item :>> submitted = new ScenarioRequest(modelKey = "M", scenarioKey = "S", suppliedInputs = ("immediateStop")); }
+part emptyRun { exhibit state life : ExerciseInvocationLifecycle { in item :>> submitted = new ScenarioRequest(modelKey = "M", scenarioKey = "S", suppliedInputs = ("empty")); } }
+state emptyRunState : ExerciseInvocationLifecycle { in item :>> submitted = new ScenarioRequest(modelKey = "M", scenarioKey = "S", suppliedInputs = ("empty")); }
+part fastRun { exhibit state life : ExerciseInvocationLifecycle { in item :>> submitted = new ScenarioRequest(modelKey = "M", scenarioKey = "S", suppliedInputs = ("fast")); } }
+state fastRunState : ExerciseInvocationLifecycle { in item :>> submitted = new ScenarioRequest(modelKey = "M", scenarioKey = "S", suppliedInputs = ("fast")); }
+part slowRun { exhibit state life : ExerciseInvocationLifecycle { in item :>> submitted = new ScenarioRequest(modelKey = "M", scenarioKey = "S", suppliedInputs = ("slow")); } }
+state slowRunState : ExerciseInvocationLifecycle { in item :>> submitted = new ScenarioRequest(modelKey = "M", scenarioKey = "S", suppliedInputs = ("slow")); }
+part later { exhibit state life : ExerciseInvocationLifecycle { in item :>> submitted = new ScenarioRequest(modelKey = "M", scenarioKey = "S", suppliedInputs = ("missingLater")); } }
+state laterState : ExerciseInvocationLifecycle { in item :>> submitted = new ScenarioRequest(modelKey = "M", scenarioKey = "S", suppliedInputs = ("missingLater")); }
+part timeout { exhibit state life : ExerciseInvocationLifecycle { in item :>> submitted = new ScenarioRequest(modelKey = "M", scenarioKey = "S", suppliedInputs = ("timedOut")); } }
+state timeoutState : ExerciseInvocationLifecycle { in item :>> submitted = new ScenarioRequest(modelKey = "M", scenarioKey = "S", suppliedInputs = ("timedOut")); }
+part retry { exhibit state life : ExerciseInvocationLifecycle { in item :>> submitted = new ScenarioRequest(modelKey = "corrected", scenarioKey = "S", suppliedInputs = ("fast")); } }
+state retryState : ExerciseInvocationLifecycle { in item :>> submitted = new ScenarioRequest(modelKey = "corrected", scenarioKey = "S", suppliedInputs = ("fast")); }
+action drive {
+out attribute denied_reason : String[*];
+out attribute denied_hasRecord : Boolean;
+out attribute denied_actions : String[*] ordered nonunique;
+out attribute denied_states : String[*];
+out attribute denied_outputs : String[*];
+out attribute early_reason : String[*];
+out attribute early_hasRecord : Boolean;
+out attribute early_actions : String[*] ordered nonunique;
+out attribute early_states : String[*];
+out attribute early_outputs : String[*];
+out attribute emptyRun_reason : String[*];
+out attribute emptyRun_hasRecord : Boolean;
+out attribute emptyRun_actions : String[*] ordered nonunique;
+out attribute emptyRun_states : String[*];
+out attribute emptyRun_outputs : String[*];
+out attribute fastRun_reason : String[*];
+out attribute fastRun_hasRecord : Boolean;
+out attribute fastRun_actions : String[*] ordered nonunique;
+out attribute fastRun_states : String[*];
+out attribute fastRun_outputs : String[*];
+out attribute slowRun_reason : String[*];
+out attribute slowRun_hasRecord : Boolean;
+out attribute slowRun_actions : String[*] ordered nonunique;
+out attribute slowRun_states : String[*];
+out attribute slowRun_outputs : String[*];
+out attribute later_reason : String[*];
+out attribute later_hasRecord : Boolean;
+out attribute later_actions : String[*] ordered nonunique;
+out attribute later_states : String[*];
+out attribute later_outputs : String[*];
+out attribute timeout_reason : String[*];
+out attribute timeout_hasRecord : Boolean;
+out attribute timeout_actions : String[*] ordered nonunique;
+out attribute timeout_states : String[*];
+out attribute timeout_outputs : String[*];
+out attribute retry_reason : String[*];
+out attribute retry_hasRecord : Boolean;
+out attribute retry_actions : String[*] ordered nonunique;
+out attribute retry_states : String[*];
+out attribute retry_outputs : String[*];
+out attribute bothInFlight : Boolean;
+first start;
+then action during { assign bothInFlight := fastRun.life.reply->isEmpty() and slowRun.life.reply->isEmpty(); }
+then accept after 2 [SI::s]; then action inspect {
+assign denied_reason := denied.life.reply.reason;
+assign denied_hasRecord := denied.life.reply.observations->notEmpty();
+assign denied_actions := denied.life.reply.observations.actionOrder;
+assign denied_states := denied.life.reply.observations.stateChanges;
+assign denied_outputs := denied.life.reply.observations.outputs;
+assign early_reason := early.life.reply.reason;
+assign early_hasRecord := early.life.reply.observations->notEmpty();
+assign early_actions := early.life.reply.observations.actionOrder;
+assign early_states := early.life.reply.observations.stateChanges;
+assign early_outputs := early.life.reply.observations.outputs;
+assign emptyRun_reason := emptyRun.life.reply.reason;
+assign emptyRun_hasRecord := emptyRun.life.reply.observations->notEmpty();
+assign emptyRun_actions := emptyRun.life.reply.observations.actionOrder;
+assign emptyRun_states := emptyRun.life.reply.observations.stateChanges;
+assign emptyRun_outputs := emptyRun.life.reply.observations.outputs;
+assign fastRun_reason := fastRun.life.reply.reason;
+assign fastRun_hasRecord := fastRun.life.reply.observations->notEmpty();
+assign fastRun_actions := fastRun.life.reply.observations.actionOrder;
+assign fastRun_states := fastRun.life.reply.observations.stateChanges;
+assign fastRun_outputs := fastRun.life.reply.observations.outputs;
+assign slowRun_reason := slowRun.life.reply.reason;
+assign slowRun_hasRecord := slowRun.life.reply.observations->notEmpty();
+assign slowRun_actions := slowRun.life.reply.observations.actionOrder;
+assign slowRun_states := slowRun.life.reply.observations.stateChanges;
+assign slowRun_outputs := slowRun.life.reply.observations.outputs;
+assign later_reason := later.life.reply.reason;
+assign later_hasRecord := later.life.reply.observations->notEmpty();
+assign later_actions := later.life.reply.observations.actionOrder;
+assign later_states := later.life.reply.observations.stateChanges;
+assign later_outputs := later.life.reply.observations.outputs;
+assign timeout_reason := timeout.life.reply.reason;
+assign timeout_hasRecord := timeout.life.reply.observations->notEmpty();
+assign timeout_actions := timeout.life.reply.observations.actionOrder;
+assign timeout_states := timeout.life.reply.observations.stateChanges;
+assign timeout_outputs := timeout.life.reply.observations.outputs;
+assign retry_reason := retry.life.reply.reason;
+assign retry_hasRecord := retry.life.reply.observations->notEmpty();
+assign retry_actions := retry.life.reply.observations.actionOrder;
+assign retry_states := retry.life.reply.observations.stateChanges;
+assign retry_outputs := retry.life.reply.observations.outputs;
+} then done; } }

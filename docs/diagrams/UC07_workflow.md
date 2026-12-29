@@ -22,4 +22,4 @@ The engineer uses the returned material to judge design fit. A readable selectio
 
 Resolved references may cross model files. Each reported element and link must be supported for the selected model. The unreadable branch ends with the blocker and returns no review.
 
-[SysML workflow](../../model/behaviour/workflows/UC07_workflow.sysml) · [Executable branch traces](../../tests/model/check_uc07_workflow.py)
+[SysML workflow](../../model/behaviour/workflows/UC07_workflow.sysml) · [Executable branch traces](../../tests/model/verificationcontrols/uc07_test.go)

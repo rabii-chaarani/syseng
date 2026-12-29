@@ -1,0 +1,1770 @@
+[
+  {
+    "name": "R01/02/06/07/08/09/10/11 first build and reversed selections",
+    "flags": [
+      "-trace",
+      "-action",
+      "UC02Fixture::exercise"
+    ],
+    "steps": [
+      {
+        "label": "call1",
+        "required": [
+          "resolveRevision",
+          "resolveSelections",
+          "readRules",
+          "collectPrerequisites",
+          "assessGaps",
+          "generateCandidate",
+          "saveCandidate",
+          "returnSavedPlan",
+          "closeRequest"
+        ],
+        "absent": [],
+        "expected": {
+          "id": "R1",
+          "recipient": "agent",
+          "outcome": "plan",
+          "details": [],
+          "hasPlan": true,
+          "closed": true,
+          "revision": "old",
+          "tasks": null,
+          "observableOutcome": null,
+          "actions": null,
+          "components": null,
+          "interfaces": null,
+          "verificationCases": null,
+          "gapNotes": null,
+          "prerequisites": null,
+          "reportPrerequisites": null,
+          "reviewPrerequisites": null,
+          "usedRules": null,
+          "savedSame": true
+        },
+        "lists": [
+          "details",
+          "tasks",
+          "observableOutcome",
+          "actions",
+          "components",
+          "interfaces",
+          "verificationCases",
+          "gapNotes",
+          "prerequisites",
+          "reportPrerequisites",
+          "reviewPrerequisites",
+          "usedRules"
+        ]
+      },
+      {
+        "label": "call2",
+        "required": [
+          "resolveRevision",
+          "resolveSelections",
+          "readRules",
+          "collectPrerequisites",
+          "assessGaps",
+          "generateCandidate",
+          "saveCandidate",
+          "returnSavedPlan",
+          "closeRequest"
+        ],
+        "absent": [],
+        "expected": {
+          "id": "R2",
+          "recipient": "engineer",
+          "outcome": "plan",
+          "details": [],
+          "hasPlan": true,
+          "closed": true,
+          "revision": "old",
+          "tasks": null,
+          "observableOutcome": null,
+          "actions": null,
+          "components": null,
+          "interfaces": null,
+          "verificationCases": null,
+          "gapNotes": null,
+          "prerequisites": null,
+          "reportPrerequisites": null,
+          "reviewPrerequisites": null,
+          "usedRules": null,
+          "savedSame": true
+        },
+        "lists": [
+          "details",
+          "tasks",
+          "observableOutcome",
+          "actions",
+          "components",
+          "interfaces",
+          "verificationCases",
+          "gapNotes",
+          "prerequisites",
+          "reportPrerequisites",
+          "reviewPrerequisites",
+          "usedRules"
+        ]
+      },
+      {
+        "label": "call3",
+        "required": [
+          "refuseContinuation"
+        ],
+        "absent": [
+          "build",
+          "save"
+        ],
+        "expected": {
+          "id": "R2",
+          "recipient": "engineer",
+          "outcome": "refused",
+          "details": [],
+          "hasPlan": false
+        },
+        "lists": [
+          "details"
+        ]
+      }
+    ],
+    "kind": "check_plans",
+    "file": "0.sysml"
+  },
+  {
+    "name": "agent R03/04/10 partial corrections, rule repair and failed-save retry",
+    "flags": [
+      "-trace",
+      "-action",
+      "UC02Fixture::exercise"
+    ],
+    "steps": [
+      {
+        "label": "call1",
+        "required": [],
+        "absent": [
+          "readRules",
+          "closeRequest"
+        ],
+        "expected": {
+          "id": "R1",
+          "recipient": "agent",
+          "outcome": "unresolvedSelections",
+          "details": [
+            "X",
+            "Y"
+          ],
+          "hasPlan": false,
+          "closed": false,
+          "revision": "old"
+        },
+        "lists": [
+          "details"
+        ]
+      },
+      {
+        "label": "call2",
+        "required": [],
+        "absent": [
+          "prepare",
+          "build",
+          "save"
+        ],
+        "expected": {
+          "id": "R1",
+          "recipient": "engineer",
+          "outcome": "refused",
+          "details": [],
+          "hasPlan": false
+        },
+        "lists": [
+          "details"
+        ]
+      },
+      {
+        "label": "call3",
+        "required": [],
+        "absent": [
+          "resolveRevision",
+          "readRules"
+        ],
+        "expected": {
+          "id": "R1",
+          "recipient": "agent",
+          "outcome": "unresolvedSelections",
+          "details": [
+            "Y"
+          ],
+          "hasPlan": false,
+          "closed": false,
+          "revision": "old",
+          "selections": [
+            "Report",
+            "Review",
+            "Y"
+          ]
+        },
+        "lists": [
+          "details",
+          "selections"
+        ]
+      },
+      {
+        "label": "call4",
+        "required": [],
+        "absent": [
+          "generateCandidate",
+          "closeRequest"
+        ],
+        "expected": {
+          "id": "R1",
+          "recipient": "agent",
+          "outcome": "configureRules",
+          "details": [
+            "Configure planning rules."
+          ],
+          "hasPlan": false,
+          "closed": false,
+          "revision": "old"
+        },
+        "lists": [
+          "details"
+        ]
+      },
+      {
+        "label": "call5",
+        "required": [],
+        "absent": [
+          "prepare",
+          "generateCandidate",
+          "closeRequest"
+        ],
+        "expected": {
+          "id": "R1",
+          "recipient": "agent",
+          "outcome": "ruleBlocker",
+          "details": [
+            "unknown rule target"
+          ],
+          "hasPlan": false,
+          "closed": false,
+          "revision": "old"
+        },
+        "lists": [
+          "details"
+        ]
+      },
+      {
+        "label": "call6",
+        "required": [
+          "readRules",
+          "generateCandidate",
+          "saveCandidate",
+          "replySaveBlocker"
+        ],
+        "absent": [
+          "prepare",
+          "returnSavedPlan",
+          "closeRequest"
+        ],
+        "expected": {
+          "id": "R1",
+          "recipient": "agent",
+          "outcome": "saveBlocker",
+          "details": [
+            "disk full"
+          ],
+          "hasPlan": false,
+          "closed": false,
+          "revision": "old",
+          "tasks": null,
+          "observableOutcome": null,
+          "actions": null,
+          "components": null,
+          "interfaces": null,
+          "verificationCases": null,
+          "gapNotes": null,
+          "prerequisites": null,
+          "reportPrerequisites": null,
+          "reviewPrerequisites": null,
+          "usedRules": null
+        },
+        "lists": [
+          "details",
+          "tasks",
+          "observableOutcome",
+          "actions",
+          "components",
+          "interfaces",
+          "verificationCases",
+          "gapNotes",
+          "prerequisites",
+          "reportPrerequisites",
+          "reviewPrerequisites",
+          "usedRules"
+        ]
+      },
+      {
+        "label": "call7",
+        "required": [
+          "saveCandidate",
+          "returnSavedPlan",
+          "closeRequest"
+        ],
+        "absent": [
+          "readRules",
+          "generateCandidate"
+        ],
+        "expected": {
+          "id": "R1",
+          "recipient": "agent",
+          "outcome": "plan",
+          "details": [],
+          "hasPlan": true,
+          "closed": true,
+          "revision": "old",
+          "sameCandidate": true,
+          "tasks": null,
+          "observableOutcome": null,
+          "actions": null,
+          "components": null,
+          "interfaces": null,
+          "verificationCases": null,
+          "gapNotes": null,
+          "prerequisites": null,
+          "reportPrerequisites": null,
+          "reviewPrerequisites": null,
+          "usedRules": null,
+          "savedSame": true
+        },
+        "lists": [
+          "details",
+          "tasks",
+          "observableOutcome",
+          "actions",
+          "components",
+          "interfaces",
+          "verificationCases",
+          "gapNotes",
+          "prerequisites",
+          "reportPrerequisites",
+          "reviewPrerequisites",
+          "usedRules"
+        ]
+      }
+    ],
+    "kind": "check_retries",
+    "file": "1.sysml"
+  },
+  {
+    "name": "engineer R03/04/10 partial corrections, rule repair and failed-save retry",
+    "flags": [
+      "-trace",
+      "-action",
+      "UC02Fixture::exercise"
+    ],
+    "steps": [
+      {
+        "label": "call1",
+        "required": [],
+        "absent": [
+          "readRules",
+          "closeRequest"
+        ],
+        "expected": {
+          "id": "R1",
+          "recipient": "engineer",
+          "outcome": "unresolvedSelections",
+          "details": [
+            "X",
+            "Y"
+          ],
+          "hasPlan": false,
+          "closed": false,
+          "revision": "old"
+        },
+        "lists": [
+          "details"
+        ]
+      },
+      {
+        "label": "call2",
+        "required": [],
+        "absent": [
+          "prepare",
+          "build",
+          "save"
+        ],
+        "expected": {
+          "id": "R1",
+          "recipient": "agent",
+          "outcome": "refused",
+          "details": [],
+          "hasPlan": false
+        },
+        "lists": [
+          "details"
+        ]
+      },
+      {
+        "label": "call3",
+        "required": [],
+        "absent": [
+          "resolveRevision",
+          "readRules"
+        ],
+        "expected": {
+          "id": "R1",
+          "recipient": "engineer",
+          "outcome": "unresolvedSelections",
+          "details": [
+            "Y"
+          ],
+          "hasPlan": false,
+          "closed": false,
+          "revision": "old",
+          "selections": [
+            "Report",
+            "Review",
+            "Y"
+          ]
+        },
+        "lists": [
+          "details",
+          "selections"
+        ]
+      },
+      {
+        "label": "call4",
+        "required": [],
+        "absent": [
+          "generateCandidate",
+          "closeRequest"
+        ],
+        "expected": {
+          "id": "R1",
+          "recipient": "engineer",
+          "outcome": "configureRules",
+          "details": [
+            "Configure planning rules."
+          ],
+          "hasPlan": false,
+          "closed": false,
+          "revision": "old"
+        },
+        "lists": [
+          "details"
+        ]
+      },
+      {
+        "label": "call5",
+        "required": [],
+        "absent": [
+          "prepare",
+          "generateCandidate",
+          "closeRequest"
+        ],
+        "expected": {
+          "id": "R1",
+          "recipient": "engineer",
+          "outcome": "ruleBlocker",
+          "details": [
+            "unknown rule target"
+          ],
+          "hasPlan": false,
+          "closed": false,
+          "revision": "old"
+        },
+        "lists": [
+          "details"
+        ]
+      },
+      {
+        "label": "call6",
+        "required": [
+          "readRules",
+          "generateCandidate",
+          "saveCandidate",
+          "replySaveBlocker"
+        ],
+        "absent": [
+          "prepare",
+          "returnSavedPlan",
+          "closeRequest"
+        ],
+        "expected": {
+          "id": "R1",
+          "recipient": "engineer",
+          "outcome": "saveBlocker",
+          "details": [
+            "disk full"
+          ],
+          "hasPlan": false,
+          "closed": false,
+          "revision": "old",
+          "tasks": null,
+          "observableOutcome": null,
+          "actions": null,
+          "components": null,
+          "interfaces": null,
+          "verificationCases": null,
+          "gapNotes": null,
+          "prerequisites": null,
+          "reportPrerequisites": null,
+          "reviewPrerequisites": null,
+          "usedRules": null
+        },
+        "lists": [
+          "details",
+          "tasks",
+          "observableOutcome",
+          "actions",
+          "components",
+          "interfaces",
+          "verificationCases",
+          "gapNotes",
+          "prerequisites",
+          "reportPrerequisites",
+          "reviewPrerequisites",
+          "usedRules"
+        ]
+      },
+      {
+        "label": "call7",
+        "required": [
+          "saveCandidate",
+          "returnSavedPlan",
+          "closeRequest"
+        ],
+        "absent": [
+          "readRules",
+          "generateCandidate"
+        ],
+        "expected": {
+          "id": "R1",
+          "recipient": "engineer",
+          "outcome": "plan",
+          "details": [],
+          "hasPlan": true,
+          "closed": true,
+          "revision": "old",
+          "sameCandidate": true,
+          "tasks": null,
+          "observableOutcome": null,
+          "actions": null,
+          "components": null,
+          "interfaces": null,
+          "verificationCases": null,
+          "gapNotes": null,
+          "prerequisites": null,
+          "reportPrerequisites": null,
+          "reviewPrerequisites": null,
+          "usedRules": null,
+          "savedSame": true
+        },
+        "lists": [
+          "details",
+          "tasks",
+          "observableOutcome",
+          "actions",
+          "components",
+          "interfaces",
+          "verificationCases",
+          "gapNotes",
+          "prerequisites",
+          "reportPrerequisites",
+          "reviewPrerequisites",
+          "usedRules"
+        ]
+      }
+    ],
+    "kind": "check_retries",
+    "file": "2.sysml"
+  },
+  {
+    "name": "Stage 9 rule changes, identical requests, direct recovery and repaired rules",
+    "flags": [
+      "-trace",
+      "-action",
+      "UC02Fixture::exercise"
+    ],
+    "steps": [
+      {
+        "label": "call1",
+        "required": [
+          "generateCandidate",
+          "saveCandidate",
+          "returnSavedPlan",
+          "closeRequest"
+        ],
+        "absent": [],
+        "expected": {
+          "id": "R1",
+          "recipient": "agent",
+          "outcome": "plan",
+          "details": [],
+          "hasPlan": true,
+          "closed": true,
+          "revision": "old",
+          "tasks": null,
+          "observableOutcome": null,
+          "actions": null,
+          "components": null,
+          "interfaces": null,
+          "verificationCases": null,
+          "gapNotes": null,
+          "prerequisites": null,
+          "reportPrerequisites": null,
+          "reviewPrerequisites": null,
+          "usedRules": null,
+          "savedSame": true
+        },
+        "lists": [
+          "details",
+          "tasks",
+          "observableOutcome",
+          "actions",
+          "components",
+          "interfaces",
+          "verificationCases",
+          "gapNotes",
+          "prerequisites",
+          "reportPrerequisites",
+          "reviewPrerequisites",
+          "usedRules"
+        ]
+      },
+      {
+        "label": "call2",
+        "required": [
+          "generateCandidate",
+          "saveCandidate",
+          "returnSavedPlan",
+          "closeRequest"
+        ],
+        "absent": [],
+        "expected": {
+          "id": "R2",
+          "recipient": "agent",
+          "outcome": "plan",
+          "details": [],
+          "hasPlan": true,
+          "closed": true,
+          "revision": "old",
+          "tasks": null,
+          "observableOutcome": null,
+          "actions": null,
+          "components": null,
+          "interfaces": null,
+          "verificationCases": null,
+          "gapNotes": null,
+          "prerequisites": null,
+          "reportPrerequisites": null,
+          "reviewPrerequisites": null,
+          "usedRules": null,
+          "savedSame": true
+        },
+        "lists": [
+          "details",
+          "tasks",
+          "observableOutcome",
+          "actions",
+          "components",
+          "interfaces",
+          "verificationCases",
+          "gapNotes",
+          "prerequisites",
+          "reportPrerequisites",
+          "reviewPrerequisites",
+          "usedRules"
+        ]
+      },
+      {
+        "label": "call3",
+        "required": [
+          "generateCandidate",
+          "saveCandidate",
+          "returnSavedPlan",
+          "closeRequest"
+        ],
+        "absent": [],
+        "expected": {
+          "id": "R3",
+          "recipient": "agent",
+          "outcome": "plan",
+          "details": [],
+          "hasPlan": true,
+          "closed": true,
+          "revision": "old",
+          "tasks": null,
+          "observableOutcome": null,
+          "actions": null,
+          "components": null,
+          "interfaces": null,
+          "verificationCases": null,
+          "gapNotes": null,
+          "prerequisites": null,
+          "reportPrerequisites": null,
+          "reviewPrerequisites": null,
+          "usedRules": null,
+          "savedSame": true
+        },
+        "lists": [
+          "details",
+          "tasks",
+          "observableOutcome",
+          "actions",
+          "components",
+          "interfaces",
+          "verificationCases",
+          "gapNotes",
+          "prerequisites",
+          "reportPrerequisites",
+          "reviewPrerequisites",
+          "usedRules"
+        ]
+      },
+      {
+        "label": "call4",
+        "required": [],
+        "absent": [
+          "generateCandidate",
+          "saveCandidate"
+        ],
+        "expected": {
+          "id": "R4",
+          "recipient": "agent",
+          "outcome": "configureRules",
+          "details": [
+            "Configure planning rules."
+          ],
+          "hasPlan": false,
+          "closed": false,
+          "revision": "old"
+        },
+        "lists": [
+          "details"
+        ]
+      },
+      {
+        "label": "call5",
+        "required": [
+          "readRules",
+          "generateCandidate",
+          "saveCandidate",
+          "returnSavedPlan",
+          "closeRequest"
+        ],
+        "absent": [],
+        "expected": {
+          "id": "R4",
+          "recipient": "agent",
+          "outcome": "plan",
+          "details": [],
+          "hasPlan": true,
+          "closed": true,
+          "revision": "old",
+          "selections": [
+            "Report",
+            "Review"
+          ],
+          "tasks": null,
+          "observableOutcome": null,
+          "actions": null,
+          "components": null,
+          "interfaces": null,
+          "verificationCases": null,
+          "gapNotes": null,
+          "prerequisites": null,
+          "reportPrerequisites": null,
+          "reviewPrerequisites": null,
+          "usedRules": null,
+          "savedSame": true
+        },
+        "lists": [
+          "details",
+          "selections",
+          "tasks",
+          "observableOutcome",
+          "actions",
+          "components",
+          "interfaces",
+          "verificationCases",
+          "gapNotes",
+          "prerequisites",
+          "reportPrerequisites",
+          "reviewPrerequisites",
+          "usedRules"
+        ]
+      },
+      {
+        "label": "call6",
+        "required": [],
+        "absent": [
+          "readRules",
+          "generateCandidate"
+        ],
+        "expected": {
+          "id": "R6",
+          "recipient": "agent",
+          "outcome": "unresolvedSelections",
+          "details": [
+            "X"
+          ],
+          "hasPlan": false,
+          "closed": false,
+          "revision": "old"
+        },
+        "lists": [
+          "details"
+        ]
+      },
+      {
+        "label": "call7",
+        "required": [
+          "generateCandidate",
+          "saveCandidate",
+          "returnSavedPlan",
+          "closeRequest"
+        ],
+        "absent": [],
+        "expected": {
+          "id": "R6",
+          "recipient": "agent",
+          "outcome": "plan",
+          "details": [],
+          "hasPlan": true,
+          "closed": true,
+          "revision": "old",
+          "selections": [
+            "Report",
+            "Review"
+          ],
+          "tasks": null,
+          "observableOutcome": null,
+          "actions": null,
+          "components": null,
+          "interfaces": null,
+          "verificationCases": null,
+          "gapNotes": null,
+          "prerequisites": null,
+          "reportPrerequisites": null,
+          "reviewPrerequisites": null,
+          "usedRules": null,
+          "savedSame": true
+        },
+        "lists": [
+          "details",
+          "selections",
+          "tasks",
+          "observableOutcome",
+          "actions",
+          "components",
+          "interfaces",
+          "verificationCases",
+          "gapNotes",
+          "prerequisites",
+          "reportPrerequisites",
+          "reviewPrerequisites",
+          "usedRules"
+        ]
+      },
+      {
+        "label": "call8",
+        "required": [],
+        "absent": [
+          "generateCandidate",
+          "saveCandidate"
+        ],
+        "expected": {
+          "id": "R8",
+          "recipient": "agent",
+          "outcome": "ruleBlocker",
+          "details": [
+            "unknown rule target"
+          ],
+          "hasPlan": false,
+          "closed": false,
+          "revision": "old"
+        },
+        "lists": [
+          "details"
+        ]
+      },
+      {
+        "label": "call9",
+        "required": [
+          "readRules",
+          "generateCandidate",
+          "saveCandidate",
+          "returnSavedPlan",
+          "closeRequest"
+        ],
+        "absent": [],
+        "expected": {
+          "id": "R8",
+          "recipient": "agent",
+          "outcome": "plan",
+          "details": [],
+          "hasPlan": true,
+          "closed": true,
+          "revision": "old",
+          "selections": [
+            "Report",
+            "Review"
+          ],
+          "tasks": null,
+          "observableOutcome": null,
+          "actions": null,
+          "components": null,
+          "interfaces": null,
+          "verificationCases": null,
+          "gapNotes": null,
+          "prerequisites": null,
+          "reportPrerequisites": null,
+          "reviewPrerequisites": null,
+          "usedRules": null,
+          "savedSame": true
+        },
+        "lists": [
+          "details",
+          "selections",
+          "tasks",
+          "observableOutcome",
+          "actions",
+          "components",
+          "interfaces",
+          "verificationCases",
+          "gapNotes",
+          "prerequisites",
+          "reportPrerequisites",
+          "reviewPrerequisites",
+          "usedRules"
+        ]
+      },
+      {
+        "label": "call10",
+        "required": [],
+        "absent": [
+          "generateCandidate",
+          "saveCandidate"
+        ],
+        "expected": {
+          "id": "R10",
+          "recipient": "engineer",
+          "outcome": "ruleBlocker",
+          "details": [
+            "unknown rule target"
+          ],
+          "hasPlan": false,
+          "closed": false,
+          "revision": "old"
+        },
+        "lists": [
+          "details"
+        ]
+      },
+      {
+        "label": "call11",
+        "required": [
+          "readRules",
+          "generateCandidate",
+          "saveCandidate",
+          "returnSavedPlan",
+          "closeRequest"
+        ],
+        "absent": [],
+        "expected": {
+          "id": "R10",
+          "recipient": "engineer",
+          "outcome": "plan",
+          "details": [],
+          "hasPlan": true,
+          "closed": true,
+          "revision": "old",
+          "selections": [
+            "Report",
+            "Review"
+          ],
+          "tasks": null,
+          "observableOutcome": null,
+          "actions": null,
+          "components": null,
+          "interfaces": null,
+          "verificationCases": null,
+          "gapNotes": null,
+          "prerequisites": null,
+          "reportPrerequisites": null,
+          "reviewPrerequisites": null,
+          "usedRules": null,
+          "savedSame": true
+        },
+        "lists": [
+          "details",
+          "selections",
+          "tasks",
+          "observableOutcome",
+          "actions",
+          "components",
+          "interfaces",
+          "verificationCases",
+          "gapNotes",
+          "prerequisites",
+          "reportPrerequisites",
+          "reviewPrerequisites",
+          "usedRules"
+        ]
+      }
+    ],
+    "kind": "check_verification_inputs",
+    "file": "3.sysml"
+  },
+  {
+    "name": "R01/11 Report terminal response and fresh request",
+    "flags": [
+      "-trace",
+      "-action",
+      "UC02Fixture::exercise"
+    ],
+    "steps": [
+      {
+        "label": "call1",
+        "required": [
+          "closeRequest"
+        ],
+        "absent": [
+          "generateCandidate",
+          "save"
+        ],
+        "expected": {
+          "id": "R1",
+          "recipient": "engineer",
+          "outcome": "unavailableRevision",
+          "details": [
+            "missing"
+          ],
+          "hasPlan": false,
+          "closed": true,
+          "revision": "missing"
+        },
+        "lists": [
+          "details"
+        ]
+      },
+      {
+        "label": "call2",
+        "required": [
+          "refuseContinuation"
+        ],
+        "absent": [
+          "build",
+          "save"
+        ],
+        "expected": {
+          "id": "R1",
+          "recipient": "engineer",
+          "outcome": "refused",
+          "details": [],
+          "hasPlan": false
+        },
+        "lists": [
+          "details"
+        ]
+      },
+      {
+        "label": "call3",
+        "required": [
+          "generateCandidate",
+          "saveCandidate",
+          "returnSavedPlan"
+        ],
+        "absent": [],
+        "expected": {
+          "id": "R3",
+          "recipient": "engineer",
+          "outcome": "plan",
+          "details": [],
+          "hasPlan": true,
+          "closed": true,
+          "revision": "new",
+          "tasks": null,
+          "observableOutcome": null,
+          "actions": null,
+          "components": null,
+          "interfaces": null,
+          "verificationCases": null,
+          "gapNotes": null,
+          "prerequisites": null,
+          "reportPrerequisites": null,
+          "reviewPrerequisites": null,
+          "usedRules": null,
+          "savedSame": true
+        },
+        "lists": [
+          "details",
+          "tasks",
+          "observableOutcome",
+          "actions",
+          "components",
+          "interfaces",
+          "verificationCases",
+          "gapNotes",
+          "prerequisites",
+          "reportPrerequisites",
+          "reviewPrerequisites",
+          "usedRules"
+        ]
+      }
+    ],
+    "kind": "check_terminal",
+    "ordered": [
+      "Base",
+      "Common",
+      "Shared",
+      "Report"
+    ],
+    "file": "4.sysml"
+  },
+  {
+    "name": "R01/11 Report, DeclaredA terminal response and fresh request",
+    "flags": [
+      "-trace",
+      "-action",
+      "UC02Fixture::exercise"
+    ],
+    "steps": [
+      {
+        "label": "call1",
+        "required": [
+          "assessGaps",
+          "replyBlockingGaps",
+          "closeRequest"
+        ],
+        "absent": [
+          "generateCandidate",
+          "save"
+        ],
+        "expected": {
+          "id": "R1",
+          "recipient": "engineer",
+          "outcome": "blockingModelGap",
+          "details": [
+            "Cannot determine a valid prerequisite order for the selected tasks"
+          ],
+          "hasPlan": false,
+          "closed": true,
+          "revision": "old"
+        },
+        "lists": [
+          "details"
+        ]
+      },
+      {
+        "label": "call2",
+        "required": [
+          "refuseContinuation"
+        ],
+        "absent": [
+          "build",
+          "save"
+        ],
+        "expected": {
+          "id": "R1",
+          "recipient": "engineer",
+          "outcome": "refused",
+          "details": [],
+          "hasPlan": false
+        },
+        "lists": [
+          "details"
+        ]
+      },
+      {
+        "label": "call3",
+        "required": [
+          "generateCandidate",
+          "saveCandidate",
+          "returnSavedPlan"
+        ],
+        "absent": [],
+        "expected": {
+          "id": "R3",
+          "recipient": "engineer",
+          "outcome": "plan",
+          "details": [],
+          "hasPlan": true,
+          "closed": true,
+          "revision": "new",
+          "tasks": null,
+          "observableOutcome": null,
+          "actions": null,
+          "components": null,
+          "interfaces": null,
+          "verificationCases": null,
+          "gapNotes": null,
+          "prerequisites": null,
+          "reportPrerequisites": null,
+          "reviewPrerequisites": null,
+          "usedRules": null,
+          "savedSame": true
+        },
+        "lists": [
+          "details",
+          "tasks",
+          "observableOutcome",
+          "actions",
+          "components",
+          "interfaces",
+          "verificationCases",
+          "gapNotes",
+          "prerequisites",
+          "reportPrerequisites",
+          "reviewPrerequisites",
+          "usedRules"
+        ]
+      }
+    ],
+    "kind": "check_terminal",
+    "ordered": [
+      "Base",
+      "Common",
+      "DeclaredB",
+      "DeclaredA",
+      "Shared",
+      "Report"
+    ],
+    "file": "5.sysml"
+  },
+  {
+    "name": "R01/11 RuleHead terminal response and fresh request",
+    "flags": [
+      "-trace",
+      "-action",
+      "UC02Fixture::exercise"
+    ],
+    "steps": [
+      {
+        "label": "call1",
+        "required": [
+          "assessGaps",
+          "replyBlockingGaps",
+          "closeRequest"
+        ],
+        "absent": [
+          "generateCandidate",
+          "save"
+        ],
+        "expected": {
+          "id": "R1",
+          "recipient": "engineer",
+          "outcome": "blockingModelGap",
+          "details": [
+            "Cannot determine a valid prerequisite order for the selected tasks"
+          ],
+          "hasPlan": false,
+          "closed": true,
+          "revision": "old"
+        },
+        "lists": [
+          "details"
+        ]
+      },
+      {
+        "label": "call2",
+        "required": [
+          "refuseContinuation"
+        ],
+        "absent": [
+          "build",
+          "save"
+        ],
+        "expected": {
+          "id": "R1",
+          "recipient": "engineer",
+          "outcome": "refused",
+          "details": [],
+          "hasPlan": false
+        },
+        "lists": [
+          "details"
+        ]
+      },
+      {
+        "label": "call3",
+        "required": [
+          "generateCandidate",
+          "saveCandidate",
+          "returnSavedPlan"
+        ],
+        "absent": [],
+        "expected": {
+          "id": "R3",
+          "recipient": "engineer",
+          "outcome": "plan",
+          "details": [],
+          "hasPlan": true,
+          "closed": true,
+          "revision": "new",
+          "tasks": null,
+          "observableOutcome": null,
+          "actions": null,
+          "components": null,
+          "interfaces": null,
+          "verificationCases": null,
+          "gapNotes": null,
+          "prerequisites": null,
+          "reportPrerequisites": null,
+          "reviewPrerequisites": null,
+          "usedRules": null,
+          "savedSame": true
+        },
+        "lists": [
+          "details",
+          "tasks",
+          "observableOutcome",
+          "actions",
+          "components",
+          "interfaces",
+          "verificationCases",
+          "gapNotes",
+          "prerequisites",
+          "reportPrerequisites",
+          "reviewPrerequisites",
+          "usedRules"
+        ]
+      }
+    ],
+    "kind": "check_terminal",
+    "ordered": [
+      "RuleTail",
+      "RuleHead"
+    ],
+    "file": "6.sysml"
+  },
+  {
+    "name": "R01/11 BadOrder terminal response and fresh request",
+    "flags": [
+      "-trace",
+      "-action",
+      "UC02Fixture::exercise"
+    ],
+    "steps": [
+      {
+        "label": "call1",
+        "required": [
+          "assessGaps",
+          "replyBlockingGaps",
+          "closeRequest"
+        ],
+        "absent": [
+          "generateCandidate",
+          "save"
+        ],
+        "expected": {
+          "id": "R1",
+          "recipient": "engineer",
+          "outcome": "blockingModelGap",
+          "details": [
+            "BadOrder has indeterminate prerequisite order"
+          ],
+          "hasPlan": false,
+          "closed": true,
+          "revision": "old"
+        },
+        "lists": [
+          "details"
+        ]
+      },
+      {
+        "label": "call2",
+        "required": [
+          "refuseContinuation"
+        ],
+        "absent": [
+          "build",
+          "save"
+        ],
+        "expected": {
+          "id": "R1",
+          "recipient": "engineer",
+          "outcome": "refused",
+          "details": [],
+          "hasPlan": false
+        },
+        "lists": [
+          "details"
+        ]
+      },
+      {
+        "label": "call3",
+        "required": [
+          "generateCandidate",
+          "saveCandidate",
+          "returnSavedPlan"
+        ],
+        "absent": [],
+        "expected": {
+          "id": "R3",
+          "recipient": "engineer",
+          "outcome": "plan",
+          "details": [],
+          "hasPlan": true,
+          "closed": true,
+          "revision": "new",
+          "tasks": null,
+          "observableOutcome": null,
+          "actions": null,
+          "components": null,
+          "interfaces": null,
+          "verificationCases": null,
+          "gapNotes": null,
+          "prerequisites": null,
+          "reportPrerequisites": null,
+          "reviewPrerequisites": null,
+          "usedRules": null,
+          "savedSame": true
+        },
+        "lists": [
+          "details",
+          "tasks",
+          "observableOutcome",
+          "actions",
+          "components",
+          "interfaces",
+          "verificationCases",
+          "gapNotes",
+          "prerequisites",
+          "reportPrerequisites",
+          "reviewPrerequisites",
+          "usedRules"
+        ]
+      }
+    ],
+    "kind": "check_terminal",
+    "ordered": [
+      "BadOrder"
+    ],
+    "file": "7.sysml"
+  },
+  {
+    "name": "R01/11 NoOutcome terminal response and fresh request",
+    "flags": [
+      "-trace",
+      "-action",
+      "UC02Fixture::exercise"
+    ],
+    "steps": [
+      {
+        "label": "call1",
+        "required": [
+          "assessGaps",
+          "replyBlockingGaps",
+          "closeRequest"
+        ],
+        "absent": [
+          "generateCandidate",
+          "save"
+        ],
+        "expected": {
+          "id": "R1",
+          "recipient": "engineer",
+          "outcome": "blockingModelGap",
+          "details": [
+            "NoOutcome lacks an observable outcome"
+          ],
+          "hasPlan": false,
+          "closed": true,
+          "revision": "old"
+        },
+        "lists": [
+          "details"
+        ]
+      },
+      {
+        "label": "call2",
+        "required": [
+          "refuseContinuation"
+        ],
+        "absent": [
+          "build",
+          "save"
+        ],
+        "expected": {
+          "id": "R1",
+          "recipient": "engineer",
+          "outcome": "refused",
+          "details": [],
+          "hasPlan": false
+        },
+        "lists": [
+          "details"
+        ]
+      },
+      {
+        "label": "call3",
+        "required": [
+          "generateCandidate",
+          "saveCandidate",
+          "returnSavedPlan"
+        ],
+        "absent": [],
+        "expected": {
+          "id": "R3",
+          "recipient": "engineer",
+          "outcome": "plan",
+          "details": [],
+          "hasPlan": true,
+          "closed": true,
+          "revision": "new",
+          "tasks": null,
+          "observableOutcome": null,
+          "actions": null,
+          "components": null,
+          "interfaces": null,
+          "verificationCases": null,
+          "gapNotes": null,
+          "prerequisites": null,
+          "reportPrerequisites": null,
+          "reviewPrerequisites": null,
+          "usedRules": null,
+          "savedSame": true
+        },
+        "lists": [
+          "details",
+          "tasks",
+          "observableOutcome",
+          "actions",
+          "components",
+          "interfaces",
+          "verificationCases",
+          "gapNotes",
+          "prerequisites",
+          "reportPrerequisites",
+          "reviewPrerequisites",
+          "usedRules"
+        ]
+      }
+    ],
+    "kind": "check_terminal",
+    "ordered": [
+      "NoOutcome"
+    ],
+    "file": "8.sysml"
+  },
+  {
+    "name": "Unknown ID, all retry states, refusal recovery and two receivers",
+    "flags": [
+      "-trace",
+      "-schedule",
+      "declared",
+      "-instantiate",
+      "Fixture::r",
+      "-instantiate",
+      "Fixture::s",
+      "-action",
+      "Fixture::drive",
+      "-advance",
+      "12"
+    ],
+    "moves": [
+      "awaitingSubmission -> evaluating",
+      "evaluating -> awaitingSubmission",
+      "awaitingSubmission -> evaluating",
+      "evaluating -> awaitingCorrection",
+      "awaitingCorrection -> evaluating",
+      "evaluating -> awaitingCorrection",
+      "awaitingCorrection -> evaluating",
+      "evaluating -> awaitingRules",
+      "awaitingRules -> evaluating",
+      "evaluating -> awaitingRules",
+      "awaitingRules -> evaluating",
+      "evaluating -> awaitingRules",
+      "awaitingRules -> evaluating",
+      "evaluating -> awaitingSave",
+      "awaitingSubmission -> evaluating",
+      "evaluating -> closed",
+      "awaitingSave -> evaluating",
+      "evaluating -> awaitingSave",
+      "awaitingSave -> evaluating",
+      "evaluating -> closed",
+      "closed -> evaluating",
+      "evaluating -> closed"
+    ],
+    "saves": 3,
+    "returns": 2,
+    "count": 97,
+    "file": "9.sysml"
+  },
+  {
+    "name": "Queued save retries, first A",
+    "flags": [
+      "-trace",
+      "-schedule",
+      "declared",
+      "-instantiate",
+      "Fixture::r",
+      "-action",
+      "Fixture::drive",
+      "-advance",
+      "3"
+    ],
+    "moves": [
+      "awaitingSubmission -> evaluating",
+      "evaluating -> awaitingSave",
+      "awaitingSave -> evaluating",
+      "evaluating -> closed",
+      "closed -> evaluating",
+      "evaluating -> closed"
+    ],
+    "saves": 2,
+    "returns": 1,
+    "count": 20,
+    "file": "10.sysml"
+  },
+  {
+    "name": "Queued save retries, first B",
+    "flags": [
+      "-trace",
+      "-schedule",
+      "declared",
+      "-instantiate",
+      "Fixture::r",
+      "-action",
+      "Fixture::drive",
+      "-advance",
+      "3"
+    ],
+    "moves": [
+      "awaitingSubmission -> evaluating",
+      "evaluating -> awaitingSave",
+      "awaitingSave -> evaluating",
+      "evaluating -> closed",
+      "closed -> evaluating",
+      "evaluating -> closed"
+    ],
+    "saves": 2,
+    "returns": 1,
+    "count": 20,
+    "file": "11.sysml"
+  },
+  {
+    "name": "Report unavailableRevision",
+    "flags": [
+      "-trace",
+      "-schedule",
+      "declared",
+      "-instantiate",
+      "Fixture::r",
+      "-action",
+      "Fixture::drive",
+      "-advance",
+      "3"
+    ],
+    "moves": [
+      "awaitingSubmission -> evaluating",
+      "evaluating -> closed",
+      "closed -> evaluating",
+      "evaluating -> closed"
+    ],
+    "saves": 0,
+    "returns": 0,
+    "count": 20,
+    "file": "12.sysml"
+  },
+  {
+    "name": "Report, DeclaredA blockingModelGap",
+    "flags": [
+      "-trace",
+      "-schedule",
+      "declared",
+      "-instantiate",
+      "Fixture::r",
+      "-action",
+      "Fixture::drive",
+      "-advance",
+      "3"
+    ],
+    "moves": [
+      "awaitingSubmission -> evaluating",
+      "evaluating -> closed",
+      "closed -> evaluating",
+      "evaluating -> closed"
+    ],
+    "saves": 0,
+    "returns": 0,
+    "count": 20,
+    "file": "13.sysml"
+  },
+  {
+    "name": "RuleHead blockingModelGap",
+    "flags": [
+      "-trace",
+      "-schedule",
+      "declared",
+      "-instantiate",
+      "Fixture::r",
+      "-action",
+      "Fixture::drive",
+      "-advance",
+      "3"
+    ],
+    "moves": [
+      "awaitingSubmission -> evaluating",
+      "evaluating -> closed",
+      "closed -> evaluating",
+      "evaluating -> closed"
+    ],
+    "saves": 0,
+    "returns": 0,
+    "count": 20,
+    "file": "14.sysml"
+  },
+  {
+    "name": "BadOrder blockingModelGap",
+    "flags": [
+      "-trace",
+      "-schedule",
+      "declared",
+      "-instantiate",
+      "Fixture::r",
+      "-action",
+      "Fixture::drive",
+      "-advance",
+      "3"
+    ],
+    "moves": [
+      "awaitingSubmission -> evaluating",
+      "evaluating -> closed",
+      "closed -> evaluating",
+      "evaluating -> closed"
+    ],
+    "saves": 0,
+    "returns": 0,
+    "count": 20,
+    "file": "15.sysml"
+  },
+  {
+    "name": "NoOutcome blockingModelGap",
+    "flags": [
+      "-trace",
+      "-schedule",
+      "declared",
+      "-instantiate",
+      "Fixture::r",
+      "-action",
+      "Fixture::drive",
+      "-advance",
+      "3"
+    ],
+    "moves": [
+      "awaitingSubmission -> evaluating",
+      "evaluating -> closed",
+      "closed -> evaluating",
+      "evaluating -> closed"
+    ],
+    "saves": 0,
+    "returns": 0,
+    "count": 20,
+    "file": "16.sysml"
+  }
+]

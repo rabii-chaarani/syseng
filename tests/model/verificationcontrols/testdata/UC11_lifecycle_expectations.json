@@ -1,0 +1,716 @@
+{
+  "forward": [
+    {
+      "name": "submission0",
+      "terminal": "returnedComplete",
+      "actions": [
+        "resolvePaths",
+        "assessUpdates",
+        "assessRuns",
+        "returnSelections"
+      ],
+      "values": {
+        "uIds": [
+          "both",
+          "update"
+        ],
+        "u": [
+          "both:other",
+          "both:removed",
+          "update:deleted API"
+        ],
+        "rIds": [
+          "both",
+          "run"
+        ],
+        "r": [
+          "both:deleted API",
+          "run:removed"
+        ],
+        "unresolved": [],
+        "updateGaps": [],
+        "runGaps": [],
+        "emptyUpdates": [
+          "empty"
+        ],
+        "emptyRuns": [
+          "empty",
+          "other"
+        ],
+        "partialUpdates": false,
+        "partialRuns": false
+      }
+    },
+    {
+      "name": "submission1",
+      "terminal": "returnedPartial",
+      "actions": [
+        "resolvePaths",
+        "assessUpdates",
+        "assessRuns",
+        "returnSelections"
+      ],
+      "values": {
+        "uIds": [],
+        "u": [],
+        "rIds": [
+          "new"
+        ],
+        "r": [
+          "new:replacement"
+        ],
+        "unresolved": [
+          "other:path unresolved"
+        ],
+        "updateGaps": [],
+        "runGaps": [],
+        "emptyUpdates": [
+          "empty",
+          "removed"
+        ],
+        "emptyRuns": [
+          "empty"
+        ],
+        "partialUpdates": true,
+        "partialRuns": true
+      }
+    },
+    {
+      "name": "submission2",
+      "terminal": "returnedComplete",
+      "actions": [
+        "resolvePaths",
+        "assessUpdates",
+        "assessRuns",
+        "returnSelections"
+      ],
+      "values": {
+        "uIds": [
+          "both"
+        ],
+        "u": [
+          "both:other"
+        ],
+        "rIds": [],
+        "r": [],
+        "unresolved": [],
+        "updateGaps": [],
+        "runGaps": [],
+        "emptyUpdates": [],
+        "emptyRuns": [
+          "other"
+        ],
+        "partialUpdates": false,
+        "partialRuns": false
+      }
+    },
+    {
+      "name": "submission3",
+      "terminal": "returnedPartial",
+      "actions": [
+        "resolvePaths",
+        "assessUpdates",
+        "assessRuns",
+        "returnSelections"
+      ],
+      "values": {
+        "uIds": [
+          "both"
+        ],
+        "u": [
+          "both:removed"
+        ],
+        "rIds": [
+          "run"
+        ],
+        "r": [
+          "run:removed"
+        ],
+        "unresolved": [],
+        "updateGaps": [
+          "removed:missing update evidence"
+        ],
+        "runGaps": [],
+        "emptyUpdates": [
+          "empty"
+        ],
+        "emptyRuns": [
+          "empty"
+        ],
+        "partialUpdates": true,
+        "partialRuns": false
+      }
+    },
+    {
+      "name": "submission4",
+      "terminal": "returnedPartial",
+      "actions": [
+        "resolvePaths",
+        "assessUpdates",
+        "assessRuns",
+        "returnSelections"
+      ],
+      "values": {
+        "uIds": [],
+        "u": [],
+        "rIds": [
+          "run"
+        ],
+        "r": [
+          "run:removed"
+        ],
+        "unresolved": [],
+        "updateGaps": [],
+        "runGaps": [
+          "removed:run evidence timeout"
+        ],
+        "emptyUpdates": [
+          "empty",
+          "removed"
+        ],
+        "emptyRuns": [
+          "empty"
+        ],
+        "partialUpdates": false,
+        "partialRuns": true
+      }
+    },
+    {
+      "name": "submission5",
+      "terminal": "returnedPartial",
+      "actions": [
+        "resolvePaths",
+        "assessUpdates",
+        "assessRuns",
+        "returnSelections"
+      ],
+      "values": {
+        "uIds": [
+          "both"
+        ],
+        "u": [
+          "both:removed"
+        ],
+        "rIds": [
+          "run"
+        ],
+        "r": [
+          "run:removed"
+        ],
+        "unresolved": [
+          "lost:path timeout"
+        ],
+        "updateGaps": [
+          "removed:missing update evidence"
+        ],
+        "runGaps": [],
+        "emptyUpdates": [
+          "empty"
+        ],
+        "emptyRuns": [
+          "empty"
+        ],
+        "partialUpdates": true,
+        "partialRuns": true
+      }
+    },
+    {
+      "name": "submission6",
+      "terminal": "returnedPartial",
+      "actions": [
+        "resolvePaths",
+        "assessUpdates",
+        "assessRuns",
+        "returnSelections"
+      ],
+      "values": {
+        "uIds": [],
+        "u": [],
+        "rIds": [],
+        "r": [],
+        "unresolved": [
+          "removed:state unavailable"
+        ],
+        "updateGaps": [],
+        "runGaps": [],
+        "emptyUpdates": [],
+        "emptyRuns": [],
+        "partialUpdates": true,
+        "partialRuns": true
+      }
+    },
+    {
+      "name": "submission7",
+      "terminal": "returnedComplete",
+      "actions": [
+        "resolvePaths",
+        "assessUpdates",
+        "assessRuns",
+        "returnSelections"
+      ],
+      "values": {
+        "uIds": [],
+        "u": [],
+        "rIds": [
+          "new"
+        ],
+        "r": [
+          "new:replacement"
+        ],
+        "unresolved": [],
+        "updateGaps": [],
+        "runGaps": [],
+        "emptyUpdates": [
+          "removed"
+        ],
+        "emptyRuns": [],
+        "partialUpdates": false,
+        "partialRuns": false
+      }
+    },
+    {
+      "name": "submission8",
+      "terminal": "returnedComplete",
+      "actions": [
+        "resolvePaths",
+        "assessUpdates",
+        "assessRuns",
+        "returnSelections"
+      ],
+      "values": {
+        "uIds": [],
+        "u": [],
+        "rIds": [],
+        "r": [],
+        "unresolved": [],
+        "updateGaps": [],
+        "runGaps": [],
+        "emptyUpdates": [],
+        "emptyRuns": [],
+        "partialUpdates": false,
+        "partialRuns": false
+      }
+    },
+    {
+      "name": "submission9",
+      "terminal": "returnedComplete",
+      "actions": [
+        "resolvePaths",
+        "assessUpdates",
+        "assessRuns",
+        "returnSelections"
+      ],
+      "values": {
+        "uIds": [],
+        "u": [],
+        "rIds": [],
+        "r": [],
+        "unresolved": [],
+        "updateGaps": [],
+        "runGaps": [],
+        "emptyUpdates": [],
+        "emptyRuns": [],
+        "partialUpdates": false,
+        "partialRuns": false
+      }
+    },
+    {
+      "name": "submission10",
+      "terminal": "returnedComplete",
+      "actions": [
+        "resolvePaths",
+        "assessUpdates",
+        "assessRuns",
+        "returnSelections"
+      ],
+      "values": {
+        "uIds": [
+          "both",
+          "update"
+        ],
+        "u": [
+          "both:other",
+          "both:removed",
+          "update:deleted API"
+        ],
+        "rIds": [
+          "both",
+          "run"
+        ],
+        "r": [
+          "both:deleted API",
+          "run:removed"
+        ],
+        "unresolved": [],
+        "updateGaps": [],
+        "runGaps": [],
+        "emptyUpdates": [
+          "empty"
+        ],
+        "emptyRuns": [
+          "empty",
+          "other"
+        ],
+        "partialUpdates": false,
+        "partialRuns": false
+      }
+    }
+  ],
+  "reverse": [
+    {
+      "name": "submission0",
+      "terminal": "returnedComplete",
+      "actions": [
+        "resolvePaths",
+        "assessUpdates",
+        "assessRuns",
+        "returnSelections"
+      ],
+      "values": {
+        "uIds": [
+          "both",
+          "update"
+        ],
+        "u": [
+          "both:other",
+          "both:removed",
+          "update:deleted API"
+        ],
+        "rIds": [
+          "both",
+          "run"
+        ],
+        "r": [
+          "both:deleted API",
+          "run:removed"
+        ],
+        "unresolved": [],
+        "updateGaps": [],
+        "runGaps": [],
+        "emptyUpdates": [
+          "empty"
+        ],
+        "emptyRuns": [
+          "empty",
+          "other"
+        ],
+        "partialUpdates": false,
+        "partialRuns": false
+      }
+    },
+    {
+      "name": "submission1",
+      "terminal": "returnedComplete",
+      "actions": [
+        "resolvePaths",
+        "assessUpdates",
+        "assessRuns",
+        "returnSelections"
+      ],
+      "values": {
+        "uIds": [],
+        "u": [],
+        "rIds": [],
+        "r": [],
+        "unresolved": [],
+        "updateGaps": [],
+        "runGaps": [],
+        "emptyUpdates": [],
+        "emptyRuns": [],
+        "partialUpdates": false,
+        "partialRuns": false
+      }
+    },
+    {
+      "name": "submission2",
+      "terminal": "returnedComplete",
+      "actions": [
+        "resolvePaths",
+        "assessUpdates",
+        "assessRuns",
+        "returnSelections"
+      ],
+      "values": {
+        "uIds": [],
+        "u": [],
+        "rIds": [],
+        "r": [],
+        "unresolved": [],
+        "updateGaps": [],
+        "runGaps": [],
+        "emptyUpdates": [],
+        "emptyRuns": [],
+        "partialUpdates": false,
+        "partialRuns": false
+      }
+    },
+    {
+      "name": "submission3",
+      "terminal": "returnedComplete",
+      "actions": [
+        "resolvePaths",
+        "assessUpdates",
+        "assessRuns",
+        "returnSelections"
+      ],
+      "values": {
+        "uIds": [],
+        "u": [],
+        "rIds": [
+          "new"
+        ],
+        "r": [
+          "new:replacement"
+        ],
+        "unresolved": [],
+        "updateGaps": [],
+        "runGaps": [],
+        "emptyUpdates": [
+          "removed"
+        ],
+        "emptyRuns": [],
+        "partialUpdates": false,
+        "partialRuns": false
+      }
+    },
+    {
+      "name": "submission4",
+      "terminal": "returnedPartial",
+      "actions": [
+        "resolvePaths",
+        "assessUpdates",
+        "assessRuns",
+        "returnSelections"
+      ],
+      "values": {
+        "uIds": [],
+        "u": [],
+        "rIds": [],
+        "r": [],
+        "unresolved": [
+          "removed:state unavailable"
+        ],
+        "updateGaps": [],
+        "runGaps": [],
+        "emptyUpdates": [],
+        "emptyRuns": [],
+        "partialUpdates": true,
+        "partialRuns": true
+      }
+    },
+    {
+      "name": "submission5",
+      "terminal": "returnedPartial",
+      "actions": [
+        "resolvePaths",
+        "assessUpdates",
+        "assessRuns",
+        "returnSelections"
+      ],
+      "values": {
+        "uIds": [
+          "both"
+        ],
+        "u": [
+          "both:removed"
+        ],
+        "rIds": [
+          "run"
+        ],
+        "r": [
+          "run:removed"
+        ],
+        "unresolved": [
+          "lost:path timeout"
+        ],
+        "updateGaps": [
+          "removed:missing update evidence"
+        ],
+        "runGaps": [],
+        "emptyUpdates": [
+          "empty"
+        ],
+        "emptyRuns": [
+          "empty"
+        ],
+        "partialUpdates": true,
+        "partialRuns": true
+      }
+    },
+    {
+      "name": "submission6",
+      "terminal": "returnedPartial",
+      "actions": [
+        "resolvePaths",
+        "assessUpdates",
+        "assessRuns",
+        "returnSelections"
+      ],
+      "values": {
+        "uIds": [],
+        "u": [],
+        "rIds": [
+          "run"
+        ],
+        "r": [
+          "run:removed"
+        ],
+        "unresolved": [],
+        "updateGaps": [],
+        "runGaps": [
+          "removed:run evidence timeout"
+        ],
+        "emptyUpdates": [
+          "empty",
+          "removed"
+        ],
+        "emptyRuns": [
+          "empty"
+        ],
+        "partialUpdates": false,
+        "partialRuns": true
+      }
+    },
+    {
+      "name": "submission7",
+      "terminal": "returnedPartial",
+      "actions": [
+        "resolvePaths",
+        "assessUpdates",
+        "assessRuns",
+        "returnSelections"
+      ],
+      "values": {
+        "uIds": [
+          "both"
+        ],
+        "u": [
+          "both:removed"
+        ],
+        "rIds": [
+          "run"
+        ],
+        "r": [
+          "run:removed"
+        ],
+        "unresolved": [],
+        "updateGaps": [
+          "removed:missing update evidence"
+        ],
+        "runGaps": [],
+        "emptyUpdates": [
+          "empty"
+        ],
+        "emptyRuns": [
+          "empty"
+        ],
+        "partialUpdates": true,
+        "partialRuns": false
+      }
+    },
+    {
+      "name": "submission8",
+      "terminal": "returnedComplete",
+      "actions": [
+        "resolvePaths",
+        "assessUpdates",
+        "assessRuns",
+        "returnSelections"
+      ],
+      "values": {
+        "uIds": [
+          "both"
+        ],
+        "u": [
+          "both:other"
+        ],
+        "rIds": [],
+        "r": [],
+        "unresolved": [],
+        "updateGaps": [],
+        "runGaps": [],
+        "emptyUpdates": [],
+        "emptyRuns": [
+          "other"
+        ],
+        "partialUpdates": false,
+        "partialRuns": false
+      }
+    },
+    {
+      "name": "submission9",
+      "terminal": "returnedPartial",
+      "actions": [
+        "resolvePaths",
+        "assessUpdates",
+        "assessRuns",
+        "returnSelections"
+      ],
+      "values": {
+        "uIds": [],
+        "u": [],
+        "rIds": [
+          "new"
+        ],
+        "r": [
+          "new:replacement"
+        ],
+        "unresolved": [
+          "other:path unresolved"
+        ],
+        "updateGaps": [],
+        "runGaps": [],
+        "emptyUpdates": [
+          "empty",
+          "removed"
+        ],
+        "emptyRuns": [
+          "empty"
+        ],
+        "partialUpdates": true,
+        "partialRuns": true
+      }
+    },
+    {
+      "name": "submission10",
+      "terminal": "returnedComplete",
+      "actions": [
+        "resolvePaths",
+        "assessUpdates",
+        "assessRuns",
+        "returnSelections"
+      ],
+      "values": {
+        "uIds": [
+          "both",
+          "update"
+        ],
+        "u": [
+          "both:other",
+          "both:removed",
+          "update:deleted API"
+        ],
+        "rIds": [
+          "both",
+          "run"
+        ],
+        "r": [
+          "both:deleted API",
+          "run:removed"
+        ],
+        "unresolved": [],
+        "updateGaps": [],
+        "runGaps": [],
+        "emptyUpdates": [
+          "empty"
+        ],
+        "emptyRuns": [
+          "empty",
+          "other"
+        ],
+        "partialUpdates": false,
+        "partialRuns": false
+      }
+    }
+  ]
+}

@@ -1,0 +1,213 @@
+[
+  {
+    "name": "multipleBlockers",
+    "path": [
+      "readModel",
+      "reportUnreadable"
+    ],
+    "pins": {
+      "reason": [
+        "cannot read M"
+      ],
+      "hasEvidence": false,
+      "actions": [],
+      "states": [],
+      "outputs": []
+    }
+  },
+  {
+    "name": "unreadable",
+    "path": [
+      "readModel",
+      "reportUnreadable"
+    ],
+    "pins": {
+      "reason": [
+        "cannot read M"
+      ],
+      "hasEvidence": false,
+      "actions": [],
+      "states": [],
+      "outputs": []
+    }
+  },
+  {
+    "name": "unresolved",
+    "path": [
+      "readModel",
+      "resolveSelection",
+      "reportSelection"
+    ],
+    "pins": {
+      "reason": [
+        "no scenario S"
+      ],
+      "hasEvidence": false,
+      "actions": [],
+      "states": [],
+      "outputs": []
+    }
+  },
+  {
+    "name": "missingInput",
+    "path": [
+      "readModel",
+      "resolveSelection",
+      "checkInputs",
+      "reportMissingInput"
+    ],
+    "pins": {
+      "reason": [
+        "missing input speed"
+      ],
+      "hasEvidence": false,
+      "actions": [],
+      "states": [],
+      "outputs": []
+    }
+  },
+  {
+    "name": "missingBehaviour",
+    "path": [
+      "readModel",
+      "resolveSelection",
+      "checkInputs",
+      "checkStartBehaviour",
+      "reportMissingBehaviour"
+    ],
+    "pins": {
+      "reason": [
+        "missing start action"
+      ],
+      "hasEvidence": false,
+      "actions": [],
+      "states": [],
+      "outputs": []
+    }
+  },
+  {
+    "name": "fast",
+    "path": [
+      "readModel",
+      "resolveSelection",
+      "checkInputs",
+      "checkStartBehaviour",
+      "runScenario",
+      "returnCompleted"
+    ],
+    "pins": {
+      "reason": [],
+      "hasEvidence": true,
+      "actions": [
+        "begin",
+        "finish"
+      ],
+      "states": [
+        "entered M::S fast"
+      ],
+      "outputs": [
+        "M fast"
+      ]
+    }
+  },
+  {
+    "name": "slow",
+    "path": [
+      "readModel",
+      "resolveSelection",
+      "checkInputs",
+      "checkStartBehaviour",
+      "runScenario",
+      "returnCompleted"
+    ],
+    "pins": {
+      "reason": [],
+      "hasEvidence": true,
+      "actions": [
+        "begin",
+        "sample",
+        "sample",
+        "finish"
+      ],
+      "states": [
+        "entered M::S slow"
+      ],
+      "outputs": [
+        "M slow"
+      ]
+    }
+  },
+  {
+    "name": "missingLater",
+    "path": [
+      "readModel",
+      "resolveSelection",
+      "checkInputs",
+      "checkStartBehaviour",
+      "runScenario",
+      "reportInterruption"
+    ],
+    "pins": {
+      "reason": [
+        "missing downstream behaviour"
+      ],
+      "hasEvidence": true,
+      "actions": [
+        "begin"
+      ],
+      "states": [
+        "entered M::S missingLater"
+      ],
+      "outputs": [
+        "M missingLater"
+      ]
+    }
+  },
+  {
+    "name": "timedOut",
+    "path": [
+      "readModel",
+      "resolveSelection",
+      "checkInputs",
+      "checkStartBehaviour",
+      "runScenario",
+      "reportInterruption"
+    ],
+    "pins": {
+      "reason": [
+        "timer interrupted execution"
+      ],
+      "hasEvidence": true,
+      "actions": [
+        "begin",
+        "sample"
+      ],
+      "states": [
+        "entered M::S timedOut"
+      ],
+      "outputs": [
+        "M timedOut"
+      ]
+    }
+  },
+  {
+    "name": "immediateStop",
+    "path": [
+      "readModel",
+      "resolveSelection",
+      "checkInputs",
+      "checkStartBehaviour",
+      "runScenario",
+      "reportInterruption"
+    ],
+    "pins": {
+      "reason": [
+        "execution interrupted at start"
+      ],
+      "hasEvidence": true,
+      "actions": [],
+      "states": [],
+      "outputs": []
+    }
+  }
+]
