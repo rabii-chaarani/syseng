@@ -18,6 +18,7 @@ import (
 type pin struct{ Name, Value string }
 type check struct {
 	Subject, Status string
+	Lines           []string
 	Values          []pin
 }
 type report struct {
@@ -28,6 +29,11 @@ type report struct {
 
 func run(t *testing.T, source string, flags ...string) (report, int) {
 	t.Helper()
+	return execute(t, source, flags, nil)
+}
+
+func execute(t *testing.T, source string, flags, extra []string) (report, int) {
+	t.Helper()
 	model, err := filepath.Abs("../../../model")
 	if err != nil {
 		t.Fatal(err)
@@ -35,7 +41,11 @@ func run(t *testing.T, source string, flags ...string) (report, int) {
 	args := append([]string{"-no-record-cache", "-warnings-as-errors", "-format", "json"}, flags...)
 	ctx, cancel := context.WithTimeout(t.Context(), time.Minute)
 	defer cancel()
-	cmd := exec.CommandContext(ctx, "sysml", append(args, model, "-")...)
+	args = append(args, model)
+	for _, input := range extra {
+		args = append(args, filepath.Join(filepath.Dir(model), "tests/model", input))
+	}
+	cmd := exec.CommandContext(ctx, "sysml", append(args, "-")...)
 	cmd.Stdin = strings.NewReader(source)
 	var stderr bytes.Buffer
 	cmd.Stderr = &stderr

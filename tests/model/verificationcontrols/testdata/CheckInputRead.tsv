@@ -1,0 +1,13 @@
+true	@durableRequest, @currentRecord, true, true, "record-bytes"
+false	@durableRequest, @oldRecord, true, true, "record-bytes"
+false	@durableRequest, @changedRecordPin, true, true, "record-bytes"
+false	@durableRequest, @currentRecord, true, true, "changed-bytes"
+false	@durableRequest, @currentRecord, false, true, "record-bytes"
+false	@durableRequest, @currentRecord, true, false, "record-bytes"
+true	@durableRequest, @verifiedMissing, true, true, ()
+false	@durableRequest, @noAcceptedPhase, true, true, "record-bytes"
+true	@ruleRead, @realRules, true, true, "rule-bytes"
+false	@ruleRead, @substitutedRules, true, true, "rule-bytes"
+false	@revisionWithoutKey, @keylessRevision, true, true, "revision-bytes"
+false	@legacyRead, @unpinnedCorrection, true, true, "record-bytes"
+true	@legacyRead, @legacySaveRetry, true, true, "record-bytes"

@@ -1,32 +1,4 @@
-"""Run the UC05 Stage 7 scope and exchange controls with modeled receipts."""
-import json
-from pathlib import Path
-
-from check_uc01_workflow import invoke
-
-ROOT = Path(__file__).resolve().parents[2]
-
-
-def main():
-    expectations = {
-        "validModel": True,
-        "unrelatedEntry": False,
-        "unrelatedModelSnapshot": False,
-        "unrelatedInvocation": False,
-        "unrelatedRequest": False,
-        "consumedRequest": False,
-        "missingModel": False,
-        "validReadFailure": True,
-        "unrelatedReadFailure": False,
-        "contradictoryModel": False,
-        "validModule": True,
-        "unrelatedModuleSnapshot": False,
-        "unrelatedPackageDirectory": False,
-        "missingModule": False,
-        "verifiedModuleGap": True,
-        "contradictoryModule": False,
-    }
-    source = """package UC05AuthorityTrace {
+package UC05AuthorityTrace {
         private import ScalarValues::*;
         private import SysengWorkflowContracts::*;
         private import SysengModelEvidenceInterface::*;
@@ -51,7 +23,22 @@ def main():
                 status = GoModuleStatus::unavailable, gap = "module missing");
             item badModule : GoModuleObservation = new GoModuleObservation(packageDirectory = "modules/core/logic",
                 status = GoModuleStatus::resolved, root = "modules/core", modulePath = "example.test/uc05", gap = "contradictory");
-            """ + "\n".join(f"out attribute {name} : Boolean;" for name in expectations) + """
+            out attribute validModel : Boolean;
+out attribute unrelatedEntry : Boolean;
+out attribute unrelatedModelSnapshot : Boolean;
+out attribute unrelatedInvocation : Boolean;
+out attribute unrelatedRequest : Boolean;
+out attribute consumedRequest : Boolean;
+out attribute missingModel : Boolean;
+out attribute validReadFailure : Boolean;
+out attribute unrelatedReadFailure : Boolean;
+out attribute contradictoryModel : Boolean;
+out attribute validModule : Boolean;
+out attribute unrelatedModuleSnapshot : Boolean;
+out attribute unrelatedPackageDirectory : Boolean;
+out attribute missingModule : Boolean;
+out attribute verifiedModuleGap : Boolean;
+out attribute contradictoryModule : Boolean;
             first start;
             then action observe {
                 assign validModel := AcceptsSourceGenerationFacts(selected, expected,
@@ -90,12 +77,4 @@ def main():
             }
             then done;
         }
-    }"""
-    report, = invoke("sysml", [ROOT / "model"], ["-action", "UC05AuthorityTrace::check"], source)
-    observed = {p["name"]: json.loads(p["value"]) for p in report["values"] if p["name"] in expectations}
-    assert observed == expectations, (observed, expectations)
-    print(f"{len(expectations)} UC05 provider binding controls passed")
-
-
-if __name__ == "__main__":
-    main()
+    }

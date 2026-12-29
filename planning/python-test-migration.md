@@ -57,3 +57,15 @@ Run the [managed harness](../tests/Syseng/broker/managed/README.md) on Darwin ar
 
 Both owner executables returned 2 for count zero and a Linux target. Both owner runs with CGO_ENABLED=0 and no race flag passed the same 35 events. Race runs require cgo. Use a built binary to observe usage exits since go run maps nonzero exits to 1.
 The original renewal test failed compilation because the lease swap now takes optional N1 metadata. Commit d40b895 passes nil for this fixture's legacy activation table. Both renewal runs used the pinned codebaseGraph Git directory after the fix. These are disposable development controls only.
+
+## Receipt, lifecycle and provider checks
+
+The Go verificationcontrols package also replaces three focused checks. The original and Go runs matched 20 solver invocations and all 234 top-level pins. The TSV rows pair an expected value with the original arguments. Each @ expands to the fixture namespace.
+
+| Former checker | Go test | Assertions |
+| --- | --- | --- |
+| check_uc02_stage7_save_receipts.py | TestUC02Receipts | 124 ordered controls across 10 receipt and authority procedures |
+| check_uc02_trusted_lifecycle.py | TestUC02Receipts/CheckSettlement and TestUC02TrustedLifecycle | 22 settlement results plus 72 state observations, transition multiplicities and ignored events in declared and reverse schedules |
+| check_uc05_source_evidence.py | TestUC05SourceEvidence | 16 Boolean checks for exchange, selection, read failures and module identity |
+
+The Python compiler tests and generator remain active until a separate Go implementation passes quality and integration gates.
