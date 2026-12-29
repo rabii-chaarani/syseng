@@ -169,3 +169,11 @@ Run `go run ./tests/model/projection GENERATED_DIRECTORY` against the contract g
 ## UC05 materialization
 
 The repositoryAdapter Go test binary replaces uc05_materialization_protection_probe.py and the two inline Python Git barriers. On Darwin arm64, set TMPDIR=/private/tmp and SYSENG_ENABLE_MACOS_WORKER=1 with permission for the nested sandbox. Run `go test -count=1 -v ./tests/Syseng/broker/repositoryAdapter -run '^TestUC05(MaterializeModelInput(RejectsRootReplacementDuringBlobRead|ProductionAcceptance|CancellationCleansPartialRoot)|MaterializedInputCloseWaitsForProviderAndDescendant)$'`. The three parity tests passed without skips, both provider JSON reports matched, and the descendant test passed both cleanup outcomes. The 75-second supervisor covers setup and the 60-second child, including process-group cleanup.
+
+## Operation and callback coverage
+
+Run `go test -count=1 ./tests/model/internal/owner ./tests/model/internal/provider`. The full traceability audit runs the real owner jobs and verifies reviewed source digests before granting coverage. The Python and Go paths passed on Darwin arm64, including 38 handwritten operations, 20 UC01 provider sites and 14 UC12 occurrence groups.
+
+- owner_evidence.py and test_owner_evidence.py map to exact pass, coverage block, overlay, source, condition/return, explicit CLI, callback family, identity and input mutation tests. The shared coverage parser retains half-open block bounds and rejects missing or ambiguous counts. Checks on installed inventory and altered generated registrations remain in test_current_gate.py.
+- check_owner_actions.py maps to the 13 test selectors and 38 operation statements in the pinned owner catalog. TestReviewedOperations checks the terminal publication and both scenario retirement causes, invalidation and delivery. TestQualifiedOwnerCredit rejects changed selectors and excludes the legacy impact caller.
+- check_uc12_execution.py and test_uc12_execution.py map to TestReviewedSelection, TestImpactSignature and the real trace and ten mode-specific runs. The four successful routes check exact dispatch and publication counts, including both partial cases. The current gate still checks exact receipt closure.

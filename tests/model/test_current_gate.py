@@ -4,6 +4,7 @@ from contextlib import redirect_stderr
 from io import StringIO
 from pathlib import Path
 import sys
+import json
 from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import patch
@@ -75,15 +76,14 @@ class CurrentGateTest(unittest.TestCase):
 
 class CurrentOwnerCreditTest(unittest.TestCase):
     def setUp(self):
-        import check_owner_actions as owners
-        self.actions = {"a": {"qualifiedName": owners.REPLY + "::settleReply"},
-                        "b": {"qualifiedName": owners.IMPACT},
+        self.actions = {"a": {"qualifiedName": "SysengUC01GovernedDraftReplyOrder::OrderGovernedDraftEditAndReply::settleReply"},
+                        "b": {"qualifiedName": "SysengUC12ChangeEvidence::AssessChangeImpactWithEvidence"},
                         "c": {"qualifiedName": "Other::alreadyBound"}}
         self.rows = [{"kind": "interpreted", "model": "c"}]
         self.evidence = {trace.name(e): {"model": key} for key, e in self.actions.items() if key != "c"}
 
     def test_count_only_reviewed_current_owner_ids(self):
-        bindings = current.qualified_owners(self.evidence)
+        bindings = {"a": trace.name(self.actions["a"])}
         self.assertEqual(set(bindings), {"a"})
         findings = trace.binding_findings(self.actions, self.rows, set(), model_sha256=current.CURRENT_MODEL,
                                           owner_bindings=bindings)
@@ -107,8 +107,42 @@ class CurrentOwnerCreditTest(unittest.TestCase):
         report["unresolvedActions"] = ["still missing"]
         self.assertEqual(len(trace.current_gaps(report)), 3)
 
-    def test_operation_must_match_reviewed_branch_and_test(self):
-        with patch.object(current, "CASES", {(current.RECORDS, "TestOther"): [
-                (trace.name(self.actions["a"]), "other.go", "return nil")]}):
-            with self.assertRaisesRegex(ValueError, "Unreviewed"):
-                current.qualified_owners(self.evidence)
+    def test_legacy_caller_cannot_resolve_enriched_actions(self):
+        impact = trace.name(self.actions["b"])
+        self.assertTrue(trace.current_gaps({"unmatchedSites": [{}], "unmatchedActions": [impact],
+                                            "unresolvedActions": [impact], "unassessedCallbacks": []}))
+
+    def test_current_owner_closes_only_the_exact_witnessed_groups(self):
+        groups = [{"installed": [], "current": [{"model": "a", "target": "perform"},
+                                                {"model": "b", "target": "invoke"}]}]
+        receipt = {"siteDigest": trace.signature(groups), "sites": [trace.signature(groups[0])]}
+        report = {"unmatchedSites": groups, "unmatchedActions": ["a"], "unresolvedActions": [],
+                  "unassessedCallbacks": [], "enrichedImpact": receipt}
+        with patch.object(trace, "SITE_SIGNATURE", trace.signature(groups)):
+            self.assertEqual(trace.current_gaps(report), [])
+            report["unmatchedSites"][0]["current"].pop()
+            self.assertTrue(trace.current_gaps(report))
+
+    def test_generated_callback_site_must_match_installed_inventory(self):
+        original = current.verifier.read
+
+        def substituted(root, name):
+            data = original(root, name)
+            if name == "src/Syseng/broker/designControl/workflow/provider_bindings.gen.go":
+                return data.replace(b"::admitExecution", b"::launchScenario")
+            return data
+
+        with patch.object(current.verifier, "read", substituted):
+            with self.assertRaisesRegex(ValueError, "provider_bindings.gen.go"):
+                current.installed(current.ROOT)
+
+    def test_installed_provider_inventory(self):
+        rows, _ = current.installed(current.ROOT)
+        scopes = [row["site"]["scope"] for row in rows if row["kind"] == "provider-dispatch"]
+        cases = current.ROOT / "tests/model/internal/owner/cases.json"
+        families = json.loads(cases.read_text())["families"]
+        governed = [name for name in scopes if name.startswith("SysengUC01Governed")]
+        self.assertEqual(len(governed), 11)
+        self.assertCountEqual(governed, [site["scope"] for site in families["DRAFT"]])
+        for key, size in (("EARLY", 5), ("FIRST", 4)):
+            self.assertEqual(len(set(scopes) & {site["scope"] for site in families[key]}), size)

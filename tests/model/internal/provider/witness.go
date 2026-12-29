@@ -7,11 +7,11 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"github.com/rabii-chaarani/syseng/tests/model/internal/coverage"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"slices"
-	"strconv"
 	"strings"
 	"time"
 )
@@ -146,27 +146,9 @@ func saveObservation(text, profile, source string) error {
 	if err != nil {
 		return err
 	}
-	var hits []int
-	for _, line := range lines[1:] {
-		fields := strings.Fields(line)
-		if len(fields) != 3 || !strings.Contains(fields[0], ":") {
-			return fmt.Errorf("invalid coverage record %q", line)
-		}
-		bounds, ok := strings.CutPrefix(fields[0], module+save.owner+":")
-		if !ok {
-			continue
-		}
-		var a, b, c, d int
-		if _, err := fmt.Sscanf(bounds, "%d.%d,%d.%d", &a, &b, &c, &d); err != nil || bounds != fmt.Sprintf("%d.%d,%d.%d", a, b, c, d) {
-			return fmt.Errorf("invalid bounds %s", bounds)
-		}
-		if slices.Compare([]int{a, b}, pos) <= 0 && slices.Compare(pos, []int{c, d}) < 0 {
-			n, err := strconv.Atoi(fields[2])
-			if err != nil {
-				return err
-			}
-			hits = append(hits, n)
-		}
+	hits, err := coverage.Counts(lines, module+save.owner, pos)
+	if err != nil {
+		return err
 	}
 	if !slices.Equal(hits, []int{1}) {
 		return errors.New("The UC02 owner callback did not execute exactly once")

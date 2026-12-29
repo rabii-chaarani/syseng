@@ -288,10 +288,16 @@ def use_current_evidence(revision, pr1_baseline):
     return revision == CURRENT_MODEL
 
 
+SITE_SIGNATURE = "2dd7084d9099498ff5f46f03f8cd5ff97d21a6f1966e596fa74f29d06714eced"
+
+
+def signature(groups):
+    return sha256(json.dumps(groups, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
+
+
 def current_gaps(report):
     gaps = []
     if report["unmatchedSites"]:
-        from check_uc12_execution import SITE_SIGNATURE, signature
         sites = report["unmatchedSites"]
         receipt = report.get("enrichedImpact", {})
         if (signature(sites) != SITE_SIGNATURE or receipt.get("siteDigest") != SITE_SIGNATURE

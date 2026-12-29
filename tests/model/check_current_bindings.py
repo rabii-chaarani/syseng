@@ -15,9 +15,6 @@ import subprocess
 import sys
 from tempfile import TemporaryDirectory
 
-import owner_evidence
-import check_uc12_execution as uc12_execution
-from check_owner_actions import assess_owners, CASES, OWNER_INPUTS, RECORDS
 from check_traceability import action_package, model_digest, name, provider_sites, verification_packages
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -172,26 +169,11 @@ def assess(previous, current, actions, witnesses):
             "unassessedCallbacks": sorted((counts[0].keys() | counts[1].keys()) - set(observed))}
 
 
-def qualified_owners(evidence):
-    # Only the reviewed UC01 operation witnesses apply to their current route.
-    # The old UC12 caller cannot establish the enriched invocation.
-    sites = sorted((package, case, *row) for (package, case), rows in CASES.items()
-                   if package == RECORDS for row in rows)
-    if verifier.digest(json.dumps(sites, separators=(",", ":")).encode()) != (
-            "5433c7d8fe7c10638cdfb84550cf92e2321a33b00db0861c4c1572f952b72826"):
-        raise ValueError("Unreviewed current owner operation or test selection")
-    eligible = {action for _, _, action, _, _ in sites}
-    result = {}
-    for action, proof in evidence.items():
-        if action in eligible:
-            if proof["model"] in result:
-                raise ValueError("Duplicate current owner action ID")
-            result[proof["model"]] = action
-    return result
-
-
 def input_digest(root):
     files = [root / p for p in ("go.mod", "go.sum", verifier.MANIFEST, "planning/go_binding_parser.go.txt")]
+    cases = root / "tests/model/internal/owner/cases.json"
+    if cases.is_file():
+        files.append(cases)
     for directory, pattern in (("model", "*.sysml"), ("src", "*.go"), ("tests", "*.go"),
                                ("tests/model", "*.py"), ("tests/Syseng/broker/managed", "*.go.txt"), ("planning", "go_compiler*.py")):
         files.extend((root / directory).rglob(pattern))
@@ -229,23 +211,17 @@ def run(root, scratch, *, go="go", sysml="sysml", snapshot=None):
         raise ValueError("No current production actions or lifecycle routes")
     witnesses = [((SAVE,), partial(provider_sites, root, go, "UC02")),
                  (SITES, partial(provider_sites, root, go, "UC08"))]
-    callbacks = {}
-    for sites in (owner_evidence.EARLY, owner_evidence.FIRST, owner_evidence.DRAFT):
-        witnesses.append((sites, partial(owner_evidence.verify_callbacks, root, str(go), callbacks, sites, sysml=sysml)))
     report = assess(previous, current, actions, witnesses)
-    report["callbackEvidence"] = callbacks
-    evidence = assess_owners(root, str(go), actions, report["unmatchedActions"], sysml=sysml)
-    report["ownerInputs"] = OWNER_INPUTS
-    owners = qualified_owners(evidence)
-    typed, route = uc12_execution.verify(root, str(go), report, actions)
-    report["legacyImpactOperations"] = {k: evidence[k] for k in typed}
-    for action, proof in typed.items():
-        if proof["model"] in owners:
-            raise ValueError("Duplicate impact action credit")
-        owners[proof["model"]] = action
-    report["enrichedImpact"] = route
-    report["ownerOperations"] = evidence | typed
-    report["qualifiedOwners"] = owners
+    run = subprocess.run([str(go), "run", "./tests/model/ownercheck", str(go), str(sysml)],
+                         cwd=root, input=json.dumps(dict(report, actions=actions)),
+                         capture_output=True, text=True)
+    if run.returncode:
+        raise ValueError(run.stderr.strip())
+    report.update(json.loads(run.stdout))
+    observed = report["callbackEvidence"].keys()
+    report["witnessedCallbacks"] = sorted(set(report["witnessedCallbacks"]) | observed)
+    report["unassessedCallbacks"] = sorted(set(report["unassessedCallbacks"]) - observed)
+    owners = report["qualifiedOwners"]
     report["unresolvedActions"] = sorted(set(report["unmatchedActions"]) - set(owners.values()))
     report["currentBindingCount"] = len({row["model"] for row in report["matchedRows"]} | owners.keys())
     report["branchLimits"] = {"settleReply": "Authorized terminal no-write reply only."}
