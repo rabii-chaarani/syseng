@@ -106,6 +106,9 @@ func (s Standalone) submitDraft(ctx context.Context, id string, needs api.UC01Ca
 		return api.DesignReply{}, errStandalone
 	}
 	next := standaloneStages[len(inputs)]
+	if next == "Final validation" && !verifiedStandaloneHistory(id, rows) {
+		return api.DesignReply{}, errStandalone
+	}
 	d := call.Draft
 	if d == nil {
 		return statusReply(id, head, next), nil
@@ -203,6 +206,13 @@ func (s Standalone) review(ctx context.Context, id string, needs api.UC01Capture
 	}
 	r.Status = choice
 	r.Reviewer = "local-engineer"
+	if choice == "approved" && index == len(standaloneStages)-2 {
+		rows = slices.Clone(rows)
+		rows[len(rows)-1] = r
+		if !verifiedStandaloneHistory(id, rows) {
+			return api.DesignReply{}, errStandalone
+		}
+	}
 	if err = s.Save(ctx, id, needs, r.ID, r); err != nil {
 		return api.DesignReply{}, err
 	}
@@ -210,4 +220,30 @@ func (s Standalone) review(ctx context.Context, id string, needs api.UC01Capture
 		index++
 	}
 	return statusReply(id, r, standaloneStages[index]), nil
+}
+
+// Records checks parent links and scope. Rebuild the approved prefix using the
+// same nil first input and ordered source bytes as the original fingerprint.
+func verifiedStandaloneHistory(id string, rows []st.Revision) bool {
+	var inputs, paths []string
+	offers := make(map[string]bool)
+	for _, r := range rows {
+		if r.Status != "approved" {
+			continue
+		}
+		if len(inputs) >= len(standaloneStages)-1 || r.Stage != standaloneStages[len(inputs)] ||
+			r.Reviewer != "local-engineer" || r.Offer == "" || offers[r.Offer] ||
+			!slices.Equal(r.Inputs, inputs) || r.Fingerprint != designDigest([]any{id, r.Stage, inputs, r.Files}) {
+			return false
+		}
+		for _, file := range r.Files {
+			if slices.ContainsFunc(paths, func(path string) bool { return strings.EqualFold(path, file.Path) }) {
+				return false
+			}
+			paths = append(paths, file.Path)
+		}
+		offers[r.Offer] = true
+		inputs = append(inputs, r.ID)
+	}
+	return len(inputs) == len(standaloneStages)-1 && rows[len(rows)-1].Status == "approved"
 }

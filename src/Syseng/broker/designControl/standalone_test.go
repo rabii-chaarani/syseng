@@ -220,6 +220,7 @@ func TestStandaloneRevisionFlow(t *testing.T) {
 	request.Draft.BaseRevision = rows[len(rows)-1].ID
 	request.Draft.Files[0] = bc.SourceFile{Path: "Verification.sysml", Contents: "package Verification {}"}
 	run("approved")
+	testFinalReadback(t, s, request, rows, status.Standalone.DesignId)
 	request.Draft.StageName = "Final validation"
 	request.Draft.BaseRevision = rows[len(rows)-1].ID
 	request.Draft.Files[0] = bc.SourceFile{Path: "Final.sysml", Contents: "package Final {}"}
@@ -257,5 +258,52 @@ func TestStandaloneRevisionFlow(t *testing.T) {
 	oldCount := votes
 	if r, e := s.Submit(t.Context(), request); e != nil || r.Outcome != api.UC01OutcomeRejected || votes != oldCount {
 		t.Fatal("superseded offer presented")
+	}
+}
+
+func testFinalReadback(t *testing.T, s Standalone, request api.DesignCall, rows []st.Revision, id string) {
+	t.Helper()
+	s.Save = func(context.Context, string, api.UC01CapturedNeeds, string, st.Revision) error {
+		t.Fatal("readback attempted to save")
+		return nil
+	}
+	s.Review = func(context.Context, string, string, string, string, []bc.SourceFile) (string, error) {
+		t.Fatal("readback attempted to review")
+		return "", nil
+	}
+	pending := append([]st.Revision(nil), rows...)
+	last := &pending[len(pending)-1]
+	last.Status, last.Reviewer = "pending", ""
+	pending[2].Reviewer = "agent"
+	check := s
+	check.Read = func(context.Context, string) ([]st.Revision, error) { return pending, nil }
+	check.Review = func(context.Context, string, string, string, string, []bc.SourceFile) (string, error) {
+		return "approved", nil
+	}
+	if _, err := check.review(t.Context(), id, api.UC01CapturedNeeds{}, *last, 4); err == nil || last.Status != "pending" {
+		t.Fatal("invalid prerequisites allowed the last approval to settle")
+	}
+	for _, request := range []api.DesignCall{request, {ProblemInput: request.ProblemInput, NeedsInput: request.NeedsInput}} {
+		r, err := s.Submit(t.Context(), request)
+		if err != nil || r.Standalone == nil || r.Standalone.NextStage != "Final validation" || r.Outcome != api.UC01OutcomeAccepted {
+			t.Fatalf("missing final prerequisite status: %+v %v", r, err)
+		}
+		for name, alter := range map[string]func([]st.Revision){
+			"bytes":            func(h []st.Revision) { h[2].Files = []bc.SourceFile{{Path: "Needs.sysml", Contents: "changed"}} },
+			"duplicate offer":  func(h []st.Revision) { h[3].Offer = h[2].Offer },
+			"unbound reviewer": func(h []st.Revision) { h[2].Reviewer = "agent" },
+			"wrong order":      func(h []st.Revision) { h[2], h[3] = h[3], h[2] },
+			"foreign design": func(h []st.Revision) {
+				h[2].Fingerprint = designDigest([]any{"other", h[2].Stage, h[2].Inputs, h[2].Files})
+			},
+		} {
+			h := append([]st.Revision(nil), rows...)
+			alter(h)
+			bad := s
+			bad.Read = func(context.Context, string) ([]st.Revision, error) { return h, nil }
+			if result, err := bad.Submit(t.Context(), request); err == nil || result.Standalone != nil {
+				t.Errorf("%s reached final validation", name)
+			}
+		}
 	}
 }
