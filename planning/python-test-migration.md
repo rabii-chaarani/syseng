@@ -153,3 +153,9 @@ Run `go test -count=1 ./tests/model/internal/provider`. Both traceability entry 
 ## Runtime provenance
 
 `go test -count=1 ./tests/model/runtimeinputs` replaces test_runtime_module_inputs.py. Five original cases and five Go cases with four byte-mutation subtests passed. They check published and UC05 alias maps by content, changed module and runtime bytes, the legacy fallback, the UC08 model/input swap and exact PR1 disposition identity. Rejections require ValueError and the fingerprint diagnostic. The two fixture helpers still used by test_current_bindings.py moved to that caller.
+
+## Modeled Stage 9 replay
+
+The [current command](../docs/stage-9-verification.md#revision-b-baseline-evidence) replaces check_modeled_verification.py. On the same 360 sources and OpenSysML 0.13.0 binary both runs returned 0. The two reports were byte-identical at 1,685,477 bytes, SHA-256 `66ac6bf2032a50f42eec312da7bc680a42fb32322af5e6e03a78d44751d39a8d`. They cover 62 bindings, 294 scenarios, ordered trace controls and all 63 canonical IDs. VC-UC03-03 still requires native observation. The intermediate replay stopped during UC01 was superseded by the complete reviewed run.
+
+Run `go test -count=1 ./tests/model/stage9` for malformed references, registry data, pins, trace lines and invocation identity. The Stage 7 and Stage 9 migrations retire the final imports of check_uc01_workflow.py, check_uc02_workflow.py and check_uc02_lifecycle.py. Their direct Go replay cases are listed above. The historical SysML procedure names and generated planning catalog remain unchanged.
