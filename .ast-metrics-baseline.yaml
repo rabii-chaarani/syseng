@@ -148,22 +148,6 @@ ignored:
       message: 'Cyclomatic complexity too high: got 24 (max: 10)'
       count: 1
     - rule: cyclomatic_complexity
-      file: tests/model/check_uc10_lifecycle.py
-      message: 'Cyclomatic complexity too high: got 23 (max: 10)'
-      count: 1
-    - rule: max_loc
-      file: tests/model/check_uc10_lifecycle.py
-      message: Too many Lines of code (101 > 100)
-      count: 1
-    - rule: cyclomatic_complexity
-      file: tests/model/check_uc10_workflow.py
-      message: 'Cyclomatic complexity too high: got 33 (max: 10)'
-      count: 1
-    - rule: max_loc
-      file: tests/model/check_uc10_workflow.py
-      message: Too many Lines of code (131 > 100)
-      count: 1
-    - rule: cyclomatic_complexity
       file: tests/model/check_uc11_lifecycle.py
       message: 'Cyclomatic complexity too high: got 14 (max: 10)'
       count: 1
@@ -182,22 +166,6 @@ ignored:
     - rule: cyclomatic_complexity
       file: tests/model/check_uc12_workflow.py
       message: 'Cyclomatic complexity too high: got 23 (max: 10)'
-      count: 1
-    - rule: cyclomatic_complexity
-      file: tests/model/check_uc14_lifecycle.py
-      message: 'Cyclomatic complexity too high: got 22 (max: 10)'
-      count: 1
-    - rule: max_loc
-      file: tests/model/check_uc14_lifecycle.py
-      message: Too many Lines of code (112 > 100)
-      count: 1
-    - rule: cyclomatic_complexity
-      file: tests/model/check_uc14_workflow.py
-      message: 'Cyclomatic complexity too high: got 28 (max: 10)'
-      count: 1
-    - rule: max_loc
-      file: tests/model/check_uc14_workflow.py
-      message: Too many Lines of code (109 > 100)
       count: 1
     - rule: cyclomatic_complexity
       file: tests/model/check_uc15_lifecycle.py

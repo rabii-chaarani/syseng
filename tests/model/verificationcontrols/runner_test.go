@@ -22,6 +22,7 @@ type check struct {
 	Values          []pin
 }
 type report struct {
+	Output              []string
 	Exit                *int
 	Diagnostics, Errors []json.RawMessage
 	Checks              []check

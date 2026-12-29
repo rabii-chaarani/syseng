@@ -1,0 +1,138 @@
+[
+  {
+    "name": "blocked_with_supplied_draft",
+    "terminal": "blocked",
+    "gap": false,
+    "drafts": 0,
+    "redispatch": false,
+    "pins": [
+      "finished",
+      "replyCount",
+      "withheld",
+      "causeCount",
+      "cause0"
+    ]
+  },
+  {
+    "name": "ambiguous_scope",
+    "terminal": "blocked",
+    "gap": false,
+    "drafts": 0,
+    "redispatch": false,
+    "pins": [
+      "finished",
+      "replyCount",
+      "withheld",
+      "causeCount",
+      "cause0"
+    ]
+  },
+  {
+    "name": "both_blockers",
+    "terminal": "blocked",
+    "gap": false,
+    "drafts": 0,
+    "redispatch": true,
+    "pins": [
+      "finished",
+      "replyCount",
+      "withheld",
+      "causeCount",
+      "cause0",
+      "cause1"
+    ]
+  },
+  {
+    "name": "clarified_fresh_request",
+    "terminal": "evidenceReturned",
+    "gap": false,
+    "drafts": 0,
+    "redispatch": false,
+    "pins": [
+      "finished",
+      "replyCount",
+      "version",
+      "scope",
+      "citations",
+      "noBlock",
+      "gapCount"
+    ]
+  },
+  {
+    "name": "partial_evidence_only",
+    "terminal": "evidenceReturned",
+    "gap": true,
+    "drafts": 0,
+    "redispatch": false,
+    "pins": [
+      "finished",
+      "replyCount",
+      "version",
+      "scope",
+      "citations",
+      "noBlock",
+      "gapCount",
+      "gap0"
+    ]
+  },
+  {
+    "name": "successive_same-name_submissions",
+    "terminal": "reviewDelivered",
+    "gap": true,
+    "drafts": 5,
+    "redispatch": true,
+    "pins": [
+      "finished",
+      "replyCount",
+      "version",
+      "scope",
+      "citations",
+      "noBlock",
+      "gapCount",
+      "gap0",
+      "draft1",
+      "status1",
+      "findings1",
+      "finding1_0",
+      "blocker1",
+      "draft2",
+      "status2",
+      "findings2",
+      "blocker2",
+      "draft3",
+      "status3",
+      "findings3",
+      "blocker3",
+      "draft4",
+      "status4",
+      "findings4",
+      "blocker4",
+      "draft5",
+      "status5",
+      "findings5",
+      "finding5_0",
+      "blocker5"
+    ]
+  },
+  {
+    "name": "established_violation_before_interruption",
+    "terminal": "reviewDelivered",
+    "gap": false,
+    "drafts": 1,
+    "redispatch": false,
+    "pins": [
+      "finished",
+      "replyCount",
+      "version",
+      "scope",
+      "citations",
+      "noBlock",
+      "gapCount",
+      "draft1",
+      "status1",
+      "findings1",
+      "finding1_0",
+      "blocker1"
+    ]
+  }
+]

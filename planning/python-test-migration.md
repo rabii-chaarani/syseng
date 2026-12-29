@@ -89,3 +89,12 @@ The fixtures contain the original SysML stimuli and predeclared expectations. Th
 TestNativeLayout replaces verify_layout.py. Both sequences passed with disposable private directories, including capacity and lease refusals, no-overwrite and reopen, link, mode, inode and content checks, scan failures and scoped retirement. The Go run compares the full tree after each refused operation.
 
 The [built enrollmentcheck command](../tests/Syseng/nativeSetup/ENROLLMENT.md#evaluate-a-managed-run) replaces verify_enrollment.py. On 38 synthetic inputs Python and Go agreed on exit, stdout and stderr (one verified, one absence and 36 invalid). OS-specific missing-file wording differs. This comparison does not qualify an installation.
+
+## Replay commands for historical verification procedures
+
+The approved model and generated acceptance catalog quote the original driver names. Use the selectors below in the current checkout with `go test -count=1 ./tests/model/verificationcontrols -run SELECTOR`. For historical evidence, use the corresponding pinned checkout and verifier.
+
+| Original workflow and lifecycle drivers | Selector | Model observations |
+| --- | --- | --- |
+| check_uc10_workflow.py and check_uc10_lifecycle.py | TestUC10 | 14 linked executions and nine retained replies read twice, then nine simultaneous attempts for each schedule. All 17 calls matched. |
+| check_uc14_workflow.py and check_uc14_lifecycle.py | TestUC14 | Seven examination routes with 43 pins and seven lifecycle traces. All eight calls matched, including inaccessible and ambiguous requests and the v1 through v4 correction sequence. |

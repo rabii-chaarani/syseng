@@ -1,0 +1,282 @@
+[
+  {
+    "steps": [
+      "identify",
+      "resolve",
+      "inspectTarget",
+      "reportMissing",
+      "returnFailure"
+    ],
+    "check": "check0",
+    "functions": [
+      "primary0",
+      "helper0"
+    ],
+    "build": "build0",
+    "criteria": "criteria0"
+  },
+  {
+    "steps": [
+      "identify",
+      "resolve",
+      "inspectTarget",
+      "reportMissing",
+      "returnFailure"
+    ],
+    "check": "check1",
+    "functions": [
+      "primary1",
+      "helper1"
+    ],
+    "build": "build1",
+    "criteria": "criteria1"
+  },
+  {
+    "steps": [
+      "identify",
+      "resolve",
+      "inspectTarget",
+      "reportMissing",
+      "returnFailure"
+    ],
+    "check": "check2",
+    "functions": [
+      "primary2",
+      "helper2"
+    ],
+    "build": "build2",
+    "criteria": "criteria2"
+  },
+  {
+    "steps": [
+      "identify",
+      "resolve",
+      "inspectTarget",
+      "reportMissing",
+      "returnFailure"
+    ],
+    "check": "check3",
+    "functions": [
+      "primary3",
+      "helper3"
+    ],
+    "build": "build3",
+    "criteria": "criteria3"
+  },
+  {
+    "steps": [
+      "identify",
+      "resolve",
+      "inspectTarget",
+      "acceptTarget",
+      "execute",
+      "reportNoStart",
+      "returnReply"
+    ],
+    "check": "check4",
+    "functions": [
+      "primary4",
+      "helper4"
+    ],
+    "build": "build4",
+    "criteria": "criteria4"
+  },
+  {
+    "steps": [
+      "identify",
+      "resolve",
+      "inspectTarget",
+      "acceptTarget",
+      "execute",
+      "startCheck",
+      "evaluate",
+      "collect",
+      "assess",
+      "report",
+      "reportConclusive",
+      "finish",
+      "returnReply"
+    ],
+    "check": "check5",
+    "functions": [
+      "primary5",
+      "helper5"
+    ],
+    "build": "build5",
+    "criteria": "criteria5"
+  },
+  {
+    "steps": [
+      "identify",
+      "resolve",
+      "inspectTarget",
+      "acceptTarget",
+      "execute",
+      "startCheck",
+      "evaluate",
+      "collect",
+      "assess",
+      "report",
+      "reportConclusive",
+      "finish",
+      "returnReply"
+    ],
+    "check": "check6",
+    "functions": [
+      "primary6",
+      "helper6"
+    ],
+    "build": "build6",
+    "criteria": "criteria6"
+  },
+  {
+    "steps": [
+      "identify",
+      "resolve",
+      "inspectTarget",
+      "acceptTarget",
+      "execute",
+      "startCheck",
+      "evaluate",
+      "collect",
+      "assess",
+      "report",
+      "reportConclusive",
+      "finish",
+      "returnReply"
+    ],
+    "check": "check7",
+    "functions": [
+      "primary7",
+      "helper7"
+    ],
+    "build": "build7",
+    "criteria": "criteria7"
+  },
+  {
+    "steps": [
+      "identify",
+      "resolve",
+      "inspectTarget",
+      "acceptTarget",
+      "execute",
+      "startCheck",
+      "evaluate",
+      "collect",
+      "assess",
+      "report",
+      "reportInsufficient",
+      "finish",
+      "returnReply"
+    ],
+    "check": "check8",
+    "functions": [
+      "primary8",
+      "helper8"
+    ],
+    "build": "build8",
+    "criteria": "criteria8"
+  },
+  {
+    "steps": [
+      "identify",
+      "resolve",
+      "inspectTarget",
+      "acceptTarget",
+      "execute",
+      "startCheck",
+      "evaluate",
+      "collect",
+      "assess",
+      "report",
+      "reportInsufficient",
+      "finish",
+      "returnReply"
+    ],
+    "check": "check9",
+    "functions": [
+      "primary9",
+      "helper9"
+    ],
+    "build": "build9",
+    "criteria": "criteria9"
+  },
+  {
+    "steps": [
+      "identify",
+      "resolve",
+      "inspectTarget",
+      "acceptTarget",
+      "execute",
+      "startCheck",
+      "evaluate",
+      "collect",
+      "assess",
+      "report",
+      "reportAttribution",
+      "finish",
+      "returnReply"
+    ],
+    "check": "check10",
+    "functions": [
+      "primary10",
+      "helper10"
+    ],
+    "build": "build10",
+    "criteria": "criteria10"
+  },
+  {
+    "steps": [
+      "identify",
+      "resolve",
+      "inspectTarget",
+      "acceptTarget",
+      "execute",
+      "startCheck",
+      "evaluate",
+      "collect",
+      "assess",
+      "report",
+      "reportAttribution",
+      "finish",
+      "returnReply"
+    ],
+    "check": "check11",
+    "functions": [
+      "primary11",
+      "helper11"
+    ],
+    "build": "build11",
+    "criteria": "criteria11"
+  },
+  {
+    "steps": [
+      "identify",
+      "resolve",
+      "reportUnresolved",
+      "returnFailure"
+    ],
+    "check": "check12",
+    "functions": [
+      "primary12",
+      "helper12"
+    ],
+    "build": "build12",
+    "criteria": "criteria12"
+  },
+  {
+    "steps": [
+      "identify",
+      "resolve",
+      "reportUnresolved",
+      "returnFailure"
+    ],
+    "check": "check13",
+    "functions": [
+      "primary13",
+      "helper13"
+    ],
+    "build": "build13",
+    "criteria": "criteria13"
+  }
+]
