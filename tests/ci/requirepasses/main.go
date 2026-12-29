@@ -35,7 +35,10 @@ func check(name string, input io.Reader) error {
 		if event["Action"] != "pass" {
 			continue
 		}
-		key, _ := event["Test"].(string)
+		key, valid := event["Test"].(string)
+		if !valid && event["Test"] != nil {
+			return fmt.Errorf("line %d: invalid Test", n)
+		}
 		if name == "results" {
 			pkg, ok := event["Package"].(string)
 			if !ok {

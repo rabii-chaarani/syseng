@@ -48,6 +48,9 @@ func TestGatesRequireEachPass(t *testing.T) {
 					t.Errorf("credited lowercase %s", field)
 				}
 			}
+			if check(name, strings.NewReader(stream+"\n"+`{"Action":"pass","Package":"example","Test":[]}`)) == nil {
+				t.Fatal("accepted array as test name")
+			}
 			if check(name, strings.NewReader(stream+"\n{")) == nil {
 				t.Fatal("accepted incomplete JSON")
 			}
