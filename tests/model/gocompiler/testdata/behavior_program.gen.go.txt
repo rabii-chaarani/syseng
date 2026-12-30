@@ -1,0 +1,14 @@
+package planning
+import (
+    "sync"
+    "github.com/rabii-chaarani/syseng/src/Syseng/modelruntime"
+    "github.com/rabii-chaarani/syseng/src/Syseng/broker/planning/internal/expressions"
+)
+const behaviorTables = TableLifecyclePlanningRequest
+var behaviorProgram = sync.OnceValues(func() (*modelruntime.Program, error) {
+    return modelruntime.Load(behaviorTables, expressions.Table)
+})
+func boundProgram(sites []modelruntime.ObservationSites) (*modelruntime.Program, error) {
+    if len(sites) == 0 { return behaviorProgram() }
+    return modelruntime.LoadWithObservations(behaviorTables, expressions.Table, sites...)
+}

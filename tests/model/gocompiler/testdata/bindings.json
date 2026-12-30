@@ -1,0 +1,199 @@
+[
+  {
+    "model": "SysengUC02Evaluation__PlanningCallEvaluation__evaluating___400__evaluate__run",
+    "occurrence": [
+      "SysengSystem__Syseng",
+      "SysengSystem__Syseng__broker",
+      "SysengBrokerArchitecture__LocalBroker__planning"
+    ],
+    "route": "SysengDesignAndPlanning__Planning__planningRequest__lifecycle",
+    "site": {
+      "graph": "SysengDesignAndPlanning::Planning::planningRequest::lifecycle",
+      "location": [
+        "vertices",
+        2,
+        "entry",
+        0,
+        "body",
+        0,
+        "body",
+        "graph",
+        "nodes",
+        1
+      ],
+      "scope": "SysengUC02Evaluation::PlanningCallEvaluation::evaluating::evaluate::run"
+    },
+    "table": {
+      "path": "src/Syseng/broker/planning/lifecycle/lifecycle_planning_request.gen.go",
+      "symbol": "TableLifecyclePlanningRequest"
+    },
+    "kind": "interpreted",
+    "target": {
+      "path": "src/Syseng/modelruntime/run.go",
+      "package": "github.com/rabii-chaarani/syseng/src/Syseng/modelruntime",
+      "symbol": "(*execution).perform"
+    }
+  },
+  {
+    "model": "ProviderCall0",
+    "occurrence": [
+      "SysengSystem__Syseng",
+      "SysengSystem__Syseng__broker",
+      "SysengBrokerArchitecture__LocalBroker__planning"
+    ],
+    "route": "SysengUC08Workflow__ExerciseScenarioWorkflow",
+    "site": {
+      "graph": "SysengUC08Workflow::ExerciseScenarioWorkflow",
+      "location": [
+        "nodes",
+        0
+      ],
+      "scope": "SysengUC02Save::SaveAndReturn::saveCandidate"
+    },
+    "table": {
+      "path": "src/Syseng/broker/planning/lifecycle/lifecycle_planning_request.gen.go",
+      "symbol": "TableLifecyclePlanningRequest"
+    },
+    "kind": "provider-dispatch",
+    "target": {
+      "path": "src/Syseng/modelruntime/providers.go",
+      "package": "github.com/rabii-chaarani/syseng/src/Syseng/modelruntime",
+      "symbol": "(*execution).callProvider"
+    }
+  },
+  {
+    "model": "ProviderCall1",
+    "occurrence": [
+      "SysengSystem__Syseng",
+      "SysengSystem__Syseng__broker",
+      "SysengBrokerArchitecture__LocalBroker__planning"
+    ],
+    "route": "SysengUC08Workflow__ExerciseScenarioWorkflow",
+    "site": {
+      "graph": "SysengUC08Workflow::ExerciseScenarioWorkflow",
+      "location": [
+        "nodes",
+        1
+      ],
+      "scope": "SysengUC08Workflow::ExerciseScenarioWorkflow::checkInputs"
+    },
+    "table": {
+      "path": "src/Syseng/broker/planning/lifecycle/lifecycle_planning_request.gen.go",
+      "symbol": "TableLifecyclePlanningRequest"
+    },
+    "kind": "provider-dispatch",
+    "target": {
+      "path": "src/Syseng/modelruntime/providers.go",
+      "package": "github.com/rabii-chaarani/syseng/src/Syseng/modelruntime",
+      "symbol": "(*execution).callProvider"
+    }
+  },
+  {
+    "model": "ProviderCall2",
+    "occurrence": [
+      "SysengSystem__Syseng",
+      "SysengSystem__Syseng__broker",
+      "SysengBrokerArchitecture__LocalBroker__planning"
+    ],
+    "route": "SysengUC08Workflow__ExerciseScenarioWorkflow",
+    "site": {
+      "graph": "SysengUC08Workflow::ExerciseScenarioWorkflow",
+      "location": [
+        "nodes",
+        2
+      ],
+      "scope": "SysengUC08Workflow::ExerciseScenarioWorkflow::checkStartBehaviour"
+    },
+    "table": {
+      "path": "src/Syseng/broker/planning/lifecycle/lifecycle_planning_request.gen.go",
+      "symbol": "TableLifecyclePlanningRequest"
+    },
+    "kind": "provider-dispatch",
+    "target": {
+      "path": "src/Syseng/modelruntime/providers.go",
+      "package": "github.com/rabii-chaarani/syseng/src/Syseng/modelruntime",
+      "symbol": "(*execution).callProvider"
+    }
+  },
+  {
+    "model": "ProviderCall3",
+    "occurrence": [
+      "SysengSystem__Syseng",
+      "SysengSystem__Syseng__broker",
+      "SysengBrokerArchitecture__LocalBroker__planning"
+    ],
+    "route": "SysengUC08Workflow__ExerciseScenarioWorkflow",
+    "site": {
+      "graph": "SysengUC08Workflow::ExerciseScenarioWorkflow",
+      "location": [
+        "nodes",
+        3
+      ],
+      "scope": "SysengUC08Workflow::ExerciseScenarioWorkflow::readModel"
+    },
+    "table": {
+      "path": "src/Syseng/broker/planning/lifecycle/lifecycle_planning_request.gen.go",
+      "symbol": "TableLifecyclePlanningRequest"
+    },
+    "kind": "provider-dispatch",
+    "target": {
+      "path": "src/Syseng/modelruntime/providers.go",
+      "package": "github.com/rabii-chaarani/syseng/src/Syseng/modelruntime",
+      "symbol": "(*execution).callProvider"
+    }
+  },
+  {
+    "model": "ProviderCall4",
+    "occurrence": [
+      "SysengSystem__Syseng",
+      "SysengSystem__Syseng__broker",
+      "SysengBrokerArchitecture__LocalBroker__planning"
+    ],
+    "route": "SysengUC08Workflow__ExerciseScenarioWorkflow",
+    "site": {
+      "graph": "SysengUC08Workflow::ExerciseScenarioWorkflow",
+      "location": [
+        "nodes",
+        4
+      ],
+      "scope": "SysengUC08Workflow::ExerciseScenarioWorkflow::resolveSelection"
+    },
+    "table": {
+      "path": "src/Syseng/broker/planning/lifecycle/lifecycle_planning_request.gen.go",
+      "symbol": "TableLifecyclePlanningRequest"
+    },
+    "kind": "provider-dispatch",
+    "target": {
+      "path": "src/Syseng/modelruntime/providers.go",
+      "package": "github.com/rabii-chaarani/syseng/src/Syseng/modelruntime",
+      "symbol": "(*execution).callProvider"
+    }
+  },
+  {
+    "model": "ProviderCall5",
+    "occurrence": [
+      "SysengSystem__Syseng",
+      "SysengSystem__Syseng__broker",
+      "SysengBrokerArchitecture__LocalBroker__planning"
+    ],
+    "route": "SysengUC08Workflow__ExerciseScenarioWorkflow",
+    "site": {
+      "graph": "SysengUC08Workflow::ExerciseScenarioWorkflow",
+      "location": [
+        "nodes",
+        5
+      ],
+      "scope": "SysengUC08Workflow::ExerciseScenarioWorkflow::runScenario"
+    },
+    "table": {
+      "path": "src/Syseng/broker/planning/lifecycle/lifecycle_planning_request.gen.go",
+      "symbol": "TableLifecyclePlanningRequest"
+    },
+    "kind": "provider-dispatch",
+    "target": {
+      "path": "src/Syseng/modelruntime/providers.go",
+      "package": "github.com/rabii-chaarani/syseng/src/Syseng/modelruntime",
+      "symbol": "(*execution).callProvider"
+    }
+  }
+]

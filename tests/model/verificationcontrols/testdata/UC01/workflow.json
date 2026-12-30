@@ -1,0 +1,1261 @@
+[
+  {
+    "name": "successful",
+    "pins": {
+      "decision": "UC01Outcome::complete",
+      "approvalKeys": [
+        "needsR1",
+        "designR1"
+      ],
+      "finalOfferId": "endPlanValidation",
+      "simCount": 1
+    },
+    "request": "new UC01DesignRequest(problemInput = problem, needsInput = needs, projectOrderInput = (\"Needs\", \"Design\", \"Final validation\"), stagePlans = (needsStep, designStep), finalPlan = endPlan)",
+    "order": [
+      "captureRequiredInformation",
+      "reviewStage",
+      "applyEdit",
+      "runApplicableChecks",
+      "issueOffer",
+      "recordApproval",
+      "checkAssembly",
+      "runScenario",
+      "issueFinalOffer",
+      "compareOffer",
+      "reportComplete"
+    ]
+  },
+  {
+    "name": "multipleSlicesPerPart",
+    "pins": {
+      "decision": "UC01Outcome::complete",
+      "approvalKeys": [
+        "needsR1",
+        "useCaseR1",
+        "designR1"
+      ]
+    },
+    "request": "new UC01DesignRequest(problemInput = problem, needsInput = needs, projectOrderInput = (\"Needs\", \"Use cases\", \"Design\", \"Final validation\"), stagePlans = (needsStep, useCaseStep, designAfterUseCases), finalPlan = multiSliceAssembly)",
+    "order": []
+  },
+  {
+    "name": "missingProblem",
+    "pins": {
+      "decision": "UC01Outcome::question",
+      "workingKeys": []
+    },
+    "request": "new UC01DesignRequest(problemInput = (), needsInput = needs, projectOrderInput = (\"Needs\", \"Design\", \"Final validation\"), stagePlans = (needsStep), finalPlan = ())",
+    "order": []
+  },
+  {
+    "name": "prefix",
+    "pins": {
+      "decision": "UC01Outcome::question",
+      "approvalKeys": [
+        "needsR1"
+      ],
+      "pending": [
+        "Design"
+      ]
+    },
+    "request": "new UC01DesignRequest(problemInput = problem, needsInput = needs, projectOrderInput = (\"Needs\", \"Design\", \"Final validation\"), stagePlans = (needsStep), finalPlan = ())",
+    "order": []
+  },
+  {
+    "name": "wrongOrder",
+    "pins": {
+      "decision": "UC01Outcome::blocked",
+      "workingKeys": [],
+      "reason": "stage plans do not match the selected stage order"
+    },
+    "request": "new UC01DesignRequest(problemInput = problem, needsInput = needs, projectOrderInput = (\"Needs\", \"Design\", \"Final validation\"), stagePlans = (designStep, needsStep), finalPlan = ())",
+    "order": []
+  },
+  {
+    "name": "finalOnly",
+    "pins": {
+      "decision": "UC01Outcome::blocked",
+      "finalOfferId": ""
+    },
+    "request": "new UC01DesignRequest(problemInput = problem, needsInput = needs, projectOrderInput = (\"Final validation\"), stagePlans = (), finalPlan = endPlan)",
+    "order": []
+  },
+  {
+    "name": "emptyContext",
+    "pins": {
+      "decision": "UC01Outcome::question",
+      "workingKeys": [],
+      "reason": "required needs information is missing"
+    },
+    "request": "new UC01DesignRequest(problemInput = problem, needsInput = emptyContextNeeds, projectOrderInput = (\"Needs\", \"Design\", \"Final validation\"), stagePlans = (needsStep), finalPlan = ())",
+    "order": []
+  },
+  {
+    "name": "unpaired",
+    "pins": {
+      "decision": "UC01Outcome::question",
+      "workingKeys": [],
+      "reason": "required needs information is missing"
+    },
+    "request": "new UC01DesignRequest(problemInput = problem, needsInput = unpairedNeeds, projectOrderInput = (\"Needs\", \"Design\", \"Final validation\"), stagePlans = (needsStep), finalPlan = ())",
+    "order": []
+  },
+  {
+    "name": "inputOmitted",
+    "pins": {
+      "decision": "UC01Outcome::blocked",
+      "approvalKeys": [
+        "needsR1"
+      ],
+      "workingKeys": [
+        "needsR1"
+      ],
+      "reason": "a complete current approved input read-set is required"
+    },
+    "request": "new UC01DesignRequest(problemInput = problem, needsInput = needs, projectOrderInput = (\"Needs\", \"Design\", \"Final validation\"), stagePlans = (needsStep, inputOmittedStep), finalPlan = ())",
+    "order": []
+  },
+  {
+    "name": "inputForged",
+    "pins": {
+      "decision": "UC01Outcome::blocked",
+      "approvalKeys": [
+        "needsR1"
+      ],
+      "workingKeys": [
+        "needsR1"
+      ],
+      "reason": "a complete current approved input read-set is required"
+    },
+    "request": "new UC01DesignRequest(problemInput = problem, needsInput = needs, projectOrderInput = (\"Needs\", \"Design\", \"Final validation\"), stagePlans = (needsStep, inputForgedStep), finalPlan = ())",
+    "order": []
+  },
+  {
+    "name": "inputIncomplete",
+    "pins": {
+      "decision": "UC01Outcome::blocked",
+      "approvalKeys": [
+        "needsR1"
+      ],
+      "workingKeys": [
+        "needsR1"
+      ],
+      "reason": "a complete current approved input read-set is required"
+    },
+    "request": "new UC01DesignRequest(problemInput = problem, needsInput = needs, projectOrderInput = (\"Needs\", \"Design\", \"Final validation\"), stagePlans = (needsStep, inputIncompleteStep), finalPlan = ())",
+    "order": []
+  },
+  {
+    "name": "repeatedInput",
+    "pins": {
+      "decision": "UC01Outcome::blocked",
+      "approvalKeys": [
+        "needsR1"
+      ],
+      "workingKeys": [
+        "needsR1"
+      ],
+      "reason": "a complete current approved input read-set is required"
+    },
+    "request": "new UC01DesignRequest(problemInput = problem, needsInput = needs, projectOrderInput = (\"Needs\", \"Design\", \"Final validation\"), stagePlans = (needsStep, repeatedInputStep), finalPlan = ())",
+    "order": []
+  },
+  {
+    "name": "interviewProvided",
+    "pins": {
+      "decision": "UC01Outcome::complete",
+      "approvalKeys": [
+        "needsR1",
+        "designR1"
+      ]
+    },
+    "request": "new UC01DesignRequest(problemInput = problem, needsInput = needs, projectOrderInput = (\"Needs\", \"Design\", \"Final validation\"), stagePlans = (needsStep, interviewProvidedStep), finalPlan = interviewProvidedAssembly)",
+    "order": []
+  },
+  {
+    "name": "openDecision",
+    "pins": {
+      "decision": "UC01Outcome::question",
+      "approvalKeys": [
+        "needsR1"
+      ]
+    },
+    "request": "new UC01DesignRequest(problemInput = problem, needsInput = needs, projectOrderInput = (\"Needs\", \"Design\", \"Final validation\"), stagePlans = (needsStep, openDecisionStep), finalPlan = ())",
+    "order": []
+  },
+  {
+    "name": "interviewMissing",
+    "pins": {
+      "decision": "UC01Outcome::question",
+      "approvalKeys": [
+        "needsR1"
+      ]
+    },
+    "request": "new UC01DesignRequest(problemInput = problem, needsInput = needs, projectOrderInput = (\"Needs\", \"Design\", \"Final validation\"), stagePlans = (needsStep, interviewMissingStep), finalPlan = ())",
+    "order": []
+  },
+  {
+    "name": "blankDraft",
+    "pins": {
+      "decision": "UC01Outcome::blocked",
+      "approvalKeys": [
+        "needsR1"
+      ]
+    },
+    "request": "new UC01DesignRequest(problemInput = problem, needsInput = needs, projectOrderInput = (\"Needs\", \"Design\", \"Final validation\"), stagePlans = (needsStep, blankDraftStep), finalPlan = ())",
+    "order": []
+  },
+  {
+    "name": "blankRevision",
+    "pins": {
+      "decision": "UC01Outcome::blocked",
+      "approvalKeys": [
+        "needsR1"
+      ]
+    },
+    "request": "new UC01DesignRequest(problemInput = problem, needsInput = needs, projectOrderInput = (\"Needs\", \"Design\", \"Final validation\"), stagePlans = (needsStep, blankRevisionStep), finalPlan = ())",
+    "order": []
+  },
+  {
+    "name": "blankOffer",
+    "pins": {
+      "decision": "UC01Outcome::blocked",
+      "approvalKeys": [
+        "needsR1"
+      ]
+    },
+    "request": "new UC01DesignRequest(problemInput = problem, needsInput = needs, projectOrderInput = (\"Needs\", \"Design\", \"Final validation\"), stagePlans = (needsStep, blankOfferStep), finalPlan = ())",
+    "order": []
+  },
+  {
+    "name": "staleReply",
+    "pins": {
+      "decision": "UC01Outcome::rejected",
+      "approvalKeys": [
+        "needsR1"
+      ]
+    },
+    "request": "new UC01DesignRequest(problemInput = problem, needsInput = needs, projectOrderInput = (\"Needs\", \"Design\", \"Final validation\"), stagePlans = (needsStep, staleReplyStep), finalPlan = ())",
+    "order": []
+  },
+  {
+    "name": "attemptReused",
+    "pins": {
+      "decision": "UC01Outcome::blocked",
+      "approvalKeys": [
+        "needsR1"
+      ]
+    },
+    "request": "new UC01DesignRequest(problemInput = problem, needsInput = needs, projectOrderInput = (\"Needs\", \"Design\", \"Final validation\"), stagePlans = (needsStep, attemptReusedStep), finalPlan = ())",
+    "order": []
+  },
+  {
+    "name": "replyMissing",
+    "pins": {
+      "decision": "UC01Outcome::question",
+      "approvalKeys": [
+        "needsR1"
+      ]
+    },
+    "request": "new UC01DesignRequest(problemInput = problem, needsInput = needs, projectOrderInput = (\"Needs\", \"Design\", \"Final validation\"), stagePlans = (needsStep, replyMissingStep), finalPlan = ())",
+    "order": []
+  },
+  {
+    "name": "agentReply",
+    "pins": {
+      "decision": "UC01Outcome::rejected",
+      "approvalKeys": [
+        "needsR1"
+      ]
+    },
+    "request": "new UC01DesignRequest(problemInput = problem, needsInput = needs, projectOrderInput = (\"Needs\", \"Design\", \"Final validation\"), stagePlans = (needsStep, agentReplyStep), finalPlan = ())",
+    "order": []
+  },
+  {
+    "name": "staleWithhold",
+    "pins": {
+      "decision": "UC01Outcome::rejected",
+      "approvalKeys": [
+        "needsR1"
+      ]
+    },
+    "request": "new UC01DesignRequest(problemInput = problem, needsInput = needs, projectOrderInput = (\"Needs\", \"Design\", \"Final validation\"), stagePlans = (needsStep, staleWithholding), finalPlan = ())",
+    "order": []
+  },
+  {
+    "name": "choiceMissing",
+    "pins": {
+      "decision": "UC01Outcome::rejected",
+      "approvalKeys": [
+        "needsR1"
+      ]
+    },
+    "request": "new UC01DesignRequest(problemInput = problem, needsInput = needs, projectOrderInput = (\"Needs\", \"Design\", \"Final validation\"), stagePlans = (needsStep, noDecision), finalPlan = ())",
+    "order": []
+  },
+  {
+    "name": "editPayloadMissing",
+    "pins": {
+      "decision": "UC01Outcome::rejected",
+      "approvalKeys": [
+        "needsR1"
+      ],
+      "workingKeys": [
+        "needsR1"
+      ],
+      "reportedDenial": true
+    },
+    "request": "new UC01DesignRequest(problemInput = problem, needsInput = needs, projectOrderInput = (\"Needs\", \"Design\", \"Final validation\"), stagePlans = (needsStep, noPayload), finalPlan = ())",
+    "order": []
+  },
+  {
+    "name": "draftIdentityMissing",
+    "pins": {
+      "decision": "UC01Outcome::blocked",
+      "workingKeys": [
+        "needsR1"
+      ],
+      "reviewOfferId": ""
+    },
+    "request": "new UC01DesignRequest(problemInput = problem, needsInput = needs, projectOrderInput = (\"Needs\", \"Design\", \"Final validation\"), stagePlans = (needsStep, draftIdentityMissingStep), finalPlan = ())",
+    "order": []
+  },
+  {
+    "name": "attemptIdentityMissing",
+    "pins": {
+      "decision": "UC01Outcome::blocked",
+      "workingKeys": [
+        "needsR1"
+      ],
+      "reviewOfferId": ""
+    },
+    "request": "new UC01DesignRequest(problemInput = problem, needsInput = needs, projectOrderInput = (\"Needs\", \"Design\", \"Final validation\"), stagePlans = (needsStep, attemptIdentityMissingStep), finalPlan = ())",
+    "order": []
+  },
+  {
+    "name": "protectedWrite",
+    "pins": {
+      "decision": "UC01Outcome::blocked",
+      "approvalKeys": [
+        "needsR1"
+      ],
+      "workingKeys": [
+        "needsR1"
+      ]
+    },
+    "request": "new UC01DesignRequest(problemInput = problem, needsInput = needs, projectOrderInput = (\"Needs\", \"Design\", \"Final validation\"), stagePlans = (needsStep, touchesApproved), finalPlan = ())",
+    "order": []
+  },
+  {
+    "name": "protectedClaim",
+    "pins": {
+      "decision": "UC01Outcome::blocked",
+      "approvalKeys": [
+        "needsR1"
+      ],
+      "workingKeys": [
+        "needsR1"
+      ]
+    },
+    "request": "new UC01DesignRequest(problemInput = problem, needsInput = needs, projectOrderInput = (\"Needs\", \"Design\", \"Final validation\"), stagePlans = (needsStep, claimsApproved), finalPlan = ())",
+    "order": []
+  },
+  {
+    "name": "cycle",
+    "pins": {
+      "decision": "UC01Outcome::failed",
+      "approvalKeys": [
+        "needsR1"
+      ],
+      "finalOfferId": "",
+      "findingRules": [
+        "componentDependencyCycle"
+      ],
+      "reviewOfferId": "",
+      "recipients": 2
+    },
+    "request": "new UC01DesignRequest(problemInput = problem, needsInput = needs, projectOrderInput = (\"Needs\", \"Design\", \"Final validation\"), stagePlans = (needsStep, cycleStep), finalPlan = ())",
+    "order": []
+  },
+  {
+    "name": "api",
+    "pins": {
+      "decision": "UC01Outcome::failed",
+      "approvalKeys": [
+        "needsR1"
+      ],
+      "finalOfferId": "",
+      "findingRules": [
+        "componentMissingRequiredApi"
+      ],
+      "reviewOfferId": "",
+      "recipients": 2
+    },
+    "request": "new UC01DesignRequest(problemInput = problem, needsInput = needs, projectOrderInput = (\"Needs\", \"Design\", \"Final validation\"), stagePlans = (needsStep, apiStep), finalPlan = ())",
+    "order": []
+  },
+  {
+    "name": "emptyFailure",
+    "pins": {
+      "decision": "UC01Outcome::unavailable",
+      "approvalKeys": [
+        "needsR1"
+      ],
+      "finalOfferId": "",
+      "findingRules": [],
+      "reviewOfferId": "",
+      "recipients": 2
+    },
+    "request": "new UC01DesignRequest(problemInput = problem, needsInput = needs, projectOrderInput = (\"Needs\", \"Design\", \"Final validation\"), stagePlans = (needsStep, emptyFailureStep), finalPlan = ())",
+    "order": []
+  },
+  {
+    "name": "timeout",
+    "pins": {
+      "decision": "UC01Outcome::timedOut",
+      "approvalKeys": [
+        "needsR1"
+      ],
+      "finalOfferId": "",
+      "findingRules": [],
+      "reviewOfferId": "",
+      "recipients": 2
+    },
+    "request": "new UC01DesignRequest(problemInput = problem, needsInput = needs, projectOrderInput = (\"Needs\", \"Design\", \"Final validation\"), stagePlans = (needsStep, timeoutStep), finalPlan = ())",
+    "order": []
+  },
+  {
+    "name": "unavailableCheck",
+    "pins": {
+      "decision": "UC01Outcome::unavailable",
+      "approvalKeys": [
+        "needsR1"
+      ],
+      "finalOfferId": "",
+      "findingRules": [],
+      "reviewOfferId": "",
+      "recipients": 2
+    },
+    "request": "new UC01DesignRequest(problemInput = problem, needsInput = needs, projectOrderInput = (\"Needs\", \"Design\", \"Final validation\"), stagePlans = (needsStep, unavailableCheckStep), finalPlan = ())",
+    "order": []
+  },
+  {
+    "name": "corrected",
+    "pins": {
+      "decision": "UC01Outcome::question",
+      "approvalKeys": [
+        "needsR1",
+        "correctedR2"
+      ],
+      "reviewOfferId": "correctedStepAttempt"
+    },
+    "request": "new UC01DesignRequest(problemInput = problem, needsInput = needs, projectOrderInput = (\"Needs\", \"Design\", \"Final validation\"), stagePlans = (needsStep, correctedStep), finalPlan = ())",
+    "order": []
+  },
+  {
+    "name": "missingArchitectureChecks",
+    "pins": {
+      "decision": "UC01Outcome::unavailable",
+      "reviewOfferId": ""
+    },
+    "request": "new UC01DesignRequest(problemInput = problem, needsInput = needs, projectOrderInput = (\"Needs\", \"Design\", \"Final validation\"), stagePlans = (needsStep, onlyRules), finalPlan = ())",
+    "order": []
+  },
+  {
+    "name": "allowOnly",
+    "pins": {
+      "decision": "UC01Outcome::question",
+      "workingKeys": [
+        "needsR1"
+      ],
+      "reportedDenial": false
+    },
+    "request": "new UC01DesignRequest(problemInput = problem, needsInput = needs, projectOrderInput = (\"Needs\", \"Design\", \"Final validation\"), stagePlans = (allowOnlyStep), finalPlan = ())",
+    "order": []
+  },
+  {
+    "name": "noAllow",
+    "pins": {
+      "decision": "UC01Outcome::rejected",
+      "workingKeys": [],
+      "reportedDenial": true
+    },
+    "request": "new UC01DesignRequest(problemInput = problem, needsInput = needs, projectOrderInput = (\"Needs\", \"Design\", \"Final validation\"), stagePlans = (noAllowStep), finalPlan = ())",
+    "order": []
+  },
+  {
+    "name": "wrongException",
+    "pins": {
+      "decision": "UC01Outcome::rejected",
+      "workingKeys": [],
+      "reportedDenial": true
+    },
+    "request": "new UC01DesignRequest(problemInput = problem, needsInput = needs, projectOrderInput = (\"Needs\", \"Design\", \"Final validation\"), stagePlans = (wrongExceptionStep), finalPlan = ())",
+    "order": []
+  },
+  {
+    "name": "partial",
+    "pins": {
+      "decision": "UC01Outcome::rejected",
+      "workingKeys": [],
+      "reportedDenial": true
+    },
+    "request": "new UC01DesignRequest(problemInput = problem, needsInput = needs, projectOrderInput = (\"Needs\", \"Design\", \"Final validation\"), stagePlans = (partialStep), finalPlan = ())",
+    "order": []
+  },
+  {
+    "name": "allExceptions",
+    "pins": {
+      "decision": "UC01Outcome::question",
+      "workingKeys": [
+        "needsR1"
+      ],
+      "reportedDenial": false
+    },
+    "request": "new UC01DesignRequest(problemInput = problem, needsInput = needs, projectOrderInput = (\"Needs\", \"Design\", \"Final validation\"), stagePlans = (allExceptionsStep), finalPlan = ())",
+    "order": []
+  },
+  {
+    "name": "noAllowWithException",
+    "pins": {
+      "decision": "UC01Outcome::rejected",
+      "workingKeys": [],
+      "reportedDenial": true
+    },
+    "request": "new UC01DesignRequest(problemInput = problem, needsInput = needs, projectOrderInput = (\"Needs\", \"Design\", \"Final validation\"), stagePlans = (noAllowWithExceptionStep), finalPlan = ())",
+    "order": []
+  },
+  {
+    "name": "failedWrite",
+    "pins": {
+      "decision": "UC01Outcome::failed",
+      "workingKeys": [],
+      "reportedDenial": true
+    },
+    "request": "new UC01DesignRequest(problemInput = problem, needsInput = needs, projectOrderInput = (\"Needs\", \"Design\", \"Final validation\"), stagePlans = (failedWriteStep), finalPlan = ())",
+    "order": []
+  },
+  {
+    "name": "standaloneAccepted",
+    "pins": {
+      "decision": "UC01Outcome::question",
+      "approvalKeys": [
+        "needsR1"
+      ],
+      "workingKeys": [
+        "needsR1"
+      ],
+      "pending": [
+        "Design"
+      ],
+      "reviewOfferId": "standaloneNeedsAttempt"
+    },
+    "request": "new UC01DesignRequest(problemInput = problem, needsInput = needs, projectOrderInput = (\"Needs\", \"Design\", \"Final validation\"), stagePlans = (standaloneNeeds), finalPlan = ())",
+    "order": []
+  },
+  {
+    "name": "standaloneOffered",
+    "pins": {
+      "decision": "UC01Outcome::question",
+      "approvalKeys": [],
+      "workingKeys": [
+        "needsR1"
+      ],
+      "reviewOfferId": "standaloneOfferAttempt"
+    },
+    "request": "new UC01DesignRequest(problemInput = problem, needsInput = needs, projectOrderInput = (\"Needs\", \"Design\", \"Final validation\"), stagePlans = (standaloneOffer), finalPlan = ())",
+    "order": []
+  },
+  {
+    "name": "standaloneAgent",
+    "pins": {
+      "decision": "UC01Outcome::rejected",
+      "approvalKeys": []
+    },
+    "request": "new UC01DesignRequest(problemInput = problem, needsInput = needs, projectOrderInput = (\"Needs\", \"Design\", \"Final validation\"), stagePlans = (standaloneForged), finalPlan = ())",
+    "order": []
+  },
+  {
+    "name": "standaloneStale",
+    "pins": {
+      "decision": "UC01Outcome::rejected",
+      "approvalKeys": []
+    },
+    "request": "new UC01DesignRequest(problemInput = problem, needsInput = needs, projectOrderInput = (\"Needs\", \"Design\", \"Final validation\"), stagePlans = (standaloneOld), finalPlan = ())",
+    "order": []
+  },
+  {
+    "name": "standaloneMissing",
+    "pins": {
+      "decision": "UC01Outcome::blocked",
+      "workingKeys": []
+    },
+    "request": "new UC01DesignRequest(problemInput = problem, needsInput = needs, projectOrderInput = (\"Needs\", \"Design\", \"Final validation\"), stagePlans = (unsaved), finalPlan = ())",
+    "order": []
+  },
+  {
+    "name": "standaloneMismatch",
+    "pins": {
+      "decision": "UC01Outcome::blocked",
+      "workingKeys": []
+    },
+    "request": "new UC01DesignRequest(problemInput = problem, needsInput = needs, projectOrderInput = (\"Needs\", \"Design\", \"Final validation\"), stagePlans = (wrongStored), finalPlan = ())",
+    "order": []
+  },
+  {
+    "name": "standaloneMixed",
+    "pins": {
+      "decision": "UC01Outcome::blocked",
+      "workingKeys": []
+    },
+    "request": "new UC01DesignRequest(problemInput = problem, needsInput = needs, projectOrderInput = (\"Needs\", \"Design\", \"Final validation\"), stagePlans = (alsoEdit), finalPlan = ())",
+    "order": []
+  },
+  {
+    "name": "standaloneInvalid",
+    "pins": {
+      "decision": "UC01Outcome::failed",
+      "approvalKeys": [],
+      "reviewOfferId": "",
+      "findingRules": [
+        "missingSubject"
+      ],
+      "recipients": 2
+    },
+    "request": "new UC01DesignRequest(problemInput = problem, needsInput = needs, projectOrderInput = (\"Needs\", \"Design\", \"Final validation\"), stagePlans = (invalidStored), finalPlan = ())",
+    "order": []
+  },
+  {
+    "name": "standaloneWithheld",
+    "pins": {
+      "decision": "UC01Outcome::retry",
+      "workingKeys": [
+        "needsR1"
+      ],
+      "approvalKeys": []
+    },
+    "request": "new UC01DesignRequest(problemInput = problem, needsInput = needs, projectOrderInput = (\"Needs\", \"Design\", \"Final validation\"), stagePlans = (standaloneHold), finalPlan = ())",
+    "order": []
+  },
+  {
+    "name": "standaloneTimedOut",
+    "pins": {
+      "decision": "UC01Outcome::timedOut",
+      "workingKeys": [
+        "needsR1"
+      ],
+      "approvalKeys": [],
+      "reviewOfferId": ""
+    },
+    "request": "new UC01DesignRequest(problemInput = problem, needsInput = needs, projectOrderInput = (\"Needs\", \"Design\", \"Final validation\"), stagePlans = (storedTimeout), finalPlan = ())",
+    "order": []
+  },
+  {
+    "name": "standaloneRevised",
+    "pins": {
+      "decision": "UC01Outcome::question",
+      "workingKeys": [
+        "needsR2"
+      ],
+      "approvalKeys": [
+        "needsR2"
+      ],
+      "pending": [
+        "Design"
+      ]
+    },
+    "request": "new UC01DesignRequest(problemInput = problem, needsInput = needs, projectOrderInput = (\"Needs\", \"Design\", \"Final validation\"), stagePlans = (standaloneHold, standaloneFix), finalPlan = ())",
+    "order": [
+      "invalidateAffectedApprovals",
+      "runApplicableChecks",
+      "issueOffer",
+      "recordWithholding",
+      "requestCorrection",
+      "invalidateAffectedApprovals",
+      "runApplicableChecks",
+      "issueOffer",
+      "recordApproval"
+    ]
+  },
+  {
+    "name": "standaloneReuse",
+    "pins": {
+      "decision": "UC01Outcome::blocked",
+      "workingKeys": [
+        "needsR1"
+      ],
+      "approvalKeys": []
+    },
+    "request": "new UC01DesignRequest(problemInput = problem, needsInput = needs, projectOrderInput = (\"Needs\", \"Design\", \"Final validation\"), stagePlans = (standaloneHold, standaloneDuplicate), finalPlan = ())",
+    "order": []
+  },
+  {
+    "name": "standaloneNoPrior",
+    "pins": {
+      "decision": "UC01Outcome::blocked",
+      "workingKeys": [
+        "needsR1"
+      ],
+      "approvalKeys": []
+    },
+    "request": "new UC01DesignRequest(problemInput = problem, needsInput = needs, projectOrderInput = (\"Needs\", \"Design\", \"Final validation\"), stagePlans = (standaloneHold, standaloneLost), finalPlan = ())",
+    "order": []
+  },
+  {
+    "name": "standaloneStalePrior",
+    "pins": {
+      "decision": "UC01Outcome::blocked",
+      "workingKeys": [
+        "needsR1"
+      ],
+      "approvalKeys": [],
+      "reviewOfferId": ""
+    },
+    "request": "new UC01DesignRequest(problemInput = problem, needsInput = needs, projectOrderInput = (\"Needs\", \"Design\", \"Final validation\"), stagePlans = (standaloneHold, standaloneStaleFix), finalPlan = ())",
+    "order": []
+  },
+  {
+    "name": "standaloneConflictRegistered",
+    "pins": {
+      "decision": "UC01Outcome::blocked",
+      "offerCount": 0
+    },
+    "request": "",
+    "order": []
+  },
+  {
+    "name": "standaloneConflictSettled",
+    "pins": {
+      "decision": "UC01Outcome::blocked",
+      "offerCount": 0
+    },
+    "request": "",
+    "order": []
+  },
+  {
+    "name": "standaloneConflictBoth",
+    "pins": {
+      "decision": "UC01Outcome::blocked",
+      "offerCount": 0
+    },
+    "request": "",
+    "order": []
+  },
+  {
+    "name": "correctWithholding",
+    "pins": {
+      "decision": "UC01Outcome::retry",
+      "approvalKeys": [
+        "needsR1"
+      ],
+      "pending": [
+        "Design"
+      ]
+    },
+    "request": "new UC01DesignRequest(problemInput = problem, needsInput = needs, projectOrderInput = (\"Needs\", \"Design\", \"Final validation\"), stagePlans = (needsStep, correctWithheld), finalPlan = ())",
+    "order": []
+  },
+  {
+    "name": "correctionAccepted",
+    "pins": {
+      "decision": "UC01Outcome::question",
+      "approvalKeys": [
+        "needsR1",
+        "correctedR2"
+      ],
+      "reviewOfferId": "resubmitAttempt"
+    },
+    "request": "new UC01DesignRequest(problemInput = problem, needsInput = needs, projectOrderInput = (\"Needs\", \"Design\", \"Final validation\"), stagePlans = (needsStep, correctWithheld, resubmit), finalPlan = ())",
+    "order": [
+      "issueOffer",
+      "recordWithholding",
+      "requestCorrection",
+      "applyEdit",
+      "runApplicableChecks",
+      "issueOffer",
+      "recordApproval"
+    ]
+  },
+  {
+    "name": "staleCorrection",
+    "pins": {
+      "decision": "UC01Outcome::blocked",
+      "workingKeys": [
+        "needsR1",
+        "designR1"
+      ]
+    },
+    "request": "new UC01DesignRequest(problemInput = problem, needsInput = needs, projectOrderInput = (\"Needs\", \"Design\", \"Final validation\"), stagePlans = (needsStep, correctWithheld, oldCorrectionStep), finalPlan = ())",
+    "order": []
+  },
+  {
+    "name": "unresolvedWithholding",
+    "pins": {
+      "decision": "UC01Outcome::question",
+      "approvalKeys": [
+        "needsR1"
+      ],
+      "pending": [
+        "Design"
+      ]
+    },
+    "request": "new UC01DesignRequest(problemInput = problem, needsInput = needs, projectOrderInput = (\"Needs\", \"Design\", \"Final validation\"), stagePlans = (needsStep, unresolvedWithheld), finalPlan = ())",
+    "order": []
+  },
+  {
+    "name": "staleFeedbackWithholding",
+    "pins": {
+      "decision": "UC01Outcome::question",
+      "approvalKeys": [
+        "needsR1"
+      ],
+      "pending": [
+        "Design"
+      ]
+    },
+    "request": "new UC01DesignRequest(problemInput = problem, needsInput = needs, projectOrderInput = (\"Needs\", \"Design\", \"Final validation\"), stagePlans = (needsStep, staleFeedbackWithheld), finalPlan = ())",
+    "order": []
+  },
+  {
+    "name": "reopenBeforeCommit",
+    "pins": {
+      "decision": "UC01Outcome::retry",
+      "approvalKeys": [
+        "needsR1",
+        "reqR1",
+        "behaviourR1",
+        "vcR1"
+      ],
+      "earlierApproval": "requirementsAttempt"
+    },
+    "request": "new UC01DesignRequest(problemInput = problem, needsInput = needs, projectOrderInput = (\"Needs\", \"Requirements\", \"Behaviour\", \"Verification\", \"Interfaces\", \"Final validation\"), stagePlans = (needsStep, requirements, behaviour, independent, reopenWithheld), finalPlan = ())",
+    "order": []
+  },
+  {
+    "name": "reopenedAndReapproved",
+    "pins": {
+      "decision": "UC01Outcome::complete",
+      "approvalKeys": [
+        "needsR1",
+        "vcR1",
+        "reqR2",
+        "behaviourR1",
+        "interfacesR1"
+      ],
+      "workingKeys": [
+        "needsR1",
+        "vcR1",
+        "reqR2",
+        "behaviourR1",
+        "interfacesR1"
+      ],
+      "simCount": 2
+    },
+    "request": "new UC01DesignRequest(problemInput = problem, needsInput = needs, projectOrderInput = (\"Needs\", \"Requirements\", \"Behaviour\", \"Verification\", \"Interfaces\", \"Final validation\"), stagePlans = (needsStep, requirements, behaviour, independent, reopenWithheld, reopenedRevision, revalidateWithoutWrite, resumeWithheld), finalPlan = reassembled)",
+    "order": [
+      "recordWithholding",
+      "identifyEarlierApproval",
+      "applyEdit",
+      "invalidateAffectedApprovals",
+      "runApplicableChecks",
+      "recordApproval",
+      "observeCommittedDraft",
+      "runApplicableChecks",
+      "recordApproval",
+      "observeCommittedDraft",
+      "recordApproval",
+      "issueFinalOffer"
+    ]
+  },
+  {
+    "name": "reopenedStandaloneComplete",
+    "pins": {
+      "decision": "UC01Outcome::complete",
+      "approvalKeys": [
+        "needsR1",
+        "vcR1",
+        "reqR2",
+        "behaviourR1",
+        "interfacesR1"
+      ],
+      "workingKeys": [
+        "needsR1",
+        "vcR1",
+        "reqR2",
+        "behaviourR1",
+        "interfacesR1"
+      ],
+      "simCount": 2
+    },
+    "request": "new UC01DesignRequest(problemInput = problem, needsInput = needs, projectOrderInput = (\"Needs\", \"Requirements\", \"Behaviour\", \"Verification\", \"Interfaces\", \"Final validation\"), stagePlans = (needsStep, requirements, behaviour, independent, reopenWithheld, reopenedStandalone, revalidateWithoutWrite, resumeWithheld), finalPlan = reassembled)",
+    "order": [
+      "identifyEarlierApproval",
+      "invalidateAffectedApprovals",
+      "recordApproval",
+      "observeCommittedDraft",
+      "runApplicableChecks",
+      "recordApproval",
+      "reportComplete"
+    ]
+  },
+  {
+    "name": "awaitingDependentReview",
+    "pins": {
+      "decision": "UC01Outcome::question",
+      "approvalKeys": [
+        "needsR1",
+        "vcR1",
+        "reqR2"
+      ],
+      "pending": [
+        "Behaviour",
+        "Interfaces"
+      ],
+      "revalidationPending": [
+        "Behaviour",
+        "Interfaces"
+      ]
+    },
+    "request": "new UC01DesignRequest(problemInput = problem, needsInput = needs, projectOrderInput = (\"Needs\", \"Requirements\", \"Behaviour\", \"Verification\", \"Interfaces\", \"Final validation\"), stagePlans = (needsStep, requirements, behaviour, independent, reopenWithheld, reopenedRevision), finalPlan = ())",
+    "order": []
+  },
+  {
+    "name": "validationEventReplayed",
+    "pins": {
+      "decision": "UC01Outcome::unavailable",
+      "approvalKeys": [
+        "needsR1",
+        "vcR1",
+        "reqR2"
+      ],
+      "pending": [
+        "Behaviour",
+        "Interfaces"
+      ],
+      "reviewOfferId": ""
+    },
+    "request": "new UC01DesignRequest(problemInput = problem, needsInput = needs, projectOrderInput = (\"Needs\", \"Requirements\", \"Behaviour\", \"Verification\", \"Interfaces\", \"Final validation\"), stagePlans = (needsStep, requirements, behaviour, independent, reopenWithheld, reopenedRevision, validationEventReplayedStep), finalPlan = ())",
+    "order": []
+  },
+  {
+    "name": "validationReadSetStale",
+    "pins": {
+      "decision": "UC01Outcome::unavailable",
+      "approvalKeys": [
+        "needsR1",
+        "vcR1",
+        "reqR2"
+      ],
+      "pending": [
+        "Behaviour",
+        "Interfaces"
+      ],
+      "reviewOfferId": ""
+    },
+    "request": "new UC01DesignRequest(problemInput = problem, needsInput = needs, projectOrderInput = (\"Needs\", \"Requirements\", \"Behaviour\", \"Verification\", \"Interfaces\", \"Final validation\"), stagePlans = (needsStep, requirements, behaviour, independent, reopenWithheld, reopenedRevision, validationReadSetStaleStep), finalPlan = ())",
+    "order": []
+  },
+  {
+    "name": "reopenDenied",
+    "pins": {
+      "decision": "UC01Outcome::rejected",
+      "approvalKeys": [
+        "needsR1",
+        "reqR1",
+        "behaviourR1",
+        "vcR1"
+      ],
+      "workingKeys": [
+        "needsR1",
+        "reqR1",
+        "behaviourR1",
+        "vcR1",
+        "interfacesR1"
+      ],
+      "reportedDenial": true
+    },
+    "request": "new UC01DesignRequest(problemInput = problem, needsInput = needs, projectOrderInput = (\"Needs\", \"Requirements\", \"Behaviour\", \"Verification\", \"Interfaces\", \"Final validation\"), stagePlans = (needsStep, requirements, behaviour, independent, reopenWithheld, reopenDeniedStep), finalPlan = ())",
+    "order": []
+  },
+  {
+    "name": "reopenInvalidatesOnCommit",
+    "pins": {
+      "decision": "UC01Outcome::timedOut",
+      "approvalKeys": [
+        "needsR1",
+        "vcR1"
+      ],
+      "pending": [
+        "Requirements",
+        "Behaviour",
+        "Interfaces"
+      ],
+      "workingKeys": [
+        "needsR1",
+        "behaviourR1",
+        "vcR1",
+        "interfacesR1",
+        "reqR2"
+      ],
+      "reviewOfferId": ""
+    },
+    "request": "new UC01DesignRequest(problemInput = problem, needsInput = needs, projectOrderInput = (\"Needs\", \"Requirements\", \"Behaviour\", \"Verification\", \"Interfaces\", \"Final validation\"), stagePlans = (needsStep, requirements, behaviour, independent, reopenWithheld, reopenTimesOut), finalPlan = ())",
+    "order": [
+      "identifyEarlierApproval",
+      "applyEdit",
+      "invalidateAffectedApprovals",
+      "runApplicableChecks",
+      "reportTimeout"
+    ]
+  },
+  {
+    "name": "declineReopenBeforeCommit",
+    "pins": {
+      "decision": "UC01Outcome::question",
+      "approvalKeys": [
+        "needsR1",
+        "reqR1",
+        "behaviourR1",
+        "vcR1"
+      ],
+      "earlierApproval": "requirementsAttempt"
+    },
+    "request": "new UC01DesignRequest(problemInput = problem, needsInput = needs, projectOrderInput = (\"Needs\", \"Requirements\", \"Behaviour\", \"Verification\", \"Interfaces\", \"Final validation\"), stagePlans = (needsStep, requirements, behaviour, independent, declineReopenWithheld), finalPlan = ())",
+    "order": []
+  },
+  {
+    "name": "artifactMissing",
+    "pins": {
+      "decision": "UC01Outcome::blocked",
+      "approvalKeys": [
+        "needsR1",
+        "designR1"
+      ]
+    },
+    "request": "new UC01DesignRequest(problemInput = problem, needsInput = needs, projectOrderInput = (\"Needs\", \"Design\", \"Final validation\"), stagePlans = (needsStep, designStep), finalPlan = artifactMissingPlan)",
+    "order": []
+  },
+  {
+    "name": "wrongSliceRevision",
+    "pins": {
+      "decision": "UC01Outcome::blocked",
+      "approvalKeys": [
+        "needsR1",
+        "designR1"
+      ]
+    },
+    "request": "new UC01DesignRequest(problemInput = problem, needsInput = needs, projectOrderInput = (\"Needs\", \"Design\", \"Final validation\"), stagePlans = (needsStep, designStep), finalPlan = wrongSliceRevisionPlan)",
+    "order": []
+  },
+  {
+    "name": "staleWholeCheck",
+    "pins": {
+      "decision": "UC01Outcome::unavailable",
+      "approvalKeys": [
+        "needsR1",
+        "designR1"
+      ]
+    },
+    "request": "new UC01DesignRequest(problemInput = problem, needsInput = needs, projectOrderInput = (\"Needs\", \"Design\", \"Final validation\"), stagePlans = (needsStep, designStep), finalPlan = staleWholeCheckPlan)",
+    "order": []
+  },
+  {
+    "name": "needsTraceMissing",
+    "pins": {
+      "decision": "UC01Outcome::blocked",
+      "approvalKeys": [
+        "needsR1",
+        "designR1"
+      ]
+    },
+    "request": "new UC01DesignRequest(problemInput = problem, needsInput = needs, projectOrderInput = (\"Needs\", \"Design\", \"Final validation\"), stagePlans = (needsStep, designStep), finalPlan = needsTraceMissingPlan)",
+    "order": []
+  },
+  {
+    "name": "needsTraceOmitted",
+    "pins": {
+      "decision": "UC01Outcome::blocked",
+      "approvalKeys": [
+        "needsR1",
+        "designR1"
+      ]
+    },
+    "request": "new UC01DesignRequest(problemInput = problem, needsInput = needs, projectOrderInput = (\"Needs\", \"Design\", \"Final validation\"), stagePlans = (needsStep, designStep), finalPlan = needsTraceOmittedPlan)",
+    "order": []
+  },
+  {
+    "name": "traceEvidenceMissing",
+    "pins": {
+      "decision": "UC01Outcome::blocked",
+      "approvalKeys": [
+        "needsR1",
+        "designR1"
+      ]
+    },
+    "request": "new UC01DesignRequest(problemInput = problem, needsInput = needs, projectOrderInput = (\"Needs\", \"Design\", \"Final validation\"), stagePlans = (needsStep, designStep), finalPlan = traceEvidenceMissingPlan)",
+    "order": []
+  },
+  {
+    "name": "traceEvidenceStale",
+    "pins": {
+      "decision": "UC01Outcome::blocked",
+      "approvalKeys": [
+        "needsR1",
+        "designR1"
+      ]
+    },
+    "request": "new UC01DesignRequest(problemInput = problem, needsInput = needs, projectOrderInput = (\"Needs\", \"Design\", \"Final validation\"), stagePlans = (needsStep, designStep), finalPlan = traceEvidenceStalePlan)",
+    "order": []
+  },
+  {
+    "name": "caseTraceMissing",
+    "pins": {
+      "decision": "UC01Outcome::blocked",
+      "approvalKeys": [
+        "needsR1",
+        "designR1"
+      ]
+    },
+    "request": "new UC01DesignRequest(problemInput = problem, needsInput = needs, projectOrderInput = (\"Needs\", \"Design\", \"Final validation\"), stagePlans = (needsStep, designStep), finalPlan = caseTraceMissingPlan)",
+    "order": []
+  },
+  {
+    "name": "missingSimulation",
+    "pins": {
+      "decision": "UC01Outcome::blocked",
+      "approvalKeys": [
+        "needsR1",
+        "designR1"
+      ]
+    },
+    "request": "new UC01DesignRequest(problemInput = problem, needsInput = needs, projectOrderInput = (\"Needs\", \"Design\", \"Final validation\"), stagePlans = (needsStep, designStep), finalPlan = missingSimulationPlan)",
+    "order": []
+  },
+  {
+    "name": "staleSimulation",
+    "pins": {
+      "decision": "UC01Outcome::blocked",
+      "approvalKeys": [
+        "needsR1",
+        "designR1"
+      ]
+    },
+    "request": "new UC01DesignRequest(problemInput = problem, needsInput = needs, projectOrderInput = (\"Needs\", \"Design\", \"Final validation\"), stagePlans = (needsStep, designStep), finalPlan = staleSimulationPlan)",
+    "order": []
+  },
+  {
+    "name": "scenarioTimeout",
+    "pins": {
+      "decision": "UC01Outcome::blocked",
+      "approvalKeys": [
+        "needsR1",
+        "designR1"
+      ]
+    },
+    "request": "new UC01DesignRequest(problemInput = problem, needsInput = needs, projectOrderInput = (\"Needs\", \"Design\", \"Final validation\"), stagePlans = (needsStep, designStep), finalPlan = scenarioTimeoutPlan)",
+    "order": []
+  },
+  {
+    "name": "finalReplyMissing",
+    "pins": {
+      "decision": "UC01Outcome::blocked",
+      "approvalKeys": [
+        "needsR1",
+        "designR1"
+      ]
+    },
+    "request": "new UC01DesignRequest(problemInput = problem, needsInput = needs, projectOrderInput = (\"Needs\", \"Design\", \"Final validation\"), stagePlans = (needsStep, designStep), finalPlan = finalReplyMissingPlan)",
+    "order": []
+  },
+  {
+    "name": "finalReplyStale",
+    "pins": {
+      "decision": "UC01Outcome::blocked",
+      "approvalKeys": [
+        "needsR1",
+        "designR1"
+      ]
+    },
+    "request": "new UC01DesignRequest(problemInput = problem, needsInput = needs, projectOrderInput = (\"Needs\", \"Design\", \"Final validation\"), stagePlans = (needsStep, designStep), finalPlan = finalReplyStalePlan)",
+    "order": []
+  },
+  {
+    "name": "architectureUnconfirmed",
+    "pins": {
+      "decision": "UC01Outcome::blocked",
+      "approvalKeys": [
+        "needsR1",
+        "designR1"
+      ]
+    },
+    "request": "new UC01DesignRequest(problemInput = problem, needsInput = needs, projectOrderInput = (\"Needs\", \"Design\", \"Final validation\"), stagePlans = (needsStep, designStep), finalPlan = architectureUnconfirmedPlan)",
+    "order": []
+  },
+  {
+    "name": "simulationUnconfirmed",
+    "pins": {
+      "decision": "UC01Outcome::blocked",
+      "approvalKeys": [
+        "needsR1",
+        "designR1"
+      ]
+    },
+    "request": "new UC01DesignRequest(problemInput = problem, needsInput = needs, projectOrderInput = (\"Needs\", \"Design\", \"Final validation\"), stagePlans = (needsStep, designStep), finalPlan = simulationUnconfirmedPlan)",
+    "order": []
+  },
+  {
+    "name": "simplicityUnconfirmed",
+    "pins": {
+      "decision": "UC01Outcome::blocked",
+      "approvalKeys": [
+        "needsR1",
+        "designR1"
+      ]
+    },
+    "request": "new UC01DesignRequest(problemInput = problem, needsInput = needs, projectOrderInput = (\"Needs\", \"Design\", \"Final validation\"), stagePlans = (needsStep, designStep), finalPlan = simplicityUnconfirmedPlan)",
+    "order": []
+  },
+  {
+    "name": "defaultOrder",
+    "pins": {
+      "effectiveOrder": [
+        "Needs",
+        "Use cases",
+        "Requirements and verification planning",
+        "Behaviour, architecture and interfaces",
+        "Completed verification cases",
+        "Final validation"
+      ]
+    },
+    "request": "",
+    "order": []
+  },
+  {
+    "name": "earlySuccess",
+    "pins": {
+      "disposition": "UC01Outcome::accepted"
+    },
+    "request": "",
+    "order": [
+      "executeRequestedSimulation",
+      "runScenario",
+      "reportScenario"
+    ]
+  },
+  {
+    "name": "earlyAgentRequest",
+    "pins": {
+      "disposition": "UC01Outcome::notRequested"
+    },
+    "request": "",
+    "order": []
+  },
+  {
+    "name": "earlyTimeout",
+    "pins": {
+      "disposition": "UC01Outcome::timedOut"
+    },
+    "request": "",
+    "order": []
+  }
+]

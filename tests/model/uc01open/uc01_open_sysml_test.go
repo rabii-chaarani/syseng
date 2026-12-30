@@ -156,6 +156,28 @@ func runStage9Case(t *testing.T, root, openSysML string, manifest map[string]sta
 	}
 	args = append(args, extraFixtures...)
 
+	pins := runObservation(t, root, openSysML, name, args)
+	if pins["verdict"] != "[VerdictKind::pass]" {
+		t.Fatalf("OpenSysML %s verdict = %q, want pass", name, pins["verdict"])
+	}
+	return pins
+}
+
+func TestStandaloneAgreement(t *testing.T) {
+	_, file, _, _ := runtime.Caller(0)
+	root := filepath.Clean(filepath.Join(filepath.Dir(file), "../../.."))
+	args := []string{"-no-record-cache", "-warnings-as-errors", "-format", "json", "-action", "StandaloneChecks::checkAll", "model", "tests/model/uc01open/standalone_agreement.sysml"}
+	pins := runObservation(t, root, "sysml", "standalone agreement", args)
+	for _, name := range []string{"single", "both", "empty", "partial", "wrong", "foreign", "stale", "unauthorized", "uncertain", "duplicate"} {
+		want := name == "single" || name == "both"
+		if got := pins[name+"Result"]; got != fmt.Sprint(want) {
+			t.Errorf("%s = %q, want %t", name, got, want)
+		}
+	}
+}
+
+func runObservation(t *testing.T, root, openSysML, name string, args []string) map[string]string {
+	t.Helper()
 	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
 	defer cancel()
 	cmd := exec.CommandContext(ctx, openSysML, args...)
@@ -181,9 +203,6 @@ func runStage9Case(t *testing.T, root, openSysML string, manifest map[string]sta
 			t.Fatalf("OpenSysML %s returned duplicate pin %q", name, pin.Name)
 		}
 		pins[pin.Name] = pin.Value
-	}
-	if pins["verdict"] != "[VerdictKind::pass]" {
-		t.Fatalf("OpenSysML %s verdict = %q, want pass", name, pins["verdict"])
 	}
 	return pins
 }

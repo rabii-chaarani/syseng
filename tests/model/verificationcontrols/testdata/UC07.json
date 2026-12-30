@@ -1,0 +1,247 @@
+[
+  {
+    "name": "complete",
+    "hasReview": true,
+    "reason": [],
+    "material": {
+      "architecture": [
+        "A::Controller",
+        "ALibrary::ReferencedPart"
+      ],
+      "interfaces": [
+        "A::Port"
+      ],
+      "needs": [
+        "A::N1"
+      ],
+      "requirements": [
+        "A::R1"
+      ],
+      "constraints": [
+        "A::C1"
+      ],
+      "establishedLinks": [
+        "A::Controller -> A::N1"
+      ]
+    },
+    "designGaps": [],
+    "linkGaps": [],
+    "path": [
+      "readSelection",
+      "resolveMaterial",
+      "identifyGaps",
+      "presentReview"
+    ]
+  },
+  {
+    "name": "otherModel",
+    "hasReview": true,
+    "reason": [],
+    "material": {
+      "architecture": [
+        "B::Controller",
+        "BLibrary::ReferencedPart"
+      ],
+      "interfaces": [
+        "B::Port"
+      ],
+      "needs": [
+        "B::N1"
+      ],
+      "requirements": [
+        "B::R1"
+      ],
+      "constraints": [
+        "B::C1"
+      ],
+      "establishedLinks": [
+        "B::Controller -> B::N1"
+      ]
+    },
+    "designGaps": [],
+    "linkGaps": [],
+    "path": [
+      "readSelection",
+      "resolveMaterial",
+      "identifyGaps",
+      "presentReview"
+    ]
+  },
+  {
+    "name": "unreadable",
+    "hasReview": false,
+    "reason": [
+      "permission denied for B"
+    ],
+    "material": {
+      "architecture": [],
+      "interfaces": [],
+      "needs": [],
+      "requirements": [],
+      "constraints": [],
+      "establishedLinks": []
+    },
+    "designGaps": [],
+    "linkGaps": [],
+    "path": [
+      "readSelection",
+      "reportBlocker"
+    ]
+  },
+  {
+    "name": "missingElement",
+    "hasReview": true,
+    "reason": [],
+    "material": {
+      "architecture": [
+        "A::Controller",
+        "ALibrary::ReferencedPart"
+      ],
+      "interfaces": [
+        "A::Port"
+      ],
+      "needs": [
+        "A::N1"
+      ],
+      "requirements": [
+        "A::R1"
+      ],
+      "constraints": [
+        "A::C1"
+      ],
+      "establishedLinks": [
+        "A::Controller -> A::N1"
+      ]
+    },
+    "designGaps": [
+      "A::Monitor"
+    ],
+    "linkGaps": [],
+    "path": [
+      "readSelection",
+      "resolveMaterial",
+      "identifyGaps",
+      "presentReview"
+    ]
+  },
+  {
+    "name": "missingLink",
+    "hasReview": true,
+    "reason": [],
+    "material": {
+      "architecture": [
+        "A::Controller",
+        "ALibrary::ReferencedPart"
+      ],
+      "interfaces": [
+        "A::Port"
+      ],
+      "needs": [
+        "A::N1"
+      ],
+      "requirements": [
+        "A::R1"
+      ],
+      "constraints": [
+        "A::C1"
+      ],
+      "establishedLinks": [
+        "A::Controller -> A::N1"
+      ]
+    },
+    "designGaps": [],
+    "linkGaps": [
+      "A::Port -> R2"
+    ],
+    "path": [
+      "readSelection",
+      "resolveMaterial",
+      "identifyGaps",
+      "presentReview"
+    ]
+  },
+  {
+    "name": "bothGaps",
+    "hasReview": true,
+    "reason": [],
+    "material": {
+      "architecture": [
+        "B::Controller",
+        "BLibrary::ReferencedPart"
+      ],
+      "interfaces": [
+        "B::Port"
+      ],
+      "needs": [
+        "B::N1"
+      ],
+      "requirements": [
+        "B::R1"
+      ],
+      "constraints": [
+        "B::C1"
+      ],
+      "establishedLinks": [
+        "B::Controller -> B::N1"
+      ]
+    },
+    "designGaps": [
+      "B::Monitor"
+    ],
+    "linkGaps": [
+      "B::Port -> R2"
+    ],
+    "path": [
+      "readSelection",
+      "resolveMaterial",
+      "identifyGaps",
+      "presentReview"
+    ]
+  },
+  {
+    "name": "emptyReadable",
+    "hasReview": true,
+    "reason": [],
+    "material": {
+      "architecture": [],
+      "interfaces": [],
+      "needs": [],
+      "requirements": [],
+      "constraints": [],
+      "establishedLinks": []
+    },
+    "designGaps": [
+      "C::Controller"
+    ],
+    "linkGaps": [
+      "C::Controller -> N1"
+    ],
+    "path": [
+      "readSelection",
+      "resolveMaterial",
+      "identifyGaps",
+      "presentReview"
+    ]
+  },
+  {
+    "name": "emptyWithoutExpectations",
+    "hasReview": true,
+    "reason": [],
+    "material": {
+      "architecture": [],
+      "interfaces": [],
+      "needs": [],
+      "requirements": [],
+      "constraints": [],
+      "establishedLinks": []
+    },
+    "designGaps": [],
+    "linkGaps": [],
+    "path": [
+      "readSelection",
+      "resolveMaterial",
+      "identifyGaps",
+      "presentReview"
+    ]
+  }
+]

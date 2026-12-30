@@ -1,0 +1,199 @@
+[
+  {
+    "name": "scenario0",
+    "attempt": "attempt-0",
+    "branch": "reportMissingWorkflow",
+    "reply": "applicable approved workflow unresolved",
+    "effects": []
+  },
+  {
+    "name": "scenario1",
+    "attempt": "attempt-1",
+    "branch": "reportMissingTool",
+    "reply": "unavailable tool: syseng",
+    "effects": []
+  },
+  {
+    "name": "scenario2",
+    "attempt": "attempt-2",
+    "branch": "reportMissingWorkflow",
+    "reply": "applicable approved workflow unresolved",
+    "effects": []
+  },
+  {
+    "name": "scenario3",
+    "attempt": "attempt-3",
+    "branch": "reportMissingTool",
+    "reply": "unavailable tool: syseng",
+    "effects": []
+  },
+  {
+    "name": "scenario4",
+    "attempt": "attempt-4",
+    "branch": "reportRequiredTool",
+    "reply": "wrong route; use tool: syseng",
+    "effects": []
+  },
+  {
+    "name": "scenario5",
+    "attempt": "attempt-5",
+    "branch": "reportRequiredTool",
+    "reply": "wrong route; use tool: syseng",
+    "effects": []
+  },
+  {
+    "name": "scenario6",
+    "attempt": "attempt-6",
+    "branch": "reportRequiredTool",
+    "reply": "wrong route; use tool: syseng",
+    "effects": []
+  },
+  {
+    "name": "scenario7",
+    "attempt": "attempt-7",
+    "branch": "reportRequiredStep",
+    "reply": "forbidden at current step; required step: review",
+    "effects": []
+  },
+  {
+    "name": "scenario8",
+    "attempt": "attempt-8",
+    "branch": "reportRequiredStep",
+    "reply": "forbidden at current step; required step: review",
+    "effects": []
+  },
+  {
+    "name": "scenario9",
+    "attempt": "attempt-9",
+    "branch": "issuePass",
+    "reply": "passed",
+    "effects": [
+      "effect produced"
+    ]
+  },
+  {
+    "name": "scenario10",
+    "attempt": "attempt-10",
+    "branch": "issuePass",
+    "reply": "passed",
+    "effects": [
+      "effect produced"
+    ]
+  },
+  {
+    "name": "scenario11",
+    "attempt": "attempt-11",
+    "branch": "issuePass",
+    "reply": "passed",
+    "effects": [
+      "effect produced"
+    ]
+  },
+  {
+    "name": "scenario12",
+    "attempt": "attempt-12",
+    "branch": "issuePass",
+    "reply": "passed",
+    "effects": [
+      "independent denial"
+    ]
+  },
+  {
+    "name": "scenario13",
+    "attempt": "attempt-13",
+    "branch": "issuePass",
+    "reply": "passed",
+    "effects": []
+  },
+  {
+    "name": "scenario14",
+    "attempt": "attempt-14",
+    "branch": "issuePass",
+    "reply": "passed",
+    "effects": [
+      "effect produced",
+      "stale pass",
+      "effect produced"
+    ]
+  },
+  {
+    "name": "scenario15",
+    "attempt": "attempt-15",
+    "branch": "issuePass",
+    "reply": "passed",
+    "effects": [
+      "effect produced",
+      "stale pass"
+    ]
+  },
+  {
+    "name": "scenario16",
+    "attempt": "attempt-16",
+    "branch": "issuePass",
+    "reply": "passed",
+    "effects": [
+      "effect produced",
+      "stale pass"
+    ]
+  },
+  {
+    "name": "scenario17",
+    "attempt": "attempt-17",
+    "branch": "issuePass",
+    "reply": "passed",
+    "effects": [
+      "effect produced",
+      "stale pass"
+    ]
+  },
+  {
+    "name": "scenario18",
+    "attempt": "attempt-18",
+    "branch": "issuePass",
+    "reply": "passed",
+    "effects": [
+      "effect produced",
+      "stale pass"
+    ]
+  },
+  {
+    "name": "scenario19",
+    "attempt": "attempt-19",
+    "branch": "issuePass",
+    "reply": "passed",
+    "effects": [
+      "effect produced",
+      "stale pass"
+    ]
+  },
+  {
+    "name": "scenario20",
+    "attempt": "attempt-20",
+    "branch": "issuePass",
+    "reply": "passed",
+    "effects": [
+      "effect produced",
+      "stale pass"
+    ]
+  },
+  {
+    "name": "scenario21",
+    "attempt": "attempt-21",
+    "branch": "issuePass",
+    "reply": "passed",
+    "effects": [
+      "effect produced",
+      "stale pass"
+    ]
+  },
+  {
+    "name": "scenario22",
+    "attempt": "attempt-22",
+    "branch": "issuePass",
+    "reply": "passed",
+    "effects": [
+      "effect produced",
+      "stale pass"
+    ]
+  }
+]

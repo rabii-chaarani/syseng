@@ -1,0 +1,91 @@
+{
+  "elements": [
+    {
+      "@id": "Effect",
+      "@type": "ItemDefinition",
+      "qualifiedName": "Fixture::Effect"
+    },
+    {
+      "@id": "zeroRange",
+      "@type": "MultiplicityRange",
+      "lowerBound": {
+        "@id": "zero"
+      },
+      "upperBound": {
+        "@id": "infinity"
+      }
+    },
+    {
+      "@id": "zero",
+      "value": 0
+    },
+    {
+      "@id": "requiredRange",
+      "@type": "MultiplicityRange",
+      "lowerBound": {
+        "@id": "one"
+      },
+      "upperBound": {
+        "@id": "infinity"
+      }
+    },
+    {
+      "@id": "one",
+      "value": 1
+    },
+    {
+      "@id": "infinity",
+      "@type": "LiteralInfinity"
+    },
+    {
+      "@id": "definition",
+      "@type": "StateDefinition",
+      "ownedMember": [
+        {
+          "@id": "zeroMany"
+        },
+        {
+          "@id": "requiredMany"
+        },
+        {
+          "@id": "requiredSingle"
+        }
+      ]
+    }
+  ],
+  "features": [
+    {
+      "@id": "zeroMany",
+      "@type": "ItemUsage",
+      "declaredName": "zeroMany",
+      "sysx:sourceLine": 1,
+      "definition": {
+        "@id": "Effect"
+      },
+      "multiplicity": {
+        "@id": "zeroRange"
+      }
+    },
+    {
+      "@id": "requiredMany",
+      "@type": "ItemUsage",
+      "declaredName": "requiredMany",
+      "sysx:sourceLine": 2,
+      "definition": {
+        "@id": "Effect"
+      },
+      "multiplicity": {
+        "@id": "requiredRange"
+      }
+    },
+    {
+      "@id": "requiredSingle",
+      "@type": "ItemUsage",
+      "declaredName": "requiredSingle",
+      "sysx:sourceLine": 3,
+      "definition": {
+        "@id": "Effect"
+      }
+    }
+  ]
+}

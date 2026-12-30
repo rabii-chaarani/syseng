@@ -25,4 +25,4 @@ stateDiagram-v2
 
 **Evidence.** The focused driver runs eight independent invocations, checks one workflow route and retained reply per instance, and exercises both orders of two different payloads delivered to the same receiver. It checks exact clarification reasons, partial and empty evidence, and supported, unsupported and absent symptoms. The driver observes extra deliveries after completion. The absence of an event transition while Investigating is checked from the model structure.
 
-[Lifecycle model](../../model/behaviour/state_machines/UC06_lifecycle.sysml) · [Approved workflow](UC06_workflow.md) · [Verification cases](../../model/verification/UC06_verification.sysml) · [Lifecycle traces](../../tests/model/check_uc06_lifecycle.py)
+[Lifecycle model](../../model/behaviour/state_machines/UC06_lifecycle.sysml) · [Approved workflow](UC06_workflow.md) · [Verification cases](../../model/verification/UC06_verification.sysml) · [Lifecycle traces](../../tests/model/verificationcontrols/uc06_test.go)

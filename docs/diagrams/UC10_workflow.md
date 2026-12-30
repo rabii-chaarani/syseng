@@ -30,4 +30,4 @@ flowchart TD
 
 An early stop can produce a conclusive verdict. A normal end can still leave insufficient evidence. The focused traces check both paths and distinguish a failure established by the case criteria from an attempt that could not establish a verdict.
 
-[Workflow](../../model/behaviour/workflows/UC10/UC10_workflow.sysml) · [Launch and execution](../../model/behaviour/workflows/UC10/UC10_execution.sysml) · [Verdict and evidence](../../model/behaviour/workflows/UC10/UC10_report.sysml) · [Focused traces](../../tests/model/check_uc10_workflow.py)
+[Workflow](../../model/behaviour/workflows/UC10/UC10_workflow.sysml) · [Launch and execution](../../model/behaviour/workflows/UC10/UC10_execution.sysml) · [Verdict and evidence](../../model/behaviour/workflows/UC10/UC10_report.sysml) · [Focused traces](../../tests/model/verificationcontrols/uc10_test.go)

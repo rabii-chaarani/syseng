@@ -16,4 +16,4 @@ flowchart TD
 
 Each leaf is the reply for this invocation. An in-scope item with no links and an item of unknown scope both reach the plain gap reply. The scope decision determines a field in that reply. The engineer receives one response.
 
-[Selection workflow](../../model/behaviour/workflows/UC09/UC09_workflow.sysml) · [Resolved trace assessment](../../model/behaviour/workflows/UC09/UC09_resolved_trace.sysml) · [Focused execution traces](../../tests/model/check_uc09_workflow.py)
+[Selection workflow](../../model/behaviour/workflows/UC09/UC09_workflow.sysml) · [Resolved trace assessment](../../model/behaviour/workflows/UC09/UC09_resolved_trace.sysml) · [Focused execution traces](../../tests/model/verificationcontrols/uc09_workflow_test.go)

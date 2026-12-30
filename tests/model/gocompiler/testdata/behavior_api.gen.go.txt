@@ -1,0 +1,6 @@
+package planning
+func NewPlanningRequest(sites []modelruntime.ObservationSites) (*PlanningRequest, error) {
+    program, err := boundProgram(sites)
+    if err != nil { return nil, err }
+    return lifecycle.NewPlanningRequest(program, nil, nil)
+}

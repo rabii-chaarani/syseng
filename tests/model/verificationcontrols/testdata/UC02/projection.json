@@ -1,0 +1,28 @@
+{
+  "name": "Planning interface projection preserves save and refusal semantics",
+  "flags": [
+    "-trace",
+    "-schedule",
+    "declared",
+    "-instantiate",
+    "Fixture::r",
+    "-action",
+    "Fixture::drive",
+    "-advance",
+    "5"
+  ],
+  "moves": [
+    "awaitingSubmission -> evaluating",
+    "evaluating -> awaitingSave",
+    "awaitingSave -> evaluating",
+    "evaluating -> awaitingSave",
+    "awaitingSave -> evaluating",
+    "evaluating -> closed",
+    "closed -> evaluating",
+    "evaluating -> closed"
+  ],
+  "saves": 2,
+  "returns": 1,
+  "count": 41,
+  "file": "projection.sysml"
+}

@@ -640,15 +640,7 @@ func makeRawBlob(t *testing.T, repository immutableGitRepo, content string) stri
 
 func materializationGitReadBarrier(t *testing.T, ready, release string) string {
 	t.Helper()
-	name := filepath.Join(t.TempDir(), "git-read-barrier")
-	script := fmt.Sprintf("#!/usr/bin/python3\nimport os,sys,time\na=sys.argv[1:]\nif 'cat-file' in a and a[a.index('cat-file')+1:a.index('cat-file')+2]==['blob']:\n open(%q,'wb').close()\n while not os.path.exists(%q): time.sleep(0.01)\nos.execv(%q,[%q,*a])\n", ready, release, pinnedGitExecutable, pinnedGitExecutable)
-	if err := os.WriteFile(name, []byte(script), 0o700); err != nil {
-		t.Fatal(err)
-	}
-	if err := os.Chmod(name, 0o700); err != nil {
-		t.Fatal(err)
-	}
-	return name
+	return uc05GitReadBarrier(t, "release", ready, release)
 }
 
 func waitForMaterializationReady(path string, done <-chan error, t *testing.T) {

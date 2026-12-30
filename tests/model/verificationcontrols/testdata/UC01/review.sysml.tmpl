@@ -1,0 +1,76 @@
+action [[name]] {
+    out attribute decision : UC01Outcome = UC01Outcome::blocked;
+    out attribute reason : String = "";
+    out attribute approvalKeys : String[0..*] ordered = ();
+    out attribute workingKeys : String[0..*] ordered = ();
+    out attribute pending : String[0..*] ordered = ();
+    out attribute revalidationPending : String[0..*] ordered = ();
+    out attribute reportedDenial : Boolean = false;
+    out attribute recipients : Integer = 0;
+    out attribute affectedElements : String[0..*] ordered = ();
+    out attribute reviewOfferId : String = "";
+    out attribute earlierApproval : String = "";
+    out attribute workingFingerprint : String = "";
+    out attribute approvedFingerprint : String = "";
+    out attribute findingRules : String[0..*] ordered = ();
+    out attribute finalOfferId : String = "";
+    out attribute simCount : Integer = 0;
+
+    first start;
+    then action run : DesignNewSystemWorkflow {
+        in item :>> request = [[request]];
+    }
+    then action observe {
+        assign decision := run.designResult.outcome;
+        assign reason := run.designResult.reason;
+        if not run.designResult.stageEvidence->isEmpty() {
+            assign approvalKeys := run.designResult.stageEvidence.ledger.approved->collect {
+                in approvalRecord : UC01ApprovedDraft;
+                approvalRecord.reviewedOffer.draft.revision.revisionKey
+            };
+            assign workingKeys := run.designResult.stageEvidence.ledger.working->collect {
+                in workingDraft : UC01Draft;
+                workingDraft.revision.revisionKey
+            };
+            assign pending := run.designResult.stageEvidence.pending;
+            assign revalidationPending := run.designResult.stageEvidence.ledger.revalidate;
+            if not run.designResult.stageEvidence.feedback->isEmpty() and
+                not run.designResult.stageEvidence.feedback.earlierApproval->isEmpty() {
+                assign earlierApproval := run.designResult.stageEvidence.feedback.earlierApproval.reviewedOffer.offerId;
+            }
+            if not run.designResult.stageEvidence.ledger.working->isEmpty() {
+                assign workingFingerprint := run.designResult.stageEvidence.ledger.working#(
+                    run.designResult.stageEvidence.ledger.working->size()).revision.fingerprint;
+            }
+            if not run.designResult.stageEvidence.lastReview->isEmpty() {
+                if not run.designResult.stageEvidence.lastReview.editEvidence->isEmpty() {
+                    assign reportedDenial := run.designResult.stageEvidence.lastReview.editEvidence.reportedToAgent;
+                }
+                if not run.designResult.stageEvidence.lastReview.offered->isEmpty() {
+                    assign reviewOfferId := run.designResult.stageEvidence.lastReview.offered.offerId;
+                    assign approvedFingerprint := run.designResult.stageEvidence.lastReview.offered.draft.revision.fingerprint;
+                }
+                if not run.designResult.stageEvidence.lastReview.checkEvidence->isEmpty() {
+                    assign recipients := run.designResult.stageEvidence.lastReview.checkEvidence.recipients->size();
+                    assign findingRules := run.designResult.stageEvidence.lastReview.checkEvidence.findings->collect {
+                        in diagnostic : ValidationFinding;
+                        diagnostic.rule
+                    };
+                    if not findingRules->isEmpty() {
+                        assign affectedElements :=
+                            run.designResult.stageEvidence.lastReview.checkEvidence.findings#(1).affectedElements;
+                    }
+                }
+            }
+        }
+        if not run.designResult.finalEvidence->isEmpty() {
+            if not run.designResult.finalEvidence.offered->isEmpty() {
+                assign finalOfferId := run.designResult.finalEvidence.offered.approvalOffer.offerId;
+            }
+            if not run.designResult.finalEvidence.simulationEvidence->isEmpty() {
+                assign simCount := run.designResult.finalEvidence.simulationEvidence.results->size();
+            }
+        }
+    }
+    then done;
+}

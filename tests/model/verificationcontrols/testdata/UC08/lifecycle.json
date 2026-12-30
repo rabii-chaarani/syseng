@@ -1,0 +1,153 @@
+{
+  "pins": {
+    "denied_reason": [
+      "read failure"
+    ],
+    "denied_hasRecord": false,
+    "denied_actions": [],
+    "denied_states": [],
+    "denied_outputs": [],
+    "early_reason": [
+      "execution interrupted at start"
+    ],
+    "early_hasRecord": true,
+    "early_actions": [],
+    "early_states": [],
+    "early_outputs": [],
+    "emptyRun_reason": [],
+    "emptyRun_hasRecord": true,
+    "emptyRun_actions": [],
+    "emptyRun_states": [],
+    "emptyRun_outputs": [],
+    "fastRun_reason": [],
+    "fastRun_hasRecord": true,
+    "fastRun_actions": [
+      "begin",
+      "finish"
+    ],
+    "fastRun_states": [
+      "entered S fast"
+    ],
+    "fastRun_outputs": [
+      "M fast"
+    ],
+    "slowRun_reason": [],
+    "slowRun_hasRecord": true,
+    "slowRun_actions": [
+      "begin",
+      "sample",
+      "sample",
+      "finish"
+    ],
+    "slowRun_states": [
+      "entered S slow"
+    ],
+    "slowRun_outputs": [
+      "M slow"
+    ],
+    "later_reason": [
+      "missing downstream behaviour"
+    ],
+    "later_hasRecord": true,
+    "later_actions": [
+      "begin"
+    ],
+    "later_states": [
+      "entered S missingLater"
+    ],
+    "later_outputs": [
+      "M missingLater"
+    ],
+    "timeout_reason": [
+      "timer interrupted execution"
+    ],
+    "timeout_hasRecord": true,
+    "timeout_actions": [
+      "begin",
+      "sample"
+    ],
+    "timeout_states": [
+      "entered S timedOut"
+    ],
+    "timeout_outputs": [
+      "M timedOut"
+    ],
+    "retry_reason": [],
+    "retry_hasRecord": true,
+    "retry_actions": [
+      "begin",
+      "finish"
+    ],
+    "retry_states": [
+      "entered S fast"
+    ],
+    "retry_outputs": [
+      "corrected fast"
+    ],
+    "bothInFlight": true
+  },
+  "states": [
+    {
+      "name": "denied",
+      "terminal": "blockedBeforeStart",
+      "actions": []
+    },
+    {
+      "name": "early",
+      "terminal": "interrupted",
+      "actions": []
+    },
+    {
+      "name": "emptyRun",
+      "terminal": "completed",
+      "actions": []
+    },
+    {
+      "name": "fastRun",
+      "terminal": "completed",
+      "actions": [
+        "begin",
+        "finish"
+      ]
+    },
+    {
+      "name": "slowRun",
+      "terminal": "completed",
+      "actions": [
+        "begin",
+        "sample",
+        "sample",
+        "finish"
+      ]
+    },
+    {
+      "name": "later",
+      "terminal": "interrupted",
+      "actions": [
+        "begin"
+      ]
+    },
+    {
+      "name": "timeout",
+      "terminal": "interrupted",
+      "actions": [
+        "begin",
+        "sample"
+      ]
+    },
+    {
+      "name": "retry",
+      "terminal": "completed",
+      "actions": [
+        "begin",
+        "finish"
+      ]
+    }
+  ],
+  "providers": {
+    "CheckExercisePrerequisite": "assign blocker := if selection.modelKey == \"unreadable\" ? \"read failure\" else ();",
+    "ResolveScenario": "assign blocker := (); assign resolvedScenario := selection.scenarioKey;",
+    "CheckScenarioStart": "assign blocker := ();",
+    "ExecuteScenario": "\n        attribute journal : String[*] ordered nonunique;\n        first start; then accept after 1 [SI::s];\n        then decide;\n            if selection.suppliedInputs == \"immediateStop\" then stopped;\n            if selection.suppliedInputs == \"empty\" then recordEvidence;\n            else beginScenario;\n        action beginScenario { assign journal := (\"begin\"); }\n        then decide;\n            if selection.suppliedInputs == \"missingLater\" then stopped;\n            if selection.suppliedInputs == \"fast\" then finishScenario;\n            else sampleOnce;\n        action sampleOnce { assign journal := (journal, \"sample\"); }\n        then decide;\n            if selection.suppliedInputs == \"timedOut\" then stopped;\n            else sampleAgain;\n        action sampleAgain { assign journal := (journal, \"sample\"); }\n        then finishScenario;\n        action finishScenario { assign journal := (journal, \"finish\"); }\n        then recordEvidence;\n        action stopped {\n            assign stopCause := if selection.suppliedInputs == \"missingLater\" ? \"missing downstream behaviour\"\n                else if selection.suppliedInputs == \"timedOut\" ? \"timer interrupted execution\"\n                else \"execution interrupted at start\";\n        }\n        then recordEvidence;\n        action recordEvidence {\n            assign observed := new RunObservations(actionOrder = journal,\n                stateChanges = if journal->isEmpty() ? () else (\"entered \" + scenario + \" \" + selection.suppliedInputs),\n                outputs = if journal->isEmpty() ? () else (selection.modelKey + \" \" + selection.suppliedInputs));\n        }\n        then done;\n"
+  }
+}

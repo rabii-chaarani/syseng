@@ -1,0 +1,4 @@
+state def Life_mixed :> EditTargetInvocation {
+            ref item :>> intent = new EditIntent(requiredRoles = ("parser", "renderer"), openQuestions = ());
+            ref item :>> evidence = (new EditEvidence(editRole = "parser", qualifiedName = "core::parse", location = "src/new:40", relevance = "change syntax"), new EditEvidence(editRole = "renderer", qualifiedName = "text::render", location = "src/text:3", relevance = "render new syntax"), new EditEvidence(editRole = "renderer", qualifiedName = "web::render", location = "src/web:6", relevance = "render new syntax"), new EditEvidence(editRole = "text renderer", qualifiedName = "text::render", location = "src/text:3", relevance = "render new syntax"), new EditEvidence(editRole = "legacy", qualifiedName = "old::parse", location = "src/old:4", relevance = "legacy edits"), new EditEvidence(editRole = "caller", qualifiedName = "ui::render", location = "src/ui:7", relevance = "invoke parser"));
+        }

@@ -7,13 +7,23 @@ The private installer verifies an Ed25519-signed project assignment, the exact r
 Use Go 1.27.4 on Darwin arm64 with the codebaseGraph repository containing commit `9321292cea1465f13df0dedb8ce00f8c04e05b57`. The installed Git path is `/opt/homebrew/bin/git`. Run these commands at the Syseng checkout root.
 
 ```sh
-python3 -B tests/Syseng/broker/managed/verify_provision.py --git-dir /absolute/path/to/codebaseGraph/.git --race
-TMPDIR=/private/tmp python3 -B tests/Syseng/broker/managed/verify.py --race --count 3
+go run ./tests/Syseng/broker/managed/verify_provision --git-dir /absolute/path/to/codebaseGraph/.git --race
+TMPDIR=/private/tmp go run ./tests/Syseng/broker/managed --race --count 3
 ```
 
 The first runner starts separate role processes with process-held keys and kernel-checked local sockets. It uses temporary directories with private permissions and removes them on teardown. The development launcher supplies controlled OS role and isolation projections. The joint restore and post-spend interruption controls run the production LaunchSigner implementation in those processes. Other controls exercise the broker with narrowly scoped test signers. No developer credentials are installed. No codebaseGraph checkout is changed.
 
 The second runner isolates the four generated provider callbacks, including the negative cases for lost replies and stale state. Both test runners use Go overlays to exercise private code. The ordinary native route remains off for initialization.
+
+## Run the disposable ACL, storage and renewal checks
+
+Use cgo on Darwin arm64. The renewal tests read the pinned Git checkout described above.
+
+```sh
+go run ./tests/Syseng/broker/managed --suite access
+go run ./tests/Syseng/broker/managed --suite storage
+SYSENG_TEST_PROJECT_GIT=/absolute/path/to/codebaseGraph/.git go run ./tests/Syseng/broker/managed --suite renewal
+```
 
 ## Observe the transaction
 
@@ -23,7 +33,7 @@ Readback requires a new signed admission, fresh exchange, current policy, the sa
 
 ## Check the first Needs draft and engineer handoff
 
-Run `python3 -B tests/Syseng/broker/managed/verify_needs.py` on Darwin arm64 with Go 1.27.4 and OpenSysML 0.13.0 on PATH. Use the Git installation above. The runner creates a temporary Git project, independent signed launch roles and a private Records store. It uses the broker test process as the enrolled engineer, and a separate process for the expiry test. It removes the temporary sockets and stores on teardown.
+Run `go run ./tests/Syseng/broker/managed --suite needs` on Darwin arm64 with Go 1.27.4 and OpenSysML 0.13.0 on PATH. Use the Git installation above. The runner creates a temporary Git project, independent signed launch roles and a private Records store. It uses the broker test process as the enrolled engineer, and a separate process for the expiry test. It removes the temporary sockets and stores on teardown.
 
 The opening interview and draft have different request fingerprints. Renew both signed roles against the retained first-use receipt. The managed broker compares the session in the admitted attempt with the enrolled session and holds the installation lease through the policy-fenced reply. The launcher supplies a pre-admitted engineer process and a frozen inventory bound to the active signed transition, Git base and proposed overlay. Every record of both pinned exports must match, including unnamed relationships and removed elements. Only the initial Needs head with no previous draft or earlier inputs is eligible.
 

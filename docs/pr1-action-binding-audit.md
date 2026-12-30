@@ -8,10 +8,12 @@ Four production actions remain unbound. They are `RunEarlySimulation` and its `c
 
 ## Run the audit
 
-Set `SYSML` and `GO` to the pinned OpenSysML 0.13.0 and Go 1.27.4 executables. Run the default audit to enforce full implementation traceability.
+Set `SYSML` and `GO` to the pinned OpenSysML 0.13.0 and Go 1.27.4 executables. Run the default audit from the repository root to enforce full implementation traceability. The compiled command returns 0 on success, 1 for findings and 2 for execution errors. Pass `--current-bindings` alone to emit the current binding diagnostic as JSON.
 
 ```sh
-python3 tests/model/check_traceability.py \
+audit_dir=$(mktemp -d)
+GOENV=off GOWORK=off GOFLAGS= GOTOOLCHAIN=local go build -mod=readonly -o "$audit_dir/traceability" ./tests/model/traceability
+"$audit_dir/traceability" \
   --sysml "$SYSML" \
   --go "$GO"
 ```
@@ -19,7 +21,9 @@ python3 tests/model/check_traceability.py \
 Use `--pr1-baseline` for PR #1. This mode also verifies the exact production Go source set. It requires the approved model digest, the exact bindings and dispositions, verification package ownership for all 69 verification actions, and passing need, use-case, requirement and verification links.
 
 ```sh
-python3 tests/model/check_traceability.py \
+audit_dir=$(mktemp -d)
+GOENV=off GOWORK=off GOFLAGS= GOTOOLCHAIN=local go build -mod=readonly -o "$audit_dir/traceability" ./tests/model/traceability
+"$audit_dir/traceability" \
   --sysml "$SYSML" \
   --go "$GO" \
   --pr1-baseline

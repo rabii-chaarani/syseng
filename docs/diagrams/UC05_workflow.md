@@ -20,4 +20,4 @@ A supported interface or stub counts as a deliverable. Its remaining implementat
 
 The eight focused traces check the modeled file identities, language, diagnostics and action order. Running generated code against the specified behaviour belongs to completed verification.
 
-[Workflow](../../model/behaviour/workflows/UC05/UC05_workflow.sysml) · [Generation branches](../../model/behaviour/workflows/UC05/UC05_generation.sysml) · [Focused traces](../../tests/model/check_uc05_workflow.py)
+[Workflow](../../model/behaviour/workflows/UC05/UC05_workflow.sysml) · [Generation branches](../../model/behaviour/workflows/UC05/UC05_generation.sysml) · [Focused traces](../../tests/model/verificationcontrols/uc05_test.go)

@@ -1,0 +1,524 @@
+
+ private import ScalarValues::Boolean;
+
+action multipleBlockers {
+            out attribute reason : String[*];
+            out attribute hasEvidence : Boolean;
+            out attribute actions : String[*] ordered nonunique;
+            out attribute states : String[*] ordered nonunique;
+            out attribute outputs : String[*] ordered nonunique;
+            first start;
+            then action run : ExerciseScenarioWorkflow {
+                in item :>> request = new ScenarioRequest(modelKey = "M", scenarioKey = "S", suppliedInputs = (""));
+                action :>> readModel { assign blocker := ("cannot read M");  } action :>> resolveSelection { assign blocker := ("no scenario S");  } action :>> checkInputs { assign blocker := ("missing input speed");  } action :>> checkStartBehaviour { assign blocker := ("missing start action");  } action :>> runScenario {
+        attribute journal : String[*] ordered nonunique;
+        first start;
+        then decide;
+            if selection.suppliedInputs == "immediateStop" then stopped;
+            if selection.suppliedInputs == "empty" then recordEvidence;
+            else beginScenario;
+        action beginScenario { assign journal := ("begin"); }
+        then decide;
+            if selection.suppliedInputs == "missingLater" then stopped;
+            if selection.suppliedInputs == "fast" then finishScenario;
+            else sampleOnce;
+        action sampleOnce { assign journal := (journal, "sample"); }
+        then decide;
+            if selection.suppliedInputs == "timedOut" then stopped;
+            else sampleAgain;
+        action sampleAgain { assign journal := (journal, "sample"); }
+        then finishScenario;
+        action finishScenario { assign journal := (journal, "finish"); }
+        then recordEvidence;
+        action stopped {
+            assign stopCause := if selection.suppliedInputs == "missingLater" ? "missing downstream behaviour"
+                else if selection.suppliedInputs == "timedOut" ? "timer interrupted execution"
+                else "execution interrupted at start";
+        }
+        then recordEvidence;
+        action recordEvidence {
+            assign observed := new RunObservations(actionOrder = journal,
+                stateChanges = if journal->isEmpty() ? () else ("entered " + scenario + " " + selection.suppliedInputs),
+                outputs = if journal->isEmpty() ? () else (selection.modelKey + " " + selection.suppliedInputs));
+        }
+        then done;
+}
+            }
+            then action inspect {
+                assign reason := run.reason;
+                assign hasEvidence := not run.observations->isEmpty();
+                assign actions := run.observations.actionOrder;
+                assign states := run.observations.stateChanges;
+                assign outputs := run.observations.outputs;
+            }
+            then done;
+        }
+action unreadable {
+            out attribute reason : String[*];
+            out attribute hasEvidence : Boolean;
+            out attribute actions : String[*] ordered nonunique;
+            out attribute states : String[*] ordered nonunique;
+            out attribute outputs : String[*] ordered nonunique;
+            first start;
+            then action run : ExerciseScenarioWorkflow {
+                in item :>> request = new ScenarioRequest(modelKey = "M", scenarioKey = "S", suppliedInputs = (""));
+                action :>> readModel { assign blocker := ("cannot read M");  } action :>> resolveSelection { assign blocker := (); assign resolvedScenario := selection.modelKey + "::" + selection.scenarioKey; } action :>> checkInputs { assign blocker := ();  } action :>> checkStartBehaviour { assign blocker := ();  } action :>> runScenario {
+        attribute journal : String[*] ordered nonunique;
+        first start;
+        then decide;
+            if selection.suppliedInputs == "immediateStop" then stopped;
+            if selection.suppliedInputs == "empty" then recordEvidence;
+            else beginScenario;
+        action beginScenario { assign journal := ("begin"); }
+        then decide;
+            if selection.suppliedInputs == "missingLater" then stopped;
+            if selection.suppliedInputs == "fast" then finishScenario;
+            else sampleOnce;
+        action sampleOnce { assign journal := (journal, "sample"); }
+        then decide;
+            if selection.suppliedInputs == "timedOut" then stopped;
+            else sampleAgain;
+        action sampleAgain { assign journal := (journal, "sample"); }
+        then finishScenario;
+        action finishScenario { assign journal := (journal, "finish"); }
+        then recordEvidence;
+        action stopped {
+            assign stopCause := if selection.suppliedInputs == "missingLater" ? "missing downstream behaviour"
+                else if selection.suppliedInputs == "timedOut" ? "timer interrupted execution"
+                else "execution interrupted at start";
+        }
+        then recordEvidence;
+        action recordEvidence {
+            assign observed := new RunObservations(actionOrder = journal,
+                stateChanges = if journal->isEmpty() ? () else ("entered " + scenario + " " + selection.suppliedInputs),
+                outputs = if journal->isEmpty() ? () else (selection.modelKey + " " + selection.suppliedInputs));
+        }
+        then done;
+}
+            }
+            then action inspect {
+                assign reason := run.reason;
+                assign hasEvidence := not run.observations->isEmpty();
+                assign actions := run.observations.actionOrder;
+                assign states := run.observations.stateChanges;
+                assign outputs := run.observations.outputs;
+            }
+            then done;
+        }
+action unresolved {
+            out attribute reason : String[*];
+            out attribute hasEvidence : Boolean;
+            out attribute actions : String[*] ordered nonunique;
+            out attribute states : String[*] ordered nonunique;
+            out attribute outputs : String[*] ordered nonunique;
+            first start;
+            then action run : ExerciseScenarioWorkflow {
+                in item :>> request = new ScenarioRequest(modelKey = "M", scenarioKey = "S", suppliedInputs = (""));
+                action :>> readModel { assign blocker := ();  } action :>> resolveSelection { assign blocker := ("no scenario S");  } action :>> checkInputs { assign blocker := ();  } action :>> checkStartBehaviour { assign blocker := ();  } action :>> runScenario {
+        attribute journal : String[*] ordered nonunique;
+        first start;
+        then decide;
+            if selection.suppliedInputs == "immediateStop" then stopped;
+            if selection.suppliedInputs == "empty" then recordEvidence;
+            else beginScenario;
+        action beginScenario { assign journal := ("begin"); }
+        then decide;
+            if selection.suppliedInputs == "missingLater" then stopped;
+            if selection.suppliedInputs == "fast" then finishScenario;
+            else sampleOnce;
+        action sampleOnce { assign journal := (journal, "sample"); }
+        then decide;
+            if selection.suppliedInputs == "timedOut" then stopped;
+            else sampleAgain;
+        action sampleAgain { assign journal := (journal, "sample"); }
+        then finishScenario;
+        action finishScenario { assign journal := (journal, "finish"); }
+        then recordEvidence;
+        action stopped {
+            assign stopCause := if selection.suppliedInputs == "missingLater" ? "missing downstream behaviour"
+                else if selection.suppliedInputs == "timedOut" ? "timer interrupted execution"
+                else "execution interrupted at start";
+        }
+        then recordEvidence;
+        action recordEvidence {
+            assign observed := new RunObservations(actionOrder = journal,
+                stateChanges = if journal->isEmpty() ? () else ("entered " + scenario + " " + selection.suppliedInputs),
+                outputs = if journal->isEmpty() ? () else (selection.modelKey + " " + selection.suppliedInputs));
+        }
+        then done;
+}
+            }
+            then action inspect {
+                assign reason := run.reason;
+                assign hasEvidence := not run.observations->isEmpty();
+                assign actions := run.observations.actionOrder;
+                assign states := run.observations.stateChanges;
+                assign outputs := run.observations.outputs;
+            }
+            then done;
+        }
+action missingInput {
+            out attribute reason : String[*];
+            out attribute hasEvidence : Boolean;
+            out attribute actions : String[*] ordered nonunique;
+            out attribute states : String[*] ordered nonunique;
+            out attribute outputs : String[*] ordered nonunique;
+            first start;
+            then action run : ExerciseScenarioWorkflow {
+                in item :>> request = new ScenarioRequest(modelKey = "M", scenarioKey = "S", suppliedInputs = (""));
+                action :>> readModel { assign blocker := ();  } action :>> resolveSelection { assign blocker := (); assign resolvedScenario := selection.modelKey + "::" + selection.scenarioKey; } action :>> checkInputs { assign blocker := ("missing input speed");  } action :>> checkStartBehaviour { assign blocker := ();  } action :>> runScenario {
+        attribute journal : String[*] ordered nonunique;
+        first start;
+        then decide;
+            if selection.suppliedInputs == "immediateStop" then stopped;
+            if selection.suppliedInputs == "empty" then recordEvidence;
+            else beginScenario;
+        action beginScenario { assign journal := ("begin"); }
+        then decide;
+            if selection.suppliedInputs == "missingLater" then stopped;
+            if selection.suppliedInputs == "fast" then finishScenario;
+            else sampleOnce;
+        action sampleOnce { assign journal := (journal, "sample"); }
+        then decide;
+            if selection.suppliedInputs == "timedOut" then stopped;
+            else sampleAgain;
+        action sampleAgain { assign journal := (journal, "sample"); }
+        then finishScenario;
+        action finishScenario { assign journal := (journal, "finish"); }
+        then recordEvidence;
+        action stopped {
+            assign stopCause := if selection.suppliedInputs == "missingLater" ? "missing downstream behaviour"
+                else if selection.suppliedInputs == "timedOut" ? "timer interrupted execution"
+                else "execution interrupted at start";
+        }
+        then recordEvidence;
+        action recordEvidence {
+            assign observed := new RunObservations(actionOrder = journal,
+                stateChanges = if journal->isEmpty() ? () else ("entered " + scenario + " " + selection.suppliedInputs),
+                outputs = if journal->isEmpty() ? () else (selection.modelKey + " " + selection.suppliedInputs));
+        }
+        then done;
+}
+            }
+            then action inspect {
+                assign reason := run.reason;
+                assign hasEvidence := not run.observations->isEmpty();
+                assign actions := run.observations.actionOrder;
+                assign states := run.observations.stateChanges;
+                assign outputs := run.observations.outputs;
+            }
+            then done;
+        }
+action missingBehaviour {
+            out attribute reason : String[*];
+            out attribute hasEvidence : Boolean;
+            out attribute actions : String[*] ordered nonunique;
+            out attribute states : String[*] ordered nonunique;
+            out attribute outputs : String[*] ordered nonunique;
+            first start;
+            then action run : ExerciseScenarioWorkflow {
+                in item :>> request = new ScenarioRequest(modelKey = "M", scenarioKey = "S", suppliedInputs = (""));
+                action :>> readModel { assign blocker := ();  } action :>> resolveSelection { assign blocker := (); assign resolvedScenario := selection.modelKey + "::" + selection.scenarioKey; } action :>> checkInputs { assign blocker := ();  } action :>> checkStartBehaviour { assign blocker := ("missing start action");  } action :>> runScenario {
+        attribute journal : String[*] ordered nonunique;
+        first start;
+        then decide;
+            if selection.suppliedInputs == "immediateStop" then stopped;
+            if selection.suppliedInputs == "empty" then recordEvidence;
+            else beginScenario;
+        action beginScenario { assign journal := ("begin"); }
+        then decide;
+            if selection.suppliedInputs == "missingLater" then stopped;
+            if selection.suppliedInputs == "fast" then finishScenario;
+            else sampleOnce;
+        action sampleOnce { assign journal := (journal, "sample"); }
+        then decide;
+            if selection.suppliedInputs == "timedOut" then stopped;
+            else sampleAgain;
+        action sampleAgain { assign journal := (journal, "sample"); }
+        then finishScenario;
+        action finishScenario { assign journal := (journal, "finish"); }
+        then recordEvidence;
+        action stopped {
+            assign stopCause := if selection.suppliedInputs == "missingLater" ? "missing downstream behaviour"
+                else if selection.suppliedInputs == "timedOut" ? "timer interrupted execution"
+                else "execution interrupted at start";
+        }
+        then recordEvidence;
+        action recordEvidence {
+            assign observed := new RunObservations(actionOrder = journal,
+                stateChanges = if journal->isEmpty() ? () else ("entered " + scenario + " " + selection.suppliedInputs),
+                outputs = if journal->isEmpty() ? () else (selection.modelKey + " " + selection.suppliedInputs));
+        }
+        then done;
+}
+            }
+            then action inspect {
+                assign reason := run.reason;
+                assign hasEvidence := not run.observations->isEmpty();
+                assign actions := run.observations.actionOrder;
+                assign states := run.observations.stateChanges;
+                assign outputs := run.observations.outputs;
+            }
+            then done;
+        }
+action fast {
+            out attribute reason : String[*];
+            out attribute hasEvidence : Boolean;
+            out attribute actions : String[*] ordered nonunique;
+            out attribute states : String[*] ordered nonunique;
+            out attribute outputs : String[*] ordered nonunique;
+            first start;
+            then action run : ExerciseScenarioWorkflow {
+                in item :>> request = new ScenarioRequest(modelKey = "M", scenarioKey = "S", suppliedInputs = ("fast"));
+                action :>> readModel { assign blocker := ();  } action :>> resolveSelection { assign blocker := (); assign resolvedScenario := selection.modelKey + "::" + selection.scenarioKey; } action :>> checkInputs { assign blocker := ();  } action :>> checkStartBehaviour { assign blocker := ();  } action :>> runScenario {
+        attribute journal : String[*] ordered nonunique;
+        first start;
+        then decide;
+            if selection.suppliedInputs == "immediateStop" then stopped;
+            if selection.suppliedInputs == "empty" then recordEvidence;
+            else beginScenario;
+        action beginScenario { assign journal := ("begin"); }
+        then decide;
+            if selection.suppliedInputs == "missingLater" then stopped;
+            if selection.suppliedInputs == "fast" then finishScenario;
+            else sampleOnce;
+        action sampleOnce { assign journal := (journal, "sample"); }
+        then decide;
+            if selection.suppliedInputs == "timedOut" then stopped;
+            else sampleAgain;
+        action sampleAgain { assign journal := (journal, "sample"); }
+        then finishScenario;
+        action finishScenario { assign journal := (journal, "finish"); }
+        then recordEvidence;
+        action stopped {
+            assign stopCause := if selection.suppliedInputs == "missingLater" ? "missing downstream behaviour"
+                else if selection.suppliedInputs == "timedOut" ? "timer interrupted execution"
+                else "execution interrupted at start";
+        }
+        then recordEvidence;
+        action recordEvidence {
+            assign observed := new RunObservations(actionOrder = journal,
+                stateChanges = if journal->isEmpty() ? () else ("entered " + scenario + " " + selection.suppliedInputs),
+                outputs = if journal->isEmpty() ? () else (selection.modelKey + " " + selection.suppliedInputs));
+        }
+        then done;
+}
+            }
+            then action inspect {
+                assign reason := run.reason;
+                assign hasEvidence := not run.observations->isEmpty();
+                assign actions := run.observations.actionOrder;
+                assign states := run.observations.stateChanges;
+                assign outputs := run.observations.outputs;
+            }
+            then done;
+        }
+action slow {
+            out attribute reason : String[*];
+            out attribute hasEvidence : Boolean;
+            out attribute actions : String[*] ordered nonunique;
+            out attribute states : String[*] ordered nonunique;
+            out attribute outputs : String[*] ordered nonunique;
+            first start;
+            then action run : ExerciseScenarioWorkflow {
+                in item :>> request = new ScenarioRequest(modelKey = "M", scenarioKey = "S", suppliedInputs = ("slow"));
+                action :>> readModel { assign blocker := ();  } action :>> resolveSelection { assign blocker := (); assign resolvedScenario := selection.modelKey + "::" + selection.scenarioKey; } action :>> checkInputs { assign blocker := ();  } action :>> checkStartBehaviour { assign blocker := ();  } action :>> runScenario {
+        attribute journal : String[*] ordered nonunique;
+        first start;
+        then decide;
+            if selection.suppliedInputs == "immediateStop" then stopped;
+            if selection.suppliedInputs == "empty" then recordEvidence;
+            else beginScenario;
+        action beginScenario { assign journal := ("begin"); }
+        then decide;
+            if selection.suppliedInputs == "missingLater" then stopped;
+            if selection.suppliedInputs == "fast" then finishScenario;
+            else sampleOnce;
+        action sampleOnce { assign journal := (journal, "sample"); }
+        then decide;
+            if selection.suppliedInputs == "timedOut" then stopped;
+            else sampleAgain;
+        action sampleAgain { assign journal := (journal, "sample"); }
+        then finishScenario;
+        action finishScenario { assign journal := (journal, "finish"); }
+        then recordEvidence;
+        action stopped {
+            assign stopCause := if selection.suppliedInputs == "missingLater" ? "missing downstream behaviour"
+                else if selection.suppliedInputs == "timedOut" ? "timer interrupted execution"
+                else "execution interrupted at start";
+        }
+        then recordEvidence;
+        action recordEvidence {
+            assign observed := new RunObservations(actionOrder = journal,
+                stateChanges = if journal->isEmpty() ? () else ("entered " + scenario + " " + selection.suppliedInputs),
+                outputs = if journal->isEmpty() ? () else (selection.modelKey + " " + selection.suppliedInputs));
+        }
+        then done;
+}
+            }
+            then action inspect {
+                assign reason := run.reason;
+                assign hasEvidence := not run.observations->isEmpty();
+                assign actions := run.observations.actionOrder;
+                assign states := run.observations.stateChanges;
+                assign outputs := run.observations.outputs;
+            }
+            then done;
+        }
+action missingLater {
+            out attribute reason : String[*];
+            out attribute hasEvidence : Boolean;
+            out attribute actions : String[*] ordered nonunique;
+            out attribute states : String[*] ordered nonunique;
+            out attribute outputs : String[*] ordered nonunique;
+            first start;
+            then action run : ExerciseScenarioWorkflow {
+                in item :>> request = new ScenarioRequest(modelKey = "M", scenarioKey = "S", suppliedInputs = ("missingLater"));
+                action :>> readModel { assign blocker := ();  } action :>> resolveSelection { assign blocker := (); assign resolvedScenario := selection.modelKey + "::" + selection.scenarioKey; } action :>> checkInputs { assign blocker := ();  } action :>> checkStartBehaviour { assign blocker := ();  } action :>> runScenario {
+        attribute journal : String[*] ordered nonunique;
+        first start;
+        then decide;
+            if selection.suppliedInputs == "immediateStop" then stopped;
+            if selection.suppliedInputs == "empty" then recordEvidence;
+            else beginScenario;
+        action beginScenario { assign journal := ("begin"); }
+        then decide;
+            if selection.suppliedInputs == "missingLater" then stopped;
+            if selection.suppliedInputs == "fast" then finishScenario;
+            else sampleOnce;
+        action sampleOnce { assign journal := (journal, "sample"); }
+        then decide;
+            if selection.suppliedInputs == "timedOut" then stopped;
+            else sampleAgain;
+        action sampleAgain { assign journal := (journal, "sample"); }
+        then finishScenario;
+        action finishScenario { assign journal := (journal, "finish"); }
+        then recordEvidence;
+        action stopped {
+            assign stopCause := if selection.suppliedInputs == "missingLater" ? "missing downstream behaviour"
+                else if selection.suppliedInputs == "timedOut" ? "timer interrupted execution"
+                else "execution interrupted at start";
+        }
+        then recordEvidence;
+        action recordEvidence {
+            assign observed := new RunObservations(actionOrder = journal,
+                stateChanges = if journal->isEmpty() ? () else ("entered " + scenario + " " + selection.suppliedInputs),
+                outputs = if journal->isEmpty() ? () else (selection.modelKey + " " + selection.suppliedInputs));
+        }
+        then done;
+}
+            }
+            then action inspect {
+                assign reason := run.reason;
+                assign hasEvidence := not run.observations->isEmpty();
+                assign actions := run.observations.actionOrder;
+                assign states := run.observations.stateChanges;
+                assign outputs := run.observations.outputs;
+            }
+            then done;
+        }
+action timedOut {
+            out attribute reason : String[*];
+            out attribute hasEvidence : Boolean;
+            out attribute actions : String[*] ordered nonunique;
+            out attribute states : String[*] ordered nonunique;
+            out attribute outputs : String[*] ordered nonunique;
+            first start;
+            then action run : ExerciseScenarioWorkflow {
+                in item :>> request = new ScenarioRequest(modelKey = "M", scenarioKey = "S", suppliedInputs = ("timedOut"));
+                action :>> readModel { assign blocker := ();  } action :>> resolveSelection { assign blocker := (); assign resolvedScenario := selection.modelKey + "::" + selection.scenarioKey; } action :>> checkInputs { assign blocker := ();  } action :>> checkStartBehaviour { assign blocker := ();  } action :>> runScenario {
+        attribute journal : String[*] ordered nonunique;
+        first start;
+        then decide;
+            if selection.suppliedInputs == "immediateStop" then stopped;
+            if selection.suppliedInputs == "empty" then recordEvidence;
+            else beginScenario;
+        action beginScenario { assign journal := ("begin"); }
+        then decide;
+            if selection.suppliedInputs == "missingLater" then stopped;
+            if selection.suppliedInputs == "fast" then finishScenario;
+            else sampleOnce;
+        action sampleOnce { assign journal := (journal, "sample"); }
+        then decide;
+            if selection.suppliedInputs == "timedOut" then stopped;
+            else sampleAgain;
+        action sampleAgain { assign journal := (journal, "sample"); }
+        then finishScenario;
+        action finishScenario { assign journal := (journal, "finish"); }
+        then recordEvidence;
+        action stopped {
+            assign stopCause := if selection.suppliedInputs == "missingLater" ? "missing downstream behaviour"
+                else if selection.suppliedInputs == "timedOut" ? "timer interrupted execution"
+                else "execution interrupted at start";
+        }
+        then recordEvidence;
+        action recordEvidence {
+            assign observed := new RunObservations(actionOrder = journal,
+                stateChanges = if journal->isEmpty() ? () else ("entered " + scenario + " " + selection.suppliedInputs),
+                outputs = if journal->isEmpty() ? () else (selection.modelKey + " " + selection.suppliedInputs));
+        }
+        then done;
+}
+            }
+            then action inspect {
+                assign reason := run.reason;
+                assign hasEvidence := not run.observations->isEmpty();
+                assign actions := run.observations.actionOrder;
+                assign states := run.observations.stateChanges;
+                assign outputs := run.observations.outputs;
+            }
+            then done;
+        }
+action immediateStop {
+            out attribute reason : String[*];
+            out attribute hasEvidence : Boolean;
+            out attribute actions : String[*] ordered nonunique;
+            out attribute states : String[*] ordered nonunique;
+            out attribute outputs : String[*] ordered nonunique;
+            first start;
+            then action run : ExerciseScenarioWorkflow {
+                in item :>> request = new ScenarioRequest(modelKey = "M", scenarioKey = "S", suppliedInputs = ("immediateStop"));
+                action :>> readModel { assign blocker := ();  } action :>> resolveSelection { assign blocker := (); assign resolvedScenario := selection.modelKey + "::" + selection.scenarioKey; } action :>> checkInputs { assign blocker := ();  } action :>> checkStartBehaviour { assign blocker := ();  } action :>> runScenario {
+        attribute journal : String[*] ordered nonunique;
+        first start;
+        then decide;
+            if selection.suppliedInputs == "immediateStop" then stopped;
+            if selection.suppliedInputs == "empty" then recordEvidence;
+            else beginScenario;
+        action beginScenario { assign journal := ("begin"); }
+        then decide;
+            if selection.suppliedInputs == "missingLater" then stopped;
+            if selection.suppliedInputs == "fast" then finishScenario;
+            else sampleOnce;
+        action sampleOnce { assign journal := (journal, "sample"); }
+        then decide;
+            if selection.suppliedInputs == "timedOut" then stopped;
+            else sampleAgain;
+        action sampleAgain { assign journal := (journal, "sample"); }
+        then finishScenario;
+        action finishScenario { assign journal := (journal, "finish"); }
+        then recordEvidence;
+        action stopped {
+            assign stopCause := if selection.suppliedInputs == "missingLater" ? "missing downstream behaviour"
+                else if selection.suppliedInputs == "timedOut" ? "timer interrupted execution"
+                else "execution interrupted at start";
+        }
+        then recordEvidence;
+        action recordEvidence {
+            assign observed := new RunObservations(actionOrder = journal,
+                stateChanges = if journal->isEmpty() ? () else ("entered " + scenario + " " + selection.suppliedInputs),
+                outputs = if journal->isEmpty() ? () else (selection.modelKey + " " + selection.suppliedInputs));
+        }
+        then done;
+}
+            }
+            then action inspect {
+                assign reason := run.reason;
+                assign hasEvidence := not run.observations->isEmpty();
+                assign actions := run.observations.actionOrder;
+                assign states := run.observations.stateChanges;
+                assign outputs := run.observations.outputs;
+            }
+            then done;
+        }
+}

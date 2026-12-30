@@ -1,0 +1,23 @@
+package UC13Trace {
+        private import ScalarValues::*;
+        private import ControlFunctions::*;
+        private import SysengUC13Workflow::*;
+        private import SysengUC13Evidence::*;
+        action exercise {
+            out attribute observed_complete : Boolean;
+            out attribute observed_gaps : String[*];
+            out attribute observed_targets : String[*];
+            first start;
+            then action call : LocateEditTargets {
+                in item :>> submittedIntent = %s;
+                in item :>> submittedEvidence = %s;
+            }
+            then action inspect {
+                assign observed_complete := call.complete;
+                assign observed_gaps := call.gaps;
+                assign observed_targets := call.targets->collect { in e : EditEvidence;
+                    e.qualifiedName + "|" + e.location + "|" + e.relevance };
+            }
+            then done;
+        }
+    }

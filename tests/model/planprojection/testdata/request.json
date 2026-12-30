@@ -1,0 +1,138 @@
+{
+  "plan": {
+    "tasks": {
+      "PortContracts.AgentDispatchPort": {
+        "group": "PortContracts",
+        "label": "PortContracts",
+        "outcome": "Exercise the approved scope.",
+        "model": [],
+        "prerequisites": []
+      },
+      "PortContracts.HostObservationPort": {
+        "group": "PortContracts",
+        "label": "PortContracts",
+        "outcome": "Exercise the approved scope.",
+        "model": [],
+        "prerequisites": []
+      },
+      "PortContracts.EngineerReviewPort": {
+        "group": "PortContracts",
+        "label": "PortContracts",
+        "outcome": "Exercise the approved scope.",
+        "model": [],
+        "prerequisites": []
+      },
+      "Setup.check": {
+        "group": "Setup",
+        "label": "Setup",
+        "outcome": "Exercise the approved scope.",
+        "model": [],
+        "prerequisites": []
+      },
+      "Peer.UC06": {
+        "group": "Peer",
+        "label": "Peer",
+        "outcome": "Exercise the approved scope.",
+        "model": [],
+        "prerequisites": []
+      },
+      "LocalBroker.implement": {
+        "group": "LocalBroker",
+        "label": "LocalBroker",
+        "outcome": "Exercise the approved scope.",
+        "model": [
+          "Architecture::LocalBroker"
+        ],
+        "prerequisites": [
+          "Setup.check",
+          "PortContracts.AgentDispatchPort",
+          "PortContracts.EngineerReviewPort"
+        ]
+      },
+      "AgentHostProfile.implement": {
+        "group": "AgentHostProfile",
+        "label": "AgentHostProfile",
+        "outcome": "Exercise the approved scope.",
+        "model": [
+          "Architecture::Host"
+        ],
+        "prerequisites": [
+          "PortContracts.AgentDispatchPort",
+          "PortContracts.HostObservationPort"
+        ]
+      },
+      "LocalBroker.check": {
+        "group": "LocalBroker",
+        "label": "LocalBroker",
+        "outcome": "Exercise the approved scope.",
+        "model": [],
+        "prerequisites": [
+          "LocalBroker.implement"
+        ]
+      },
+      "Syseng.wire.requests": {
+        "group": "Syseng",
+        "label": "Syseng",
+        "outcome": "Exercise the approved scope.",
+        "model": [
+          "Model::requests",
+          "Architecture::LocalBroker::requests",
+          "Architecture::Host::check"
+        ],
+        "prerequisites": [
+          "LocalBroker.implement",
+          "AgentHostProfile.implement",
+          "PortContracts.AgentDispatchPort"
+        ]
+      },
+      "LocalBroker.wire.otherRequests": {
+        "group": "LocalBroker",
+        "label": "LocalBroker",
+        "outcome": "Exercise the approved scope.",
+        "model": [
+          "Model::otherRequests",
+          "Architecture::LocalBroker::requests",
+          "Architecture::Peer::requests"
+        ],
+        "prerequisites": [
+          "LocalBroker.implement",
+          "Peer.UC06",
+          "PortContracts.AgentDispatchPort"
+        ]
+      },
+      "LocalBroker.wire.reviews": {
+        "group": "LocalBroker",
+        "label": "LocalBroker",
+        "outcome": "Exercise the approved scope.",
+        "model": [
+          "Model::reviews",
+          "Architecture::LocalBroker::reviews",
+          "Architecture::Peer::reviews"
+        ],
+        "prerequisites": [
+          "LocalBroker.implement",
+          "Peer.UC06",
+          "PortContracts.EngineerReviewPort"
+        ]
+      },
+      "Syseng.wire.observations": {
+        "group": "Syseng",
+        "label": "Syseng",
+        "outcome": "Exercise the approved scope.",
+        "model": [
+          "Model::observations",
+          "Architecture::Host::observe",
+          "Architecture::Peer::observe"
+        ],
+        "prerequisites": [
+          "AgentHostProfile.implement",
+          "Peer.UC06",
+          "PortContracts.HostObservationPort"
+        ]
+      }
+    }
+  },
+  "scaffold": {
+    "verificationTests": []
+  }
+}

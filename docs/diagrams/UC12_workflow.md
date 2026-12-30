@@ -23,4 +23,4 @@ An empty report is complete when the evidence establishes no impacts. If the cha
 
 The normalized change identifies endpoints directly affected by an evidenced removal. Subsequent downstream paths follow the relations supported after applying the submitted changes.
 
-[SysML workflow](../../model/behaviour/workflows/UC12/UC12_workflow.sysml) · [Focused execution traces](../../tests/model/check_uc12_workflow.py)
+[SysML workflow](../../model/behaviour/workflows/UC12/UC12_workflow.sysml) · [Focused execution traces](../../tests/model/uc12open/uc12_test.go)

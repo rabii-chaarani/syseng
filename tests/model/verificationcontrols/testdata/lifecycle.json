@@ -1,0 +1,290 @@
+{
+  "flags": [
+    "-trace",
+    "-schedule",
+    "declared",
+    "-instantiate",
+    "UC01ScenarioAgreementFixture::current",
+    "-instantiate",
+    "UC01ScenarioAgreementFixture::retireFirst",
+    "-instantiate",
+    "UC01ScenarioAgreementFixture::fresh",
+    "-instantiate",
+    "UC01ScenarioAgreementFixture::reissued",
+    "-instantiate",
+    "UC01ScenarioAgreementFixture::effectRecord",
+    "-instantiate",
+    "UC01ScenarioAgreementFixture::queuedAgreementFirst",
+    "-instantiate",
+    "UC01ScenarioAgreementFixture::queuedRetirementFirst",
+    "-instantiate",
+    "UC01ScenarioAgreementFixture::affectedRecord",
+    "-instantiate",
+    "UC01ScenarioAgreementFixture::unaffectedRecord",
+    "-instantiate",
+    "UC01ScenarioAgreementFixture::selectionMemory",
+    "-action",
+    "UC01ScenarioAgreementFixture::exerciseAgreementLifecycle",
+    "-advance",
+    "56"
+  ],
+  "observations": [
+    [
+      "observed0",
+      "current unavailable None"
+    ],
+    [
+      "observed1",
+      "current unavailable None"
+    ],
+    [
+      "observed2",
+      "fabricatedFirstUnavailable"
+    ],
+    [
+      "observed3",
+      "current unavailable None"
+    ],
+    [
+      "observed4",
+      "current unavailable None"
+    ],
+    [
+      "observed5",
+      "current unavailable None"
+    ],
+    [
+      "observed6",
+      "current unavailable None"
+    ],
+    [
+      "observed7",
+      "current unavailable None"
+    ],
+    [
+      "observed8",
+      "current recorded matchingAgreementStageAttempt"
+    ],
+    [
+      "observed9",
+      "matchedBeforeAdmission"
+    ],
+    [
+      "observed10",
+      "ordinary provider boundary reaches governed admission"
+    ],
+    [
+      "observed11",
+      "a selected target without its authority witness cannot obtain admission"
+    ],
+    [
+      "observed12",
+      "a valid witness cannot admit a different projected scenario"
+    ],
+    [
+      "observed13",
+      "sameNameDecoyUnavailable"
+    ],
+    [
+      "observed14",
+      "crossProjectUnavailable"
+    ],
+    [
+      "observed15",
+      "current duplicate matchingAgreementStageAttempt"
+    ],
+    [
+      "observed16",
+      "current unavailable matchingAgreementStageAttempt"
+    ],
+    [
+      "observed17",
+      "current unavailable matchingAgreementStageAttempt"
+    ],
+    [
+      "observed18",
+      "current unavailable matchingAgreementStageAttempt"
+    ],
+    [
+      "observed19",
+      "matching fabricated retirement leaves active authority"
+    ],
+    [
+      "observed20",
+      "current unavailable matchingAgreementStageAttempt"
+    ],
+    [
+      "observed21",
+      "effectRecord recorded matchingAgreementStageAttempt"
+    ],
+    [
+      "observed22",
+      "retirement after admission prevents simulator entry"
+    ],
+    [
+      "observed23",
+      "denied reopening leaves active authority"
+    ],
+    [
+      "observed24",
+      "reopening invalidates before notice delivery"
+    ],
+    [
+      "observed25",
+      "invalidatedBeforeNotice"
+    ],
+    [
+      "observed26",
+      "invalidatedPriorSelectionBeforeNotice"
+    ],
+    [
+      "observed27",
+      "current unavailable matchingAgreementStageAttempt"
+    ],
+    [
+      "observed28",
+      "current retired None"
+    ],
+    [
+      "observed29",
+      "retiredUnavailable"
+    ],
+    [
+      "observed30",
+      "current unavailable None"
+    ],
+    [
+      "observed31",
+      "current unavailable None"
+    ],
+    [
+      "observed32",
+      "current retired None"
+    ],
+    [
+      "observed33",
+      "reissued recorded reissuedStageAttempt"
+    ],
+    [
+      "observed34",
+      "selected A cannot obtain admission from current B with identical terms"
+    ],
+    [
+      "observed35",
+      "selecting current B permits its own governed start"
+    ],
+    [
+      "observed36",
+      "retireFirst retired None"
+    ],
+    [
+      "observed37",
+      "retireFirst unavailable None"
+    ],
+    [
+      "observed38",
+      "fresh unavailable None"
+    ],
+    [
+      "observed39",
+      "fresh recorded freshStageAttempt"
+    ],
+    [
+      "observed40",
+      "fresh unavailable freshStageAttempt"
+    ],
+    [
+      "observed41",
+      "staleRevisionUnavailable"
+    ],
+    [
+      "observed42",
+      "freshRevisionBeforeAdmission"
+    ],
+    [
+      "observed43",
+      "supersession invalidates before notice delivery"
+    ],
+    [
+      "observed44",
+      "supersededBeforeNotice"
+    ],
+    [
+      "observed45",
+      "fresh retired None"
+    ],
+    [
+      "observed46",
+      "supersededUnavailable"
+    ],
+    [
+      "observed47",
+      "fresh unavailable None"
+    ],
+    [
+      "observed48",
+      "queuedAgreementFirst retired None"
+    ],
+    [
+      "observed49",
+      "queuedRetirementFirst unavailable None"
+    ],
+    [
+      "observed50",
+      "affectedRecord recorded affectedStageAttempt"
+    ],
+    [
+      "observed51",
+      "unaffectedRecord recorded unaffectedStageAttempt"
+    ],
+    [
+      "observed52",
+      "authorized prerequisite commit only invalidates the dependent agreement"
+    ],
+    [
+      "observed53",
+      "affectedRecord retired None"
+    ],
+    [
+      "observed54",
+      "unaffectedRecord recorded unaffectedStageAttempt"
+    ]
+  ],
+  "moves": [
+    "open -> open",
+    "open -> open",
+    "open -> open",
+    "open -> open",
+    "open -> open",
+    "open -> open",
+    "open -> open",
+    "open -> retained",
+    "retained -> retained",
+    "retained -> retained",
+    "retained -> retained",
+    "retained -> retained",
+    "retained -> retained",
+    "open -> retained",
+    "retained -> retained",
+    "retained -> retired",
+    "retired -> retired",
+    "retired -> retired",
+    "retired -> retired",
+    "open -> retained",
+    "open -> retired",
+    "retired -> retired",
+    "open -> open",
+    "open -> retained",
+    "retained -> retained",
+    "retained -> retired",
+    "retired -> retired",
+    "open -> open",
+    "open -> retired",
+    "open -> retired",
+    "retired -> retired",
+    "open -> retained",
+    "open -> retained",
+    "retained -> retired"
+  ],
+  "selections": 16
+}

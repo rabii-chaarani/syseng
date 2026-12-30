@@ -1,0 +1,17 @@
+
+        package Fixture {
+            private import ScalarValues::Boolean;
+            action def Example {
+                doc /* Measure the MCI cutoff. */
+                in attribute flag0 : Boolean;
+in attribute flag1 : Boolean;
+in attribute flag2 : Boolean;
+in attribute flag3 : Boolean;
+in attribute flag4 : Boolean;
+in attribute flag5 : Boolean;
+in attribute flag6 : Boolean;
+in attribute flag7 : Boolean;
+            }
+            attribute extra0 : Boolean;
+attribute extra1 : Boolean;
+        }

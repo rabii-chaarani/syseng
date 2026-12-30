@@ -1,0 +1,18 @@
+{
+  "validModel": true,
+  "unrelatedEntry": false,
+  "unrelatedModelSnapshot": false,
+  "unrelatedInvocation": false,
+  "unrelatedRequest": false,
+  "consumedRequest": false,
+  "missingModel": false,
+  "validReadFailure": true,
+  "unrelatedReadFailure": false,
+  "contradictoryModel": false,
+  "validModule": true,
+  "unrelatedModuleSnapshot": false,
+  "unrelatedPackageDirectory": false,
+  "missingModule": false,
+  "verifiedModuleGap": true,
+  "contradictoryModule": false
+}

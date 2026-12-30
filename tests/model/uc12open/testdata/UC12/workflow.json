@@ -1,0 +1,258 @@
+[
+  {
+    "name": "proposal_adds_dependency",
+    "pins": {
+      "directKeys": [
+        "A"
+      ],
+      "targetsMissing": [],
+      "relationsMissing": [],
+      "effects": [
+        "B",
+        "C"
+      ],
+      "nodes0": [
+        "A",
+        "B"
+      ],
+      "relationIds0": [
+        "ab"
+      ],
+      "nodes1": [
+        "A",
+        "B",
+        "C"
+      ],
+      "relationIds1": [
+        "ab",
+        "bc"
+      ]
+    },
+    "partial": false
+  },
+  {
+    "name": "same_proposal_different_state",
+    "pins": {
+      "directKeys": [
+        "A"
+      ],
+      "targetsMissing": [],
+      "relationsMissing": [],
+      "effects": [
+        "B"
+      ],
+      "nodes0": [
+        "A",
+        "B"
+      ],
+      "relationIds0": [
+        "ab"
+      ]
+    },
+    "partial": false
+  },
+  {
+    "name": "completed_change",
+    "pins": {
+      "directKeys": [
+        "A"
+      ],
+      "targetsMissing": [],
+      "relationsMissing": [],
+      "effects": [
+        "B",
+        "C"
+      ],
+      "nodes0": [
+        "A",
+        "B"
+      ],
+      "relationIds0": [
+        "ab"
+      ],
+      "nodes1": [
+        "A",
+        "B",
+        "C"
+      ],
+      "relationIds1": [
+        "ab",
+        "bc"
+      ]
+    },
+    "partial": false
+  },
+  {
+    "name": "mixed_evidence",
+    "pins": {
+      "directKeys": [
+        "A"
+      ],
+      "targetsMissing": [
+        "X"
+      ],
+      "relationsMissing": [
+        "gap"
+      ],
+      "effects": [
+        "B",
+        "C"
+      ],
+      "nodes0": [
+        "A",
+        "B"
+      ],
+      "relationIds0": [
+        "ab"
+      ],
+      "nodes1": [
+        "A",
+        "B",
+        "C"
+      ],
+      "relationIds1": [
+        "ab",
+        "bc"
+      ]
+    },
+    "partial": true
+  },
+  {
+    "name": "unresolved_change",
+    "pins": {
+      "directKeys": [],
+      "targetsMissing": [
+        "X"
+      ],
+      "relationsMissing": [],
+      "effects": []
+    },
+    "partial": true
+  },
+  {
+    "name": "clarified_change",
+    "pins": {
+      "directKeys": [
+        "X"
+      ],
+      "targetsMissing": [],
+      "relationsMissing": [],
+      "effects": [
+        "B"
+      ],
+      "nodes0": [
+        "X",
+        "B"
+      ],
+      "relationIds0": [
+        "xb"
+      ]
+    },
+    "partial": false
+  },
+  {
+    "name": "removed_relation_with_affected_endpoint",
+    "pins": {
+      "directKeys": [
+        "B"
+      ],
+      "targetsMissing": [],
+      "relationsMissing": [],
+      "effects": [
+        "C"
+      ],
+      "nodes0": [
+        "B",
+        "C"
+      ],
+      "relationIds0": [
+        "bc"
+      ]
+    },
+    "partial": false
+  },
+  {
+    "name": "removed_route",
+    "pins": {
+      "directKeys": [
+        "A"
+      ],
+      "targetsMissing": [],
+      "relationsMissing": [],
+      "effects": []
+    },
+    "partial": false
+  },
+  {
+    "name": "replacement",
+    "pins": {
+      "directKeys": [
+        "A"
+      ],
+      "targetsMissing": [],
+      "relationsMissing": [],
+      "effects": [
+        "C"
+      ],
+      "nodes0": [
+        "A",
+        "C"
+      ],
+      "relationIds0": [
+        "ab"
+      ]
+    },
+    "partial": false
+  },
+  {
+    "name": "complete_empty",
+    "pins": {
+      "directKeys": [],
+      "targetsMissing": [],
+      "relationsMissing": [],
+      "effects": []
+    },
+    "partial": false
+  },
+  {
+    "name": "alternate_witness_with_unresolved_branch",
+    "pins": {
+      "directKeys": [
+        "A"
+      ],
+      "targetsMissing": [],
+      "relationsMissing": [
+        "BD-unresolved"
+      ],
+      "effects": [
+        "B",
+        "C",
+        "D"
+      ],
+      "nodes0": [
+        "A",
+        "B"
+      ],
+      "relationIds0": [
+        "ab"
+      ],
+      "nodes1": [
+        "A",
+        "C"
+      ],
+      "relationIds1": [
+        "ac"
+      ],
+      "nodes2": [
+        "A",
+        "C",
+        "D"
+      ],
+      "relationIds2": [
+        "ac",
+        "cd"
+      ]
+    },
+    "partial": true
+  }
+]

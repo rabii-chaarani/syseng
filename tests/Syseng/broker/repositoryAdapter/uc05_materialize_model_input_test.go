@@ -9,7 +9,6 @@ import (
 	"fmt"
 	"io/fs"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"sort"
 	"strings"
@@ -24,6 +23,10 @@ import (
 const materializationEntry = "model/system_model.sysml"
 
 func TestUC05MaterializeModelInputProductionAcceptance(t *testing.T) {
+	if args, ok := uc05WorkerArgs(); ok {
+		runUC05PrivateMode(t, args)
+		return
+	}
 	fixture := newUC05ModelFixture(t)
 	rows := committedModelInput(t, fixture.repository.workTree, filepath.Join(fixture.repository.workTree, ".git"), fixture.commitA)
 	parentA, parentB := t.TempDir(), t.TempDir()
@@ -204,14 +207,7 @@ func TestUC05MaterializeModelInputRejectsUnscopedMissingAndUnsafeRequests(t *tes
 func TestUC05MaterializeModelInputCancellationCleansPartialRoot(t *testing.T) {
 	fixture := newUC05ModelFixture(t)
 	ready := filepath.Join(t.TempDir(), "blob-read-started")
-	gitWrapper := filepath.Join(t.TempDir(), "git-delayed")
-	script := fmt.Sprintf("#!/usr/bin/python3\nimport os,sys,time\na=sys.argv[1:]\nif 'cat-file' in a and a[a.index('cat-file')+1:a.index('cat-file')+2]==['blob']:\n open(%q,'wb').close()\n time.sleep(30)\nos.execv(%q,[%q,*a])\n", ready, pinnedGitExecutable, pinnedGitExecutable)
-	if err := os.WriteFile(gitWrapper, []byte(script), 0o700); err != nil {
-		t.Fatal(err)
-	}
-	if err := os.Chmod(gitWrapper, 0o700); err != nil {
-		t.Fatal(err)
-	}
+	gitWrapper := uc05GitReadBarrier(t, "delay", ready, "")
 	reader, scope := newMaterializationScopeWithGit(t, fixture.repository, "delayed-model", "release:delayed", fixture.commitA, gitWrapper)
 	parent := t.TempDir()
 	ctx, cancel := context.WithCancel(context.Background())
@@ -403,25 +399,7 @@ func TestUC05MaterializeModelInputCloseRefusesReplacedRoot(t *testing.T) {
 
 func runMaterializationWorkerProbe(t *testing.T, inputRoot, output string, scope contracts.EvidenceScope) (string, error) {
 	t.Helper()
-	workingDirectory, err := os.Getwd()
-	if err != nil {
-		return "", err
-	}
-	testBinary, err := os.Executable()
-	if err != nil {
-		return "", err
-	}
-	ctx, cancel := context.WithTimeout(context.Background(), 75*time.Second)
-	defer cancel()
-	cmd := exec.CommandContext(ctx, "/usr/bin/python3", "-I", filepath.Join(workingDirectory, "uc05_materialization_protection_probe.py"),
-		inputRoot, output, testBinary, "^TestUC05MaterializationProtectionParent$")
-	cmd.Env = append(os.Environ(), "TMPDIR="+output, "SYSENG_UC05_PROJECT="+scope.ProjectId,
-		"SYSENG_UC05_SNAPSHOT="+scope.SnapshotId, "SYSENG_UC05_ROOT="+inputRoot)
-	result, err := cmd.CombinedOutput()
-	if err != nil {
-		return string(result), fmt.Errorf("native protection probe: %w\n%s", err, result)
-	}
-	return strings.TrimSpace(string(result)), nil
+	return runUC05NativeProtectionSupervisor(t, inputRoot, output, scope)
 }
 
 func newMaterializationScope(t *testing.T, repository immutableGitRepo, projectID, key, commit string) (*repositoryAdapter.ImmutableGitReader, contracts.EvidenceScope) {

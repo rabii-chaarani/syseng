@@ -57,7 +57,7 @@ func TestRenewalWriterFence(t *testing.T) {
 	require(lease.Rollback())
 	rotation, err := control.BeginTx(ctx, nil)
 	require(err)
-	require(r.swap(ctx, rotation))
+	require(r.swap(ctx, rotation, nil))
 	require(rotation.Commit())
 	writers := 0
 	err = c.withLease(ctx, Request{Purpose: "create"}, Grant{}, func(Grant) error { writers++; return nil })

@@ -1,0 +1,27 @@
+
+package SysengUC01Workflow {
+    private import ScalarValues::Boolean;
+    action def CheckFlag {
+        doc /* Evaluate the flag. */
+        in attribute flag : Boolean;
+        out attribute result : Boolean = false;
+        first start;
+        then action evaluate {
+            while flag { assign result := true; }
+        } then done;
+    }
+    action def DesignNewSystemWorkflow {
+        doc /* Exercise call expansion and the complexity threshold. */
+        in attribute flag : Boolean;
+        out attribute result : Boolean = false;
+        action firstCheck : CheckFlag { in attribute :>> flag = DesignNewSystemWorkflow::flag; }
+        action secondCheck : CheckFlag { in attribute :>> flag = DesignNewSystemWorkflow::flag; }
+        action evaluate {
+            while flag { assign result := true; }
+        } then done;
+        first start;
+        then firstCheck;
+        succession first firstCheck then secondCheck;
+        succession first secondCheck then evaluate;
+    }
+}
