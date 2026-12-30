@@ -9,15 +9,18 @@ import (
 )
 
 func validateNativeSourcePaths(cfg NativeGoSourceConfig) error {
-	for _, path := range []string{cfg.ObservationSocket, cfg.DispatchSocket, cfg.RecordsPath, cfg.ScratchParent, cfg.GoModule.ScratchRoot} {
+	for _, path := range []string{cfg.ObservationSocket, cfg.DispatchSocket, cfg.RecordsPath, cfg.ScratchParent} {
 		if !filepath.IsAbs(path) {
 			return errors.New("native source enrollment paths must be absolute")
 		}
 	}
-	for _, path := range []string{cfg.GitExecutable, cfg.SysMLExecutable, cfg.GoModule.Executable} {
+	for _, path := range []string{cfg.GitExecutable, cfg.SysMLExecutable} {
 		if !nativeSourceExecutable(path) {
 			return errors.New("native source tools require configured absolute executables")
 		}
+	}
+	if cfg.Examination == nil && (!filepath.IsAbs(cfg.GoModule.ScratchRoot) || !nativeSourceExecutable(cfg.GoModule.Executable)) {
+		return errors.New("native Go source requires absolute scratch and executable paths")
 	}
 	return nil
 }

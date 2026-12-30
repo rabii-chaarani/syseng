@@ -10,10 +10,8 @@ import (
 	"github.com/rabii-chaarani/syseng/src/Syseng/internal/observationwire"
 )
 
-const designInputSchema = observationwire.DesignInputSchema
-
 func registerOpeningDesignTool(server *mcp.Server, lifetime context.Context, dispatch sourceGenerationDispatch) {
-	server.AddTool(&mcp.Tool{Name: observationwire.DesignOperation, InputSchema: json.RawMessage(designInputSchema)},
+	server.AddTool(&mcp.Tool{Name: observationwire.DesignOperation, InputSchema: json.RawMessage(observationwire.NativeDesignSchema())},
 		func(ctx context.Context, call *mcp.CallToolRequest) (*mcp.CallToolResult, error) {
 			ctx, cancel := context.WithCancel(ctx)
 			defer cancel()
@@ -24,7 +22,7 @@ func registerOpeningDesignTool(server *mcp.Server, lifetime context.Context, dis
 }
 
 func runOpeningDesign(ctx, lifetime context.Context, call *mcp.CallToolRequest, dispatch sourceGenerationDispatch) (*mcp.CallToolResult, error) {
-	request, err := observationwire.DecodeOpeningDesignCall(call.Params.Arguments)
+	request, err := observationwire.DecodeNativeDesignCall(call.Params.Arguments)
 	if err := errors.Join(err, ctx.Err(), lifetime.Err()); err != nil {
 		return designToolError(err), nil
 	}

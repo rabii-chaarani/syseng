@@ -1,0 +1,84 @@
+{
+  "pins": {
+    "receipt0": true,
+    "evidence0": false,
+    "reasonCount0": true,
+    "reason00": true,
+    "receipt1": true,
+    "evidence1": false,
+    "reasonCount1": true,
+    "reason01": true,
+    "receipt2": true,
+    "evidence2": true,
+    "source2": true,
+    "gapCount2": true,
+    "draft12": true,
+    "verdict12": true,
+    "receipt3": true,
+    "evidence3": true,
+    "source3": true,
+    "gapCount3": true,
+    "draft13": true,
+    "verdict13": true,
+    "draft23": true,
+    "verdict23": true,
+    "draft33": true,
+    "verdict33": true,
+    "draft43": true,
+    "verdict43": true,
+    "blocker3": true,
+    "finding3": true,
+    "receipt4": true,
+    "evidence4": true,
+    "source4": true,
+    "gapCount4": true,
+    "draft14": true,
+    "verdict14": true,
+    "receipt5": true,
+    "evidence5": true,
+    "source5": true,
+    "gapCount5": true,
+    "receipt6": true,
+    "evidence6": false,
+    "reasonCount6": true,
+    "reason06": true,
+    "reason16": true
+  },
+  "steps": [
+    {
+      "blocked": true,
+      "gap": false,
+      "drafts": 0
+    },
+    {
+      "blocked": true,
+      "gap": false,
+      "drafts": 0
+    },
+    {
+      "blocked": false,
+      "gap": false,
+      "drafts": 1
+    },
+    {
+      "blocked": false,
+      "gap": true,
+      "drafts": 4
+    },
+    {
+      "blocked": false,
+      "gap": false,
+      "drafts": 1
+    },
+    {
+      "blocked": false,
+      "gap": false,
+      "drafts": 0
+    },
+    {
+      "blocked": true,
+      "gap": false,
+      "drafts": 0
+    }
+  ]
+}

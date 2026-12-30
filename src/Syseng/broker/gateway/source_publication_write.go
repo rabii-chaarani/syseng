@@ -14,6 +14,9 @@ func (authority *sourcePublicationAuthority) writeUnderCurrentPolicy(ctx, fence 
 	if err := errors.Join(ctx.Err(), fence.Err(), authority.lifetime.Err()); err != nil {
 		return "", err
 	}
+	if authority.draft && current.PolicyRevision != authority.revision {
+		return "stale pass", nil
+	}
 	outcome, err := authority.checkCurrentPublication(fence, current)
 	if err != nil || outcome != sourceEffectProduced {
 		return outcome, err
@@ -26,7 +29,7 @@ func (authority *sourcePublicationAuthority) writeUnderCurrentPolicy(ctx, fence 
 	if err != nil {
 		return "", err
 	}
-	if !disposition.Attempted || !disposition.Confirmed {
+	if !disposition.complete() {
 		return "", errors.New("protected source writer did not confirm its complete write")
 	}
 	return sourceEffectProduced, nil

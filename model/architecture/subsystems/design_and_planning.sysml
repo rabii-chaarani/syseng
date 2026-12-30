@@ -11,6 +11,13 @@ package SysengDesignAndPlanning {
         doc /* Owns design invocations and the accepted project history.
                Validates the exact draft, records authorized engineer
                decisions and reassesses dependent approvals after reopening.
+               For a new design, capture the interview and accept a standalone
+               SysML draft from the agent. Use the existing gateway to retain
+               the draft and validate the stored revision with Model Adapter.
+               Offer only a current passing revision through the engineer
+               review port. A revision supersedes prior offers and requires
+               fresh validation and review. Resume from the recorded stage,
+               draft and decisions when Codex reconnects.
                A fresh invocation starts from the current accepted history. */
         port work : WorkflowDispatchPort;
         port reviews : EngineerReviewPort;

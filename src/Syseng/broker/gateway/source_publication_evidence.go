@@ -22,3 +22,5 @@ func (publication *SourcePublication) Evidence() SourcePublicationEvidence {
 	}
 	return SourcePublicationEvidence{}
 }
+
+func (w SourceWriteDisposition) complete() bool { return w.Attempted && w.Confirmed }

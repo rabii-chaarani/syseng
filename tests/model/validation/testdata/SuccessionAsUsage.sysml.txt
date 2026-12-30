@@ -1,0 +1,14 @@
+
+package Fixture {
+    action def Example {
+        doc /* Exercise an unsupported control-flow shape. */
+
+        first start;
+        then action phase {
+            first start;
+            then action step;
+            then done;
+        } then done;
+
+    }
+}

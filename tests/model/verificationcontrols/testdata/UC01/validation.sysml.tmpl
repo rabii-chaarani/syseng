@@ -1,0 +1,46 @@
+package UC01Fixture {
+private import ScalarValues::*;
+private import SequenceFunctions::*;
+private import ControlFunctions::*;
+private import SysengDesignTypes::*;
+private import SysengModelTypes::*;
+private import SysengApprovalEvidence::*;
+private import SysengUC01Workflow::*;
+private import SysengUC01Assembly::*;
+private import SysengUC01Stage::*;
+private import SysengUC01Ledger::*;
+private import UC01FixtureMaterial::*;
+private import SysengSystem::Syseng;
+part auditedSystem : Syseng;
+{{range .}}part {{.Name}}finding : ValidationFinding {
+    attribute :>> rule = {{.Finding}};
+    attribute :>> affectedElements = {{.Elements}};
+}
+part {{.Name}}failure : DraftValidationEvent {
+    attribute :>> draftFingerprint = {{.Failed}};
+    attribute :>> sequence = {{.Marker}};
+    attribute :>> checksPassed = false;
+    item :>> findings = ({{.Name}}finding);
+}
+part {{.Name}}pass : DraftValidationEvent {
+    attribute :>> draftFingerprint = {{.Fixed}};
+    attribute :>> sequence = {{.Repaired}};
+    attribute :>> checksPassed = true;
+    item :>> findings = ();
+}
+part {{.Name}}blocked : DraftApprovalState {
+    attribute :>> draftFingerprint = {{.Failed}};
+    attribute :>> sequence = {{.Blocked}};
+    attribute :>> approvalAvailable = {{.BadOffer}};
+    item :>> displayedFindings = ({{.Name}}finding);
+}
+part {{.Name}}ready : DraftApprovalState {
+    attribute :>> draftFingerprint = {{.Approved}};
+    attribute :>> sequence = {{.Captured}};
+    attribute :>> approvalAvailable = {{.GoodOffer}};
+}
+part {{.Name}}issued : DraftApprovalRequest {
+    attribute :>> draftFingerprint = {{.Approved}};
+    attribute :>> sequence = {{.Issued}};
+}
+{{end}}}

@@ -97,8 +97,13 @@ func draftExport(ctx context.Context, parent, tool string, base map[string]strin
 	if err := validateModelAPI(ctx, root, tool, paths); err != nil {
 		return nil, err
 	}
-	output := filepath.Join(root, "export.json")
-	if err := convertModelAPI(ctx, root, tool, paths, output, filepath.Join(root, "library.json")); err != nil {
+	scratch, err := os.MkdirTemp(parent, "syseng-inspect-output-")
+	if err != nil {
+		return nil, err
+	}
+	defer func() { err = errors.Join(err, os.RemoveAll(scratch)) }()
+	output := filepath.Join(scratch, "export.json")
+	if err := convertModelAPI(ctx, root, tool, paths, output, filepath.Join(scratch, "library.json")); err != nil {
 		return nil, err
 	}
 	return draftElements(output)
@@ -124,6 +129,7 @@ func draftElements(path string) ([]DraftElement, error) {
 		if q, ok := record["qualifiedName"]; ok && json.Unmarshal(q, &element.QualifiedName) != nil {
 			return nil, errIncompleteDraft
 		}
+		element.span = declarationLocation(record)
 		for key := range record {
 			if strings.HasPrefix(key, "sysx:source") {
 				delete(record, key)

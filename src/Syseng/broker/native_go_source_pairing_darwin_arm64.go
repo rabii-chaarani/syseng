@@ -8,6 +8,7 @@ import (
 	"errors"
 
 	"github.com/rabii-chaarani/syseng/src/Syseng/contracts"
+	"github.com/rabii-chaarani/syseng/src/Syseng/internal/observationwire"
 )
 
 func (routes nativeGoSourceRoutes) runPairedInvocation(peer context.Context, slot *codexAttemptSlot, call contracts.AgentDispatch, writer *nativeSourceWriter) error {
@@ -22,7 +23,13 @@ func (routes nativeGoSourceRoutes) runPairedInvocation(peer context.Context, slo
 	writer.invocationID = invocationID
 	writer.attemptID = call.Attempt.AttemptId
 	writer.observer = slot.observation.ctx
-	report, err := routes.runNativeInvocation(work, call, slot.observation.attempt, invocationID, writer)
+	var report contracts.AttemptReport
+	var err error
+	if observationwire.IsExamination(call.Attempt.Operation) {
+		report, err = routes.runExamination(work, call, slot.observation.attempt, writer)
+	} else {
+		report, err = routes.runNativeInvocation(work, call, slot.observation.attempt, invocationID, writer)
+	}
 	stopWork()
 	return errors.Join(err, reportSettledNativeSourceAttempt(slot, report, writer, routes.timeout))
 }

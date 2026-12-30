@@ -18,4 +18,4 @@ flowchart TD
 
 A request without symptoms, or with symptoms the evidence cannot relate to an expected outcome, returns an empty comparison list. Partial evidence can still support a comparison. When all diagnostic evidence is missing, the reply identifies the gaps and returns empty lists for the unavailable context.
 
-[Workflow](../../model/behaviour/workflows/UC06/UC06_workflow.sysml) · [Selection](../../model/behaviour/workflows/UC06/UC06_selection.sysml) · [Context assembly](../../model/behaviour/workflows/UC06/UC06_context.sysml) · [Focused traces](../../tests/model/check_uc06_workflow.py)
+[Workflow](../../model/behaviour/workflows/UC06/UC06_workflow.sysml) · [Selection](../../model/behaviour/workflows/UC06/UC06_selection.sysml) · [Context assembly](../../model/behaviour/workflows/UC06/UC06_context.sysml) · [Focused traces](../../tests/model/verificationcontrols/uc06_test.go)

@@ -16,4 +16,4 @@ The workflow issues the admission reply before processing effects. For each prop
 
 The engineer approved the revision B encoding correction for repeated outcomes. Two successful effects retain two ordered entries. A multipart trace also checks success, stale pass, then success in the original order.
 
-[State machine](../../model/behaviour/state_machines/UC15/UC15_lifecycle.sysml) · [Approved workflow diagram](UC15_workflow.md) · [Focused state traces](../../tests/model/check_uc15_lifecycle.py)
+[State machine](../../model/behaviour/state_machines/UC15/UC15_lifecycle.sysml) · [Approved workflow diagram](UC15_workflow.md) · [Focused state traces](../../tests/model/uc15open/uc15_test.go)

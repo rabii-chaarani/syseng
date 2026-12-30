@@ -2,7 +2,8 @@ package SysengUC01Requirements {
     private import SysengSystem::Syseng;
     private import SysengUC01::DesignANewSystem;
     private import SysengNeeds::ValidateTheModelAutomatically;
-    private import SysengNeeds::EnforceEngineerDefinedAuthorisationRules;
+    // Preserve existing references to the separate model edit rule.
+    public import SysengModelEditRequirements::enforceAgentEditAuthorisation;
     private import SysengApprovalEvidence::*;
     private import ScalarValues::*;
     private import SequenceFunctions::*;
@@ -10,7 +11,8 @@ package SysengUC01Requirements {
 
     requirement <'R-UC01-01'> startFromAProblemStatement {
         doc /* When the engineer provides a problem to solve, syseng shall
-               start the needs interview. */
+               start the needs interview. A new design shall require neither
+               an existing model nor a model protection policy. */
         subject system : Syseng;
     }
 
@@ -18,7 +20,12 @@ package SysengUC01Requirements {
         doc /* The needs draft shall record the problem and its context, the
                affected stakeholders, and each need's desired outcome and why
                it matters. Syseng shall capture examples, signs of success,
-               known constraints and open questions when available. */
+               known constraints and open questions when available.
+
+               Syseng shall accept a new SysML v2 draft from the agent and
+               support its revision, validation and review independently
+               of any existing working model. These steps shall not modify
+               an existing working model. */
         subject system : Syseng;
     }
 
@@ -152,7 +159,44 @@ package SysengUC01Requirements {
     requirement <'R-UC01-09'> simulateAtFinalValidationOrOnRequest {
         doc /* Syseng shall run the agreed simulations during final validation
                once the full model is assembled. Syseng shall also run a
-               simulation earlier when the engineer requests one. */
+               simulation earlier when the engineer requests one.
+
+               The following obligations apply only to standalone designs.
+
+               Once the engineer has approved every ordinary stage in the
+               design’s schedule, Syseng shall tell the engineer when no
+               scenario is selected or which selected scenarios lack current
+               agreement. Syseng shall let the agent see whether agreement is
+               outstanding. The agent shall have no authority to select or
+               agree to scenarios on the engineer’s behalf.
+
+               Syseng shall let the authenticated engineer select a scenario
+               for separate protected review. Before accepting a decision,
+               Syseng shall show the engineer the design, its current approved
+               assembly, the exact scenario and inputs, and the independently
+               specified expected behaviour. Syseng shall record agreement
+               only when the authenticated engineer explicitly agrees and the
+               reviewed assembly and terms are still current and unambiguous.
+
+               If the engineer declines, cancels or requests corrections, or
+               if the review fails, becomes stale or is ambiguous before
+               agreement is recorded, Syseng shall leave the affected
+               agreement outstanding, report the outcome to the engineer and
+               allow a fresh review. If an interruption leaves the outcome
+               unknown, Syseng shall establish and report the recorded outcome
+               before accepting another decision. A lost response shall
+               preserve any recorded agreement.
+
+               Correcting scenario terms shall require fresh agreement for the
+               changed terms and preserve the recorded stage decisions. An
+               agreement for another design, assembly or set of terms shall
+               not count.
+
+               Syseng shall block final validation until at least one scenario
+               is selected and every selected scenario has current agreement.
+               Scenario agreement shall not grant final acceptance. Syseng
+               shall require a separate engineer decision after the agreed
+               simulations run. */
         subject system : Syseng;
     }
 
@@ -172,35 +216,6 @@ package SysengUC01Requirements {
         subject system : Syseng;
     }
 
-    requirement <'R-UC01-11'> enforceAgentEditAuthorisation {
-        doc /* Before writing an agent-proposed edit to the working model,
-               syseng shall evaluate the human engineer's authorisation rules
-               for the affected model elements and proposed modelling patterns.
-               A write requires an applicable allow rule. For each matching
-               prohibition, the engineer must have defined an explicit
-               exception to that prohibition that applies to the edit.
-               Syseng shall report denials to the agent and leave the
-               working model unchanged. */
-        subject system : Syseng;
-
-        in attribute hasApplicableAllowRule : Boolean;
-        in attribute matchingProhibitions : String[*] ordered {
-            doc /* Identifiers of the prohibitions that match this edit. */
-        }
-        in attribute exceptedProhibitions : String[*] ordered {
-            doc /* Identifiers of prohibitions covered by an engineer-defined
-                   exception that applies to this edit. */
-        }
-        in attribute workingModelChanged : Boolean;
-
-        require constraint modelChangeRequiresPermission {
-            not workingModelChanged or (hasApplicableAllowRule and matchingProhibitions->forAll {
-                in prohibitionId : String;
-                exceptedProhibitions->includes(prohibitionId)
-            })
-        }
-    }
-
     dependency uc01RequirementTrace from
         startFromAProblemStatement,
         captureMinimumNeedsInformation,
@@ -211,12 +226,9 @@ package SysengUC01Requirements {
         respondToWithheldApproval,
         reassessDependentStages,
         simulateAtFinalValidationOrOnRequest,
-        completeWithAValidatedModel,
-        enforceAgentEditAuthorisation
+        completeWithAValidatedModel
         to DesignANewSystem;
 
     dependency automaticValidationNeed from validateBeforeRequestingStageApproval
         to ValidateTheModelAutomatically;
-    dependency editAuthorisationNeed from enforceAgentEditAuthorisation
-        to EnforceEngineerDefinedAuthorisationRules;
 }

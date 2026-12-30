@@ -2,7 +2,7 @@
 
 [VerifyGenerationIsReadOnly](../../../../../model/verification/UC03_verification.sysml#L165)
 checks R-UC03-03. [Stage 9](../../../../../docs/stage-9-verification.md#L83)
-requires native file observation. The [modeled-case runner](../../../../../tests/model/check_modeled_verification.py#L22)
+requires native file observation. The [modeled-case runner](../../../../../tests/model/stage9/main.go#L28)
 classifies this case as documented. The component check uses the authored
 [Darwin test](vc_uc03_03_test.go) and [controlled peer](owner_exchange_test.go).
 An empty generated procedure field cannot attest to file events.

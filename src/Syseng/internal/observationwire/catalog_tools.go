@@ -24,7 +24,7 @@ func newCatalog() map[string]CatalogTool {
 	use := toolSchema{"type": "string", "enum": []string{"setup", "comparison"}}
 
 	return map[string]CatalogTool{
-		DesignOperation:              catalogTool[contracts.DesignCall, contracts.DesignReply](json.RawMessage(DesignInputSchema)),
+		DesignOperation:              catalogTool[contracts.DesignCall, contracts.DesignReply](json.RawMessage(NativeDesignSchema())),
 		"syseng_plan_start":          catalogTool[contracts.StartPlanning, contracts.PlanningReply](toolObject(toolSchema{"modelRevision": key, "scenarioSelections": nonempty}, "modelRevision", "scenarioSelections")),
 		"syseng_plan_continue":       catalogTool[contracts.ContinuePlanning, contracts.PlanningReply](toolObject(toolSchema{"requestId": key, "corrections": toolSchema{"type": "array", "items": correction}}, "requestId", "corrections")),
 		"syseng_component_structure": catalogTool[contracts.GenerateComponentStructure, contracts.ComponentStructureReply](toolObject(toolSchema{"model": model, "selection": text, "intendedUse": use}, "model", "intendedUse")),

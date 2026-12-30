@@ -26,6 +26,9 @@ const windowsSysMLSHA256 = "a91a577842370b08daf3f4fd3a1c76e5f59a7010399281bcffe2
 const pinnedSysMLSHA256 = "fd1619dd5f68586709e543d39d1f6cd7bbfcfdd6d38f1169325acf07e9d380fe"
 
 type Adapter struct {
+	unchanged             unchangedRecords
+	standalone            bool
+	needs                 *needsMapping
 	SysML                 string
 	Scope                 contracts.EvidenceScope
 	SnapshotRoot          string
@@ -221,17 +224,7 @@ func (a Adapter) validate(ctx context.Context, call contracts.ModelEvidenceCall)
 		result.Blocker = stringPointer(err.Error())
 		return result
 	}
-	_, entryRel, err := modelEntry(root, call.ModelEntry)
-	if err != nil {
-		result.Blocker = stringPointer(err.Error())
-		return result
-	}
-	sysml, err := a.pinnedSysML()
-	if err != nil {
-		result.Blocker = stringPointer(err.Error())
-		return result
-	}
-	sources, err := modelSources(root, entryRel)
+	sysml, sources, err := a.validationSources(ctx, root, call)
 	if err != nil {
 		result.Blocker = stringPointer(err.Error())
 		return result
@@ -345,6 +338,11 @@ func (a Adapter) validate(ctx context.Context, call contracts.ModelEvidenceCall)
 		return result
 	}
 	applyValidationReport(&result, report, root, draftRoot, stderr, runErr)
+	if a.needs != nil && call.RegisteredDraftValidation != nil && (result.Diagnostics != nil || len(a.needs.sites) != 0) {
+		if len(sources) != 1 || result.Blocker != nil || runErr != nil || report.Status != "holds" || !a.needs.attribute(call, report, sources[0], result.Diagnostics) {
+			return blocked(call.Scope, errIncompleteDraft.Error())
+		}
+	}
 	if result.Diagnostics != nil || result.Blocker != nil {
 		return result
 	}

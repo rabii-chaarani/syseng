@@ -12,8 +12,13 @@ import (
 
 func designAttempt(t *testing.T, s *PolicyStore) api.AgentAttempt {
 	t.Helper()
+	return designAttemptForProject(t, s, "proj")
+}
+
+func designAttemptForProject(t *testing.T, s *PolicyStore, project string) api.AgentAttempt {
+	t.Helper()
 	fingerprint := "interview"
-	a := api.AgentAttempt{Caller: api.AuthenticatedCaller{PrincipalId: "agent", ProjectId: "proj", Role: api.CallerRoleAgent}, Operation: "syseng_design", AttemptId: "one", RequestFingerprint: &fingerprint}
+	a := api.AgentAttempt{Caller: api.AuthenticatedCaller{PrincipalId: "agent", ProjectId: project, Role: api.CallerRoleAgent}, Operation: "syseng_design", AttemptId: "one", RequestFingerprint: &fingerprint}
 	cfg := CurrentAttemptPolicyConfig{Caller: a.Caller, Operation: a.Operation, PolicyRevision: "p1", Workflow: "NativeDesign", Step: "Design", RequiredTool: a.Operation, RequiredStep: "Design", StepPermits: true}
 	if err := s.InitializeCurrentPolicies(t.Context(), []CurrentAttemptPolicyConfig{cfg}); err != nil {
 		t.Fatal(err)
@@ -32,16 +37,25 @@ func designCheck() first.Check {
 
 func provisionFirst(t *testing.T, s *PolicyStore, a api.AgentAttempt) (firstState, bc.UC01FirstNeedsCreate) {
 	t.Helper()
-	st := firstState{Base: draftWork().Candidate.Base, Version: "empty", ProofID: "proof", ProofRevision: "generation", PolicyRevision: "p1"}
-	if err := saveRecord(t.Context(), s.db, "proj", "", "", "uc01-first-state", "current", st); err != nil {
+	return provisionFirstOnBase(t, s, a, draftWork().Candidate.Base)
+}
+
+func provisionFirstOnBase(t *testing.T, s *PolicyStore, a api.AgentAttempt, base bc.BoundModelSelection) (firstState, bc.UC01FirstNeedsCreate) {
+	t.Helper()
+	st := firstState{Base: base, Version: "empty", ProofID: "proof", ProofRevision: "generation", PolicyRevision: "p1"}
+	if err := saveRecord(t.Context(), s.db, a.Caller.ProjectId, "", "", "uc01-first-state", "current", st); err != nil {
 		t.Fatal(err)
 	}
+	return st, firstTestCreation(st, a)
+}
+
+func firstTestCreation(st firstState, a api.AgentAttempt) bc.UC01FirstNeedsCreate {
 	pending := []string{"Needs", "Use cases", "Requirements and verification planning", "Behaviour, architecture and interfaces", "Completed verification cases"}
 	schedule := bc.UC01DraftStageSchedule{EffectiveOrder: append(pending, "Final validation"), PendingStages: pending, FinalStage: "Final validation"}
 	k := bc.UC01FirstNeedsEffectKey{Exchange: bc.EvidenceExchange{InvocationId: "start", RequestId: "create"}, Caller: a.Caller, EffectId: "effect", AdmittedAttemptId: a.AttemptId, InterviewFingerprint: *a.RequestFingerprint, Schedule: schedule, Base: st.Base, ProofId: st.ProofID, ProofRevision: st.ProofRevision, PolicyRevision: st.PolicyRevision, ReservationId: "slot"}
 	ad := bc.UC01FirstNeedsWriterAdmission{Key: k, ExpectedFirstStateVersion: st.Version}
 	ad.ManagedSession.Exchange = k.Exchange
-	return st, bc.UC01FirstNeedsCreate{Admission: ad}
+	return bc.UC01FirstNeedsCreate{Admission: ad}
 }
 
 func TestFirstRecovery(t *testing.T) {

@@ -1,0 +1,11 @@
+package Repetitions {
+    private import ScalarValues::Integer;
+    action def Run {
+        in attribute values : Integer[1..*] ordered nonunique;
+        in attribute factor : Integer default 10;
+        out attribute result : Integer;
+        first start;
+        then action calculate { assign result := values#(1) * factor + values#(2); }
+        then done;
+    }
+}

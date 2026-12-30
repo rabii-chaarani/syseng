@@ -23,9 +23,13 @@ func nativeChildPID(child *nativeChild) int {
 }
 
 func startNativeHostAdapter(children *nativeHostChildren, ctx context.Context, session *hostSession) error {
-	child, input, output, err := startAdapterChild(ctx, session.executable, session.config.InvocationTimeout, adapterBootstrap{
+	cfg := adapterBootstrap{
 		Enabled: true, DesignEnabled: session.config.DesignEnabled, DispatchSocket: session.config.DispatchSocket,
-	})
+	}
+	if index := session.config.Examination; index != nil {
+		cfg.ExaminationScope, cfg.ExaminationSnapshot = index.Directory, index.Scope.SnapshotId
+	}
+	child, input, output, err := startAdapterChild(ctx, session.executable, session.config.InvocationTimeout, cfg)
 	children.adapter, children.adapterInput, children.adapterOutput = child, input, output
 	return err
 }

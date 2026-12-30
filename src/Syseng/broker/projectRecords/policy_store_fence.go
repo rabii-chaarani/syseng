@@ -2,6 +2,7 @@ package projectRecords
 
 import (
 	"context"
+	"database/sql"
 	"errors"
 
 	brokercontracts "github.com/rabii-chaarani/syseng/src/Syseng/broker/contracts"
@@ -13,6 +14,15 @@ import (
 func (store *PolicyStore) WithCurrentPolicy(
 	ctx context.Context,
 	attempt sysengcontracts.AgentAttempt,
+	use func(context.Context, brokercontracts.StoredAttemptPolicy) error,
+) (bool, error) {
+	return store.withCurrentPolicy(ctx, attempt, nil, use)
+}
+
+func (store *PolicyStore) withCurrentPolicy(
+	ctx context.Context,
+	attempt sysengcontracts.AgentAttempt,
+	verify func(*sql.Tx) error,
 	use func(context.Context, brokercontracts.StoredAttemptPolicy) error,
 ) (bool, error) {
 	if store == nil {
@@ -32,5 +42,5 @@ func (store *PolicyStore) WithCurrentPolicy(
 	if !store.authorizedAttempt(attempt) {
 		return false, nil
 	}
-	return runCurrentPolicyFence(ctx, store.db, attempt, use)
+	return runCurrentPolicyFence(ctx, store, attempt, verify, use)
 }

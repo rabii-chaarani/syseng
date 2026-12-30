@@ -1,0 +1,18 @@
+// The first byte span follows decoded UTF-8: é
+package RepeatedEntry {
+    private import ScalarValues::Integer;
+    action def Run {
+        out attribute c : Integer = 0;
+        first start then worker;
+        action worker {
+            attribute i : Integer = 0;
+            while i < 1 {
+                first start then a;
+                action a[2] { assign c := c + 1; }
+                succession first [*] a then [1] bump;
+                action bump { assign i := i + 1; }
+            }
+        }
+        then done;
+    }
+}

@@ -1,0 +1,4 @@
+state def Life_original :> EditTargetInvocation {
+            ref item :>> intent = new EditIntent(requiredRoles = ("parser"), openQuestions = ());
+            ref item :>> evidence = (new EditEvidence(editRole = "parser", qualifiedName = "core::parse", location = "src/core:12", relevance = "change syntax"), new EditEvidence(editRole = "legacy", qualifiedName = "old::parse", location = "src/old:4", relevance = "legacy edits"), new EditEvidence(editRole = "caller", qualifiedName = "ui::render", location = "src/ui:7", relevance = "invoke parser"));
+        }

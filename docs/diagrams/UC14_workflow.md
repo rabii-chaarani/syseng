@@ -31,4 +31,4 @@ flowchart TD
     corrections -->|No| finish["Review delivery ends"]
 ```
 
-The evidence bundle is available across the draft reviews for one examination. Each presentation retains the exact submitted contents and its own validation result. The Stage 5.1 traces use supplied examination and check observations. [Workflow](../../model/behaviour/workflows/UC14/UC14_workflow.sysml) · [Examination](../../model/behaviour/workflows/UC14/UC14_examination.sysml) · [Validation](../../model/behaviour/workflows/UC14/UC14_validation.sysml) · [Focused traces](../../tests/model/check_uc14_workflow.py)
+The evidence bundle is available across the draft reviews for one examination. Each presentation retains the exact submitted contents and its own validation result. The Stage 5.1 traces use supplied examination and check observations. [Workflow](../../model/behaviour/workflows/UC14/UC14_workflow.sysml) · [Examination](../../model/behaviour/workflows/UC14/UC14_examination.sysml) · [Validation](../../model/behaviour/workflows/UC14/UC14_validation.sysml) · [Focused traces](../../tests/model/uc14open/uc14_test.go)

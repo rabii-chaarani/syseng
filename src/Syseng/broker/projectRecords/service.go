@@ -45,6 +45,9 @@ func RunWithReadiness(ctx context.Context, sqlitePath string, port brokercontrac
 		return errors.New("sqlite path is required")
 	}
 
+	if err := CheckOrdinaryStorePath(sqlitePath); err != nil {
+		return err
+	}
 	db, err := sql.Open("sqlite", sqlitePath)
 	if err != nil {
 		return err

@@ -11,7 +11,6 @@ import (
 	"net"
 	"os"
 	"os/exec"
-	"os/signal"
 	"path/filepath"
 	"strconv"
 	"strings"
@@ -145,9 +144,15 @@ func TestWorkerWaitDrainsSameGroupAfterLeaderExits(t *testing.T) {
 func TestWorkerWaitReportsCancellationAfterGracefulExit(t *testing.T) {
 	dir := privateWorkerScratch(t)
 	ready := filepath.Join(dir, "signal-ready")
-	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
+	// The race runtime in the parent test binary delays process exit past the worker grace period.
+	exe := filepath.Join(t.TempDir(), "signal-worker")
+	build := exec.CommandContext(t.Context(), "go", "build", "-mod=readonly", "-o", exe, "./testdata/signalworker")
+	if output, err := build.CombinedOutput(); err != nil {
+		t.Fatalf("build signal worker: %v %s", err, output)
+	}
+	launch := pinnedWorkerFixture(t, exe, dir, ready)
+	ctx, cancel := context.WithTimeout(t.Context(), 20*time.Second)
 	defer cancel()
-	launch := workerFixture(t, dir, "graceful-cancel", ready)
 	worker, err := broker.StartWorker(ctx, launch)
 	if err != nil {
 		t.Fatal(err)
@@ -163,6 +168,10 @@ func TestWorkerWaitReportsCancellationAfterGracefulExit(t *testing.T) {
 	var exitError *exec.ExitError
 	if !errors.Is(err, context.Canceled) || errors.As(err, &exitError) {
 		t.Fatalf("worker did not exit cleanly after cancellation: %v", err)
+	}
+	got, readErr := os.ReadFile(ready + ".received")
+	if readErr != nil || string(got) != strconv.Itoa(pid) {
+		t.Fatalf("missing SIGTERM receipt from %d: %q %v", pid, got, readErr)
 	}
 }
 
@@ -329,6 +338,11 @@ func workerFixture(t *testing.T, scratch string, args ...string) broker.WorkerLa
 	if err != nil {
 		t.Fatal(err)
 	}
+	return pinnedWorkerFixture(t, executable, scratch, append([]string{"-test.run=^TestNativeWorkerFixture$", "--"}, args...)...)
+}
+
+func pinnedWorkerFixture(t *testing.T, executable, scratch string, args ...string) broker.WorkerLaunch {
+	t.Helper()
 	contents, err := os.ReadFile(executable)
 	if err != nil {
 		t.Fatal(err)
@@ -340,7 +354,7 @@ func workerFixture(t *testing.T, scratch string, args ...string) broker.WorkerLa
 	return broker.WorkerLaunch{
 		Executable: executable,
 		SHA256:     sha256Hex(contents),
-		Args:       append([]string{"-test.run=^TestNativeWorkerFixture$", "--"}, args...),
+		Args:       args,
 		Grant:      grant,
 	}
 }
@@ -377,14 +391,6 @@ func TestNativeWorkerFixture(t *testing.T) {
 		_ = child.Wait()
 	case "child":
 		time.Sleep(60 * time.Second)
-	case "graceful-cancel":
-		interrupt := make(chan os.Signal, 1)
-		signal.Notify(interrupt, syscall.SIGTERM)
-		defer signal.Stop(interrupt)
-		if err := os.WriteFile(args[3], []byte(strconv.Itoa(os.Getpid())), 0o600); err != nil {
-			t.Fatal(err)
-		}
-		<-interrupt
 	case "write":
 		if err := os.WriteFile(args[3], []byte("started"), 0o600); err != nil {
 			t.Fatal(err)

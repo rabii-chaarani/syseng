@@ -11,6 +11,7 @@ import (
 	"strings"
 	"sync"
 	"testing"
+	"testing/synctest"
 	"time"
 
 	hostprofile "github.com/rabii-chaarani/syseng/src/Syseng/agentHostProfile"
@@ -349,26 +350,28 @@ func TestMCPRelayTreatsAdapterEOFAsUnexpectedWhileHostRemainsOpen(t *testing.T) 
 }
 
 func TestMCPRelayPrefersQueuedHostErrorOverSimultaneousAdapterEOF(t *testing.T) {
-	ctxBase, cancel := context.WithTimeout(context.Background(), 5*time.Second)
-	defer cancel()
-	for range 20 {
-		hostRead := make(chan struct{})
-		adapterRead := make(chan struct{})
-		gateEntered := make(chan struct{})
-		ctx := &simultaneousDoneContext{Context: ctxBase, hostRead: hostRead, adapterRead: adapterRead, gateEntered: gateEntered}
-		hostFrame := `{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{}` + "\n"
-		hostReader := &signaledReader{reader: strings.NewReader(hostFrame), closed: io.NopCloser(strings.NewReader("")), read: hostRead}
-		adapterReader := &signaledReader{reader: strings.NewReader(""), closed: io.NopCloser(strings.NewReader("")), read: adapterRead}
-		result := make(chan error, 1)
-		go func() {
-			result <- hostprofile.RelayMCP(ctx, hostReader, &memoryWriteCloser{}, adapterReader, &memoryWriteCloser{}, func(context.Context, hostprofile.MCPToolCallObservation) error { return nil })
-		}()
-		waitSignal(t, ctxBase, gateEntered)
-		err := waitSignal(t, ctxBase, result)
-		if err == nil || !strings.Contains(err.Error(), "invalid host MCP frame") {
-			t.Fatalf("simultaneous terminal error = %v, want host frame error", err)
+	synctest.Test(t, func(t *testing.T) {
+		ctxBase, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+		defer cancel()
+		for range 20 {
+			hostRead := make(chan struct{})
+			adapterRead := make(chan struct{})
+			gateEntered := make(chan struct{})
+			ctx := &simultaneousDoneContext{Context: ctxBase, hostRead: hostRead, adapterRead: adapterRead, gateEntered: gateEntered}
+			hostFrame := `{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{}` + "\n"
+			hostReader := &signaledReader{reader: strings.NewReader(hostFrame), closed: io.NopCloser(strings.NewReader("")), read: hostRead}
+			adapterReader := &signaledReader{reader: strings.NewReader(""), closed: io.NopCloser(strings.NewReader("")), read: adapterRead}
+			result := make(chan error, 1)
+			go func() {
+				result <- hostprofile.RelayMCP(ctx, hostReader, &memoryWriteCloser{}, adapterReader, &memoryWriteCloser{}, func(context.Context, hostprofile.MCPToolCallObservation) error { return nil })
+			}()
+			waitSignal(t, ctxBase, gateEntered)
+			err := waitSignal(t, ctxBase, result)
+			if err == nil || !strings.Contains(err.Error(), "invalid host MCP frame") {
+				t.Fatalf("simultaneous terminal error = %v, want host frame error", err)
+			}
 		}
-	}
+	})
 }
 
 type signaledReader struct {
@@ -406,7 +409,8 @@ func (c *simultaneousDoneContext) Done() <-chan struct{} {
 		close(c.gateEntered)
 		<-c.hostRead
 		<-c.adapterRead
-		time.Sleep(time.Millisecond)
+		// Both finite readers must finish their pumps before the coordinator selects.
+		synctest.Wait()
 	}
 	return c.Context.Done()
 }

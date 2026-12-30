@@ -19,6 +19,12 @@ package SysengUC01Stage {
         item candidate : UC01Draft;
         item prior : UC01RevisionBinding[0..1] default = ();
         item discussion : UC01StageDiscussion;
+        item standaloneRevision : UC01RevisionBinding[0..1] default = () {
+            doc /* Project Records observed these exact isolated bytes in the
+                   current design session for this stage and predecessor.
+                   Design Control supplies this evidence, never the agent.
+                   No working model edit or validation is implied. */
+        }
         item edit : UC01EditEvidence[0..1] default = ();
         item validation : UC01ValidationAttempt;
         item reply : UC01ApprovalReply[0..1] default = ();
@@ -153,6 +159,11 @@ package SysengUC01Preparation {
             if not HasText(call.plan.validation.attemptId) or call.current.attemptIds->includes(call.plan.validation.attemptId) or
                 call.plan.validation.sequence <= call.current.lastValidationSequence ?
                 "a fresh validation attempt identity is required" else
+            if call.plan.standaloneRevision->notEmpty() ?
+                (if call.plan.edit->notEmpty() or
+                    not SameRevision(call.plan.standaloneRevision, proposed.revision) or
+                    call.current.committedKeys->includes(proposed.revision.revisionKey) ?
+                    "standalone draft evidence conflicts with the submitted revision" else "") else
             if call.plan.edit->isEmpty() ?
                 (if call.correctionRequired or previousDraft->isEmpty() ? "a correction requires an authorised write" else
                     if not SameRevision(proposed.revision, previousDraft.revision) or

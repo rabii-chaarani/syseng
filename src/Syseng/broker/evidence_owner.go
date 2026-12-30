@@ -2,7 +2,6 @@ package broker
 
 import (
 	"context"
-	"crypto/rand"
 	"errors"
 	"sync"
 
@@ -19,7 +18,18 @@ func (p EvidenceProviders) runEvidence(ctx context.Context, d bc.WorkflowDispatc
 	defer func() { cancel(); workers.Wait() }()
 	done := make(chan error, 1)
 	workers.Go(func() { done <- owner(run, lanes.SysengBrokerCodeEvidenceWork) })
-	workers.Go(func() { repository.Run(run, lanes.SysengBrokerRepositoryAdapterAccess, p.Observe) })
+	repo := lanes.SysengBrokerGatewayRepositoryAccess
+	request, enriched := d.Request.(api.AssessChangeImpactWithEvidenceCall)
+	workers.Go(func() {
+		repository.RunWithTraceResolver(run, lanes.SysengBrokerRepositoryAdapterAccess, p.Observe, p.Resolve, p.Graph)
+	})
+	if enriched {
+		if err := p.resolveImpact(run, repo, &d, request); err != nil {
+			return nil, err
+		}
+	}
+	var impact impactExchange
+
 	if err := evidenceSend(run, peer.Dispatch, d); err != nil {
 		return nil, err
 	}
@@ -37,23 +47,16 @@ func (p EvidenceProviders) runEvidence(ctx context.Context, d bc.WorkflowDispatc
 			if stage == nil || len(stage.Effects) != 0 || stage.Reply == nil {
 				return nil, errors.New("invalid evidence stage")
 			}
+			if enriched && !impact.matches(d, request, stage.Reply) {
+				return nil, errors.New("unbound UC12 impact reply")
+			}
 			return stage.Reply, ctx.Err()
 		case c := <-peer.RepositoryRequest:
-			if c == nil || c.Scope != p.Scope || c.UseCaseId != uc {
-				return nil, errors.New("unmatched repository request")
+			if c == nil || !impact.accept(d, c) {
+				return nil, errors.New("unexpected repository operation")
 			}
-			c.Exchange = &bc.EvidenceExchange{InvocationId: d.InvocationId, RequestId: rand.Text()}
-			repo := lanes.SysengBrokerGatewayRepositoryAccess
-			if err := evidenceSend(run, repo.Request, *c); err != nil {
+			if err := forwardRepositoryRead(run, d, uc, c, repo, peer); err != nil {
 				return nil, err
-			}
-			select {
-			case <-run.Done():
-				return nil, run.Err()
-			case result := <-repo.Result:
-				if err := evidenceSend(run, peer.RepositoryEvidence, &result); err != nil {
-					return nil, err
-				}
 			}
 		case sel := <-peer.RecordSelection:
 			if err := p.loadExamination(run, d, peer, sel); err != nil {

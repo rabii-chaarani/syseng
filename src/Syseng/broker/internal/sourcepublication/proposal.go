@@ -19,6 +19,8 @@ func ForReply(invocationID string, reply contracts.SourceGenerationReply) (broke
 	return encodeReply(invocationID, reply)
 }
 
+func ReplyEffectID(invocationID string) string { return "publishReply:" + invocationID }
+
 func encodeReply(invocationID string, reply contracts.WorkflowReply) (brokercontracts.StagedEffect, []byte, error) {
 	body, err := json.Marshal(reply)
 	if err != nil {
@@ -32,7 +34,7 @@ func encodeReply(invocationID string, reply contracts.WorkflowReply) (brokercont
 		return brokercontracts.StagedEffect{}, nil, err
 	}
 	return brokercontracts.StagedEffect{
-		EffectId: "publishReply:" + invocationID,
+		EffectId: ReplyEffectID(invocationID),
 		Kind:     brokercontracts.EffectKindPublishReply,
 		Target:   fmt.Sprintf("sha256:%x", sha256.Sum256(payload)),
 	}, body, nil

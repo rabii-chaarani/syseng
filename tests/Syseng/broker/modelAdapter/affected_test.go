@@ -23,6 +23,13 @@ func TestAffectedWork(t *testing.T) {
 		t.Fatal(err)
 	}
 	root := t.TempDir()
+	scratch := t.TempDir()
+	t.Setenv("TMPDIR", scratch)
+	t.Cleanup(func() {
+		if files, err := os.ReadDir(scratch); err != nil || len(files) != 0 {
+			t.Errorf("draft inspection left temporary files: %v, %v", files, err)
+		}
+	})
 	const path = "model/system.sysml"
 	if err := os.Mkdir(filepath.Join(root, "model"), 0700); err != nil {
 		t.Fatal(err)

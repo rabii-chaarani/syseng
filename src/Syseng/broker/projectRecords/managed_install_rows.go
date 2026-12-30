@@ -10,6 +10,9 @@ import (
 )
 
 func installFirstRows(ctx context.Context, c *sql.Conn, s first.InstallSpec, issuer string) error {
+	return initializeFirstRows(ctx, c, s, issuer, nil)
+}
+func initializeFirstRows(ctx context.Context, c *sql.Conn, s first.InstallSpec, issuer string, finish func(*sql.Tx) error) error {
 	tx, err := c.BeginTx(ctx, nil)
 	if err != nil {
 		return err
@@ -17,6 +20,11 @@ func installFirstRows(ctx context.Context, c *sql.Conn, s first.InstallSpec, iss
 	defer tx.Rollback()
 	if err = stageFirstRows(ctx, tx, s, issuer); err != nil {
 		return err
+	}
+	if finish != nil {
+		if err := finish(tx); err != nil {
+			return err
+		}
 	}
 	return tx.Commit()
 }

@@ -12,6 +12,11 @@ func (c *Controller) prove(ctx context.Context, q Request, n int) (bc.UC01Manage
 	role := c.spec.Frozen().Roles[n]
 	peer := c.peers[n]
 	challenge := Challenge{Installation: c.spec.Installation, Manifest: Digest(c.spec.Bytes()), Nonce: rand.Text(), Channel: role.Channel, Request: q}
+	if mach, ok := peer.(interface {
+		proveMessage(context.Context, Role, Request, Challenge) (bc.UC01ManagedMessageEvidence, error)
+	}); ok {
+		return mach.proveMessage(ctx, role, q, challenge)
+	}
 	reply, err := peer.Respond(ctx, challenge)
 	if err != nil || !ed25519.Verify(role.Public, challenge.Bytes(), reply) {
 		return bc.UC01ManagedMessageEvidence{}, ErrUnverified

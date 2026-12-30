@@ -26,6 +26,8 @@ type CheckedReview struct {
 	Consumed         bool
 	Withheld         bool
 	Reopened         *api.UC01RevisionBinding
+	scenarioRecords  []bc.UC01ScenarioAgreementRecord
+	scenarioUpdates  *bc.UC01ScenarioAgreementUpdates
 }
 
 // ReviewTransaction must compare and settle against the same project version.
@@ -90,9 +92,17 @@ func (s *CheckedReview) reviewWithContext(ctx context.Context, cmd api.ReviewCom
 		if s.Reopened != nil || !s.currentApproval(c.ApprovedRevision) {
 			return rejected
 		}
+		if s.hasScenarioScope(c.ApprovedRevision) {
+			updates := s.scenarioReopeningUpdates(c.ApprovedRevision)
+			if updates == nil {
+				return rejected
+			}
+			s.scenarioUpdates = updates
+			rejected.ScenarioOutcome = api.UC01ScenarioAgreementOutcomeRetired
+		}
 		s.AwaitingFeedback = false
 		s.Reopened = &c.ApprovedRevision
-		return api.ReviewReceipt{Outcome: api.UC01OutcomeAccepted}
+		return api.ReviewReceipt{Outcome: api.UC01OutcomeAccepted, ScenarioOutcome: rejected.ScenarioOutcome}
 	case api.ReadReviewOffer:
 		offer := s.currentOffer()
 		if offer == nil || c.StageName != offer.Draft.Revision.StageName {

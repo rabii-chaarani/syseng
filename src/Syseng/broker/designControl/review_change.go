@@ -54,6 +54,11 @@ func (s *CheckedReview) ReassessCommit(ctx context.Context, order []string, comm
 			return nil, errors.New("incomplete review order")
 		}
 	}
+	before, reviewer := s.Ledger, s.Reviewer
+	scenarios, previousUpdates := slices.Clone(s.scenarioRecords), s.scenarioUpdates
+	if s.Scenario != nil && !slices.ContainsFunc(scenarios, func(record bc.UC01ScenarioAgreementRecord) bool { return sameScenarioWireValue(record.Review, s.Scenario.Review) }) {
+		scenarios = append(scenarios, *s.Scenario)
+	}
 	inputs := map[string]any{"previousLedger": s.Ledger, "committedDraft": committed, "selectedOrder": order}
 	if s.Reopened != nil {
 		if r.StageName != s.Reopened.StageName || !s.currentApproval(*s.Reopened) {
@@ -79,6 +84,7 @@ func (s *CheckedReview) ReassessCommit(ctx context.Context, order []string, comm
 	if err != nil {
 		return nil, err
 	}
-	*s = CheckedReview{Reviewer: s.Reviewer, Ledger: ledger}
+	updates := projectScenarioSupersessions(scenarios, reviewer, before, ledger, affected, order, previousUpdates)
+	*s = CheckedReview{Reviewer: reviewer, Ledger: ledger, scenarioUpdates: updates}
 	return affected, nil
 }

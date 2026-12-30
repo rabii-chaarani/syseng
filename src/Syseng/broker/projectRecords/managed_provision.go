@@ -24,6 +24,12 @@ func ProvisionFirstUse(ctx context.Context, s first.InstallSpec, installer ed255
 	if err := managedFiles(s, true); err != nil {
 		return err
 	}
+	return createManagedStores(ctx, s, func() error { return managedFiles(s, false) }, func(c *sql.Conn) error {
+		return installFirstRows(ctx, c, s, first.Digest(installer))
+	})
+}
+
+func createManagedStores(ctx context.Context, s installation, verify func() error, install func(*sql.Conn) error) error {
 	if err := createFirstStores(s); err != nil {
 		return err
 	}
@@ -37,10 +43,13 @@ func ProvisionFirstUse(ctx context.Context, s first.InstallSpec, installer ed255
 		return err
 	}
 	defer conn.Close()
-	if err = attachFirstStores(ctx, conn, s); err != nil {
+	if err = verify(); err != nil {
 		return err
 	}
-	return installFirstRows(ctx, conn, s, first.Digest(installer))
+	if err = attachFirstFiles(ctx, conn, s); err != nil {
+		return err
+	}
+	return install(conn)
 }
 
 func managedURI(path string) string {

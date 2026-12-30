@@ -8,9 +8,10 @@ import (
 )
 
 type adapterBootstrap struct {
-	Enabled        bool
-	DesignEnabled  bool
-	DispatchSocket string
+	Enabled                               bool
+	DesignEnabled                         bool
+	ExaminationScope, ExaminationSnapshot string
+	DispatchSocket                        string
 }
 
 type adapterPipes struct {

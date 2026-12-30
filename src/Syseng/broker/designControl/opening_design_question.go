@@ -27,7 +27,7 @@ func stageOpeningDesign(invocation string, typed owner.UC01DesignResult, trace O
 	default:
 		return nil, errors.New("unexpected design interview question")
 	}
-	reply := contracts.DesignReply(typed)
+	reply := contracts.DesignReply{Outcome: typed.Outcome, Reason: typed.Reason, StageEvidence: typed.StageEvidence, FinalEvidence: typed.FinalEvidence}
 	effect, _, err := sourcepublication.ForDesignReply(invocation, reply)
 	if err != nil {
 		return nil, err

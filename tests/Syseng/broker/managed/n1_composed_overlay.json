@@ -1,0 +1,9 @@
+{
+  "Replace": {
+    "src/Syseng/broker/initializer_test.go": "tests/Syseng/broker/managed/initializer.go.txt",
+    "src/Syseng/broker/provision_test.go": "tests/Syseng/broker/managed/provision.go.txt",
+    "src/Syseng/broker/n1_composed_darwin_arm64_test.go": "tests/Syseng/broker/managed/n1_composed_test.go.txt",
+    "src/Syseng/broker/projectRecords/n1_commission_fixture_darwin_arm64.go": "tests/Syseng/broker/managed/n1_commission.go.txt",
+    "src/Syseng/broker/projectRecords/n1_composed_store_darwin_arm64.go": "tests/Syseng/broker/managed/n1_composed_store.go.txt"
+  }
+}

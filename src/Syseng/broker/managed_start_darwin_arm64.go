@@ -30,6 +30,6 @@ func managedFingerprint(c api.AgentCall) (string, string, error) {
 	if !ok {
 		return "", "", errors.New("not a managed interview")
 	}
-	fp, err := observationwire.DesignFingerprint(call)
+	fp, err := observationwire.NativeDesignFingerprint(call)
 	return observationwire.DesignOperation, fp, err
 }

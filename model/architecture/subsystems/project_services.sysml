@@ -11,11 +11,22 @@ package SysengProjectServices {
                and retained evidence. A UC02 save commits its request and
                exact candidate in one transaction before publication.
 
+               For a standalone design, keep the interview, selected stages,
+               exact draft bytes, revision history, validation results and
+               engineer decisions in broker-owned SQLite outside the
+               project. The agent and workers cannot directly change those
+               records or supply an engineer decision.
+               Isolate each project and design. Compare the expected current
+               revision and approved inputs at each update. Record a decision
+               and its stage transition atomically for the exact passing
+               offer. Reject stale results and decisions. Read back durable
+               state after interruption before allowing further work.
+
                Project Records retains the verified active UC01 edit-rule
                enrollment and scoped policy from protected deployment
                provisioning. It holds this state separately from the
                attempt's workflow policy. At restart re-establish the
-               protected current selection before UC01 draft writes. A retired
+               protected current selection before edits to an existing model. A retired
                enrollment or policy cannot reactivate through replay. If
                currentness cannot be established, the rule is unavailable.
 

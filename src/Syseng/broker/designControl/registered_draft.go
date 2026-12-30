@@ -30,7 +30,12 @@ func CheckRegisteredReview(ctx context.Context, observation bc.UC01DraftRegistra
 	reg := receipt.Registration
 	request := bc.UC01RegisteredDraftValidation{Registration: reg, Exchange: exchange, RegisteredDesignVersion: *receipt.RegisteredDesignVersion}
 	call := bc.ModelEvidenceCall{Operation: bc.ModelEvidenceOperationValidate, Scope: reg.Source.Base.Scope, ModelEntry: reg.Source.Base.ModelEntry, Exchange: &exchange, RegisteredDraftValidation: &request}
-	result := observeValidation(ctx, peer, call)
+	return checkedValidation(ctx, receipt, call, observeValidation(ctx, peer, call))
+}
+
+func checkedValidation(ctx context.Context, receipt *bc.UC01DraftValidationRegistrationReceipt, call bc.ModelEvidenceCall, result bc.ModelEvidenceResult) (owner.UC01StageReview, *CheckedReview) {
+	blocked := owner.UC01StageReview{Outcome: api.UC01OutcomeUnavailable, Reason: "current validation evidence is incomplete"}
+	request, exchange, reg := *call.RegisteredDraftValidation, *call.Exchange, receipt.Registration
 	if ctx.Err() == context.DeadlineExceeded {
 		return owner.UC01StageReview{Outcome: api.UC01OutcomeTimedOut, Reason: "draft validation timed out"}, nil
 	}
@@ -42,10 +47,17 @@ func CheckRegisteredReview(ctx context.Context, observation bc.UC01DraftRegistra
 	if attempt.AttemptId != reg.Validation.AttemptId || attempt.Sequence != reg.Validation.Sequence || attempt.Checked != reg.Source.Revision || !slices.Equal(attempt.CheckedInputs, reg.Source.ObservedInputs) {
 		return blocked, nil
 	}
-	review := CheckedReview{Ledger: *receipt.RegisteredLedger, Validation: attempt}
-	if attempt.Disposition == bc.UC01ValidationStateFailed && result.Diagnostics != nil {
+	if attempt.Disposition == bc.UC01ValidationStateTimedOut {
+		return owner.UC01StageReview{Outcome: api.UC01OutcomeTimedOut, Reason: "draft validation timed out"}, nil
+	}
+	if attempt.Disposition == bc.UC01ValidationStateFailed && result.Diagnostics != nil && attempt.Completed != nil &&
+		!attempt.Completed.ChecksPassed && attempt.Completed.Sequence == attempt.Sequence && attempt.Completed.DraftFingerprint == attempt.Checked.Fingerprint {
 		return draftFailure(result.Diagnostics), nil
 	}
+	if receipt.RegisteredLedger == nil {
+		return blocked, nil
+	}
+	review := CheckedReview{Ledger: *receipt.RegisteredLedger, Validation: attempt}
 	offer := review.currentOffer()
 	if offer == nil || result.Diagnostics != nil {
 		return blocked, nil
@@ -87,10 +99,14 @@ func observeValidation(ctx context.Context, peer bc.ModelEvidencePortPeer, call 
 }
 
 func draftFailure(diagnostics *bc.ModelDiagnostics) owner.UC01StageReview {
-	checks := owner.UC01CheckResult{Outcome: api.UC01OutcomeFailed, Reason: "applicable draft checks failed"}
+	incomplete := owner.UC01StageReview{Outcome: api.UC01OutcomeUnavailable, Reason: "current validation evidence is incomplete"}
+	if diagnostics == nil || len(diagnostics.Entries) == 0 {
+		return incomplete
+	}
+	checks := owner.UC01CheckResult{Outcome: api.UC01OutcomeFailed, Reason: "applicable draft checks failed", Recipients: []bc.UC01Actor{bc.UC01ActorEngineer, bc.UC01ActorAgent}}
 	for _, diagnostic := range diagnostics.Entries {
-		if diagnostic.SourceLocation == nil {
-			continue
+		if diagnostic.SourceLocation == nil || !identified(diagnostic.Text, *diagnostic.SourceLocation) {
+			return incomplete
 		}
 		last := len(checks.Findings) - 1
 		if last < 0 || checks.Findings[last].Rule != diagnostic.Text {

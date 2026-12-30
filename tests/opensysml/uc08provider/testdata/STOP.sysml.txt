@@ -1,0 +1,10 @@
+package Stop {
+    private import ScalarValues::Integer;
+    action def Run {
+        attribute retained : Integer;
+        first start;
+        then action record { assign retained := 19; }
+        then action work { loop action { assign retained := 19; } until false; }
+        then done;
+    }
+}

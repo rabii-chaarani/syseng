@@ -1,0 +1,258 @@
+[
+  {
+    "name": "ordinaryApproval",
+    "pins": {
+      "vote": "UC01Outcome::accepted",
+      "withheld": false,
+      "agreementTerms": []
+    }
+  },
+  {
+    "name": "matchingAgreement",
+    "pins": {
+      "vote": "UC01Outcome::accepted",
+      "withheld": false,
+      "agreementTerms": [
+        "matchingAgreementStageAttempt",
+        "fp-designRevision",
+        "ScenarioModel::Inspect",
+        "project",
+        "closure-hash",
+        "{\"mode\":\"review\"}",
+        "The inspection records the boundary response."
+      ]
+    }
+  },
+  {
+    "name": "withheldWithAgreement",
+    "pins": {
+      "vote": "UC01Outcome::question",
+      "withheld": true,
+      "agreementTerms": [
+        "withheldWithAgreementStageAttempt",
+        "fp-designRevision",
+        "ScenarioModel::Inspect",
+        "project",
+        "closure-hash",
+        "{\"mode\":\"review\"}",
+        "The inspection records the boundary response."
+      ]
+    }
+  },
+  {
+    "name": "noAgreement",
+    "pins": {
+      "vote": "UC01Outcome::accepted",
+      "withheld": false,
+      "agreementTerms": []
+    }
+  },
+  {
+    "name": "noExplicitDecision",
+    "pins": {
+      "vote": "UC01Outcome::accepted",
+      "withheld": false,
+      "agreementTerms": []
+    }
+  },
+  {
+    "name": "declinedAgreement",
+    "pins": {
+      "vote": "UC01Outcome::accepted",
+      "withheld": false,
+      "agreementTerms": []
+    }
+  },
+  {
+    "name": "noProposal",
+    "pins": {
+      "vote": "UC01Outcome::accepted",
+      "withheld": false,
+      "agreementTerms": []
+    }
+  },
+  {
+    "name": "noImmutableVerification",
+    "pins": {
+      "vote": "UC01Outcome::accepted",
+      "withheld": false,
+      "agreementTerms": []
+    }
+  },
+  {
+    "name": "crossProject",
+    "pins": {
+      "vote": "UC01Outcome::accepted",
+      "withheld": false,
+      "agreementTerms": []
+    }
+  },
+  {
+    "name": "wrongEngineer",
+    "pins": {
+      "vote": "UC01Outcome::accepted",
+      "withheld": false,
+      "agreementTerms": []
+    }
+  },
+  {
+    "name": "wrongRole",
+    "pins": {
+      "vote": "UC01Outcome::accepted",
+      "withheld": false,
+      "agreementTerms": []
+    }
+  },
+  {
+    "name": "supersededOffer",
+    "pins": {
+      "vote": "UC01Outcome::accepted",
+      "withheld": false,
+      "agreementTerms": []
+    }
+  },
+  {
+    "name": "differentDraft",
+    "pins": {
+      "vote": "UC01Outcome::accepted",
+      "withheld": false,
+      "agreementTerms": []
+    }
+  },
+  {
+    "name": "supersededRevision",
+    "pins": {
+      "vote": "UC01Outcome::accepted",
+      "withheld": false,
+      "agreementTerms": []
+    }
+  },
+  {
+    "name": "verifiedOldRevision",
+    "pins": {
+      "vote": "UC01Outcome::accepted",
+      "withheld": false,
+      "agreementTerms": []
+    }
+  },
+  {
+    "name": "staleOrdinaryVote",
+    "pins": {
+      "vote": "UC01Outcome::rejected",
+      "withheld": false,
+      "agreementTerms": []
+    }
+  },
+  {
+    "name": "noOrdinaryVote",
+    "pins": {
+      "vote": "UC01Outcome::question",
+      "withheld": false,
+      "agreementTerms": []
+    }
+  },
+  {
+    "name": "noValidatedOffer",
+    "pins": {
+      "vote": "UC01Outcome::timedOut",
+      "withheld": false,
+      "agreementTerms": []
+    }
+  },
+  {
+    "name": "checkedDifferentInputs",
+    "pins": {
+      "vote": "UC01Outcome::accepted",
+      "withheld": false,
+      "agreementTerms": []
+    }
+  },
+  {
+    "name": "missingDependency",
+    "pins": {
+      "vote": "UC01Outcome::accepted",
+      "withheld": false,
+      "agreementTerms": []
+    }
+  },
+  {
+    "name": "sameNameReplyDecoy",
+    "pins": {
+      "vote": "UC01Outcome::accepted",
+      "withheld": false,
+      "agreementTerms": []
+    }
+  },
+  {
+    "name": "sameNameVerificationDecoy",
+    "pins": {
+      "vote": "UC01Outcome::accepted",
+      "withheld": false,
+      "agreementTerms": []
+    }
+  },
+  {
+    "name": "changedInputs",
+    "pins": {
+      "vote": "UC01Outcome::accepted",
+      "withheld": false,
+      "agreementTerms": []
+    }
+  },
+  {
+    "name": "changedExpectation",
+    "pins": {
+      "vote": "UC01Outcome::accepted",
+      "withheld": false,
+      "agreementTerms": []
+    }
+  },
+  {
+    "name": "crossProjectSource",
+    "pins": {
+      "vote": "UC01Outcome::accepted",
+      "withheld": false,
+      "agreementTerms": []
+    }
+  },
+  {
+    "name": "differentBase",
+    "pins": {
+      "vote": "UC01Outcome::accepted",
+      "withheld": false,
+      "agreementTerms": []
+    }
+  },
+  {
+    "name": "differentEntry",
+    "pins": {
+      "vote": "UC01Outcome::accepted",
+      "withheld": false,
+      "agreementTerms": []
+    }
+  },
+  {
+    "name": "differentOverlay",
+    "pins": {
+      "vote": "UC01Outcome::accepted",
+      "withheld": false,
+      "agreementTerms": []
+    }
+  },
+  {
+    "name": "differentClosure",
+    "pins": {
+      "vote": "UC01Outcome::accepted",
+      "withheld": false,
+      "agreementTerms": []
+    }
+  },
+  {
+    "name": "omittedExpectation",
+    "pins": {
+      "vote": "UC01Outcome::accepted",
+      "withheld": false,
+      "agreementTerms": []
+    }
+  }
+]

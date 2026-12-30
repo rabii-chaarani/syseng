@@ -97,6 +97,65 @@ and policy across launches.
   or mismatched examination yields clarification before any validation result
   is released.
 
+## Standalone UC01 design in Codex on macOS
+
+The trusted pilot enables `SYSENG_ENABLE_NATIVE_DESIGN` and
+`SYSENG_ENABLE_STANDALONE_DESIGN` together. Standalone mode defaults off
+and cannot run alongside governed draft mode. The agent calls
+`syseng_design` with the problem and accumulated interview answers.
+Repeat the same completed interview without a draft to retrieve its current
+status. The authenticated project and caller scope the stored transcript.
+A different opening transcript selects a different design.
+
+A submission adds `draft.stageName`, `draft.baseRevision` and ordered
+`draft.files` with relative SysML paths and contents. Use `new` for the first
+revision, then the returned revision ID. Approved input files remain
+immutable. The broker validates the exact candidate together with prior
+approved files in an isolated workspace. No working model is opened.
+
+The optional `standalone` reply contains the design ID, revision, stage,
+fingerprint, status, next stage and findings. Status values are `ready`,
+`validating`, `failed`, `pending`, `withheld` and `approved`. An identical
+retry reads the current status. Use `validate:<revision>` and the same files
+to start a fresh attempt after interrupted validation. The five ordinary stages end with Completed verification cases.
+The last two require cycle and required API checks. If a reviewer cancels, request a fresh
+presentation with the exact same draft and `review:<revision>` only at
+the engineer's request. This invalidates the earlier offer. Approval or
+withholding requires a separate authenticated human decision. A stale
+decision cannot change a newer revision. The pilot does not declare final
+system validation from a stage approval.
+
+### Standalone scenario agreement
+
+After the last ordinary approval, the [protected exchange](../model/architecture/interfaces/UC01_standalone_review.sysml)
+binds the authenticated reviewer to the selected design, approved assembly,
+scenario, inputs, expected behaviour and executable closure. Read back an
+uncertain disposition before retrying. Declining or correcting terms leaves
+the stage approvals intact. A changed assembly or terms needs fresh agreement.
+The [selection guard](../model/behaviour/workflows/UC01/UC01_standalone_agreement.sysml)
+requires agreement on every selected scenario before final validation. A
+status-only agent call cannot select, agree, execute or confirm final approval.
+
+On the macOS pilot, run `syseng review-standalone` from the enrolled engineer
+session. The signed build pins the enrollment and qualification files with
+`main.examinationPath`, `main.examinationDigest`, `main.qualificationPath` and
+`main.qualificationDigest`. Use the same opt-in settings as the installed Codex
+profile, including its native examination and macOS worker flags. This command
+takes no arguments. The qualification file lists the exact ordered artifact
+paths, digests and model parts, the trace queries and their reviewed result,
+and the scenario schedules with explicit inputs and independent expected
+outputs. This pilot uses the last approved source as the simulation driver.
+
+The engineer selects the presented scenario set as a unit. The reviewer
+displays the exact sources and terms before local authentication. After
+agreement, the broker checks the immutable assembly and records the observed
+outputs before presenting the final offer. The final window requires separate
+confirmation of architecture review, expected behaviour and simplicity.
+Closing it leaves the saved offer available. Running the command again with
+the same qualification rechecks the offer without rerunning those simulations.
+A changed qualification requires fresh agreement. A status-only Codex call
+returns `complete` only after the final decision is durably recorded.
+
 ## Engineer review and protected attempt reporting
 
 The `EngineerReviewPort` carries `syseng review offer`,

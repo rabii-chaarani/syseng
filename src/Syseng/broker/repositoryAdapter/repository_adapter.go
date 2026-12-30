@@ -40,7 +40,8 @@ func RunWithTraceResolver(ctx context.Context, port contracts.RepositoryEvidence
 			if !ok {
 				return
 			}
-			if !deliver(ctx, port.Result, repositoryObservation(ctx, call, observe)) {
+			result := repositoryObservation(ctx, call, observe, graph)
+			if !deliver(ctx, port.Result, result) {
 				return
 			}
 		}

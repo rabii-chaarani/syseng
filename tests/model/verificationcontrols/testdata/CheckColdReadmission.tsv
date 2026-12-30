@@ -1,0 +1,5 @@
+true	@engineer, "review", true, SysengUC02TrustedEvents::PlanningRequestEffectAuthority::settled
+false	@agentRole, "review", true, SysengUC02TrustedEvents::PlanningRequestEffectAuthority::settled
+false	@engineer, "replacement", true, SysengUC02TrustedEvents::PlanningRequestEffectAuthority::settled
+false	@engineer, "review", false, SysengUC02TrustedEvents::PlanningRequestEffectAuthority::settled
+false	@engineer, "review", true, SysengUC02TrustedEvents::PlanningRequestEffectAuthority::unresolved

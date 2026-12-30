@@ -22,6 +22,11 @@ func policySQLiteURL(path string) (string, error) {
 	if err != nil || uri.Scheme != "file" {
 		return "", errors.New("invalid SQLite file URI")
 	}
+	// The ordinary pool creates missing state. A managed pilot must never
+	// enter this opener, even via the generic draft-rule installer.
+	if err := CheckOrdinaryStorePath(path); err != nil {
+		return "", err
+	}
 	query := uri.Query()
 	query.Set("_txlock", "immediate")
 	query.Add("_pragma", "busy_timeout(10000)")

@@ -383,6 +383,7 @@ type RepositoryEvidenceCall struct {
 	Exchange           *EvidenceExchange        `json:"exchange,omitempty"`
 	UseCaseId          string                   `json:"useCaseId"`
 	Selection          modelvalue.List[string]  `json:"selection"`
+	Uc12               ImpactRepositoryRequest  `json:"uc12,omitempty"`
 	RelatedModel       *BoundModelSelection     `json:"relatedModel,omitempty"`
 	GoPackageDirectory *string                  `json:"goPackageDirectory,omitempty"`
 	TraceSelection     *TraceEvidenceBinding    `json:"traceSelection,omitempty"`
@@ -418,6 +419,7 @@ type RepositoryEvidenceResult struct {
 	Links             modelvalue.List[RealisationEvidence] `json:"links"`
 	Change            *ChangeEvidence                      `json:"change,omitempty"`
 	Dependencies      *RepositoryEvidence                  `json:"dependencies,omitempty"`
+	Uc12              ImpactRepositoryReply                `json:"uc12,omitempty"`
 	EditTargets       modelvalue.List[EditEvidence]        `json:"editTargets"`
 	Examination       *Examination                         `json:"examination,omitempty"`
 	TraceSelection    *TraceEndpointLookupResult           `json:"traceSelection,omitempty"`
@@ -2308,6 +2310,7 @@ func (StagedWorkflowResult) ModelType() string {
 
 // WorkflowDispatch represents SysengWorkflowDispatchInterface::WorkflowDispatch.
 type WorkflowDispatch struct {
+	CompletedBaseScope                   *EvidenceScope                        `json:"completedBaseScope,omitempty"`
 	InvocationId                         string                                `json:"invocationId"`
 	Caller                               contractbase.AuthenticatedCaller      `json:"caller"`
 	Attempt                              *contractbase.AgentAttempt            `json:"attempt,omitempty"`
@@ -2385,3 +2388,70 @@ type DependencyReference struct {
 }
 
 func (DependencyReference) ModelType() string { return "KerML::Root::Dependency" }
+
+// UC12 R3 projection SHA-256: 14333fddf17fd249c97500979a5e8cf7f789878049681a92afbdaa040ca57ffa
+// CompareCompletedImpactChange represents SysengUC12RepositoryComparison::CompareCompletedImpactChange.
+type CompareCompletedImpactChange struct {
+	Base EvidenceScope `json:"base"`
+}
+
+func (CompareCompletedImpactChange) ModelType() string {
+	return "SysengUC12RepositoryComparison::CompareCompletedImpactChange"
+}
+func (CompareCompletedImpactChange) IsImpactRepositoryRequest() {}
+
+// CompletedImpactComparison represents SysengUC12RepositoryComparison::CompletedImpactComparison.
+type CompletedImpactComparison struct {
+	Base                EvidenceScope           `json:"base"`
+	BaseGraphGeneration *string                 `json:"baseGraphGeneration,omitempty"`
+	Delta               *ObservedImpactDelta    `json:"delta,omitempty"`
+	DisputedRelations   modelvalue.List[string] `json:"disputedRelations"`
+}
+
+func (CompletedImpactComparison) ModelType() string {
+	return "SysengUC12RepositoryComparison::CompletedImpactComparison"
+}
+func (CompletedImpactComparison) IsImpactRepositoryReply() {}
+
+// ImpactRepositoryReply represents SysengUC12RepositoryComparison::ImpactRepositoryReply.
+type ImpactRepositoryReply interface {
+	ModelType() string
+	IsImpactRepositoryReply()
+}
+
+// ImpactRepositoryRequest represents SysengUC12RepositoryComparison::ImpactRepositoryRequest.
+type ImpactRepositoryRequest interface {
+	ModelType() string
+	IsImpactRepositoryRequest()
+}
+
+// ImpactSnapshotObservation represents SysengUC12RepositoryComparison::ImpactSnapshotObservation.
+type ImpactSnapshotObservation struct {
+}
+
+func (ImpactSnapshotObservation) ModelType() string {
+	return "SysengUC12RepositoryComparison::ImpactSnapshotObservation"
+}
+func (ImpactSnapshotObservation) IsImpactRepositoryReply() {}
+
+// ObservedImpactDelta represents SysengUC12RepositoryComparison::ObservedImpactDelta.
+type ObservedImpactDelta struct {
+	IntroducedElements  modelvalue.List[string]         `json:"introducedElements"`
+	ModifiedElements    modelvalue.List[string]         `json:"modifiedElements"`
+	RemovedElements     modelvalue.List[string]         `json:"removedElements"`
+	IntroducedRelations modelvalue.List[ImpactRelation] `json:"introducedRelations"`
+	RemovedRelations    modelvalue.List[ImpactRelation] `json:"removedRelations"`
+}
+
+func (ObservedImpactDelta) ModelType() string {
+	return "SysengUC12RepositoryComparison::ObservedImpactDelta"
+}
+
+// ReadImpactSnapshot represents SysengUC12RepositoryComparison::ReadImpactSnapshot.
+type ReadImpactSnapshot struct {
+}
+
+func (ReadImpactSnapshot) ModelType() string {
+	return "SysengUC12RepositoryComparison::ReadImpactSnapshot"
+}
+func (ReadImpactSnapshot) IsImpactRepositoryRequest() {}

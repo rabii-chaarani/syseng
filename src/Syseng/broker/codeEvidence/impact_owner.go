@@ -92,25 +92,16 @@ func handleImpactDispatch(ctx context.Context, port brokercontracts.WorkflowDisp
 		gaps = append(gaps, impactDeltaUnavailableGap)
 	}
 
-	report, err := runImpactLifecycle(ctx, repository, change)
+	trace, err := runImpactLifecycle(ctx, repository, change)
 	if err != nil {
 		return err
 	}
-	for _, gap := range gaps {
-		report.UnresolvedRelations = appendImpactGap(report.UnresolvedRelations, gap)
-	}
-	if len(gaps) > 0 {
-		report.Incomplete = true
-	}
+	terminal := retainImpactTerminal(trace, gaps)
 	if err := ctx.Err(); err != nil {
 		return err
 	}
 	return sendImpactValue(ctx, port.Staged, &brokercontracts.StagedWorkflowResult{
-		Reply: contracts.ChangeImpactReply{
-			Direct: report.Direct, Downstream: report.Downstream,
-			UnresolvedTargets: report.UnresolvedTargets, UnresolvedRelations: report.UnresolvedRelations,
-			Incomplete: report.Incomplete,
-		},
+		Reply:   terminal.publicReply(),
 		Effects: modelvalue.List[brokercontracts.StagedEffect]{},
 	}, "staged result")
 }
@@ -125,42 +116,39 @@ func impactRequest(value contracts.WorkflowCall) (contracts.AssessChangeImpact, 
 	return contracts.AssessChangeImpact{}, false
 }
 
-func runImpactLifecycle(ctx context.Context, repository brokercontracts.RepositoryEvidence, change codecontracts.SubmittedChange) (contracts.ChangeImpactReply, error) {
+func runImpactLifecycle(ctx context.Context, repository brokercontracts.RepositoryEvidence, change codecontracts.SubmittedChange) (codecontracts.ImpactReport, error) {
 	repositoryValue, err := modelvalue.FromGo(repository)
 	if err != nil {
-		return contracts.ChangeImpactReply{}, fmt.Errorf("bind UC12 repository evidence: %w", err)
+		return codecontracts.ImpactReport{}, fmt.Errorf("bind UC12 repository evidence: %w", err)
 	}
 	changeValue, err := modelvalue.FromGo(change)
 	if err != nil {
-		return contracts.ChangeImpactReply{}, fmt.Errorf("bind UC12 submitted change: %w", err)
+		return codecontracts.ImpactReport{}, fmt.Errorf("bind UC12 submitted change: %w", err)
 	}
 	invocation, err := NewChangeImpactInvocation(modelvalue.Slots{"repository": repositoryValue, "change": changeValue}, nil)
 	if err != nil {
-		return contracts.ChangeImpactReply{}, fmt.Errorf("create UC12 lifecycle: %w", err)
+		return codecontracts.ImpactReport{}, fmt.Errorf("create UC12 lifecycle: %w", err)
 	}
 	snapshot, err := invocation.Start(ctx)
 	if err != nil {
-		return contracts.ChangeImpactReply{}, fmt.Errorf("run UC12 lifecycle: %w", err)
+		return codecontracts.ImpactReport{}, fmt.Errorf("run UC12 lifecycle: %w", err)
 	}
 	reportValue := snapshot.Slots["retained"]
 	if reportValue == nil {
-		return contracts.ChangeImpactReply{}, errors.New("UC12 lifecycle returned no impact report")
+		return codecontracts.ImpactReport{}, errors.New("UC12 lifecycle returned no impact report")
 	}
 	report, err := modelvalue.ToGo[codecontracts.ImpactReport](reportValue, nil)
 	if err != nil {
-		return contracts.ChangeImpactReply{}, fmt.Errorf("decode UC12 impact report: %w", err)
+		return codecontracts.ImpactReport{}, fmt.Errorf("decode UC12 impact report: %w", err)
 	}
-	expectedState := "completeReported"
+	expectedState := impactCompleteReported
 	if report.Incomplete {
-		expectedState = "partialReported"
+		expectedState = impactPartialReported
 	}
 	if snapshot.State != expectedState {
-		return contracts.ChangeImpactReply{}, fmt.Errorf("UC12 lifecycle state %q does not match its impact report", snapshot.State)
+		return codecontracts.ImpactReport{}, fmt.Errorf("UC12 lifecycle state %q does not match its impact report", snapshot.State)
 	}
-	return contracts.ChangeImpactReply{
-		Direct: report.Direct, Downstream: report.Downstream, UnresolvedTargets: report.UnresolvedTargets,
-		UnresolvedRelations: report.UnresolvedRelations, Incomplete: report.Incomplete,
-	}, nil
+	return report, nil
 }
 
 func sendImpactValue[T any](ctx context.Context, lane chan<- T, value T, name string) (err error) {
@@ -184,5 +172,17 @@ func sendImpactValue[T any](ctx context.Context, lane chan<- T, value T, name st
 		return ctx.Err()
 	case lane <- value:
 		return nil
+	}
+}
+
+func (terminal impactTerminal) publicReply() contracts.ChangeImpactReply {
+	trace := terminal.assessment.trace
+	unresolvedRelations := slices.Clone(trace.UnresolvedRelations)
+	for _, gap := range terminal.assessment.unresolvedChangeEvidence {
+		unresolvedRelations = appendImpactGap(unresolvedRelations, gap)
+	}
+	return contracts.ChangeImpactReply{
+		Direct: trace.Direct, Downstream: trace.Downstream, UnresolvedTargets: trace.UnresolvedTargets,
+		UnresolvedRelations: unresolvedRelations, Incomplete: terminal.state == impactPartialReported,
 	}
 }

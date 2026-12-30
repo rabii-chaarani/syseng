@@ -13,6 +13,9 @@ import (
 
 // RequestUnixEngineerReview sends one review command to the protected broker.
 func RequestUnixEngineerReview(ctx context.Context, socket string, command contracts.ReviewCommand) (contracts.ReviewReceipt, error) {
+	return requestEngineerReview(ctx, socket, command, nil)
+}
+func requestEngineerReview(ctx context.Context, socket string, command contracts.ReviewCommand, pin func(*net.UnixConn) (func() bool, error)) (contracts.ReviewReceipt, error) {
 	var empty contracts.ReviewReceipt
 	if ctx == nil || !filepath.IsAbs(socket) {
 		return empty, errors.New("engineer review requires a context and an absolute broker socket path")
@@ -51,12 +54,22 @@ func RequestUnixEngineerReview(ctx context.Context, socket string, command contr
 	defer conn.Close()
 	stop := context.AfterFunc(ctx, func() { _ = conn.Close() })
 	defer stop()
+	var current func() bool
+	if pin != nil {
+		current, err = pin(conn.(*net.UnixConn))
+		if err != nil || current == nil || !current() || ctx.Err() != nil {
+			return empty, errors.New("review process unavailable")
+		}
+	}
 	if err := json.NewEncoder(conn).Encode(unixRequest{Channel: "engineer.review", Payload: payload}); err != nil {
 		return empty, unavailableReviewOutcome(ctx, err)
 	}
 	var response unixReply
 	if err := json.NewDecoder(conn).Decode(&response); err != nil {
 		return empty, unavailableReviewOutcome(ctx, err)
+	}
+	if current != nil && (!current() || ctx.Err() != nil) {
+		return empty, unavailableReviewOutcome(ctx, errors.New("review session changed"))
 	}
 	switch response.Error {
 	case "":

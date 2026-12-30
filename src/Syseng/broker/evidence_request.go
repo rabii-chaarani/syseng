@@ -11,6 +11,7 @@ import (
 	evidence "github.com/rabii-chaarani/syseng/src/Syseng/broker/codeEvidence"
 	bc "github.com/rabii-chaarani/syseng/src/Syseng/broker/contracts"
 
+	records "github.com/rabii-chaarani/syseng/src/Syseng/broker/projectRecords"
 	api "github.com/rabii-chaarani/syseng/src/Syseng/contracts"
 )
 
@@ -19,11 +20,11 @@ func (p EvidenceProviders) evidenceRequest(call api.AgentCall) (api.AgentCall, s
 	case api.SelectTests:
 		r.ChangedPaths = slices.Clone(r.ChangedPaths)
 		return r, "UC11", r.Repository.SnapshotKey
+	case api.AssessChangeImpactWithEvidenceCall:
+		return frozenImpactRequest(r), "UC12", r.Repository.SnapshotKey
 	case api.AssessChangeImpact:
 		r.Targets = slices.Clone(r.Targets)
-		if r.Change != nil {
-			r.Change = new(*r.Change)
-		}
+		r.Change = copyEvidenceLabel(r.Change)
 		return r, "UC12", r.Repository.SnapshotKey
 	case api.LocateEditTargets:
 		r.Intent.RequiredRoles = slices.Clone(r.Intent.RequiredRoles)
@@ -36,9 +37,7 @@ func (p EvidenceProviders) evidenceRequest(call api.AgentCall) (api.AgentCall, s
 		r.Drafts = slices.Clone(r.Drafts)
 		return r, "UC14", p.Scope.SnapshotId
 	case api.ExamineCodebase:
-		if r.Scope != nil {
-			r.Scope = new(*r.Scope)
-		}
+		r.Scope = copyEvidenceLabel(r.Scope)
 		return r, "UC14", r.Repository.SnapshotKey
 	}
 	return nil, "", ""
@@ -54,7 +53,9 @@ func (p EvidenceProviders) assess(ctx context.Context, call api.AgentDispatch) (
 	if owner == nil {
 		return nil, errors.New("no evidence owner")
 	}
-	if uc == "UC12" && p.Delta != nil {
+	if _, ok := request.(api.AssessChangeImpactWithEvidenceCall); ok {
+		owner = evidence.RunImpactEvidenceOwner
+	} else if uc == "UC12" && p.Delta != nil {
 		owner = func(ctx context.Context, port bc.WorkflowDispatchPort) error {
 			return evidence.RunImpactOwnerWithDeltaProvider(ctx, port, p.Delta)
 		}
@@ -63,5 +64,17 @@ func (p EvidenceProviders) assess(ctx context.Context, call api.AgentDispatch) (
 	if _, ok := call.Request.(api.ValidateDrafts); ok {
 		d.ModelEvidenceSelection = &bc.BoundModelSelection{Scope: p.Scope, ModelEntry: p.Entry}
 	}
+	if uc == "UC14" {
+		if lane := records.ExaminationLane(ctx, d); lane != nil {
+			p.Records = lane
+		}
+	}
 	return p.runEvidence(ctx, d, uc, owner)
+}
+
+func copyEvidenceLabel(label *string) *string {
+	if label == nil {
+		return nil
+	}
+	return new(*label)
 }

@@ -1,0 +1,63 @@
+package broker
+
+import (
+	"crypto/ed25519"
+	"crypto/rand"
+	"encoding/json"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"strings"
+	"testing"
+
+	bc "github.com/rabii-chaarani/syseng/src/Syseng/broker/contracts"
+	first "github.com/rabii-chaarani/syseng/src/Syseng/broker/internal/firstneeds"
+	repo "github.com/rabii-chaarani/syseng/src/Syseng/broker/repositoryAdapter"
+	api "github.com/rabii-chaarani/syseng/src/Syseng/contracts"
+	"github.com/rabii-chaarani/syseng/src/Syseng/internal/observationwire"
+)
+
+func needsProject(t *testing.T) *installCase {
+	dir := t.TempDir()
+	git := func(args ...string) string {
+		cmd := exec.Command("/opt/homebrew/bin/git", args...)
+		cmd.Dir = dir
+		cmd.Env = append(os.Environ(), "GIT_CONFIG_NOSYSTEM=1", "GIT_CONFIG_GLOBAL=/dev/null")
+		out, err := cmd.CombinedOutput()
+		if err != nil {
+			t.Fatalf("fixture git %v: %v %s", args, err, out)
+		}
+		return strings.TrimSpace(string(out))
+	}
+	git("init", "-q")
+	mustFirst(t, os.Mkdir(filepath.Join(dir, "model"), 0700))
+	data := []byte("package Base;\n")
+	mustFirst(t, os.WriteFile(filepath.Join(dir, entryPath), data, 0600))
+	git("add", entryPath)
+	git("-c", "user.name=Fixture", "-c", "user.email=fixture@example.invalid", "commit", "-qm", "base")
+	scope := bc.EvidenceScope{ProjectId: managedCaller().ProjectId, SnapshotId: git("rev-parse", "HEAD")}
+	reader, err := repo.NewImmutableGitReader("/opt/homebrew/bin/git", []repo.GitSnapshotRegistration{{ProjectID: scope.ProjectId, SelectionKey: "model", CommitID: scope.SnapshotId, GitDir: filepath.Join(dir, ".git")}})
+	mustFirst(t, err)
+	f := &installCase{reader: reader}
+	f.root, f.private, err = ed25519.GenerateKey(nil)
+	mustFirst(t, err)
+	problem := "Prevent leaks"
+	f.call = api.DesignCall{ProblemInput: &api.DesignInput{Text: &problem, SupportingMaterialReferences: []string{}}, NeedsInput: &api.UC01NeedsInformation{ProblemContext: &problem, AffectedStakeholders: []string{"operators"}, DesiredOutcomes: []string{"containment"}, Rationale: []string{"safety"}, Examples: []string{}, SignsOfSuccess: []string{}, KnownConstraints: []string{}, OpenQuestions: []string{}}}
+	f.fp, err = observationwire.DesignFingerprint(f.call)
+	mustFirst(t, err)
+	f.spec = first.InstallSpec{Installation: rand.Text(), Caller: managedCaller(), Profile: "managed-test", EntrySHA256: first.Digest(data),
+		State:   first.State{Base: bc.BoundModelSelection{Scope: scope, ModelEntry: entryPath}, ProofID: rand.Text(), ProofRevision: "g1", Version: rand.Text(), PolicyRevision: "p1"},
+		Records: filepath.Join(t.TempDir(), "records.sqlite"), Journal: filepath.Join(t.TempDir(), "journal.sqlite"), Control: filepath.Join(t.TempDir(), "controller.sqlite")}
+	f.spec.Roles[0].Channel = bc.UC01ManagedChannelAgentDispatch
+	f.spec.Roles[1].Channel = bc.UC01ManagedChannelHostObservation
+	f = nextLaunch(t, f)
+	mustFirst(t, f.install(t.Context()))
+	return f
+}
+
+func needsJSON(t *testing.T, v any) []byte {
+	t.Helper()
+	b, err := json.Marshal(v)
+	mustFirst(t, err)
+	return b
+}

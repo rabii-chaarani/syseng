@@ -83,7 +83,15 @@ package SysengDesktopDeployment {
         doc /* Uses a Unix domain socket in a protected directory and
                supervises workers with process groups. Qualify each
                Codex and Claude Code profile on the supported macOS build.
-               First-use initialization is disabled in the ordinary profile. */
+               The ordinary Codex profile supports standalone design in a
+               local session without a registered model, managed daemon or
+               protection enrollment. The broker authenticates the engineer
+               through a separate human-controlled process on the engineer
+               channel. Show the exact draft and validation result and
+               require deliberate human approval or withholding. The agent
+               cannot decide. Missing reviewer identity blocks the decision.
+               Managed first-use initialization is for existing-model edits.
+               The ordinary profile does not initialize managed edits. */
         attribute :>> buildTarget = "darwin/arm64";
         attribute :>> transport = BrokerTransport::unixDomainSocket;
         attribute :>> cleanup = WorkerCleanup::processGroup;

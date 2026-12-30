@@ -32,4 +32,4 @@ flowchart TD
 
 The effect check matches the attempt, operation, workflow, governing step, route and required tool. It also checks current tool availability and step permission. A later retry starts at the top with its own identity and reply, even if its inputs or blocker match an earlier attempt.
 
-[Workflow](../../model/behaviour/workflows/UC15/UC15_workflow.sysml) · [Effect check](../../model/behaviour/workflows/UC15/UC15_effect.sysml) · [Focused traces](../../tests/model/check_uc15_workflow.py)
+[Workflow](../../model/behaviour/workflows/UC15/UC15_workflow.sysml) · [Effect check](../../model/behaviour/workflows/UC15/UC15_effect.sysml) · [Focused traces](../../tests/model/uc15open/uc15_test.go)

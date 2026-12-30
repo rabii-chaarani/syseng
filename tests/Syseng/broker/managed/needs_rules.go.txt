@@ -1,0 +1,82 @@
+package projectRecords
+
+import (
+	"context"
+	"crypto/ed25519"
+	"database/sql"
+	"encoding/json"
+	"time"
+)
+
+func InstallNeedsFixture(ctx context.Context, path string, root ed25519.PrivateKey, project, snapshot, entry, kind string) (DraftRuleAnchor, error) {
+	key, secret, err := ed25519.GenerateKey(nil)
+	if err != nil {
+		return DraftRuleAnchor{}, err
+	}
+	encode := func(v any) []byte {
+		b, err := json.Marshal(v)
+		if err != nil {
+			panic(err)
+		}
+		return b
+	}
+	sign := func(k ed25519.PrivateKey, domain string, value any) *draftRuleSigned {
+		body := encode(value)
+		return &draftRuleSigned{body, ed25519.Sign(k, append([]byte("syseng/uc01/"+domain+"/v1\x00"), body...))}
+	}
+	enrolled := sign(root, "enrollment", draftRuleEnrollment{project, "engineer", "credential", key})
+	rules := encode([]installedDraftRule{{"pump", kind, "element", "Pump", ""}})
+	policy := sign(secret, "policy", draftRulePolicy{project, "engineer", "credential", "activation-1", "rules", "v1", snapshot, entry, rules})
+	transition := sign(root, "transition", draftRuleTransition{1, project, path, "active", "activation-1", signedDraftDigest(enrolled), signedDraftDigest(policy)})
+	anchor := DraftRuleAnchor{root.Public().(ed25519.PublicKey), 1, draftDigest(transition.Body), project, snapshot, entry}
+	return anchor, ProvisionDraftRuleState(ctx, path, anchor, encode(draftRuleBundle{enrolled, policy, *transition}))
+}
+
+// Wait on an independent read so the launcher disconnects at the intended boundary.
+func WaitForNeedsAdmission(ctx context.Context, path, attempt string) error {
+	return waitForNeedsRow(ctx, path, "SELECT count(*) FROM observed WHERE id=?", "attempt:"+attempt)
+}
+func WaitForNeedsEdit(ctx context.Context, path string) error {
+	return waitForNeedsRow(ctx, path, "SELECT count(*) FROM project_records WHERE record_type=?", draftSource)
+}
+func waitForNeedsRow(ctx context.Context, path, query, key string) error {
+	db, err := sql.Open("sqlite", "file:"+path+"?mode=ro&_pragma=busy_timeout(500)")
+	if err != nil {
+		return err
+	}
+	defer db.Close()
+	bounded, cancel := context.WithTimeout(ctx, 14*time.Second)
+	defer cancel()
+	for {
+		var n int
+		if err := db.QueryRowContext(bounded, query, key).Scan(&n); err != nil {
+			return err
+		}
+		if n == 1 {
+			return nil
+		}
+		select {
+		case <-bounded.Done():
+			return bounded.Err()
+		case <-time.After(15 * time.Millisecond):
+		}
+	}
+}
+
+func (s *PolicyStore) ReplaceNeedsFixtureHead(ctx context.Context, project string) error {
+	return saveRecord(ctx, s.db, project, "", "", "design-version", "current", "changed")
+}
+
+func (s *PolicyStore) NeedsFixtureEdits(ctx context.Context, project string) int {
+	var n int
+	if s.db.QueryRowContext(ctx, "SELECT count(*) FROM project_records WHERE record_type=? AND project_id=?", draftSource, project).Scan(&n) != nil {
+		return -1
+	}
+	return n
+}
+
+func (s *PolicyStore) NeedsFixtureCorrection(ctx context.Context, project string) bool {
+	var n int
+	err := s.db.QueryRowContext(ctx, "SELECT count(*) FROM project_records WHERE record_type=? AND project_id=?", correctionRecord, project).Scan(&n)
+	return err != nil || n != 0
+}

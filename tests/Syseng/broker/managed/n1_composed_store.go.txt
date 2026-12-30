@@ -1,0 +1,142 @@
+//go:build syseng_codebasegraph && syseng_enrollment_fixture && cgo && darwin && arm64
+
+package projectRecords
+
+import (
+	"context"
+	"crypto"
+	"crypto/ed25519"
+	"crypto/rand"
+	"database/sql"
+	"fmt"
+	"os"
+	"path/filepath"
+	"strings"
+	"sync/atomic"
+
+	first "github.com/rabii-chaarani/syseng/src/Syseng/broker/internal/firstneeds"
+)
+
+type N1ComposedStoreSession struct {
+	Policy  *PolicyStore
+	Control *sql.DB
+	Journal *sql.DB
+	Anchor  DraftRuleAnchor
+	opened  *N1Opened
+}
+
+func (s *N1ComposedStoreSession) Close() error {
+	if s == nil || s.opened == nil {
+		return errInstallation
+	}
+	return s.opened.Close()
+}
+
+func (s *N1ComposedStoreSession) DraftWriter() DraftWriter {
+	return DraftWriter{Store: s.Policy, Path: pilotRecords, Anchor: s.Anchor}
+}
+
+func OpenN1ComposedStoreSession(ctx context.Context, root string, spec first.InstallSpec, inventory []byte) (*N1ComposedStoreSession, error) {
+	if ctx == nil || ctx.Err() != nil || !filepath.IsAbs(root) || draftDigest(inventory) != pilotInventory ||
+		spec.Caller.ProjectId != pilotProject || spec.State.Base.Scope.ProjectId != pilotProject ||
+		spec.State.Base.Scope.SnapshotId != pilotSnapshot || spec.State.Base.ModelEntry != pilotEntry {
+		return nil, errInstallation
+	}
+	for _, path := range []string{spec.Records, spec.Journal, spec.Control} {
+		rel, err := filepath.Rel(root, path)
+		if err != nil || rel == ".." || strings.HasPrefix(rel, ".."+string(os.PathSeparator)) || filepath.IsAbs(rel) {
+			return nil, fmt.Errorf("N1 fixture store escaped temp root: %w", errInstallation)
+		}
+		if err := os.MkdirAll(filepath.Dir(path), 0700); err != nil {
+			return nil, fmt.Errorf("create N1 store directory: %w", err)
+		}
+	}
+	commission := FixtureN1Commission(inventory, func() bool { return ctx.Err() == nil })
+	pending, err := commission.Begin(ctx, func() bool { return ctx.Err() == nil })
+	if err != nil {
+		return nil, fmt.Errorf("begin N1 fixture enrollment: %w", err)
+	}
+	public, secret, err := ed25519.GenerateKey(rand.Reader)
+	if err != nil {
+		return nil, fmt.Errorf("generate N1 fixture engineer: %w", err)
+	}
+	defer clear(secret)
+	consent := CodebaseGraphConsent{Challenge: pending.Challenge(), EngineerKey: public}
+	message, err := consent.PolicyMessage()
+	if err != nil {
+		return nil, fmt.Errorf("encode N1 fixture consent: %w", err)
+	}
+	candidate, err := pending.Candidate(public, ed25519.Sign(secret, message))
+	if err != nil {
+		return nil, fmt.Errorf("seal N1 fixture policy: %w", err)
+	}
+	mkdir := func(name string, mode os.FileMode) (string, error) {
+		path := filepath.Join(root, name)
+		if err := os.Mkdir(path, mode); err != nil {
+			return "", err
+		}
+		if err := os.Chown(path, -1, os.Getegid()); err != nil {
+			return "", err
+		}
+		if err := os.Chmod(path, mode); err != nil {
+			return "", err
+		}
+		return path, nil
+	}
+	install, err := mkdir("n1-install", 0755)
+	if err != nil {
+		return nil, fmt.Errorf("create N1 installer fixture root: %w", err)
+	}
+	authority, err := mkdir("n1-authority", 0755)
+	if err != nil {
+		return nil, fmt.Errorf("create N1 authority fixture root: %w", err)
+	}
+	controller, err := mkdir("n1-controller", 0700)
+	if err != nil {
+		return nil, fmt.Errorf("create N1 controller fixture root: %w", err)
+	}
+	fs := n1AuthorityFiles{install: install, authority: authority, controller: controller,
+		adminID: os.Geteuid(), adminGroup: os.Getegid(), controllerID: os.Geteuid(), controllerGroup: os.Getegid(), boot: n1BootID,
+		stores: func() (n1StorePins, error) { return n1StorePins{Lock: first.N1LockID{Ino: 1}}, nil },
+		lock:   func(context.Context, first.N1LockID, bool) (func(), error) { return func() {}, nil },
+		images: func() ([3]n1RoleFile, error) {
+			return [3]n1RoleFile{{Hash: "test-installer"}, {Hash: "test-controller"}, {Hash: "test-engineer"}}, nil
+		}}
+	if _, err := fs.ready(); err != nil {
+		return nil, fmt.Errorf("validate isolated N1 roots: %w", err)
+	}
+	if _, err := fs.boot(); err != nil {
+		return nil, fmt.Errorf("read isolated N1 boot identity: %w", err)
+	}
+	if _, err := fs.images(); err != nil {
+		return nil, fmt.Errorf("read isolated N1 role fixtures: %w", err)
+	}
+	if _, err := fs.stores(); err != nil {
+		return nil, fmt.Errorf("read isolated N1 store fixture: %w", err)
+	}
+	if err := fs.createPermit(candidate.Anchor.Root, inventory); err != nil {
+		return nil, fmt.Errorf("create isolated N1 permit: %w", err)
+	}
+	if err := fs.saveCandidate(candidate, inventory, func() bool { return ctx.Err() == nil }); err != nil {
+		return nil, fmt.Errorf("save isolated N1 candidate: %w", err)
+	}
+	if err := fs.commit(ctx, candidate.Consent.Challenge, inventory, func() bool { return ctx.Err() == nil }); err != nil {
+		return nil, fmt.Errorf("commit isolated N1 candidate: %w", err)
+	}
+	signature, err := commission.signer.Sign(rand.Reader, spec.Bytes(), crypto.Hash(0))
+	if err != nil {
+		return nil, err
+	}
+	stores := &N1Stores{launch: N1Launch{Spec: spec, Signature: signature}, fresh: new(atomic.Bool), spec: spec, files: fs, candidate: candidate, inventory: append([]byte(nil), inventory...),
+		live: func() bool { return ctx.Err() == nil }, lock: func(context.Context) (func(), error) { return func() {}, nil }}
+	grant := &n1Creation{used: new(atomic.Bool), session: stores, manifest: n1Manifest(spec), consume: func(context.Context) error { return nil }}
+	if err := stores.create(ctx, grant); err != nil {
+		return nil, fmt.Errorf("create isolated N1 stores: %w", err)
+	}
+	opened, err := stores.open(ctx, false)
+	if err != nil {
+		return nil, fmt.Errorf("open isolated N1 stores: %w", err)
+	}
+	return &N1ComposedStoreSession{Policy: opened.policy, Control: opened.control, Journal: opened.journal,
+		Anchor: candidate.Anchor, opened: opened}, nil
+}

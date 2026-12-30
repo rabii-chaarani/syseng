@@ -1,0 +1,252 @@
+package broker
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"net"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"regexp"
+	"testing"
+	"time"
+
+	pr "github.com/rabii-chaarani/syseng/src/Syseng/broker/projectRecords"
+	api "github.com/rabii-chaarani/syseng/src/Syseng/contracts"
+)
+
+// Only the enrolled child opens its corresponding broker connection.
+type peerRequest struct {
+	Path    string
+	Request unixRequest
+	Mode    string
+}
+
+func TestNativeNeedsPeer(t *testing.T) {
+	path := os.Getenv("SYSENG_TEST_NEEDS_CONTROL")
+	if path == "" {
+		return
+	}
+	conn, err := net.Dial("unix", path)
+	mustFirst(t, err)
+	defer conn.Close()
+	go func() {
+		input := json.NewDecoder(conn)
+		var q peerRequest
+		for input.Decode(&q) == nil {
+			var reply unixReply
+			client, err := net.Dial("unix", q.Path)
+			if err == nil {
+				err = json.NewEncoder(client).Encode(q.Request)
+				if err == nil {
+					switch q.Mode {
+					case "overlap":
+						// Hold the first connection open until the second exchange settles.
+						var duplicate peerRequest
+						if err = input.Decode(&duplicate); err == nil {
+							err = sendOverlapping(conn, duplicate)
+						}
+						if err == nil {
+							err = json.NewDecoder(client).Decode(&reply)
+						}
+					case "lost":
+						// Only discard after publication has started. The client never decodes a reply.
+						var prefix [1]byte
+						if _, err = client.Read(prefix[:]); err == nil {
+							err = errors.New("discarded frame")
+						}
+					case "after-commit", "cancel":
+						var signal bool
+						if err = input.Decode(&signal); err == nil {
+							err = errors.New("disconnected")
+						}
+					default:
+						err = json.NewDecoder(client).Decode(&reply)
+					}
+				}
+				client.Close()
+			}
+			if err != nil {
+				reply.Error = err.Error()
+			}
+			if json.NewEncoder(conn).Encode(reply) != nil {
+				return
+			}
+		}
+	}()
+	TestManagedRoleChild(t)
+}
+
+func sendOverlapping(control net.Conn, q peerRequest) error {
+	c, err := net.Dial("unix", q.Path)
+	if err != nil {
+		return err
+	}
+	defer c.Close()
+	if err = json.NewEncoder(c).Encode(q.Request); err != nil {
+		return err
+	}
+	var reply unixReply
+	if err = json.NewDecoder(c).Decode(&reply); err != nil {
+		return err
+	}
+	return json.NewEncoder(control).Encode(reply)
+}
+
+type needsPeers struct {
+	agent, host               *net.UnixConn
+	agentReplies, hostReplies *json.Decoder
+}
+
+func controlListener(t *testing.T, dir, name string) *net.UnixListener {
+	listener, err := net.ListenUnix("unix", &net.UnixAddr{Name: filepath.Join(dir, name), Net: "unix"})
+	mustFirst(t, err)
+	t.Cleanup(func() { listener.Close() })
+	mustFirst(t, listener.SetDeadline(time.Now().Add(12*time.Second)))
+	return listener
+}
+
+func acceptPeer(t *testing.T, listener *net.UnixListener) (*net.UnixConn, int) {
+	conn, err := listener.AcceptUnix()
+	mustFirst(t, err)
+	t.Cleanup(func() { conn.Close() })
+	mustFirst(t, conn.SetDeadline(time.Now().Add(30*time.Second)))
+	pid, uid, err := nativeSourcePeer(conn)
+	mustFirst(t, err)
+	if uid != uint32(os.Geteuid()) {
+		t.Fatal("foreign process")
+	}
+	return conn, pid
+}
+
+func renewForNeeds(t *testing.T, dir string, old *installCase, receipt string) (*installCase, needsPeers) {
+	l := controlListener(t, dir, "control")
+	t.Setenv("SYSENG_TEST_NEEDS_CONTROL", l.Addr().String())
+	f := nextLaunch(t, old)
+	var peers needsPeers
+	for range 2 {
+		c, pid := acceptPeer(t, l)
+		switch pid {
+		case f.roles[0].cmd.Process.Pid:
+			peers.agent = c
+		case f.roles[1].cmd.Process.Pid:
+			peers.host = c
+		default:
+			t.Fatal("unenrolled process")
+		}
+	}
+	if peers.agent == nil || peers.host == nil {
+		t.Fatal("missing launch")
+	}
+	mustFirst(t, renewManaged(t.Context(), f.root, handoff(old, f, receipt), f.reader, launchPeers(f)))
+	rejectOpen(t, old)
+	peers.agentReplies, peers.hostReplies = json.NewDecoder(peers.agent), json.NewDecoder(peers.host)
+	return f, peers
+}
+
+func TestNativeNeedsEngineerProcess(t *testing.T) {
+	path := os.Getenv("SYSENG_TEST_ENGINEER")
+	if path == "" {
+		return
+	}
+	c, err := net.Dial("unix", path)
+	mustFirst(t, err)
+	defer c.Close()
+	var stop [1]byte
+	_, err = c.Read(stop[:])
+	mustFirst(t, err)
+}
+
+func enrolledEngineer(t *testing.T, dir string, expire bool) (*DarwinUnixPeerResolver, *net.UnixConn, func()) {
+	l := controlListener(t, dir, "bootstrap")
+	expected := os.Getpid()
+	var child *exec.Cmd
+	if expire {
+		child = exec.CommandContext(t.Context(), os.Args[0], "-test.run=^TestNativeNeedsEngineerProcess$")
+		child.Env = []string{"SYSENG_TEST_ENGINEER=" + l.Addr().String()}
+		mustFirst(t, child.Start())
+		expected = child.Process.Pid
+	} else {
+		client, err := net.Dial("unix", l.Addr().String())
+		mustFirst(t, err)
+		t.Cleanup(func() { client.Close() })
+	}
+	conn, pid := acceptPeer(t, l)
+	if pid != expected {
+		t.Fatal("wrong enrolled generation")
+	}
+	exe, err := os.Executable()
+	mustFirst(t, err)
+	out, err := exec.Command("/usr/bin/codesign", "--display", "--verbose=4", exe).CombinedOutput()
+	mustFirst(t, err)
+	hash := regexp.MustCompile("(?m)^CDHash=([[:xdigit:]]{40})$").FindSubmatch(out)
+	if len(hash) != 2 {
+		t.Fatal("missing CDHash")
+	}
+	r, err := NewDarwinUnixPeerResolver(DarwinUnixPeerResolverConfig{ProjectID: managedCaller().ProjectId, ProcessImageCDHash: string(hash[1])})
+	mustFirst(t, err)
+	mustFirst(t, r.Admit(context.Background(), conn, "engineer", api.CallerRoleEngineer))
+	return r, conn, func() {
+		if child != nil {
+			_, err := conn.Write([]byte{1})
+			mustFirst(t, err)
+			mustFirst(t, child.Wait())
+		}
+	}
+}
+
+func (p needsPeers) submit(t *testing.T, cfg NativeGoSourceConfig, f *installCase, id string) (unixReply, api.AttemptReport) {
+	attempt, err := scopedUnixAgentRequestID(cfg.SessionID, needsJSON(t, id))
+	mustFirst(t, err)
+	obs := map[string]any{"attemptId": attempt, "profileId": cfg.ProfileID, "operation": "syseng_design", "actualRoute": "syseng_design", "requestFingerprint": f.fp}
+	call := map[string]any{"requestId": id, "tool": "syseng_design", "request": f.call}
+	hostMode := ""
+	if id == "overlap" {
+		hostMode = id
+	}
+	mustFirst(t, json.NewEncoder(p.host).Encode(peerRequest{cfg.ObservationSocket, unixRequest{"host.observation", needsJSON(t, obs)}, hostMode}))
+	mustFirst(t, json.NewEncoder(p.agent).Encode(peerRequest{cfg.DispatchSocket, unixRequest{"agent.dispatch", needsJSON(t, call)}, id}))
+	if id == "overlap" {
+		mustFirst(t, pr.WaitForNeedsEdit(t.Context(), cfg.RecordsPath))
+		second, r := p.submit(t, cfg, f, "concurrent")
+		if second.Error == "" || len(second.Payload) != 0 || len(r.EffectOutcomes) != 0 {
+			t.Fatal("overlapping write accepted")
+		}
+
+	}
+	if id == "cancel" {
+		mustFirst(t, pr.WaitForNeedsAdmission(t.Context(), f.spec.Control, attempt))
+	}
+	if id == "after-commit" || id == "cancel" {
+		if id == "after-commit" {
+			mustFirst(t, pr.WaitForNeedsEdit(t.Context(), cfg.RecordsPath))
+		}
+		mustFirst(t, json.NewEncoder(p.agent).Encode(true))
+	}
+	var agent, host unixReply
+	mustFirst(t, p.agentReplies.Decode(&agent))
+	mustFirst(t, p.hostReplies.Decode(&host))
+	var report api.AttemptReport
+	if id == "cancel" && host.Error != "" {
+		return agent, report
+	}
+	if host.Error != "" {
+		t.Fatalf("host: %s; agent: %s", host.Error, agent.Error)
+	}
+	mustFirst(t, json.Unmarshal(host.Payload, &report))
+	if report.AttemptId != attempt {
+		t.Fatal("report not bound to request")
+	}
+	return agent, report
+}
+
+func (p needsPeers) refuseReview(t *testing.T, path string) {
+	request := unixRequest{Channel: "engineer.review", Payload: json.RawMessage(`{"operation":"offer","request":{"stageName":"Needs"}}`)}
+	mustFirst(t, json.NewEncoder(p.agent).Encode(peerRequest{path, request, ""}))
+	var r unixReply
+	mustFirst(t, p.agentReplies.Decode(&r))
+	if r.Error != "peer identity unavailable" || len(r.Payload) != 0 {
+		t.Fatalf("agent reached engineer review: %v", r)
+	}
+}

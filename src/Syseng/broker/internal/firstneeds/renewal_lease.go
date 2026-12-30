@@ -25,13 +25,19 @@ func (c *Controller) Renew(ctx context.Context, root ed25519.PublicKey, r Renewa
 		return err
 	}
 	defer tx.Rollback()
-	if err = c.verifyRenewal(ctx, tx, root, r); err != nil {
+	release, err := c.effect(ctx)
+	if err != nil {
 		return err
 	}
-	return c.transition(ctx, tx, r)
+	defer release()
+	metadata, err := c.verifyRenewalMetadata(ctx, tx, root, r)
+	if err != nil {
+		return err
+	}
+	return c.transition(ctx, tx, r, metadata)
 }
 
-func (c *Controller) transition(ctx context.Context, tx *sql.Tx, r Renewal) error {
+func (c *Controller) transition(ctx context.Context, tx *sql.Tx, r Renewal, metadata *N1ActivationMetadata) error {
 	var roles liveRoles
 	fresh := Controller{spec: r.Next, peers: c.peers}
 	if err := fresh.probeEnrollment(ctx, &roles); err != nil {
@@ -40,7 +46,7 @@ func (c *Controller) transition(ctx context.Context, tx *sql.Tx, r Renewal) erro
 	if err := pinRoles(ctx, tx, "INSERT INTO main.observed(id) VALUES(?),(?)", r.Next); err != nil {
 		return err
 	}
-	if err := r.swap(ctx, tx); err != nil {
+	if err := r.swap(ctx, tx, metadata); err != nil {
 		return err
 	}
 	if err := fresh.probeEnrollment(ctx, &roles); err != nil {

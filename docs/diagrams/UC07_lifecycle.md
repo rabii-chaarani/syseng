@@ -28,4 +28,4 @@ Two starts create independent invocations. After access is restored, a fresh rev
 
 The focused check exercises eight selections in forward and reverse order. Scheduled starts expose workflow execution, reply capture, and terminal entry in the trace. Directly instantiated reviews expose the retained values of all eight coexisting invocations after execution.
 
-[Modeled state machine](../../model/behaviour/state_machines/UC07_lifecycle.sysml) · [Approved workflow diagram](UC07_workflow.md) · [Focused lifecycle checks](../../tests/model/check_uc07_lifecycle.py)
+[Modeled state machine](../../model/behaviour/state_machines/UC07_lifecycle.sysml) · [Approved workflow diagram](UC07_workflow.md) · [Focused lifecycle checks](../../tests/model/verificationcontrols/uc07_test.go)

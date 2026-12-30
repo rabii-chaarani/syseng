@@ -1,0 +1,17 @@
+//go:build syseng_codebasegraph && syseng_enrollment_fixture && darwin && arm64
+
+package projectRecords
+
+import (
+	"crypto/ed25519"
+	"sync/atomic"
+)
+
+// Go test overlay only. No access to installed activation state.
+func FixtureN1Commission(inventory []byte, current func() bool) *N1Commission {
+	root, key, err := ed25519.GenerateKey(nil)
+	if err != nil {
+		panic(err)
+	}
+	return &N1Commission{used: new(atomic.Bool), root: root, signer: key, inventory: inventory, current: current}
+}

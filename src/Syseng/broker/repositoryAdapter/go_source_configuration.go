@@ -17,6 +17,12 @@ func (reader *ImmutableGitReader) ValidateGoSourceConfiguration(ctx context.Cont
 		if _, err := checkedModuleScratch(tool.ScratchRoot, snapshot.gitDir); err != nil {
 			return err
 		}
+	}
+	return reader.ValidateModelScratch(ctx, modelScratch)
+}
+
+func (reader *ImmutableGitReader) ValidateModelScratch(ctx context.Context, modelScratch string) error {
+	for _, snapshot := range reader.scopes {
 		scratch, err := modelInputScratchParent(ctx, reader, snapshot, modelScratch)
 		if err != nil {
 			return err

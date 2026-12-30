@@ -1,0 +1,145 @@
+[
+  {
+    "name": "MissingWorkflow",
+    "branch": "reportMissingWorkflow",
+    "reply": "applicable approved workflow unresolved",
+    "effects": []
+  },
+  {
+    "name": "ToolStillMissing",
+    "branch": "reportMissingTool",
+    "reply": "unavailable tool: review-cli",
+    "effects": []
+  },
+  {
+    "name": "WrongRouteAndStep",
+    "branch": "reportRequiredTool",
+    "reply": "wrong route; use tool: review-cli",
+    "effects": []
+  },
+  {
+    "name": "RouteCorrected",
+    "branch": "reportRequiredStep",
+    "reply": "forbidden at current step; required step: peer review",
+    "effects": []
+  },
+  {
+    "name": "CorrectedRetry",
+    "branch": "issuePass",
+    "reply": "passed",
+    "effects": [
+      "effect produced"
+    ]
+  },
+  {
+    "name": "IdenticalRepeat",
+    "branch": "issuePass",
+    "reply": "passed",
+    "effects": [
+      "effect produced"
+    ]
+  },
+  {
+    "name": "Empty",
+    "branch": "issuePass",
+    "reply": "passed",
+    "effects": []
+  },
+  {
+    "name": "AllDenied",
+    "branch": "issuePass",
+    "reply": "passed",
+    "effects": [
+      "independent denial"
+    ]
+  },
+  {
+    "name": "Multipart0",
+    "branch": "issuePass",
+    "reply": "passed",
+    "effects": [
+      "effect produced",
+      "stale pass",
+      "independent denial"
+    ]
+  },
+  {
+    "name": "Multipart1",
+    "branch": "issuePass",
+    "reply": "passed",
+    "effects": [
+      "effect produced",
+      "stale pass",
+      "independent denial"
+    ]
+  },
+  {
+    "name": "Multipart2",
+    "branch": "issuePass",
+    "reply": "passed",
+    "effects": [
+      "effect produced",
+      "stale pass",
+      "independent denial"
+    ]
+  },
+  {
+    "name": "Multipart3",
+    "branch": "issuePass",
+    "reply": "passed",
+    "effects": [
+      "effect produced",
+      "stale pass",
+      "independent denial"
+    ]
+  },
+  {
+    "name": "Multipart4",
+    "branch": "issuePass",
+    "reply": "passed",
+    "effects": [
+      "effect produced",
+      "stale pass",
+      "independent denial"
+    ]
+  },
+  {
+    "name": "Multipart5",
+    "branch": "issuePass",
+    "reply": "passed",
+    "effects": [
+      "effect produced",
+      "stale pass",
+      "independent denial"
+    ]
+  },
+  {
+    "name": "Multipart6",
+    "branch": "issuePass",
+    "reply": "passed",
+    "effects": [
+      "effect produced",
+      "stale pass",
+      "independent denial"
+    ]
+  },
+  {
+    "name": "Multipart7",
+    "branch": "issuePass",
+    "reply": "passed",
+    "effects": [
+      "effect produced",
+      "stale pass",
+      "independent denial"
+    ]
+  },
+  {
+    "name": "RepeatedOutcome",
+    "branch": "issuePass",
+    "reply": "passed",
+    "effects": [
+      "effect produced",
+      "effect produced"
+    ]
+  }
+]

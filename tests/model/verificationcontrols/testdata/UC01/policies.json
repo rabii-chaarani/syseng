@@ -1,0 +1,63 @@
+[
+  {
+    "name": "allowOnly",
+    "allow": true,
+    "prohibitions": [],
+    "exceptions": []
+  },
+  {
+    "name": "noAllow",
+    "allow": false,
+    "prohibitions": [],
+    "exceptions": []
+  },
+  {
+    "name": "wrongException",
+    "allow": true,
+    "prohibitions": [
+      "p"
+    ],
+    "exceptions": [
+      "other"
+    ]
+  },
+  {
+    "name": "partial",
+    "allow": true,
+    "prohibitions": [
+      "p",
+      "q"
+    ],
+    "exceptions": [
+      "p"
+    ]
+  },
+  {
+    "name": "allExceptions",
+    "allow": true,
+    "prohibitions": [
+      "p",
+      "q"
+    ],
+    "exceptions": [
+      "p",
+      "q"
+    ]
+  },
+  {
+    "name": "noAllowWithException",
+    "allow": false,
+    "prohibitions": [
+      "p"
+    ],
+    "exceptions": [
+      "p"
+    ]
+  },
+  {
+    "name": "failedWrite",
+    "allow": true,
+    "prohibitions": [],
+    "exceptions": []
+  }
+]

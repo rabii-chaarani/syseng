@@ -23,4 +23,4 @@ flowchart TD
 
 Missing behaviour reached during execution takes the early-stop path. The reply preserves repeated actions in order. If execution stops before the first observation, the engineer receives the cause and an empty observation record.
 
-[Workflow model](../../model/behaviour/workflows/UC08/UC08_workflow.sysml) · [Focused execution traces](../../tests/model/check_uc08_workflow.py)
+[Workflow model](../../model/behaviour/workflows/UC08/UC08_workflow.sysml) · [Focused execution traces](../../tests/model/verificationcontrols/uc08_test.go)

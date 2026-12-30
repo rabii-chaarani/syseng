@@ -13,7 +13,7 @@ func reportSettledNativeSourceAttempt(slot *codexAttemptSlot, report contracts.A
 	if report.Decision == "" {
 		return nil
 	}
-	if writer.attempted {
+	if writer.attempted || writer.editCommitted {
 		slot.terminalNativeWrite.Store(true)
 	}
 	ctx, cancel := context.WithTimeout(slot.ctx, bound)

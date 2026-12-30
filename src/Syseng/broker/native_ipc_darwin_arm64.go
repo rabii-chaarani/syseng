@@ -27,6 +27,7 @@ type UnixHandlers struct {
 	EngineerReview   unixHandler
 
 	dedicatedAgentDispatch bool
+	dedicatedNeedsReview   *nativeNeeds
 	liveSourceDispatch     bool
 }
 
@@ -167,6 +168,10 @@ func serveUnixConnection(ctx context.Context, conn *net.UnixConn, resolve func(c
 		}
 		defer stop()
 		ctx = requestCtx
+	}
+	if n := handlers.dedicatedNeedsReview; n != nil {
+		n.writeReview(ctx, conn, handler, caller, request)
+		return
 	}
 	writeUnixResponse(ctx, conn, handler, caller, request, handlers.liveSourceDispatch)
 }

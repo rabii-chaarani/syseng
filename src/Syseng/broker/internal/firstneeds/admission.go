@@ -18,6 +18,11 @@ func (c *Controller) claimAttempt(ctx context.Context, q Request) error {
 		return err
 	}
 	defer tx.Rollback()
+	release, err := c.effect(ctx)
+	if err != nil {
+		return err
+	}
+	defer release()
 	if err = c.inspect(ctx, tx); err != nil {
 		return err
 	}

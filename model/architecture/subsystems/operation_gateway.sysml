@@ -15,6 +15,11 @@ package SysengOperationGateway {
                Independent edit rules still apply. A repeat gets a fresh
                attempt and repeated effect outcomes retain their order.
 
+               Apply tool and workflow checks to standalone design work.
+               Route draft storage and validation through the existing
+               Records and Model Evidence ports. Standalone submissions
+               cannot apply changes to a working model or repository.
+
                For a governed UC01 edit, recheck the active engineer
                enrollment and exact rule authority through Records within
                this policy boundary. Evaluate the current complete rules

@@ -4,8 +4,11 @@ package modeladapter_test
 
 import (
 	"context"
+	"errors"
+	"io/fs"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/rabii-chaarani/syseng/src/Syseng/broker/contracts"
@@ -14,7 +17,10 @@ import (
 )
 
 func TestUC05SelectionReadFailureRequiresVerifiedEntryAndAgent(t *testing.T) {
-	root := modelSelectionSnapshot(t)
+	root, err := filepath.EvalSymlinks(modelSelectionSnapshot(t))
+	if err != nil {
+		t.Fatal(err)
+	}
 	entry := filepath.Join(root, "model", "system_model.sysml")
 	if err := os.Chmod(entry, 0); err != nil {
 		t.Fatal(err)
@@ -43,15 +49,55 @@ func TestUC05SelectionReadFailureRequiresVerifiedEntryAndAgent(t *testing.T) {
 		})
 	}
 
-	legacy := nativeUC05SelectionRequest(scope)
-	legacy.Caller.Role = identity.CallerRoleEngineer
-	legacy.Operation = contracts.ModelEvidenceOperationInspectDesignReview
-	legacy.ModelEntry = "model/./system_model.sysml"
-	result := resolveModelSelection(t, modeladapter.Adapter{Scope: scope, SnapshotRoot: root}, legacy)
-	if result.Bound == nil || result.Bound.ModelEntry != "model/system_model.sysml" ||
-		result.Blocker != nil || result.ReadFailure != nil {
-		t.Fatalf("existing design-review selection was changed by the UC05 read check: %+v", result)
+	review := nativeUC05SelectionRequest(scope)
+	review.Caller.Role = identity.CallerRoleEngineer
+	review.Operation = contracts.ModelEvidenceOperationInspectDesignReview
+	review.ModelEntry = "model/system_model.sysml"
+	adapter := modeladapter.Adapter{Scope: scope, SnapshotRoot: root}
+	checkRefusals := func() {
+		t.Helper()
+		for _, enabled := range []string{"", "1"} {
+			t.Setenv("SYSENG_ENABLE_REVIEW_EVIDENCE", enabled)
+			for _, path := range []string{"model/./system_model.sysml", review.ModelEntry} {
+				if enabled == "1" && path == review.ModelEntry {
+					continue
+				}
+				call := review
+				call.ModelEntry = path
+				result := resolveModelSelection(t, adapter, call)
+				assertSelectionBlocked(t, result, call.Exchange)
+				if result.ReadFailure != nil {
+					t.Fatal("refused review selection produced a read observation")
+				}
+			}
+		}
 	}
+	checkRefusals()
+	t.Setenv("SYSENG_ENABLE_REVIEW_EVIDENCE", "1")
+	t.Run("unreadable review", func(t *testing.T) {
+		if os.Geteuid() == 0 {
+			t.Skip("root can read the permission-denied fixture")
+		}
+		_, denied := os.ReadFile(entry)
+		if !errors.Is(denied, fs.ErrPermission) {
+			t.Fatalf("expected an unreadable review entry: %v", denied)
+		}
+		result := resolveModelSelection(t, adapter, review)
+		if result.Exchange != review.Exchange || result.Bound != nil || result.Blocker != nil ||
+			result.ReadFailure == nil || result.ReadFailure.Scope != scope ||
+			!strings.Contains(result.ReadFailure.Reason, denied.Error()) {
+			t.Fatalf("expected the exact confined review read failure: %+v", result)
+		}
+	})
+	if err := os.Chmod(entry, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	result := resolveModelSelection(t, adapter, review)
+	if result.Exchange != review.Exchange || result.Bound == nil || result.Bound.Scope != scope ||
+		result.Bound.ModelEntry != review.ModelEntry || result.Blocker != nil || result.ReadFailure != nil {
+		t.Fatalf("expected a scoped readable review selection: %+v", result)
+	}
+	checkRefusals()
 }
 
 func TestCanceledUC05SelectionSuppliesNoTypedReadFailure(t *testing.T) {

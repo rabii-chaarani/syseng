@@ -273,7 +273,7 @@ def _runtime_fingerprint_for_model(model_sha256):
     return LEGACY_RUNTIME_BY_MODEL.get(model_sha256, REVIEWED_RUNTIME_SHA256)
 
 
-def _reviewed_runtime(root, model_sha256=None):
+def runtime_inputs(root):
     paths = [root / "go.mod"]
     sums = root / "go.sum"
     if sums.exists() or sums.is_symlink():
@@ -297,8 +297,13 @@ def _reviewed_runtime(root, model_sha256=None):
         data = path.read_bytes()
         fingerprint.update(name.encode() + b"\0" + hashlib.sha256(data).digest())
         sources[name] = data
+    return fingerprint.hexdigest(), sources
+
+
+def _reviewed_runtime(root, model_sha256=None):
+    actual, sources = runtime_inputs(root)
     if (
-        (actual := fingerprint.hexdigest()) != _runtime_fingerprint_for_model(model_sha256)
+        actual != _runtime_fingerprint_for_model(model_sha256)
         and (model_sha256, actual) not in ADDITIONAL_REVIEWED_RUNTIME_PINS
     ):
         raise ValueError("Source differs from the reviewed Go runtime fingerprint")

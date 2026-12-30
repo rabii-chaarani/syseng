@@ -58,9 +58,14 @@ func replaceAfterDecision(ctx context.Context, tx *sql.Tx, p preparedDraft, l *b
 		return err
 	}
 	if c == nil {
-		if o.Correction != nil || len(s.Schedule.PendingStages) == 0 || s.Schedule.PendingStages[0] != o.Draft.Revision.StageName || !replaceWorking(l, o) {
+		if o.Correction != nil || len(s.Schedule.PendingStages) == 0 || s.Schedule.PendingStages[0] != o.Draft.Revision.StageName {
 			return errDraftDenied
 		}
+		next, ok := designwork.WorkingSuccessor(*l, o)
+		if !ok {
+			return errDraftDenied
+		}
+		*l = next
 		return nil
 	}
 	if c.Authority != p.Authority || !reflect.DeepEqual(c, o.Correction) || o.Commit.ExpectedPrevious == nil || *o.Commit.ExpectedPrevious != c.Target || o.Draft.Revision.StageName != c.Target.StageName || c.Target.Fingerprint == o.Draft.Revision.Fingerprint {

@@ -25,4 +25,4 @@ The workflow’s completion and a present reply enable a terminal transition. Th
 
 The focused test exercises early pass and fail, loss before launch, missing links, unknown and mismatched builds, normal and early insufficient evidence, and a normal pass. It checks two reads of each complete reply, then schedules nine independent attempts together in declared and reverse order. All nine enter Verifying before the first terminal transition. The traces compare action order, retained reply identity and the final state of each instance. These simulations use controlled boundary evidence.
 
-[State machine](../../model/behaviour/state_machines/UC10_lifecycle.sysml) · [Approved workflow](UC10_workflow.md) · [Lifecycle traces](../../tests/model/check_uc10_lifecycle.py) · [Verification cases](../../model/verification/UC10_verification.sysml)
+[State machine](../../model/behaviour/state_machines/UC10_lifecycle.sysml) · [Approved workflow](UC10_workflow.md) · [Lifecycle traces](../../tests/model/verificationcontrols/uc10_lifecycle_test.go) · [Verification cases](../../model/verification/UC10_verification.sysml)

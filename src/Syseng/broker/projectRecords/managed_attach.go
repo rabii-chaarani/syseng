@@ -13,13 +13,17 @@ func attachFirstStores(ctx context.Context, c *sql.Conn, s installation) error {
 	if err := managedFiles(s, false); err != nil {
 		return err
 	}
+	return attachFirstFiles(ctx, c, s)
+}
+
+func attachFirstFiles(ctx context.Context, c *sql.Conn, s installation) error {
 	for name, path := range map[string]string{"reservation": s.Journal, "controller": s.Control} {
 		if _, err := c.ExecContext(ctx, "ATTACH DATABASE ? AS "+name, managedURI(path)); err != nil {
 			return err
 		}
 	}
 	for _, name := range []string{"main", "reservation", "controller"} {
-		if err := checkManagedJournal(ctx, c, name); err != nil {
+		if err := managedJournal(ctx, c, name, true); err != nil {
 			return err
 		}
 	}

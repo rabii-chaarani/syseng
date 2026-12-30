@@ -15,6 +15,9 @@ var errDraftDenied = errors.New("draft edit denied by current authority or prede
 func currentDraftRules(ctx context.Context, db rowQuerier, path string, anchor DraftRuleAnchor, work bc.UC01AffectedDraft) (bc.UC01DraftPolicyIdentity, bc.UC01EditRules, error) {
 	var id bc.UC01DraftPolicyIdentity
 	var result bc.UC01EditRules
+	if err := checkPilotWork(path, work); err != nil {
+		return id, result, err
+	}
 	base := work.Candidate.Base
 	if base.Scope.ProjectId != anchor.Project || base.Scope.SnapshotId != anchor.Snapshot || base.ModelEntry != anchor.Entry {
 		return id, result, errDraftDenied
@@ -69,4 +72,18 @@ func draftAllowed(r bc.UC01EditRules) bool {
 		}
 	}
 	return r.HasAllowRule
+}
+
+// DraftEngineer resolves the signer of the active policy from the protected store.
+func (w DraftWriter) DraftEngineer(ctx context.Context, base bc.BoundModelSelection) (string, error) {
+	if w.Store == nil {
+		return "", errDraftDenied
+	}
+	w.Store.mu.RLock()
+	defer w.Store.mu.RUnlock()
+	if !w.Store.live || w.Store.db == nil {
+		return "", errDraftDenied
+	}
+	id, _, err := currentDraftRules(ctx, w.Store.db, w.Path, w.Anchor, bc.UC01AffectedDraft{Candidate: bc.UC01DraftCandidate{Base: base}})
+	return id.EngineerPrincipalId, err
 }
