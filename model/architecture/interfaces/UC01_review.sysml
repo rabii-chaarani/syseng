@@ -109,7 +109,11 @@ package SysengUC01ReviewInterface {
 
     port def EngineerReviewPort {
         doc /* Provider view of the protected channel for exact-draft
-               review and authorized reopening. */
+               review and authorized reopening. The standalone engineer
+               session also carries separate scenario selection, decision
+               and readback. Ordinary and final votes cannot set agreement.
+               Design Control resolves the project, principal and approved
+               assembly from the protected session. */
         in item command : ReviewCommand;
         out item reply : ReviewReceipt;
     }

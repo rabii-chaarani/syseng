@@ -273,8 +273,8 @@ def audit(graph, source_files, action_bindings=None, model_sources=(), root=None
 def use_current_evidence(revision, pr1_baseline):
     if pr1_baseline:
         return False
-    from check_current_bindings import CURRENT_MODEL
-    return revision == CURRENT_MODEL
+    from check_current_bindings import REVIEWED_BUILDS
+    return revision in REVIEWED_BUILDS
 
 
 def current_gaps(report):

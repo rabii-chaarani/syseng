@@ -221,6 +221,14 @@ func TestStandaloneRevisionFlow(t *testing.T) {
 	request.Draft.Files[0] = bc.SourceFile{Path: "Verification.sysml", Contents: "package Verification {}"}
 	run("approved")
 	testFinalReadback(t, s, request, rows, status.Standalone.DesignId)
+	statusRequest := request
+	statusRequest.Draft = nil
+	priorVotes := votes
+	reply, err := s.Submit(t.Context(), statusRequest)
+	if err != nil || reply.Standalone == nil || reply.Standalone.NextStage != "Final validation" ||
+		reply.Outcome == api.UC01OutcomeComplete || votes != priorVotes || !strings.Contains(reply.Reason, "scenario agreement") {
+		t.Fatalf("expected outstanding scenario agreement without a vote: %+v %v", reply, err)
+	}
 	request.Draft.StageName = "Final validation"
 	request.Draft.BaseRevision = rows[len(rows)-1].ID
 	request.Draft.Files[0] = bc.SourceFile{Path: "Final.sysml", Contents: "package Final {}"}

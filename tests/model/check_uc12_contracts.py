@@ -25,7 +25,7 @@ def formatted(gofmt, text):
                           check=True, timeout=30).stdout
 
 
-def project(gofmt, path, original, standalone, revision):
+def project(gofmt, path, original, standalone, revision, *, installed_revision=None):
     if f"// Model SHA-256: {revision}\n" not in standalone:
         raise ValueError("Different UC12 standalone model")
     if path == PUBLIC:
@@ -43,10 +43,10 @@ def project(gofmt, path, original, standalone, revision):
         original = original.replace(marker, marker + BASE_SCOPE, 1)
     else:
         raise ValueError("Unexpected UC12 projection target")
-    return formatted(gofmt, original + "\n" + MARK + revision + "\n" + extra)
+    return formatted(gofmt, original + "\n" + MARK + (installed_revision or revision) + "\n" + extra)
 
 
-def verify(gofmt, path, live, standalone, revision, baseline):
+def verify(gofmt, path, live, standalone, revision, baseline, *, installed_revision=None):
     original, marker, _ = live.partition("\n" + MARK)
     if not marker:
         raise ValueError("Missing UC12 projection marker")
@@ -56,5 +56,5 @@ def verify(gofmt, path, live, standalone, revision, baseline):
         original = formatted(gofmt, original)
     if sha256(original.encode()).hexdigest() != baseline:
         raise ValueError(f"UC12 projection changed earlier declarations: {path}")
-    if live != project(gofmt, path, original, standalone, revision):
+    if live != project(gofmt, path, original, standalone, revision, installed_revision=installed_revision):
         raise ValueError(f"UC12 projection differs from current contracts: {path}")

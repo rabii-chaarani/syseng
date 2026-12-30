@@ -181,7 +181,22 @@ static BOOL standaloneAuthenticate(int fd) {
     return NO;
 }
 
-int standalone_review_prompt(const char *rawPresentation, int fd) {
+@interface StandaloneFinalAlert : NSAlert
+@property(nonatomic, strong) NSMutableArray<NSButton *> *confirmations;
+@end
+
+@implementation StandaloneFinalAlert
+- (void)updateConfirmation:(id)sender {
+    NSUInteger count=0;
+    for (NSButton *box in self.confirmations) {
+        if (box.state==NSControlStateValueOn) count++;
+    }
+    self.buttons[1].enabled=(count==3 && self.confirmations.count==3);
+    self.informativeText=[NSString stringWithFormat:@"Review all three statements below the evidence. %lu of 3 confirmed.", (unsigned long)count];
+}
+@end
+
+int standalone_review_prompt(const char *rawPresentation, int fd, int mode) {
     @autoreleasepool {
         if (!NSThread.isMainThread || !rawPresentation || !standaloneConnected(fd) || standalone_console_session()!=1) return -1;
         NSString *presentation=[[NSString alloc] initWithUTF8String:rawPresentation];
@@ -192,18 +207,46 @@ int standalone_review_prompt(const char *rawPresentation, int fd) {
         if (@available(macOS 14.0,*)) [NSApp activate];
         else [NSApp activateIgnoringOtherApps:NO];
 
-        NSAlert *alert=[NSAlert new];
+        StandaloneFinalAlert *alert=[StandaloneFinalAlert new];
         alert.messageText=@"Review this exact design revision";
         alert.informativeText=@"Scroll through the complete project, stage, revision, fingerprint and source below. Approve or withhold requires LocalAuthentication.";
-        alert.accessoryView=standaloneReviewText(presentation);
+        NSScrollView *review=standaloneReviewText(presentation);
+        alert.accessoryView=review;
+        NSMutableArray<NSButton *> *checks=[NSMutableArray array];
+        if (mode==1) {
+            alert.messageText=@"Select and agree to these simulations";
+            alert.informativeText=@"Review the assembly, inputs and expected results. Agreement authorizes these runs only.";
+        } else if (mode==2) {
+            alert.messageText=@"Final validation";
+            alert.informativeText=@"Review the evidence and confirm all three statements to accept this assembly.";
+            NSView *view=[[NSView alloc] initWithFrame:NSMakeRect(0,0,760,485)];
+            review.frame=NSMakeRect(0,90,760,395);
+            [view addSubview:review];
+            for (NSString *label in @[@"I reviewed the architecture and interfaces against the requirements and constraints.",
+                                      @"The simulations demonstrate the expected behaviour.",
+                                      @"This is the simplest model that captures that behaviour."]) {
+                NSButton *box=[NSButton checkboxWithTitle:label target:alert action:@selector(updateConfirmation:)];
+                box.frame=NSMakeRect(0,60-26*checks.count,755,25);
+                [view addSubview:box];
+                [checks addObject:box];
+            }
+            alert.accessoryView=view;
+        }
         [alert addButtonWithTitle:@"Cancel"].keyEquivalent=@"\r";
-        [alert addButtonWithTitle:@"Approve"].keyEquivalent=@"";
+        [alert addButtonWithTitle:(mode==1 ? @"Select and agree" : @"Approve")].keyEquivalent=@"";
         [alert addButtonWithTitle:@"Withhold"].keyEquivalent=@"";
+        if (mode==2) {
+            alert.confirmations=checks;
+            [alert updateConfirmation:nil];
+        }
         NSModalResponse response=standaloneCancelableAlert(alert,fd);
         if (!standaloneConnected(fd)) return -1;
         if (response!=NSAlertSecondButtonReturn && response!=NSAlertThirdButtonReturn) return 0;
+        if (mode==2 && response==NSAlertSecondButtonReturn) {
+            for (NSButton *box in checks) if (box.state!=NSControlStateValueOn) return 0;
+        }
         if (!standaloneAuthenticate(fd)) return standaloneConnected(fd) ? 3 : -1;
         if (!standaloneConnected(fd)) return -1;
-        return response==NSAlertSecondButtonReturn ? 1 : 2;
+        return response==NSAlertSecondButtonReturn ? (mode==2 ? 4 : 1) : 2;
     }
 }

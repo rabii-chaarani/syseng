@@ -158,6 +158,10 @@ func ReviewStandalone(ctx context.Context, project, stage, revision, fingerprint
 		return "", errors.New("standalone review returned an invalid failure")
 	}
 	switch response.Decision {
+	case "confirmed":
+		if stage != "Final validation" {
+			return "", errors.New("unexpected final confirmation")
+		}
 	case "", "approved", "withheld":
 	default:
 		return "", errors.New("standalone review returned an invalid decision")
@@ -237,7 +241,14 @@ func RunStandaloneReviewerChild() error {
 	if !standaloneNativeConnectionOpen(channel) {
 		return errors.New("standalone review parent disconnected before presentation")
 	}
-	status := standaloneNativePrompt(standaloneReviewPresentation(request.Payload, digest), channel)
+	mode := 0
+	switch request.Payload.Stage {
+	case "Standalone scenario agreement":
+		mode = 1
+	case "Final validation":
+		mode = 2
+	}
+	status := standaloneNativePrompt(standaloneReviewPresentation(request.Payload, digest), channel, mode)
 	if !standaloneNativeConnectionOpen(channel) || os.Getppid() != parentPID || standaloneNativePeerPID(channel) != parentPID {
 		return errors.New("standalone review parent disconnected during presentation")
 	}
@@ -246,6 +257,8 @@ func RunStandaloneReviewerChild() error {
 	case 0:
 	case 1:
 		response.Decision = "approved"
+	case 4:
+		response.Decision = "confirmed"
 	case 2:
 		response.Decision = "withheld"
 	case 3:

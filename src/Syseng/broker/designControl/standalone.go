@@ -53,7 +53,7 @@ func statusReply(id string, head st.Revision, next string) api.DesignReply {
 		r.Outcome = api.UC01OutcomeAccepted
 		r.Reason = "Engineer approved " + head.Stage + ". Next stage: " + next + "."
 		if next == "Final validation" {
-			r.Reason += " Completion is blocked until a separate final review is available."
+			r.Reason += " Protected scenario agreement is outstanding."
 		}
 	}
 	return r

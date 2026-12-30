@@ -45,6 +45,12 @@ func ValidateStandaloneStage(ctx context.Context, sysml, scratch string, files [
 }
 
 func validateStandaloneDesignWorkspace(ctx context.Context, tool, scratch string, files []bc.SourceFile, paths []string, architecture bool) (findings []string, err error) {
+	return withStandaloneWorkspace(scratch, files, paths, func(workspace string, sources []string) ([]string, error) {
+		return checkStandaloneSources(ctx, tool, workspace, sources, paths, architecture)
+	})
+}
+
+func withStandaloneWorkspace(scratch string, files []bc.SourceFile, paths []string, check func(string, []string) ([]string, error)) (findings []string, err error) {
 	workspace, err := os.MkdirTemp(scratch, "standalone-design-")
 	if err != nil {
 		return nil, fmt.Errorf("create standalone design workspace: %w", err)
@@ -65,6 +71,10 @@ func validateStandaloneDesignWorkspace(ctx context.Context, tool, scratch string
 		}
 		sources = append(sources, source)
 	}
+	return check(workspace, sources)
+}
+
+func checkStandaloneSources(ctx context.Context, tool, workspace string, sources, paths []string, architecture bool) (findings []string, err error) {
 	args := append([]string{"-no-record-cache", "-validate", "-format", "json"}, sources...)
 	output, stderr, runErr := runModelValidation(ctx, workspace, workspace, tool, args...)
 	if err := ctx.Err(); err != nil {

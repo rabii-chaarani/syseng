@@ -46,8 +46,9 @@ def reviewed_inputs(root):
     return digest.hexdigest()
 
 
-def execute(root, go):
-    if reviewed_inputs(root) != BUILD:
+def execute(root, go, expected_build=BUILD):
+    build = reviewed_inputs(root)
+    if build != expected_build:
         raise ValueError("Unreviewed UC12 build or verification source")
     package = BROKER + "/codeEvidence"
     # The in-package test asserts all eight ordered action scopes, including
@@ -78,11 +79,11 @@ def execute(root, go):
     for mode in ("changed", "denied", "cancelled", "retry", "other_head", "missing_base"):
         profile = run_case(root, go, NATIVE, ROUTE + mode, [BROKER, package])
         runs[mode] = sha256(profile.encode()).hexdigest()
-    return evidence, {"build": BUILD, "cases": runs, "trace": package + "/" + TRACE,
+    return evidence, {"build": build, "cases": runs, "trace": package + "/" + TRACE,
                       "traceProfile": sha256(trace.encode()).hexdigest(), "siteDigest": SITE_SIGNATURE}
 
 
-def verify(root, go, report, actions):
+def verify(root, go, report, actions, expected_build=BUILD):
     groups = report["unmatchedSites"]
     require_sites(groups)
     live = {row["model"] for group in groups for row in group["current"]}
@@ -90,7 +91,7 @@ def verify(root, go, report, actions):
     ids = {action: identity(actions, action) for action in WITNESSES}
     if live - installed != set(ids.values()) or not ids.keys() <= set(report["unmatchedActions"]):
         raise ValueError("UC12 action identities do not match the enriched occurrence")
-    proofs, receipt = execute(root, go)
+    proofs, receipt = execute(root, go, expected_build)
     if proofs.keys() != ids.keys():
         raise ValueError("Missing UC12 owner proof")
     receipt["sites"] = [signature(group) for group in groups]

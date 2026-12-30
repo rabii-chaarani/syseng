@@ -29,10 +29,14 @@ func (routes nativeGoSourceRoutes) runStandalone(ctx context.Context, p *gateway
 		return p.StandaloneEffect(ctx, routes.policy, use)
 	}
 	design := dc.Standalone{Project: a.Caller.ProjectId}
+	var checkpoint st.Checkpoint
 	design.Read = func(_ context.Context, id string) (history []st.Revision, err error) {
 		err = effect(func(f context.Context) error {
 			var e error
 			history, e = routes.policy.LoadStandalone(f, a, id)
+			if e == nil && len(history) > 0 {
+				checkpoint, e = routes.policy.StandaloneFinalStatus(f, a, id)
+			}
 			return e
 		})
 		return
@@ -71,6 +75,11 @@ func (routes nativeGoSourceRoutes) runStandalone(ctx context.Context, p *gateway
 	} else if err != nil {
 		return report, sourceRefusal("Standalone design unavailable. Check the current revision before resubmitting.")
 	}
+	if status := reply.Standalone; status != nil && checkpoint.Key != "" {
+		if err := dc.ApplyStandaloneCheckpoint(&reply, checkpoint, a.Caller.ProjectId); err != nil {
+			return report, err
+		}
+	}
 	staged, err := p.StandaloneReply(ctx, reply)
 	if err != nil {
 		return report, err
@@ -80,6 +89,10 @@ func (routes nativeGoSourceRoutes) runStandalone(ctx context.Context, p *gateway
 			rows, e := routes.policy.LoadStandalone(f, a, status.DesignId)
 			if e != nil {
 				return e
+			}
+			live, e := routes.policy.StandaloneFinalStatus(f, a, status.DesignId)
+			if e != nil || live.Key != checkpoint.Key {
+				return sourceRefusal("Review changed before publication. Read the latest status.")
 			}
 			if len(rows) == 0 && status.Revision == "" {
 				return nil

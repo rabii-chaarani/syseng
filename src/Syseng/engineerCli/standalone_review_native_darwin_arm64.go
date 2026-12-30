@@ -12,7 +12,7 @@ int standalone_signed_pid(int pid, const char *path);
 int standalone_console_session(void);
 int standalone_peer_pid(int fd);
 int standalone_connection_open(int fd);
-int standalone_review_prompt(const char *presentation, int fd);
+int standalone_review_prompt(const char *presentation, int fd, int mode);
 */
 import "C"
 
@@ -69,7 +69,7 @@ func standaloneNativeConnectionOpen(conn net.Conn) bool {
 	return open
 }
 
-func standaloneNativePrompt(presentation string, conn net.Conn) int {
+func standaloneNativePrompt(presentation string, conn net.Conn, mode int) int {
 	unixConn, ok := conn.(*net.UnixConn)
 	if !ok {
 		return -1
@@ -81,7 +81,7 @@ func standaloneNativePrompt(presentation string, conn net.Conn) int {
 	text := C.CString(presentation)
 	defer C.free(unsafe.Pointer(text))
 	status := -1
-	if err := raw.Control(func(fd uintptr) { status = int(C.standalone_review_prompt(text, C.int(fd))) }); err != nil {
+	if err := raw.Control(func(fd uintptr) { status = int(C.standalone_review_prompt(text, C.int(fd), C.int(mode))) }); err != nil {
 		return -1
 	}
 	return status

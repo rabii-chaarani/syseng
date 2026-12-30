@@ -16,6 +16,8 @@ class CurrentGateTest(unittest.TestCase):
     def test_exact_current_revision_only(self):
         model = current.CURRENT_MODEL
         self.assertTrue(trace.use_current_evidence(model, False))
+        self.assertTrue(trace.use_current_evidence(current.SYS14_MODEL, False))
+        self.assertFalse(trace.use_current_evidence(current.SYS14_MODEL, True))
         self.assertFalse(trace.use_current_evidence(model, True))
         self.assertFalse(trace.use_current_evidence(current.verifier.UC01_MANAGED_MODEL_SHA256, False))
         self.assertFalse(trace.use_current_evidence("f" * 64, False))
@@ -68,7 +70,7 @@ class CurrentGateTest(unittest.TestCase):
             verify.assert_called_once()
             self.assertEqual(verify.call_args.kwargs["go"], "pinned-go")
             self.assertEqual(verify.call_args.kwargs["sysml"], "pinned-sysml")
-            self.assertEqual(verify.call_args.kwargs["snapshot"][0], current.CURRENT_MODEL)
+            self.assertEqual(verify.call_args.kwargs["snapshot"][0], current.SYS14_MODEL)
 
 
 class CurrentOwnerCreditTest(unittest.TestCase):

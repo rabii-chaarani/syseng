@@ -31,7 +31,29 @@ package SysengUC01 {
                earlier draft changes, Syseng identifies and revalidates the
                affected later stages and requests fresh approval for them.
                Syseng also runs a simulation before final validation when
-               the engineer requests one. */
+               the engineer requests one.
+
+               Once the engineer has approved every ordinary stage in the
+               standalone design’s schedule, Syseng tells the engineer if no
+               scenario is selected or any selected scenario lacks current
+               agreement. The engineer selects a scenario for separate
+               protected review. Syseng shows the current approved assembly
+               for that design, the scenario, its inputs and the independently
+               specified expected behaviour. The authenticated engineer can
+               agree, decline or request corrections. The agent can see
+               whether agreement is outstanding but cannot decide.
+
+               Syseng records agreement only for that assembly and those
+               terms. A declined, cancelled, failed, stale or ambiguous review
+               leaves agreement outstanding and the engineer can retry.
+               Correcting scenario terms preserves the recorded stage
+               decisions and requires fresh agreement. Changes to approved
+               model content follow the existing reopening and reapproval
+               flow.
+
+               Final validation requires at least one selected scenario and
+               current agreement on every selected scenario. The engineer
+               decides final acceptance separately after the simulations run. */
 
         subject system : Syseng;
         actor engineer : HumanEngineer;

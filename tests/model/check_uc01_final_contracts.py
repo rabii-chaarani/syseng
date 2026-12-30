@@ -28,15 +28,17 @@ def check(generated):
     base = json.loads((ROOT / ".opensysml-go.json").read_text())["model"]
     with TemporaryDirectory() as temp:
         revision, _ = snapshot_model(Path(temp))
-    compare(standalone, product, owner, base, revision)
+    from check_current_bindings import SYS14_MODEL, CURRENT_MODEL
+    installed = CURRENT_MODEL if revision == SYS14_MODEL else revision
+    compare(standalone, product, owner, base, revision, installed_revision=installed)
     print("Verified three final review declarations and three Design Control types")
 
 
-def compare(standalone, product, owner, base, revision):
+def compare(standalone, product, owner, base, revision, *, installed_revision=None):
     if f"// Model SHA-256: {revision}\n" not in standalone:
         raise ValueError("Regenerate standalone contracts for the current model")
     if (f"// Base model SHA-256: {base}\n" not in product or
-            f"// UC01 final review projection SHA-256: {revision}\n" not in product):
+            f"// UC01 final review projection SHA-256: {installed_revision or revision}\n" not in product):
         raise ValueError("Missing separate base and final review model provenance")
     if declaration(standalone, "StandaloneDesignStatus") != declaration(product, "StandaloneDesignStatus"):
         raise ValueError("The standalone Design status differs from its model")

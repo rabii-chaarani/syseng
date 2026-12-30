@@ -278,7 +278,32 @@ package SysengUC01Verification {
                runs before assembly, submit an engineer request and an agent
                request for that scenario. Record caller, trace start and
                result. Only the authorized early request starts the early
-               scenario. */
+               scenario.
+
+               For a standalone design, retain the approved assembly and
+               ordered stage decisions. Start with no selected scenario, then
+               select two with distinct inputs and independently specified
+               expected results. Agree to only one. Require the engineer to
+               see the outstanding selection or scenario, the agent to see
+               agreement status, and no final run or final offer in either
+               case.
+
+               Compare the protected presentation with the current design,
+               assembly, scenario, inputs and expected behaviour. Reject agent
+               selection and decisions. Exercise foreign design, stale
+               assembly, changed terms, ambiguity, decline, cancellation,
+               correction and failure before recording. Require no new
+               agreement, an observable outcome and a fresh review for
+               outstanding terms.
+
+               Interrupt before and after recording agreement. On restart
+               require readback before another decision, retaining a recorded
+               agreement exactly once. Correct only the scenario terms and
+               require fresh agreement without changing stage approvals. Agree
+               to every selected scenario and check each runs against the
+               reviewed assembly. Require a separate engineer acceptance after
+               the runs. Compare all ordinary stage decisions with the
+               originals after every exercise. */
         subject system : Syseng;
 
         objective {
