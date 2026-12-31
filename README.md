@@ -4,6 +4,12 @@ See [Codex Cloud setup](docs/codex-cloud.md) for the Linux development toolchain
 
 ## Model approval status
 
+- [Stage decisions](model/requirements/UC01_requirements.sysml),
+  [trace navigation](model/requirements/UC09_requirements.sysml) and
+  [read-only examination](model/requirements/UC14_requirements.sysml)
+  require current evidence for both starting points. The engineer controls
+  the project selection. No selection removes the simulation requirement.
+
 - [New design](model/use_cases/UC01.sysml) and [existing code](model/use_cases/UC14.sysml)
   share one project approval selection and [inline traces](model/use_cases/UC09.sysml).
   When the engineer changes the selection, pending offers expire and newly
