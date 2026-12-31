@@ -18,11 +18,19 @@ package SysengDesignAndPlanning {
                review port. A revision supersedes prior offers and requires
                fresh validation and review. Resume from the recorded stage,
                draft and decisions when Codex reconnects.
-               A fresh invocation starts from the current accepted history. */
+               A fresh invocation starts from the current accepted history.
+               For either workspace start, Design Control applies the
+               engineer's project selection, rechecks it at settlement and
+               distinguishes automatic decisions from engineer approvals.
+               Reconcile an uncertain write before processing further work. */
         port work : WorkflowDispatchPort;
         port reviews : EngineerReviewPort;
         part designInvocation[0..*] {
             exhibit state lifecycle : UC01WorkflowLifecycle;
+        }
+        part projectDecision[0..*] {
+            doc /* One attempt at a stage, scenario or final decision. */
+            exhibit state lifecycle : SysengUC01ProjectDecision::DecisionLifecycle;
         }
         part initialScheduleInvocation[0..*] {
             doc /* Design Control alone initiates first Needs schedule creation

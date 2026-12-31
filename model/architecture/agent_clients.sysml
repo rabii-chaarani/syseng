@@ -34,4 +34,16 @@ package SysengHostArchitecture {
         port broker : ~EngineerReviewPort;
         port workflows : ~EngineerWorkflowPort;
     }
+
+    part def EngineerWorkspace {
+        doc /* The graphical engineer client offers new design and model
+               from code with inline trace navigation. It presents the
+               workflow map, revision history, evidence and simulation
+               results. It sends project approval selections and exact
+               review decisions over the authenticated review channel.
+               Workflow requests use the gateway. The workspace cannot
+               issue agent calls or write project records directly. */
+        port reviews : ~EngineerReviewPort;
+        port workflows : ~EngineerWorkflowPort;
+    }
 }

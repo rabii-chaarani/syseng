@@ -2,20 +2,22 @@
 package revision
 
 const (
-	Installed          = "14333fddf17fd249c97500979a5e8cf7f789878049681a92afbdaa040ca57ffa"
-	SYS14              = "b5be7612adf279ceab9cb81675a3a2aa029770e7155e8edf0dfb557cf20a3014"
-	SYS17              = "8ff41664de9653d2e9252b28bf6cb3c6d7d5adc20aee2fcac2f4448f12959d7f"
-	SharedUseCases     = "377eba40034fbb557636742e41480540de9bf7c2e5f5f434188911c9157f4378"
-	SharedRequirements = "af76a7d448b88e3f191ba04dde52fff2f16e8546c14ad8d22b6cbc787f544a55"
-	SharedCases        = "4edbae4fc8845c4469c9ef63ebe628f2564d5ae90d637ea427f19a63c7d372d1"
-	ReviewRouting      = "cc63fa4e3d97213df45d3f05068f1c1c603b71ac3fdc6260d62cc810620cf8f6"
-	DecisionLifecycle  = "de7a7f5652b14de8a683cbd4e10fc1292d1316f8f15f6b0816660b15dc599761"
+	Installed             = "14333fddf17fd249c97500979a5e8cf7f789878049681a92afbdaa040ca57ffa"
+	SYS14                 = "b5be7612adf279ceab9cb81675a3a2aa029770e7155e8edf0dfb557cf20a3014"
+	SYS17                 = "8ff41664de9653d2e9252b28bf6cb3c6d7d5adc20aee2fcac2f4448f12959d7f"
+	SharedUseCases        = "377eba40034fbb557636742e41480540de9bf7c2e5f5f434188911c9157f4378"
+	SharedRequirements    = "af76a7d448b88e3f191ba04dde52fff2f16e8546c14ad8d22b6cbc787f544a55"
+	SharedCases           = "4edbae4fc8845c4469c9ef63ebe628f2564d5ae90d637ea427f19a63c7d372d1"
+	ReviewRouting         = "cc63fa4e3d97213df45d3f05068f1c1c603b71ac3fdc6260d62cc810620cf8f6"
+	DecisionLifecycle     = "de7a7f5652b14de8a683cbd4e10fc1292d1316f8f15f6b0816660b15dc599761"
+	WorkspaceArchitecture = "d0e8ad767e421efc57aa38f5d99082600e2b0b9571834284561f32ff77e155ee"
 )
 
 // These exact models share the installed contracts and action inventory.
 func UsesSYS14Runtime(model string) bool {
 	return model == SYS14 || model == SYS17 || model == SharedUseCases ||
-		model == SharedRequirements || model == SharedCases || model == ReviewRouting || model == DecisionLifecycle
+		model == SharedRequirements || model == SharedCases || model == ReviewRouting ||
+		model == DecisionLifecycle || model == WorkspaceArchitecture
 }
 
 func Projection(model string) string {
