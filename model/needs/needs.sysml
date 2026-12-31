@@ -85,21 +85,19 @@ package SysengNeeds {
                    follow the same stages through agreed simulations and
                    final validation. The engineer chooses the approval mode.
 
-                   In human approval mode the engineer approves each stage.
-                   In autonomous mode only needs and use cases require the
-                   engineer's approval. All later stages, including scenario
-                   selection, simulation and final validation, proceed
-                   automatically within the approved scope when their checks
-                   pass. The engineer can distinguish automatic decisions
-                   from personal approvals.
+                   The engineer needs to choose which decisions require
+                   personal approval in each project. The human approval
+                   preset selects every stage. The autonomous preset selects
+                   needs and use cases. The engineer can change either set,
+                   choose scenario agreement and final acceptance separately,
+                   or explicitly choose no approvals.
 
-                   In either mode the engineer needs decisions tied to the
-                   reviewed revision, reassessment when inputs change and
-                   visibility of unresolved decisions and failed or incomplete
-                   checks that prevent advancement. In human approval mode
-                   the engineer agrees the scenarios before execution and
-                   reviews the design, interfaces and observed results
-                   before final acceptance. */
+                   Unselected decisions proceed automatically within the
+                   authorised scope. The engineer needs to see the decision
+                   source, revision and approval settings in effect. Changed
+                   inputs or approval points require reassessment of affected
+                   decisions. Failed, incomplete or stale checks still block
+                   advancement, including when no approvals are selected. */
         }
     }
 
@@ -204,8 +202,8 @@ package SysengNeeds {
                review the software's implemented structure and behaviour.
                The engineer needs a read-only examination of a selected
                revision and scope, with cited sources and explicit gaps.
-               They need to confirm intended behaviour and resolve differences
-               from the implementation while completing the same model
+               They need to distinguish intended behaviour from observed
+               behaviour while completing the same model
                through simulation and final validation. */
         subject system : Syseng;
         stakeholder engineer : HumanEngineer;

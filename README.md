@@ -9,11 +9,11 @@ See [Codex Cloud setup](docs/codex-cloud.md) for the Linux development toolchain
   workspace supports new designs (UC01) and existing codebases (UC14),
   with two-way tracing (UC09) available in both. Other standalone workflows
   are outside this release. Their models and existing protections remain.
-- Both modes retain the full modelling sequence. Human approval mode waits
-  at every stage and keeps scenario agreement separate from final acceptance.
-  Autonomous mode asks for approval only at needs and use cases. It proceeds
-  through simulation and final validation when the required checks pass.
-  This scope decision does not enable automatic advancement in existing builds.
+- Each project starts with human approval at every stage. The autonomous
+  preset selects needs and use cases. The engineer can customise either
+  preset, choose scenario agreement independently of final acceptance, or
+  select no approval points. All selections retain validation, simulation
+  and traceability. Existing builds retain their current review behaviour.
 
 - For [SYS-14](https://linear.app/syseng/issue/SYS-14), the engineer approved [Stage 3 amendment S3 to R-UC01-09](model/requirements/UC01_requirements.sysml) (file SHA-256 `06ae3bb3fcb78c50a1697000039431d3dda1d8e5aa257b050972c9ed6705cbf4`) and gave standing approval for subsequent modeling stages in this scope. The protected review records agreement on the current assembly and scenario terms. The five existing stage decisions remain in force. Scenario agreement and final acceptance each require a separate authenticated engineer decision.
 
