@@ -87,9 +87,9 @@ package SysengUC01Verification {
                identifies the unresolved choice.
 
                Repeat after use-case approval in autonomous mode. Resolve an
-               in-scope choice without an engineer prompt. Reject an out-of-
-               scope change until the affected needs or use cases are approved
-               again. */
+               in-scope choice without an engineer prompt. Try a change outside the
+               authorised scope, then repeat without approval points.
+               Require both attempts to block until scope is authorised. */
         subject system : Syseng;
 
         objective {
@@ -117,7 +117,9 @@ package SysengUC01Verification {
                default, then choose autonomous mode. Compare the displayed
                mode, stage, revision, pending decisions and findings with the
                recorded run at each transition. Change each preset to select
-               architecture only, then explicitly clear every point. Check
+               architecture only and complete the workflow. Require exactly
+               one human decision at architecture and automatic decisions
+               elsewhere. Then explicitly clear every point. Check
                the saved selection after reopening the project. An agent
                edit or a malformed selection must not change that selection.
                A new project without settings still requires every review. */
@@ -241,7 +243,10 @@ package SysengUC01Verification {
                decisions in autonomous mode. Compare every recorded origin,
                revision and input with the actual decision. Change the
                selection after an offer and replay the obsolete decision.
-               Neither the offer nor its reply may advance the project. */
+               Neither the offer nor its reply may advance the project.
+               Add a review immediately before an automatic decision commits.
+               Reject the stale attempt, request the newly selected review
+               and verify the recorded decision cites the current policy. */
         subject system : Syseng;
 
         objective {
@@ -370,8 +375,8 @@ package SysengUC01Verification {
                completion reply and final offer, and restore the condition
                before the next control.
 
-               Repeat with automatic completion. Check that no engineer
-               confirmation is requested after use cases. Require current
+               Repeat without final approval. Honour all other selected
+               reviews and require no final confirmation. Require current
                design and simplicity assessments, successful simulations and
                an explicitly automatic verdict. Missing or stale evidence
                blocks completion in both modes. */
