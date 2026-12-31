@@ -4,6 +4,11 @@ See [Codex Cloud setup](docs/codex-cloud.md) for the Linux development toolchain
 
 ## Model approval status
 
+- Stage 5.1 technical review cleared the [project approval routes](model/behaviour/workflows/UC01/UC01_project_review.sysml)
+  and [simulation order](model/behaviour/workflows/UC01/UC01_completion_order.sysml)
+  at `cc63fa4e3d97`. The [OpenSysML controls](tests/model/uc01open/project_approvals.sysml)
+  exercise the model. Product execution remains pending.
+
 - [Approval and completion cases](model/verification/UC01_verification.sysml)
   cover default, custom and empty selections in both journeys, including
   independent scenario and final decisions. [Trace cases](model/verification/UC09_verification.sysml)
