@@ -84,11 +84,16 @@ package SysengUC01Verification {
                as supporting material. Record the read set, prompts and draft
                references against the prior approval record. An omitted or
                stale approved input cannot yield an offer and the prompt
-               identifies the unresolved choice. */
+               identifies the unresolved choice.
+
+               Repeat after use-case approval in autonomous mode. Resolve an
+               in-scope choice without an engineer prompt. Reject an out-of-
+               scope change until the affected needs or use cases are approved
+               again. */
         subject system : Syseng;
 
         objective {
-            doc /* Syseng uses the approved decisions, asks about the open
+            doc /* In human mode Syseng uses approved decisions, asks about the open
                    question and supports both optional ways of gathering
                    information. */
             verify buildLaterDraftsFromApprovedDecisions;
@@ -106,7 +111,16 @@ package SysengUC01Verification {
                Needs, Use cases, Design and Final validation sequence from the
                fixture. Compare the offer order and stage receipts to the
                selected sequences, then submit a reordered step as the refusal
-               control. */
+               control.
+
+               Start each journey in the graphical workspace. Check the human
+               default, then choose autonomous mode. Compare the displayed
+               mode, stage, revision, pending decisions and findings with the
+               recorded run at each transition. Change each preset to select
+               architecture only, then explicitly clear every point. Check
+               the saved selection after reopening the project. An agent
+               edit or a malformed selection must not change that selection.
+               A new project without settings still requires every review. */
         subject system : Syseng;
 
         objective {
@@ -132,7 +146,14 @@ package SysengUC01Verification {
                affected elements, and the approval state. After the correction,
                check that the ordered passing validation precedes the offer for
                the corrected fingerprint. Substitute a wrong rule or incomplete
-               capture to exercise the evaluator. */
+               capture to exercise the evaluator.
+
+               In each mode, interrupt a check and present a pass from a prior
+               revision. Neither input may advance the stage or offer
+               approval. On a later autonomous stage, submit a current draft
+               with a known defect. Require a failure finding, no decision
+               and no advancement. Correct the defect and require automatic
+               advancement only after a fresh passing check. */
         subject system : Syseng;
 
         in attribute captureComplete : Boolean = false {
@@ -212,12 +233,20 @@ package SysengUC01Verification {
                Submit a changed draft and replay the previous decision. Compare
                draft fingerprints, offer IDs and approval ledger before and
                after each action. Only the exact current decision advances its
-               draft. */
+               draft.
+
+               With each unchanged preset, withhold the first two decisions
+               separately and verify no advancement. After both are approved,
+               require fresh human decisions in human mode and automatic
+               decisions in autonomous mode. Compare every recorded origin,
+               revision and input with the actual decision. Change the
+               selection after an offer and replay the obsolete decision.
+               Neither the offer nor its reply may advance the project. */
         subject system : Syseng;
 
         objective {
-            doc /* Advancement requires approval of the exact reviewed draft.
-                   The revised draft requires fresh approval. */
+            doc /* Each exact revision requires a current decision from the
+                   authority for its stage and mode. */
             verify bindApprovalToTheReviewedDraft;
         }
     }
@@ -257,11 +286,19 @@ package SysengUC01Verification {
                change Requirements. Capture invalidation, validation read sets
                and new offers. Expect the Behaviour and Interfaces
                reassessments, the same independent Verification approval and
-               refusal of stale validation evidence. */
+               refusal of stale validation evidence.
+
+               Repeat in autonomous mode. In-scope later changes trigger fresh
+               automatic checks and decisions for affected stages only. Change
+               an approved use case and require renewed human review before
+               its dependants advance. Add an approval point for a previously
+               automatic decision. Require human review there and reassess
+               its dependants. Unrelated decisions retain their original
+               attribution. */
         subject system : Syseng;
 
         objective {
-            doc /* Syseng revalidates and requests fresh approval for only
+            doc /* Syseng revalidates and repeats decisions for only
                    the later stages affected by the change. */
             verify reassessDependentStages;
         }
@@ -280,7 +317,7 @@ package SysengUC01Verification {
                result. Only the authorized early request starts the early
                scenario.
 
-               For a standalone design, retain the approved assembly and
+               For a standalone design in human mode, retain the assembly and
                ordered stage decisions. Start with no selected scenario, then
                select two with distinct inputs and independently specified
                expected results. Agree to only one. Require the engineer to
@@ -303,7 +340,13 @@ package SysengUC01Verification {
                to every selected scenario and check each runs against the
                reviewed assembly. Require a separate engineer acceptance after
                the runs. Compare all ordinary stage decisions with the
-               originals after every exercise. */
+               originals after every exercise.
+
+               With scenario review off require an in-scope selection without a human
+               prompt. Capture the inputs and independent expectations before
+               execution. Change the assembly or terms and verify the previous
+               run cannot count. With no selection or an incomplete or
+               mismatched result, completion must remain blocked. */
         subject system : Syseng;
 
         objective {
@@ -325,15 +368,21 @@ package SysengUC01Verification {
                runs and review confirmations. Start from all present and
                suppress each mandatory condition in its own run. Compare the
                completion reply and final offer, and restore the condition
-               before the next control. */
+               before the next control.
+
+               Repeat with automatic completion. Check that no engineer
+               confirmation is requested after use cases. Require current
+               design and simplicity assessments, successful simulations and
+               an explicitly automatic verdict. Missing or stale evidence
+               blocks completion in both modes. */
         subject system : Syseng;
 
         objective {
             doc /* Syseng reports completion only once all five parts are
-                   present and approved, the full set of model checks passes,
+                   current, the full set of model checks passes,
                    each approved need traces to requirements, and each
-                   requirement has a case with an expected result. The
-                   engineer has reviewed the architecture and interfaces
+                   requirement has a case with an expected result. With final
+                   review selected the engineer has reviewed design and interfaces
                    against requirements and constraints and confirmed that
                    the agreed simulations show the expected behaviour and
                    the model is the simplest one that captures it. */
@@ -394,13 +443,26 @@ package SysengUC01Verification {
                the assembled model, validation and simulation observations, and
                stage and final approval receipts. Compare each receipt to the
                reviewed fingerprint and the final outcomes to the independent
-               expected results. */
+               expected results.
+
+               Run one small complete system from both starting points in each
+               mode. Compare all four runs against the same independently
+               specified outcomes. Human mode must retain separate scenario
+               agreement and final acceptance. Autonomous mode must request
+               approval only at needs and use cases. Inspect the resulting
+               model, traces and decision history in the workspace.
+
+               Repeat with only scenario agreement selected, then only
+               final acceptance, then neither and no stage approvals.
+               Check for exactly the selected prompts and automatic decisions
+               everywhere else. An unexpected simulation result must block
+               completion even with no approvals. */
         subject system : Syseng;
 
         objective {
             doc /* Syseng completes the default workflow and produces the
                    full model, results from the checks and simulation, and
-                   approvals tied to the exact drafts reviewed. */
+                   decisions tied to the exact drafts and selected mode. */
             verify startFromAProblemStatement;
             verify captureMinimumNeedsInformation;
             verify completeWithAValidatedModel;

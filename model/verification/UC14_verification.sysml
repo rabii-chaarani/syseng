@@ -20,7 +20,10 @@ package SysengUC14Verification {
                scope in each revision and capture caller, snapshot and claims.
                Compare each citation to the actual content of that scope and
                revision. Use a valid path at the wrong revision as a negative
-               control. */
+               control.
+
+               Compare repository contents and revision before and after each
+               examination, including failure. Require no changes. */
         subject system : Syseng;
 
         objective {
@@ -111,7 +114,14 @@ package SysengUC14Verification {
                contents and an interrupted check with one prior finding.
                Observe the exact submitted and checked fingerprints and actual
                check completion. Compare each status, finding and blocker,
-               including a same-status but different-content control. */
+               including a same-status but different-content control.
+
+               Carry a cited draft with a known discrepancy and a gap through
+               both presets of VC-UC01-E2E. Confirm intent at needs and use
+               cases. Repeat without approvals. Require explicit gaps for
+               unknown intent. Check that citations, scope, revision and gaps
+               survive. A passing model check cannot establish an unsupported
+               implementation claim or clear a dependent blocker. */
         subject system : Syseng;
 
         objective {

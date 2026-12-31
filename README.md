@@ -4,6 +4,12 @@ See [Codex Cloud setup](docs/codex-cloud.md) for the Linux development toolchain
 
 ## Model approval status
 
+- [Approval and completion cases](model/verification/UC01_verification.sysml)
+  cover default, custom and empty selections in both journeys, including
+  independent scenario and final decisions. [Trace cases](model/verification/UC09_verification.sysml)
+  and [examination cases](model/verification/UC14_verification.sysml) cover
+  absent, stale and incomplete evidence. These extensions await product runs.
+
 - [Stage decisions](model/requirements/UC01_requirements.sysml),
   [trace navigation](model/requirements/UC09_requirements.sysml) and
   [read-only examination](model/requirements/UC14_requirements.sysml)
