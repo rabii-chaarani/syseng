@@ -9,7 +9,8 @@ See [Codex Cloud setup](docs/codex-cloud.md) for the Linux development toolchain
   at `d0e8ad767e42`. Its review and workflow ports connect to the broker.
   Design Control owns the decisions and Project Records serialises updates.
   The interface audit checks both paths, including a crossed CLI endpoint.
-  Technical review is complete. Engineer approval is pending.
+  The engineering decision review cleared this revision. The engineer
+  directed autonomous advancement through the remaining stages.
 
 - The [decision lifecycle](model/behaviour/state_machines/UC01/UC01_project_decision.sysml)
   passed technical review at `de7a7f5652b1`. Its [event traces](tests/model/verificationcontrols/project_decision_test.go)
