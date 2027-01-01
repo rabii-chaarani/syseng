@@ -7,8 +7,8 @@ type Reply = {
   counterparts:string[], clarificationFor?:string, traceGapFor?:string, outsideScopeFor?:string
 }
 
-export function Correspondences(props:{project:Project}){
-  const {busy,request,setError}=props.project
+function correspondenceLookup(project:Project){
+  const {request,setError}=project
   const [reply,setReply]=createSignal<Reply>()
   const [direction,setDirection]=createSignal('actionEndpoint')
   const action=()=>direction()==='actionEndpoint'
@@ -27,6 +27,12 @@ export function Correspondences(props:{project:Project}){
       if(current===generation)setReply(result)
     })
   }
+  return {reply,direction,setDirection,action,lookup,clear}
+}
+
+export function Correspondences(props:{project:Project}){
+  const {busy}=props.project
+  const {reply,direction,setDirection,action,lookup,clear}=correspondenceLookup(props.project)
   return <form onSubmit={e=>{e.preventDefault();lookup(e.currentTarget)}} onInput={clear}>
     <fieldset disabled={busy()}>
       <legend>Model and code · UC09</legend>

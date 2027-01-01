@@ -44,15 +44,27 @@ export function SearchPanel(props:{nav:Navigation}){
 
 export function TracePanel(props:PanelProps & {canTrace:boolean}){
   const {panel,selected}=props.nav
-  const {model,element,follow,busy}=props.project
   const {approvals}=props
-  const [query,setQuery]=createSignal('')
   return <>
   <h2 id="panel-title">{panel()==='trace'?'Traceability':stageTitle(stages[selected()])}</h2>
   <Show when={panel()==='step'}><p>{stages[selected()]?.text}</p>
     <For each={pointsFor(stages[selected()])}>{name=>
       <div class="review-row"><span>{displayName(name)}</span><span>{approvals().includes(name)?'Human review':'Automatic'}</span></div>
     }</For></Show>
+  <TraceSearch project={props.project} nav={props.nav}/>
+  <Show when={panel()==='trace'}>
+    <h3>Source correspondences</h3>
+    <Show when={props.canTrace} fallback={<p>Open a project with tracing enabled to look up actions and functions.</p>}>
+      <Correspondences project={props.project}/>
+    </Show>
+  </Show>
+  </>
+}
+
+function TraceSearch(props:{project:Project,nav:Navigation}){
+  const {model,element,follow,busy}=props.project
+  const [query,setQuery]=createSignal('')
+  return <>
   <h3>Current model</h3>
   <Show keyed when={model()} fallback={<p>Open SysML files, a model folder or a JSON export to trace model links.</p>}>{graph=>{
     const results=()=>query().trim()?searchModel(graph,query()):[graph.nodes.get(element())].filter(n=>n!==undefined)
@@ -68,11 +80,5 @@ export function TracePanel(props:PanelProps & {canTrace:boolean}){
       </div>
     </>
   }}</Show>
-  <Show when={panel()==='trace'}>
-    <h3>Source correspondences</h3>
-    <Show when={props.canTrace} fallback={<p>Open a project with tracing enabled to look up actions and functions.</p>}>
-      <Correspondences project={props.project}/>
-    </Show>
-  </Show>
   </>
 }

@@ -19,22 +19,8 @@ function Viewer(props:{project:Project,graph:Model}){
   const {element,view,model}=props.project
   const {graph}=props
   const follow=(id:string)=>followCurrent(model(),graph.nodes.get(id),props.project.follow)
-  const [query,setQuery]=createSignal('')
-  createEffect(()=>{view();setQuery('')})
-  const results=createMemo(()=>query().trim()?searchModel(graph,query()):
-    [...graph.nodes.values()].filter(n=>n.view===view()))
   return <div class="viewer" classList={{visual:view()!=='Related'}}>
-      <section class="catalog">
-        <label for="element-search">Find model element</label>
-        <input id="element-search" type="search" value={query()} placeholder="Search all views" onInput={e=>setQuery(e.currentTarget.value)}/>
-        <Show when={view()==='Related'||query().trim()}><div class="catalog-items">
-          <For each={results()} fallback={<p>No matching elements.</p>}>{n=>
-            <button title={n.path} aria-pressed={element()===n.id} onClick={()=>{follow(n.id);setQuery('')}}>
-              <span>{n.shortName&&n.shortName+' · '}{n.name}</span><small>{kindLabel(n.kind)}{n.context?' · '+n.context:''}</small>
-            </button>}
-          </For>
-        </div></Show>
-      </section>
+      <Catalog graph={graph} project={props.project} follow={follow}/>
       <Show when={view()!=='Related'&&element()}>
         <Diagram graph={graph} selected={element()} follow={follow}/>
       </Show>
@@ -47,6 +33,26 @@ function Viewer(props:{project:Project,graph:Model}){
         </Show>}
       </Show>
     </div>
+}
+
+function Catalog(props:{graph:Model,project:Project,follow:(id:string)=>void}){
+  const {graph,follow}=props
+  const {view,element}=props.project
+  const [query,setQuery]=createSignal('')
+  createEffect(()=>{view();setQuery('')})
+  const results=createMemo(()=>query().trim()?searchModel(graph,query()):
+    [...graph.nodes.values()].filter(n=>n.view===view()))
+  return <section class="catalog">
+    <label for="element-search">Find model element</label>
+    <input id="element-search" type="search" value={query()} placeholder="Search all views" onInput={e=>setQuery(e.currentTarget.value)}/>
+    <Show when={view()==='Related'||query().trim()}><div class="catalog-items">
+      <For each={results()} fallback={<p>No matching elements.</p>}>{n=>
+        <button title={n.path} aria-pressed={element()===n.id} onClick={()=>{follow(n.id);setQuery('')}}>
+          <span>{n.shortName&&n.shortName+' · '}{n.name}</span><small>{kindLabel(n.kind)}{n.context?' · '+n.context:''}</small>
+        </button>}
+      </For>
+    </div></Show>
+  </section>
 }
 
 function EmptyModel(){

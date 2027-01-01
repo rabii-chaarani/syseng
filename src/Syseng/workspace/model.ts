@@ -70,6 +70,25 @@ export function indexModel(input:unknown):Model{
   }
   if(!nodes.size)throw new Error('No named model elements found in this export.')
   const wires=new Map<string,Wire[]>()
+  const graph={nodes,links,wires}
+  const connect=linkWriter(rows,graph)
+  const chains=featureChains(rows)
+  for(const row of rows.values()){
+    const kind=row['@type']
+    if(/^(ConnectionUsage|InterfaceUsage|SuccessionAsUsage|Succession|TransitionUsage)$/.test(kind)){
+      addWires(row,rows,graph,chains,connect)
+    }
+    addRelationships(row,rows,connect)
+    if(nodes.has(row['@id']))addNodeLinks(row,connect)
+  }
+  showContexts(nodes)
+  return graph
+}
+
+type Rows=Map<string,ElementRow>
+type Connect=ReturnType<typeof linkWriter>
+
+function featureChains(rows:Rows){
   const chains=new Map<string,string[]>()
   for(const row of rows.values()){
     if(row['@type']!=='FeatureChaining')continue
@@ -77,8 +96,12 @@ export function indexModel(input:unknown):Model{
     if(!chains.has(id))chains.set(id,[])
     chains.get(id)!.push(...references(row.target))
   }
+  return chains
+}
+
+function linkWriter(rows:Rows,{nodes,links}:Model){
   const seen=new Set<string>()
-  function connect(a:unknown,b:unknown,label:string){
+  return function connect(a:unknown,b:unknown,label:string){
     for(const from of references(a))for(const to of references(b)){
       addBoundary(from,nodes,links)
       addBoundary(to,nodes,links)
@@ -92,56 +115,57 @@ export function indexModel(input:unknown):Model{
       links.get(to)?.push(link)
     }
   }
-  for(const row of rows.values()){
-    const kind=row['@type']
-    if(/^(ConnectionUsage|InterfaceUsage|SuccessionAsUsage|Succession|TransitionUsage)$/.test(kind)){
-      const owner=references(row.owner)[0]
-      const parent=rows.get(owner)
-      const scope=parent?.['@type']==='TransitionUsage'?references(parent.owner)[0]:owner
-      if(scope){
-        const list=wires.get(scope)??[]
-        for(const a of references(row.source))for(const b of references(row.target)){
-          const left=chains.get(a)??[a],right=chains.get(b)??[b]
-          const from=left[0],to=right[0],id=row['@id']
-          if(kind==='SuccessionAsUsage'&&parent?.['@type']==='TransitionUsage'&&parent.source&&parent.target)continue
-          const ports=[left,right].map(path=>nodes.get(path.at(-1)!)?.name||'')
-          const label=left.length>1||right.length>1?ports.join(' → '):String(row.declaredName||'')
-          list.push({from,to,id,label})
-          if(chains.has(a)||chains.has(b)){
-            connect(ref(from),ref(to),String(row.declaredName||'connected to'))
-            for(const port of [...left,...right])connect(row,ref(port),'endpoint')
-          }
-        }
-        wires.set(scope,list)
-      }
-    }
-    if(kind==='RequirementVerificationMembership'){
-      for(const id of references(row.owner)){
-        const owner=rows.get(id)
-        const verifier=owner?.['@type'].startsWith('VerificationCase')?owner:owner?.owner
-        for(const target of references(row.target))connect(verifier,rows.get(target)?.references||ref(target),'verifies')
-      }
-    }
-    if(kind==='Dependency')connect(row.client,row.supplier,'depends on')
-    if(kind==='SatisfyRequirementUsage'&&!row.isNegated)connect(row.subject,row.references,'satisfies')
-    if(row.source && row.target && !/Membership|FeatureTyping|Subsetting|SatisfyRequirementUsage/.test(kind)){
-      const name=String(row.declaredName||kind).replace(/AsUsage|Usage/g,'').replace(/([a-z])([A-Z])/g,'$1 $2').toLowerCase()
-      const reserved=['contains','typed by','depends on','satisfies','verifies']
-      connect(row.source,row.target,reserved.includes(name)?kind+' · '+name:name)
-    }
-    if(!nodes.has(row['@id']))continue
-    connect(row.owner,row,'contains')
-    connect(row,row.type,'typed by')
-    connect(row,row.references,'references')
-    connect(row,row.subject,'subject')
-    connect(row,row.verifiedRequirement,'verifies')
-    if(/Connection|Interface|Transition|Succession/.test(kind)){
-      connect(row.source,row,'source of')
-      connect(row,row.target,'targets')
+}
+
+function addWires(row:ElementRow,rows:Rows,{nodes,wires}:Model,chains:Map<string,string[]>,connect:Connect){
+  const owner=references(row.owner)[0]
+  const parent=rows.get(owner)
+  const scope=parent?.['@type']==='TransitionUsage'?references(parent.owner)[0]:owner
+  if(!scope)return
+  const list=wires.get(scope)??[]
+  wires.set(scope,list)
+  if(row['@type']==='SuccessionAsUsage'&&parent?.['@type']==='TransitionUsage'&&parent.source&&parent.target)return
+  for(const a of references(row.source))for(const b of references(row.target)){
+    const left=chains.get(a)??[a],right=chains.get(b)??[b]
+    const from=left[0],to=right[0],id=row['@id']
+    const ports=[left,right].map(path=>nodes.get(path.at(-1)!)?.name||'')
+    const label=left.length>1||right.length>1?ports.join(' → '):String(row.declaredName||'')
+    list.push({from,to,id,label})
+    if(chains.has(a)||chains.has(b)){
+      connect(ref(from),ref(to),String(row.declaredName||'connected to'))
+      for(const port of [...left,...right])connect(row,ref(port),'endpoint')
     }
   }
-  showContexts(nodes)
-  return {nodes,links,wires}
+}
+
+function addRelationships(row:ElementRow,rows:Rows,connect:Connect){
+  const kind=row['@type']
+  if(kind==='RequirementVerificationMembership'){
+    for(const id of references(row.owner)){
+      const owner=rows.get(id)
+      const verifier=owner?.['@type'].startsWith('VerificationCase')?owner:owner?.owner
+      for(const target of references(row.target))connect(verifier,rows.get(target)?.references||ref(target),'verifies')
+    }
+  }
+  if(kind==='Dependency')connect(row.client,row.supplier,'depends on')
+  if(kind==='SatisfyRequirementUsage'&&!row.isNegated)connect(row.subject,row.references,'satisfies')
+  if(row.source && row.target && !/Membership|FeatureTyping|Subsetting|SatisfyRequirementUsage/.test(kind)){
+    const name=String(row.declaredName||kind).replace(/AsUsage|Usage/g,'').replace(/([a-z])([A-Z])/g,'$1 $2').toLowerCase()
+    const reserved=['contains','typed by','depends on','satisfies','verifies']
+    connect(row.source,row.target,reserved.includes(name)?kind+' · '+name:name)
+  }
+}
+
+function addNodeLinks(row:ElementRow,connect:Connect){
+  connect(row.owner,row,'contains')
+  connect(row,row.type,'typed by')
+  connect(row,row.references,'references')
+  connect(row,row.subject,'subject')
+  connect(row,row.verifiedRequirement,'verifies')
+  if(/Connection|Interface|Transition|Succession/.test(row['@type'])){
+    connect(row.source,row,'source of')
+    connect(row,row.target,'targets')
+  }
 }
 
 export function searchModel(graph:Model,query:string){
