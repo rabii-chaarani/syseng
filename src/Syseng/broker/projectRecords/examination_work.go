@@ -39,10 +39,14 @@ func (s *PolicyStore) ExaminationWork(ctx context.Context, a api.AgentAttempt, s
 	return context.WithValue(ctx, examinationKey{}, &examinationWork{store: s, attempt: a, scope: scope})
 }
 
+func (w *examinationWork) matchesAttempt(store *PolicyStore, a api.AgentAttempt) bool {
+	return w != nil && w.store == store && reflect.DeepEqual(a, w.attempt)
+}
+
 // Keep the transaction private to the synchronous work callback.
 func activeExamination(ctx context.Context, s *PolicyStore, a api.AgentAttempt, tx *sql.Tx) (context.Context, *examinationAccess) {
 	w, _ := ctx.Value(examinationKey{}).(*examinationWork)
-	if w == nil || w.store != s || !reflect.DeepEqual(a, w.attempt) || !w.entered.CompareAndSwap(false, true) {
+	if !w.matchesAttempt(s, a) || !w.entered.CompareAndSwap(false, true) {
 		return ctx, nil
 	}
 	access := &examinationAccess{examinationWork: w, tx: tx}

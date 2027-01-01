@@ -4,10 +4,13 @@ import (
 	"context"
 	"database/sql"
 	"os"
-	"reflect"
 
 	api "github.com/rabii-chaarani/syseng/src/Syseng/contracts"
 )
+
+func (r *examinationIntake) matchesSelection(id, pin, scope string) bool {
+	return r != nil && r.Request.Id == id && r.Snapshot == pin && r.Request.Scope == scope
+}
 
 // Capture only intakes already present when the protected work starts.
 func MatchExamination(ctx context.Context, q api.ExamineCodebase) error {
@@ -21,7 +24,7 @@ func MatchExamination(ctx context.Context, q api.ExamineCodebase) error {
 	if err != nil {
 		return err
 	}
-	if r != nil && r.Request.ExaminationId == nil && r.Request.Scope == *q.Scope && r.Snapshot == w.scope.SnapshotId {
+	if r.matchesSelection(id, w.scope.SnapshotId, *q.Scope) && r.Request.ExaminationId == nil {
 		w.intake = id
 	}
 	return nil
@@ -34,13 +37,13 @@ func PublishExamination(ctx context.Context, reply api.ExaminationReply) error {
 	if os.Getenv("SYSENG_ENABLE_WORKSPACE") != "1" || w == nil || w.intake == "" {
 		return nil
 	}
-	f, ok := ctx.Value(currentPolicyFenceKey{}).(*currentPolicyFence)
-	if !ok || f == nil {
+	f, _ := ctx.Value(currentPolicyFenceKey{}).(*currentPolicyFence)
+	if f == nil {
 		return errExamination
 	}
 	f.mu.Lock()
 	defer f.mu.Unlock()
-	if !f.active || f.store != w.store || !reflect.DeepEqual(f.attempt, w.attempt) || f.attempt.Operation != "syseng_examine_codebase" {
+	if !f.active || !w.matchesAttempt(f.store, f.attempt) || f.attempt.Operation != "syseng_examine_codebase" {
 		return errExamination
 	}
 	return w.linkExamination(ctx, f.tx, reply)
@@ -49,8 +52,8 @@ func PublishExamination(ctx context.Context, reply api.ExaminationReply) error {
 func (w *examinationWork) linkExamination(ctx context.Context, tx *sql.Tx, reply api.ExaminationReply) error {
 	a := w.attempt.Caller
 	r, err := loadIntake(ctx, tx, a, w.intake)
-	if err != nil || r == nil || reply.Scope == nil || reply.SnapshotId == nil ||
-		*reply.Scope != r.Request.Scope || *reply.SnapshotId != r.Snapshot || r.Request.Id != w.intake {
+	if err != nil || reply.Scope == nil || reply.SnapshotId == nil ||
+		!r.matchesSelection(w.intake, *reply.SnapshotId, *reply.Scope) {
 		return errExamination
 	}
 	if r.Request.ExaminationId != nil {
@@ -72,12 +75,8 @@ func (r *examinationIntake) update(ctx context.Context, tx *sql.Tx, a api.Authen
 	if err != nil {
 		return err
 	}
-	result, err := tx.ExecContext(ctx, `UPDATE project_records SET payload=? WHERE project_id=? AND principal_id=? AND role=? AND record_type=? AND record_key=?`, raw, a.ProjectId, a.PrincipalId, a.Role, intakeRecord, r.Request.Id)
-	if err != nil {
-		return err
-	}
-	if n, err := result.RowsAffected(); err != nil || n != 1 {
-		return errExamination
-	}
-	return nil
+	var updated string
+	return tx.QueryRowContext(ctx, `UPDATE project_records SET payload=?
+ WHERE project_id=? AND principal_id=? AND role=? AND record_type=? AND record_key=?
+ RETURNING record_key`, raw, a.ProjectId, a.PrincipalId, a.Role, intakeRecord, r.Request.Id).Scan(&updated)
 }
