@@ -29,12 +29,13 @@ import (
 const StandaloneReviewerChildMode = "standalone-design-review-child"
 
 type standaloneReviewPayload struct {
-	Nonce       string          `json:"nonce"`
-	Project     string          `json:"project"`
-	Stage       string          `json:"stage"`
-	Revision    string          `json:"revision"`
-	Fingerprint string          `json:"fingerprint"`
-	Files       []bc.SourceFile `json:"files"`
+	Workspace   *workspaceRequest `json:"workspace,omitempty"`
+	Nonce       string            `json:"nonce"`
+	Project     string            `json:"project"`
+	Stage       string            `json:"stage"`
+	Revision    string            `json:"revision"`
+	Fingerprint string            `json:"fingerprint"`
+	Files       []bc.SourceFile   `json:"files"`
 }
 
 type standaloneReviewRequest struct {
@@ -61,6 +62,10 @@ type standaloneReviewResponse struct {
 
 // ReviewStandalone presents one exact design revision to the signed native reviewer child.
 func ReviewStandalone(ctx context.Context, project, stage, revision, fingerprint string, files []bc.SourceFile) (string, error) {
+	return signedReview(ctx, standaloneReviewPayload{Project: project, Stage: stage, Revision: revision, Fingerprint: fingerprint, Files: append([]bc.SourceFile(nil), files...)})
+}
+
+func signedReview(ctx context.Context, payload standaloneReviewPayload) (string, error) {
 	if ctx == nil {
 		return "", errors.New("standalone review requires a context")
 	}
@@ -70,7 +75,7 @@ func ReviewStandalone(ctx context.Context, project, stage, revision, fingerprint
 	if !standaloneDesignEnabled() {
 		return "", errors.New("standalone design review is disabled")
 	}
-	if err := standaloneValidateInput(project, stage, revision, fingerprint, files); err != nil {
+	if err := standaloneValidateFields(payload); err != nil {
 		return "", err
 	}
 
@@ -78,14 +83,7 @@ func ReviewStandalone(ctx context.Context, project, stage, revision, fingerprint
 	if _, err := rand.Read(nonce); err != nil {
 		return "", fmt.Errorf("create standalone review nonce: %w", err)
 	}
-	payload := standaloneReviewPayload{
-		Nonce:       hex.EncodeToString(nonce),
-		Project:     project,
-		Stage:       stage,
-		Revision:    revision,
-		Fingerprint: fingerprint,
-		Files:       append([]bc.SourceFile(nil), files...),
-	}
+	payload.Nonce = hex.EncodeToString(nonce)
 	digest, err := standaloneReviewDigest(payload)
 	if err != nil {
 		return "", err
@@ -157,14 +155,20 @@ func ReviewStandalone(ctx context.Context, project, stage, revision, fingerprint
 	if response.Failure != "" && response.Failure != "authentication" {
 		return "", errors.New("standalone review returned an invalid failure")
 	}
-	switch response.Decision {
-	case "confirmed":
-		if stage != "Final validation" {
-			return "", errors.New("unexpected final confirmation")
+	if payload.Workspace != nil {
+		if response.Decision != "" && response.Decision != "authorized" {
+			return "", errors.New("unexpected workspace response")
 		}
-	case "", "approved", "withheld":
-	default:
-		return "", errors.New("standalone review returned an invalid decision")
+	} else {
+		switch response.Decision {
+		case "confirmed":
+			if payload.Stage != "Final validation" {
+				return "", errors.New("unexpected final confirmation")
+			}
+		case "", "approved", "withheld":
+		default:
+			return "", errors.New("standalone review returned an invalid decision")
+		}
 	}
 	if err := standaloneWriteFrame(parent, standaloneReviewAck{Nonce: payload.Nonce, Digest: digest}); err != nil {
 		return "", fmt.Errorf("acknowledge standalone review result: %w", err)
@@ -248,6 +252,12 @@ func RunStandaloneReviewerChild() error {
 	case "Final validation":
 		mode = 2
 	}
+	if request.Payload.Workspace != nil {
+		mode = 3
+		if request.Payload.Workspace.Change != nil {
+			mode = 4
+		}
+	}
 	status := standaloneNativePrompt(standaloneReviewPresentation(request.Payload, digest), channel, mode)
 	if !standaloneNativeConnectionOpen(channel) || os.Getppid() != parentPID || standaloneNativePeerPID(channel) != parentPID {
 		return errors.New("standalone review parent disconnected during presentation")
@@ -255,6 +265,8 @@ func RunStandaloneReviewerChild() error {
 	response := standaloneReviewResponse{Nonce: request.Payload.Nonce, Digest: digest}
 	switch status {
 	case 0:
+	case 5:
+		response.Decision = "authorized"
 	case 1:
 		response.Decision = "approved"
 	case 4:
@@ -298,6 +310,9 @@ func standaloneValidatePayload(payload standaloneReviewPayload) error {
 }
 
 func standaloneValidateFields(payload standaloneReviewPayload) error {
+	if payload.Workspace != nil {
+		return validateWorkspaceRequest(payload)
+	}
 	for name, value := range map[string]string{"project": payload.Project, "stage": payload.Stage, "revision": payload.Revision, "fingerprint": payload.Fingerprint} {
 		if strings.TrimSpace(value) == "" || !standaloneValidText(value) {
 			return fmt.Errorf("standalone review %s is missing or invalid", name)
@@ -333,6 +348,9 @@ func standaloneValidText(value string) bool {
 }
 
 func standaloneReviewPresentation(payload standaloneReviewPayload, digest string) string {
+	if payload.Workspace != nil {
+		return workspacePresentation(payload, digest)
+	}
 	var text strings.Builder
 	fmt.Fprintf(&text, "Project: %q\nStage: %q\nRevision: %q\nFingerprint: %q\n\nReview digest (SHA-256): %s\n", payload.Project, payload.Stage, payload.Revision, payload.Fingerprint, digest)
 	text.WriteString("\nOpenSysML validation passed for this draft and its approved inputs.\n")
