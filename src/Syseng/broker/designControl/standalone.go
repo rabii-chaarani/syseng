@@ -124,7 +124,7 @@ func (s Standalone) submitDraft(ctx context.Context, id string, needs api.UC01Ca
 		return api.DesignReply{}, errStandalone
 	}
 	next := stages[len(inputs)]
-	if next == "Final validation" && !verifiedStandaloneHistory(id, rows) {
+	if (policy != "" || next == "Final validation") && !verifiedStandalonePrefix(id, rows, stages, len(inputs)) {
 		return api.DesignReply{}, errStandalone
 	}
 	d := call.Draft
@@ -209,7 +209,10 @@ func (s Standalone) review(ctx context.Context, id string, needs api.UC01Capture
 		return api.DesignReply{}, errStandalone
 	}
 	current := rows[len(rows)-1]
-	if current.PolicyRevision != r.PolicyRevision || current.Stage != r.Stage || len(current.Findings) > 0 || !slices.Equal(current.Inputs, r.Inputs) || current.ID != r.ID || current.Offer != r.Offer || current.Status != "pending" || current.Fingerprint != r.Fingerprint || !slices.Equal(current.Files, r.Files) {
+	if current.PolicyRevision != r.PolicyRevision || current.Stage != r.Stage ||
+		len(current.Findings) > 0 || !slices.Equal(current.Inputs, r.Inputs) ||
+		current.ID != r.ID || current.Offer != r.Offer || current.Status != "pending" ||
+		current.Fingerprint != r.Fingerprint || !slices.Equal(current.Files, r.Files) {
 		return rejectDraft("The offer is no longer current. Check the latest status."), nil
 	}
 	route, err := s.route(ctx, id, r)
@@ -278,14 +281,20 @@ func verifiedStandaloneHistory(id string, rows []st.Revision) bool {
 		return false
 	}
 	stages := st.StagesFor(rows[0])
+	return verifiedStandalonePrefix(id, rows, stages, len(stages)-1)
+}
+
+func verifiedStandalonePrefix(id string, rows []st.Revision, stages []string, count int) bool {
 	var inputs, paths []string
 	offers := make(map[string]bool)
 	for _, r := range rows {
 		if r.Status != "approved" {
 			continue
 		}
+		automatic := r.Reviewer == "automatic" && r.PolicyRevision != ""
 		if len(inputs) >= len(stages)-1 || r.Stage != stages[len(inputs)] ||
-			(r.PolicyRevision == "") != (rows[0].PolicyRevision == "") || (r.Reviewer != "local-engineer" && !(r.Reviewer == "automatic" && r.PolicyRevision != "")) || r.Offer == "" || offers[r.Offer] ||
+			(r.PolicyRevision == "") != (rows[0].PolicyRevision == "") ||
+			(r.Reviewer != "local-engineer" && !automatic) || r.Offer == "" || offers[r.Offer] ||
 			!slices.Equal(r.Inputs, inputs) || r.Fingerprint != designDigest([]any{id, r.Stage, inputs, r.Files}) {
 			return false
 		}
@@ -298,5 +307,5 @@ func verifiedStandaloneHistory(id string, rows []st.Revision) bool {
 		offers[r.Offer] = true
 		inputs = append(inputs, r.ID)
 	}
-	return len(inputs) == len(stages)-1 && rows[len(rows)-1].Status == "approved"
+	return len(inputs) == count && (count < len(stages)-1 || rows[len(rows)-1].Status == "approved")
 }

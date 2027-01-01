@@ -194,6 +194,9 @@ func readStandaloneHistory(ctx context.Context, tx *sql.Tx, author api.Authentic
 	if err := validateStandaloneHistory(records); err != nil {
 		return nil, err
 	}
+	if err := checkStandaloneDecisions(ctx, tx, author.ProjectId, records); err != nil {
+		return nil, err
+	}
 	return records, nil
 }
 

@@ -45,6 +45,17 @@ func (w WorkspaceReader) Read(ctx context.Context, who api.AuthenticatedCaller, 
 		return none, err
 	}
 	result := statusForRevision(w.DesignID, rows[len(rows)-1])
+	for _, r := range rows {
+		if r.PolicyRevision == "" || (r.Status != "approved" && r.Status != "withheld") {
+			continue
+		}
+		decision := statusForRevision(w.DesignID, r)
+		origin := api.DecisionRouteHumanReview
+		if r.Reviewer == "automatic" {
+			origin = api.DecisionRouteAutomatic
+		}
+		result.History = append(result.History, api.StageDecision{Revision: *decision.Revision, PolicyRevision: r.PolicyRevision, Origin: origin, Outcome: decision.Outcome})
+	}
 	elements, err := w.Resolve(ctx, files)
 	attachProjection(&result, elements, err)
 	if !w.authorized(ctx, who) {
