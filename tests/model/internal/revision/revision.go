@@ -8,11 +8,13 @@ const (
 	SharedUseCases     = "377eba40034fbb557636742e41480540de9bf7c2e5f5f434188911c9157f4378"
 	SharedRequirements = "af76a7d448b88e3f191ba04dde52fff2f16e8546c14ad8d22b6cbc787f544a55"
 	SharedCases        = "4edbae4fc8845c4469c9ef63ebe628f2564d5ae90d637ea427f19a63c7d372d1"
+	ReviewRouting      = "cc63fa4e3d97213df45d3f05068f1c1c603b71ac3fdc6260d62cc810620cf8f6"
 )
 
-// These revisions retain the same executable model and runtime.
+// These exact models share the installed contracts and action inventory.
 func UsesSYS14Runtime(model string) bool {
-	return model == SYS14 || model == SYS17 || model == SharedUseCases || model == SharedRequirements || model == SharedCases
+	return model == SYS14 || model == SYS17 || model == SharedUseCases ||
+		model == SharedRequirements || model == SharedCases || model == ReviewRouting
 }
 
 func Projection(model string) string {
