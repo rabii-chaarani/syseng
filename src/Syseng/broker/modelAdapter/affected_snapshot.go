@@ -98,6 +98,11 @@ func readDraftExport[T any](ctx context.Context, parent, tool string, base map[s
 		paths = append(paths, path)
 	}
 	slices.Sort(paths)
+	if windowsWorker {
+		// Only the selected files exist here. One directory argument avoids
+		// the Windows command-line limit for large multi-package models.
+		paths = []string{root}
+	}
 	if err := validateModelAPI(ctx, root, tool, paths); err != nil {
 		return nil, err
 	}

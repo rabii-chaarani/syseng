@@ -103,3 +103,5 @@ jobs:
           grep -F -- '--- PASS: TestSysMLImport ' workspace-tests.log
           grep -F -- '--- PASS: TestFullSysengImport ' workspace-tests.log
           go test -mod=readonly -count=1 ./tests/Syseng/broker/designControl/UC01 -run '^TestWorkspace'
+          SYSENG_ENABLE_WINDOWS_WORKER=1 go test -mod=readonly -count=1 -v ./tests/Syseng/broker/modelAdapter -run '^TestAffectedWork$' | tee affected-tests.log
+          grep -F -- '--- PASS: TestAffectedWork ' affected-tests.log
