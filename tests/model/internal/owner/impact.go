@@ -15,6 +15,7 @@ import (
 )
 
 const (
+	examinationBuild    = "d22538e1a24af2fdeec98db966bc7d34efb6122d3f2c77cafa5c32d97b1e09a1"
 	enrolledViewerBuild = "88998ef491ff0bcd289c755e26ad62f03daf28884e46a782a2510633df63e3a4"
 	viewerBuild         = "02ad57ae871d2b608970bf51128c898931088b2a73edb9c5a71c6c9e881c1a39"
 	sys14Build          = "61c3852909ddd0670a158a0724384a4b562291354c8a4f8c76b3865af166fbd9"
@@ -88,7 +89,9 @@ func checkDispatch(root, profile, mode string) error {
 func (c catalog) execute(ctx context.Context, r Runner, actual string) (map[string]Proof, Receipt, error) {
 	receipt := Receipt{Build: actual, Cases: map[string]string{}, Trace: impactPackage + "/" + trace, SiteDigest: SiteSignature}
 	expected := build
-	if r.Revision == revpin.EnrolledViewer || r.Revision == revpin.ExaminationViewer {
+	if r.Revision == revpin.ExaminationViewer {
+		expected = examinationBuild
+	} else if r.Revision == revpin.EnrolledViewer {
 		expected = enrolledViewerBuild
 	} else if r.Revision == revpin.ModelViewer {
 		expected = viewerBuild
