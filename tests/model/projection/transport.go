@@ -150,7 +150,11 @@ func checkCurrent(data currentProjection) error {
 		h.Write(sum[:])
 	}
 	inventory := "d56f1444aa86fc8bf2b769fadc184e2492f7f0f4f13e0207b4b85f233b95995f"
-	if data.Revision == revpin.ModelViewer {
+	if data.Revision == revpin.ExaminationViewer {
+		inventory = "c9e2075b83c45c078b4ddb13fb61c97bd9ddceffa10b6bd9f7fca3c95977eee9"
+	} else if data.Revision == revpin.EnrolledViewer {
+		inventory = "802fee3eb9eee1bd477eecde2716274356b0d0012ebcc925314bfda69fd0c499"
+	} else if data.Revision == revpin.ModelViewer {
 		inventory = "d6f27af85c5c7321af637559b01e6d3eb2434d438e6b3faa16b4435c3b8db7e5"
 	} else if revpin.HasWorkspaceContracts(data.Revision) {
 		inventory = "95d8a0012da3df349dc6f7875dee66267232aa3524a605e4f7218277dffbeb40"
