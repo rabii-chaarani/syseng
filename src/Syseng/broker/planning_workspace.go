@@ -10,14 +10,14 @@ import (
 )
 
 // WorkspaceDelivery is supplied by the protected launcher, never by the agent.
-// Current reloads the active final checkpoint under the project read fence.
+// WithQualification pins the enrolled reader for every live checkpoint read.
 // Execute must enforce the project permission and exact target at the write,
 // including reconciliation of earlier attempts. Verify independently inspects
 // the delivered change and test evidence for that revision.
 type WorkspaceDelivery struct {
 	Engineer  api.AuthenticatedCaller
 	Reviews   dc.WorkspaceReviews
-	Current   func(context.Context) (dc.ValidatedDesign, error)
+	reader    *dc.WorkspaceReader
 	Confirm   func(context.Context, DeliveryReview) error
 	Authorize func(context.Context, DeliveryReview) error
 	Execute   func(context.Context, DeliveryReview) (string, error)
