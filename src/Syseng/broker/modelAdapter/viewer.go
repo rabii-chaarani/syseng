@@ -4,8 +4,12 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"io"
 	"os"
+	"path/filepath"
+	"slices"
+	"strings"
 
 	bc "github.com/rabii-chaarani/syseng/src/Syseng/broker/contracts"
 )
@@ -43,7 +47,7 @@ func (a Adapter) ViewSources(ctx context.Context, files []bc.SourceFile) ([]json
 	if err != nil {
 		return nil, errors.New("OpenSysML 0.13.0 is unavailable. Check the installed tool and worker settings.")
 	}
-	rows, err := readDraftExport(ctx, "", tool, nil, files, readViewerElements)
+	rows, err := viewExport(ctx, tool, files)
 	if err != nil {
 		if errors.Is(err, errLargeExport) {
 			return nil, errLargeExport
@@ -55,6 +59,35 @@ func (a Adapter) ViewSources(ctx context.Context, files []bc.SourceFile) ([]json
 		return nil, errors.New("OpenSysML could not resolve this selection. Include every imported package and check the source syntax.")
 	}
 	return rows, nil
+}
+
+func viewExport(ctx context.Context, tool string, files []bc.SourceFile) ([]json.RawMessage, error) {
+	if windowsWorker {
+		var err error
+		files, err = viewerCopies(files)
+		if err != nil {
+			return nil, err
+		}
+	}
+	return readDraftExport(ctx, "", tool, nil, files, readViewerElements)
+}
+
+// OpenSysML resolves packages by declaration. Short names keep the Windows
+// command line small without changing the caller's paths or draft receipts.
+func viewerCopies(input []bc.SourceFile) ([]bc.SourceFile, error) {
+	files := slices.Clone(input)
+	slices.SortFunc(files, func(a, b bc.SourceFile) int { return strings.Compare(a.Path, b.Path) })
+	seen := make(map[string]bool, len(files))
+	for i, f := range files {
+		path, err := cleanModelPath(f.Path)
+		key := strings.ToLower(path)
+		if err != nil || !filepath.IsLocal(path) || filepath.ToSlash(path) != f.Path || seen[key] {
+			return nil, errIncompleteDraft
+		}
+		seen[key] = true
+		files[i].Path = fmt.Sprintf("%06d.sysml", i)
+	}
+	return files, nil
 }
 
 func readViewerElements(path string) ([]json.RawMessage, error) {

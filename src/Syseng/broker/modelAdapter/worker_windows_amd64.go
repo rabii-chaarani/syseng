@@ -4,32 +4,13 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"path/filepath"
-	"strings"
 
 	"golang.org/x/sys/windows"
 )
 
 const windowsWorker = true
 
-func runWorker(ctx context.Context, directory, scratch, executable string, args ...string) ([]byte, []byte, error) {
-	// The worker starts in scratch. Shorten only explicit model inputs, keeping
-	// their identities and the selected source set intact on long command lines.
-	if len(windows.ComposeCommandLine(append([]string{executable}, args...))) > 30000 {
-		args = append([]string(nil), args...)
-		for i, arg := range args {
-			if !filepath.IsAbs(arg) || !strings.EqualFold(filepath.Ext(arg), ".sysml") {
-				continue
-			}
-			selected, err := filepath.Rel(directory, arg)
-			if err != nil || !filepath.IsLocal(selected) {
-				continue
-			}
-			if rel, err := filepath.Rel(scratch, arg); err == nil && len(rel) < len(arg) {
-				args[i] = rel
-			}
-		}
-	}
+func runWorker(ctx context.Context, _, scratch, executable string, args ...string) ([]byte, []byte, error) {
 	return runPinnedWindowsWorker(ctx, scratch, executable, windowsSysMLSHA256, args...)
 }
 

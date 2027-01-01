@@ -40,7 +40,7 @@ func TestWindowsViewerSnapshot(t *testing.T) {
 		t.Fatal(err)
 	}
 	t.Logf("Validating %d sources", len(files))
-	rows, err := readDraftExport(t.Context(), "", tool, nil, files, readViewerElements)
+	rows, err := viewExport(t.Context(), tool, files)
 	if err != nil {
 		t.Fatalf("native export: %.1000s", err.Error())
 	}

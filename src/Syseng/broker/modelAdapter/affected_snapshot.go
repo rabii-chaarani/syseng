@@ -68,7 +68,7 @@ func draftExport(ctx context.Context, parent, tool string, base map[string]strin
 }
 
 func readDraftExport[T any](ctx context.Context, parent, tool string, base map[string]string, overlay []bc.SourceFile, read func(string) ([]T, error)) (result []T, err error) {
-	root, err := os.MkdirTemp(parent, "model-")
+	root, err := os.MkdirTemp(parent, "syseng-inspect-")
 	if err != nil {
 		return nil, err
 	}
