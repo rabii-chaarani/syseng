@@ -1,6 +1,6 @@
 import { createSignal, For, Show } from 'solid-js'
 import { ArrowUpRight, CircleAlert, Maximize, Minus, Plus, X, Box } from 'lucide-solid'
-import { decisionLabel } from './approval'
+import { pointLabel } from './approval'
 import { behaviour, pointName, stageIndex, stageTitle, stages, type Status } from './workspace'
 
 // Two rows follow one continuous path, returning from right to left.
@@ -12,13 +12,7 @@ type WorkflowProps = {
 }
 
 export default function Workflow(props:WorkflowProps){
-  const label = (i:number) => {
-    const stage=stages[i]
-    const point=pointName(stage)
-    const decision=props.status?.currentDecisions?.find(d=>d.revision.stageName===point)
-    if (decision && decision.outcome !== 'accepted' && decision.outcome !== 'complete') return decision.outcome
-    return decisionLabel(point,props.approvals,decision?.origin)
-  }
+  const label = (i:number)=>pointLabel(props.status,pointName(stages[i]),props.approvals)
   const blocked = () => props.status?.outcome === 'blocked' || props.status?.outcome === 'failed'
   const [zoom, setZoom] = createSignal(1)
   return <Show when={!props.list} fallback={<StageList {...props} label={label}/>}>

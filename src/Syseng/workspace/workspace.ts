@@ -33,7 +33,7 @@ export type StageDecision = {revision: Revision, policyRevision: string, origin:
 export type Status = {
   designId: string, stageName: string, outcome: string, revision?: Revision, modelApiJson?: string,
   sourceRevision?: string, citations: string[], findings: string[], gaps: string[],
-  history: StageDecision[], currentDecisions?: StageDecision[]
+  history: StageDecision[]
 }
 let session = ''
 

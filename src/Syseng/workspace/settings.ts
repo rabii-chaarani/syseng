@@ -26,9 +26,16 @@ export function createSettings(project:Project,nav:Navigation) {
     .catch(e=>project.setNotice(e.message)).finally(()=>setLoading(false))})
   const save=(selection:Selection,expectedRevision:string)=>project.request(async()=>{
     if(!canEdit() || !expectedRevision || expectedRevision!==settings().policyRevision)throw new Error('Settings changed. Reopen approval points.')
+    const loaded=!!project.status()
+    if(loaded){
+      project.setStatus(undefined)
+      project.closeModel()
+      project.setNotice('')
+    }
     const next=await replaceSettings(selection,expectedRevision,load)
     setSettings(next)
     nav.close()
+    if(loaded)return project.reloadDesign(nav)
     project.setNotice(approvals().length?'Review settings saved.':'No approvals required. Checks and simulation remain enabled.')
   })
   return {settings,canEdit,canTrace,loading,approvals,mode,save}

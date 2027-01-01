@@ -1,4 +1,5 @@
 import {For,Show,createSignal} from 'solid-js'
+import {currentDecision,pointLabel} from './approval'
 import {ChevronRight} from 'lucide-solid'
 import Button from '@suid/material/Button'
 import {Correspondences} from './Correspondences'
@@ -29,9 +30,12 @@ export function TracePanel(props:PanelProps & {canTrace:boolean}){
   return <>
   <h2 id="panel-title">{panel()==='trace'?'Traceability':stageTitle(stages[selected()])}</h2>
   <Show when={panel()==='step'}><p>{stages[selected()]?.text}</p>
-    <For each={pointsFor(stages[selected()])}>{name=>
-      <div class="review-row"><span>{displayName(name)}</span><span>{approvals().includes(name)?'Human review':'Automatic'}</span></div>
-    }</For></Show>
+    <For each={pointsFor(stages[selected()])}>{name=><>
+      <div class="review-row"><span>{displayName(name)}</span><span>{pointLabel(props.project.status(),name,approvals())}</span></div>
+      <Show when={currentDecision(props.project.status(),name)}>{vote=>
+        <p>Revision <code>{vote().revision.revisionKey}</code> · Policy <code>{vote().policyRevision}</code></p>}
+      </Show>
+    </>}</For></Show>
   <TraceSearch project={props.project} nav={props.nav}/>
   <Show when={panel()==='trace'}>
     <h3>Source correspondences</h3>

@@ -31,3 +31,21 @@ export function decisionLabel(point: string, selected: string[], origin?: Origin
   if (origin === 'humanReview') return 'Approved by engineer'
   return selected.includes(point) ? 'Human review' : 'Automatic'
 }
+
+// The owner supplies decisions from the active chain only. The current
+// stage and its scenario agreement must also match this exact revision.
+export function currentDecision(status:import('./workspace').Status|undefined,point:string){
+  if(!status?.revision)return
+  const vote=status.history?.findLast(d=>d.revision.stageName===point)
+  if(!vote?.policyRevision||!vote.revision.fingerprint||!vote.revision.revisionKey)return
+  if(point===status.stageName||point==='Scenario agreement'){
+    if(vote.revision.revisionKey!==status.revision.revisionKey||vote.revision.fingerprint!==status.revision.fingerprint)return
+  }else if(vote.outcome!=='accepted'&&vote.outcome!=='complete')return
+  return vote
+}
+
+export function pointLabel(status:import('./workspace').Status|undefined,point:string,approvals:string[]){
+  const vote=currentDecision(status,point)
+  if(vote&&vote.outcome!=='accepted'&&vote.outcome!=='complete')return vote.outcome
+  return decisionLabel(point,approvals,vote?.origin)
+}

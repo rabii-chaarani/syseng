@@ -66,3 +66,19 @@ test('Behaviour groups only 5.1 and 5.2, preserving separate selections',()=>{
     assert.deepEqual(approvalPoints(schedule,{preset:'custom',points:[label]}),[label])
   }
 })
+
+test('current decision labels require matching revision evidence for the selected point',async()=>{
+  const {currentDecision}=await import('../../src/Syseng/workspace/approval.ts')
+  const row={origin:'automatic',policyRevision:'p1',outcome:'accepted',revision:{stageName:'Needs',revisionKey:'r1',fingerprint:'f1'}}
+  const next={revision:{...row.revision,revisionKey:'r2'},stageName:'Needs',history:[row]}
+  assert.equal(currentDecision(next,'Needs'),undefined)
+  assert.equal(currentDecision({...next,revision:row.revision},'Needs'),row)
+  assert.equal(currentDecision({...next,stageName:'Requirements',revision:{...next.revision,stageName:'Requirements'}},'Needs'),row)
+  assert.equal(currentDecision({...next,history:[{...row,outcome:'rejected'}]},'Needs'),undefined)
+  const terms={...row,revision:{...row.revision,stageName:'Scenario agreement'}}
+  const result={...row,revision:{...row.revision,stageName:'Final validation'},outcome:'complete'}
+  const end={revision:result.revision,stageName:'Final validation',history:[terms,result]}
+  assert.equal(currentDecision(end,'Scenario agreement'),terms)
+  assert.equal(currentDecision({...end,revision:{...result.revision,fingerprint:'changed'}},'Scenario agreement'),undefined)
+  assert.equal(currentDecision(end,'Final validation'),result)
+})

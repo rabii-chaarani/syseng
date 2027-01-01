@@ -31,7 +31,9 @@ export function createProject() {
     })
   }
   function refresh(nav:Navigation){
-    return request(async()=>{
+    return request(()=>reloadDesign(nav))
+  }
+  async function reloadDesign(nav:Navigation){
       const previous=selection.element()
       selection.closeModel()
       setStatus(undefined)
@@ -47,7 +49,6 @@ export function createProject() {
       if(!modelApiJson)return
       const graph=indexModel(JSON.parse(modelApiJson))
       selection.show(graph,'MCP design',previous)
-    })
   }
   async function request(action:()=>Promise<void>){
     if(busy())return
@@ -56,7 +57,7 @@ export function createProject() {
     try{await action()}catch(reason){setError((reason as Error).message)}
     finally{setProgress('');setBusy(false)}
   }
-  return {...selection,repository,setRepository,examination,setExamination,designId,setDesignId,refresh,progress,load,status,setStatus,title,setTitle,notice,setNotice,busy,error,setError,request,inputs}
+  return {...selection,repository,setRepository,examination,setExamination,designId,setDesignId,refresh,reloadDesign,progress,load,status,setStatus,title,setTitle,notice,setNotice,busy,error,setError,request,inputs}
 }
 
 export type Project=ReturnType<typeof createProject>
