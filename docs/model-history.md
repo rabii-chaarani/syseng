@@ -2,6 +2,10 @@
 
 ## Model approval status
 
+- Technical review cleared the [portable workspace and qualification plan](stage-8-qualification.md#graphical-workspace-on-linux-windows-and-macos)
+  for isolated development at `8ecafaec3ff8`. The same browser client
+  targets Linux, Windows and macOS. Native qualification remains pending.
+
 - The [Stage 7 workspace messages](../model/architecture/interfaces/workspace.sysml)
   at `5f1dba5af32e` separate workflow requests from protected changes to
   approval settings. The [catalog](interfaces.md#graphical-workspace)
@@ -9,8 +13,9 @@
   the optional settings reply separately from the installed CLI contract.
 
 - The [graphical workspace](../model/architecture/agent_clients.sysml) is an
-  optional macOS engineer client in the [Stage 6 draft](../model/architecture/system.sysml)
-  at `d0e8ad767e42`. Its review and workflow ports connect to the broker.
+  optional [engineer client](../model/architecture/system.sysml) on Linux,
+  Windows and macOS. The same SolidJS and SUID interface runs on all three.
+  Its review and workflow ports connect to the broker.
   Design Control owns the decisions and Project Records serialises updates.
   The interface audit checks both paths, including a crossed CLI endpoint.
   The engineering decision review cleared this revision. The engineer

@@ -150,6 +150,16 @@ package SysengDesktopDeployment {
         }
     }
 
+    part def LinuxX64 :> DesktopDeployment {
+        doc /* The workspace uses a protected Unix domain socket for local
+               broker communication. Worker processes run in a dedicated
+               process group. Qualify access controls and cleanup on Linux
+               independently of macOS. */
+        attribute :>> buildTarget = "linux/amd64";
+        attribute :>> transport = BrokerTransport::unixDomainSocket;
+        attribute :>> cleanup = WorkerCleanup::processGroup;
+    }
+
     part def WindowsX64 :> DesktopDeployment {
         doc /* Uses a named pipe with a restrictive access-control list
                and remote clients disabled. Job Objects supervise workers.
@@ -159,6 +169,9 @@ package SysengDesktopDeployment {
         attribute :>> transport = BrokerTransport::localNamedPipe;
         attribute :>> cleanup = WorkerCleanup::jobObject;
     }
+
+    dependency workspaceDeployments from SysengHostArchitecture::EngineerWorkspace
+        to LinuxX64, WindowsX64, MacOSAppleSilicon;
 
     dependency supportedScenarioExecutionDeployments from UC08ScenarioExecutionProvider to
         MacOSAppleSilicon, WindowsX64;

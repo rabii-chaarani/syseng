@@ -50,5 +50,6 @@ package SysengDesktopQualification {
     }
 
     dependency approvedDeployments from QualifyNativeDesktop to
-        SysengDesktopDeployment::MacOSAppleSilicon, SysengDesktopDeployment::WindowsX64;
+        SysengDesktopDeployment::MacOSAppleSilicon, SysengDesktopDeployment::WindowsX64,
+        SysengDesktopDeployment::LinuxX64;
 }

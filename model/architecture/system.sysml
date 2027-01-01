@@ -14,7 +14,7 @@ package SysengSystem {
         part claudeCodeAdapter : McpAdapter;
         part engineerCli : EngineerCli;
         part workspace : EngineerWorkspace[0..1] {
-            doc /* Available in the ordinary macOS profile when enabled.
+            doc /* One shared graphical client for Linux, Windows and macOS.
                    CLI-only deployments omit the graphical client. */
         }
         part broker : LocalBroker;

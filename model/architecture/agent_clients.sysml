@@ -36,7 +36,12 @@ package SysengHostArchitecture {
     }
 
     part def EngineerWorkspace {
-        doc /* The graphical engineer client offers new design and model
+        doc /* The same SolidJS and SUID client runs in the system browser
+               on Linux, Windows and macOS. A local Go process serves the
+               packaged assets on loopback and mediates broker calls. A
+               paired session is bound to one project. The broker checks
+               engineer authority independently of browser pairing.
+               The graphical engineer client offers new design and model
                from code with inline trace navigation. It presents the
                workflow map, revision history, evidence and simulation
                results. It sends project approval selections and exact

@@ -55,5 +55,5 @@ package SysengBrokerArchitecture {
         connection governedCheckExecution connect gateway.checks to testRunner.execute;
     }
 
-    dependency supportedDeployments from LocalBroker to MacOSAppleSilicon, WindowsX64;
+    dependency supportedDeployments from LocalBroker to MacOSAppleSilicon, WindowsX64, LinuxX64;
 }
