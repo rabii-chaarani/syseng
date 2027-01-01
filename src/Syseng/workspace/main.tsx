@@ -3,6 +3,7 @@ import {render} from 'solid-js/web'
 import {X} from 'lucide-solid'
 import {createTheme,ThemeProvider} from '@suid/material/styles'
 import ApprovalEditor from './ApprovalEditor'
+import ModelViewer from './ModelViewer'
 import Workflow from './Workflow'
 import {Header,Sidebar,Footer} from './Frame'
 import {SearchPanel,StartPanel,TracePanel} from './ProjectPanels'
@@ -14,16 +15,18 @@ import './style.css'
 const theme = createTheme({palette:{mode:'dark',primary:{main:'#f5f5f6'}},typography:{fontFamily:'inherit',button:{textTransform:'none'}}})
 
 function Workspace() {
-  const nav=createNavigation()
-  const project=createProject(nav)
+  const project=createProject()
+  const nav=createNavigation(()=>project.view())
   const reviews=createSettings(project,nav)
   return <div class="shell" classList={{collapsed:nav.collapsed()}}>
     <Sidebar nav={nav} project={project} reviews={reviews}/>
     <main>
       <Header nav={nav} project={project}/>
       <div class="feedback" role="status">{project.busy()?'Working…':!nav.panel()&&project.error()||project.notice()}</div>
+      <Show when={project.view()==='Stages'} fallback={<ModelViewer project={project}/>}>
       <Workflow selected={nav.selected()} select={nav.select} approvals={reviews.approvals()} status={project.status()} list={nav.list()} inspect={()=>nav.open('step')}/>
       <Footer nav={nav}/>
+      </Show>
     </main>
     <Panels nav={nav} project={project} reviews={reviews}/>
   </div>

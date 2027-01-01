@@ -1,0 +1,79 @@
+import {For,Show,createEffect,createMemo,createSignal} from 'solid-js'
+import {Box,Waypoints,Layers,ArrowRight,ArrowLeft} from 'lucide-solid'
+import type {Project} from './project'
+import type {Link,Model,ModelNode} from './model'
+import './viewer.css'
+
+function kindLabel(kind:string){
+  return kind.replace(/(Definition|Usage)$/,'').replace(/([a-z])([A-Z])/g,'$1 $2')
+}
+
+export default function ModelViewer(props:{project:Project}){
+  const {model,element,view,follow}=props.project
+  const [query,setQuery]=createSignal('')
+  createEffect(()=>{view();model();setQuery('')})
+  const results=createMemo(()=>{
+    const term=query().toLowerCase().trim()
+    return [...model()?.nodes.values()??[]].filter(n=>term?
+      (n.path+' '+n.name+' '+n.kind).toLowerCase().includes(term):n.view===view())
+  })
+  return <Show when={model()} fallback={<EmptyModel/>}>{graph=>
+    <div class="viewer">
+      <section class="catalog">
+        <label for="element-search">Find model element</label>
+        <input id="element-search" type="search" value={query()} placeholder="Search all views" onInput={e=>setQuery(e.currentTarget.value)}/>
+        <div class="catalog-items">
+          <For each={results()} fallback={<p>No matching elements.</p>}>{n=>
+            <button title={n.path} aria-pressed={element()===n.id} onClick={()=>{follow(n.id);setQuery('')}}>
+              <span>{n.name}</span><small>{kindLabel(n.kind)}{n.context?' · '+n.context:''}</small>
+            </button>}
+          </For>
+        </div>
+      </section>
+      <Show keyed when={graph().nodes.get(element())} fallback={<p>No elements in this view.</p>}>{node=>
+        <Neighbourhood graph={graph()} node={node} follow={follow}/>}
+      </Show>
+    </div>}
+  </Show>
+}
+
+function EmptyModel(){
+  return <section class="empty-model">
+    <div class="view-symbols" aria-hidden="true"><Box/><span/><Waypoints/><span/><Layers/></div>
+    <h2>Explore an existing model</h2>
+    <p>Choose <strong>Open model</strong> to inspect a SysML API JSON export. The file stays in this browser.</p>
+    <p>For a new design, describe your problem in your agent host. The agent calls <code>syseng_design</code> through MCP.</p>
+  </section>
+}
+
+type Selection={graph:Model,node:ModelNode,follow:(id:string)=>void}
+
+function Neighbourhood(props:Selection){
+  const links=props.graph.links.get(props.node.id)??[]
+  return <section class="neighbourhood" aria-label="Model relationships">
+    <div class="focus-node" aria-live="polite">
+      <small>{kindLabel(props.node.kind)}</small>
+      <h2>{props.node.name}</h2><p>{props.node.path}</p>
+    </div>
+    <div class="branches">
+      <Branch {...props} incoming links={links.filter(l=>l.to===props.node.id)}/>
+      <Branch {...props} links={links.filter(l=>l.from===props.node.id)}/>
+    </div>
+    <Show when={props.node.source}><details><summary>SysML source</summary><pre>{props.node.source}</pre></details></Show>
+  </section>
+}
+
+function Branch(props:Selection & {links:Link[],incoming?:boolean}){
+  return <section class="branch">
+    <h3>{props.incoming?'Incoming':'Outgoing'} · {props.links.length}</h3>
+    <For each={props.links} fallback={<p>No links recorded</p>}>{link=>{
+      const id=props.incoming?link.from:link.to
+      const target=props.graph.nodes.get(id)
+      return <button disabled={!target} title={target?.path||id} onClick={()=>props.follow(id)}>
+        <small>{props.incoming?<ArrowLeft size={15}/>:<ArrowRight size={15}/>}{link.label}</small>
+        <strong>{target?.name||'Unresolved link'}</strong>
+        <span>{target?target.view+' · '+kindLabel(target.kind)+(target.context?' · '+target.context:''):id}</span>
+      </button>
+    }}</For>
+  </section>
+}

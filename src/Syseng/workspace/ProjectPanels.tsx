@@ -2,7 +2,6 @@ import {For,Show,createSignal} from 'solid-js'
 import {ChevronRight} from 'lucide-solid'
 import Button from '@suid/material/Button'
 import {Correspondences} from './Correspondences'
-import {starts} from './Frame'
 import type {Navigation} from './navigation'
 import {startProject,type Project} from './project'
 import {call,displayName,pointsFor,stageTitle,stages,type Trace} from './workspace'
@@ -10,7 +9,7 @@ import {call,displayName,pointsFor,stageTitle,stages,type Trace} from './workspa
 type PanelProps = {project:Project,nav:Navigation,approvals:()=>string[]}
 
 export function StartPanel(props:PanelProps) {
-  const {inputs,journey,busy,request}=props.project
+  const {inputs,busy,request}=props.project
   const {open}=props.nav
   const {approvals}=props
   const start=(form:HTMLFormElement)=>request(()=>startProject(props.project,props.nav,form))
@@ -19,18 +18,13 @@ export function StartPanel(props:PanelProps) {
     el.oninput=()=>inputs.set(el.name,el.value)
   }
   return <>
-  <h2 id="panel-title">{starts[journey()].name}</h2>
+  <h2 id="panel-title">Model from code</h2>
   <form onSubmit={e=>{e.preventDefault();start(e.currentTarget)}}>
-    <Show when={journey()===1} fallback={<>
-      <label>Problem<textarea name="problem" ref={remember} required placeholder="What should this system do?"/></label>
-      <label>Stakeholders and constraints<textarea name="answers" ref={remember} placeholder="Who needs it, and how will you know it works?"/></label>
-    </>}>
       <label>Repository revision<input name="revision" required value={inputs.get("revision")??"HEAD"} ref={remember}/></label>
       <label>Scope<input name="scope" ref={remember} required placeholder="Path within the current repository"/></label>
       <label>Intended behaviour<textarea name="intent" ref={remember} placeholder="Describe what the implementation should do"/></label>
-    </Show>
     <p>{approvals().length? 'Human review at '+approvals().map(displayName).join(', ')+'.':'Automatic decisions at all points.'}</p>
-    <div class="actions"><Button onClick={()=>open('settings')}>Approval points</Button><Button variant="contained" type="submit" disabled={busy()}>{busy()?'Working…':journey()?'Examine code':'Start design'}</Button></div>
+    <div class="actions"><Button onClick={()=>open('settings')}>Approval points</Button><Button variant="contained" type="submit" disabled={busy()}>{busy()?'Working…':'Examine code'}</Button></div>
   </form>
   </>
 }

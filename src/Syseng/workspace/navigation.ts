@@ -26,7 +26,7 @@ function createPanel() {
   return {panel,open,close,bind:(el:HTMLDialogElement)=>{dialog=el}}
 }
 
-export function createNavigation() {
+export function createNavigation(view:()=>string) {
   const [selected,setSelected]=createSignal(0)
   const [collapsed,setCollapsed]=createSignal(false)
   const [list,setList]=createSignal(window.matchMedia('(max-width: 840px)').matches)
@@ -38,6 +38,13 @@ export function createNavigation() {
   const move=(delta:number)=>select((Math.max(selected(),0)+delta+stages.length)%stages.length)
   const key=(event:KeyboardEvent)=>{
     if (dialog.panel()) return
+    if(view()!=='Stages'){
+      if((event.metaKey||event.ctrlKey)&&event.key.toLowerCase()==='k'){
+        event.preventDefault()
+        document.querySelector<HTMLInputElement>('#element-search')?.focus()
+      }
+      return
+    }
     if(event.key==='Escape') select(-1)
     if((event.metaKey||event.ctrlKey)&&event.key.toLowerCase()==='k'){
       event.preventDefault()

@@ -1,0 +1,31 @@
+header input[hidden]{display:none!important}
+.empty-model{margin:auto;max-width:500px;text-align:center;padding:35px 0 12vh}
+.empty-model p,.neighbourhood p,.catalog p{color:var(--soft);margin:10px 0}
+.empty-model h2{font-size:28px;font-weight:500}
+.view-symbols{display:flex;justify-content:center;align-items:center;margin:0 auto 24px}
+.view-symbols span{width:63px;height:1px;background:#eee;box-shadow:0 0 8px white}
+.view-symbols svg{width:54px;height:54px;padding:13px;border:1px solid #ffffff66;border-radius:50%;background:#ffffff0c}
+.viewer{display:grid;grid-template-columns:minmax(175px,24%) minmax(0,1fr);gap:24px;margin:20px 0;align-items:start}
+.catalog{position:sticky;top:15px;min-width:0}
+.catalog-items{overflow:auto;max-height:62vh}
+.catalog-items button,.branch button{display:flex;flex-direction:column;align-items:flex-start;text-align:left;gap:3px;width:100%;padding:10px 12px;overflow-wrap:anywhere}
+.catalog-items button[aria-pressed=true]{background:#ffffff1a;box-shadow:inset 3px 0 #fff}
+.viewer small,.branch span{font-size:13px;color:var(--soft)}
+.neighbourhood{min-width:0;overflow-wrap:anywhere;padding:0 6px}
+.focus-node{margin:auto;width:min(100%,390px);text-align:center;border-radius:18px;border:1px solid #ffffffa6;background:linear-gradient(150deg,#ffffff16,#ffffff05);box-shadow:0 4px 35px #0003;padding:16px}
+.focus-node h2{font-size:23px;font-weight:550}
+.focus-node p{font-size:14px;margin:4px 0}
+.branches{display:grid;grid-template-columns:1fr 1fr;gap:20px;position:relative;padding-top:44px}
+.branches:before{content:'';position:absolute;left:50%;height:22px;border-left:1px solid #fffc}
+.branches:after{content:'';position:absolute;left:25%;right:25%;height:21px;top:22px;border:1px solid #fffc;border-bottom:0;border-radius:15px 15px 0 0}
+.branch{min-width:0}
+.branch h3{text-align:center;margin:8px 0 16px}
+.branch button{border:1px solid #ffffff42;border-radius:13px;margin:10px 0;background:#ffffff06}
+.branch button:hover:enabled{background:#ffffff15;border-color:#fff}
+.branch small{display:flex;align-items:center;gap:6px}
+.branch p{text-align:center;font-size:14px}
+.neighbourhood details{margin-top:20px;padding:12px;border-top:1px solid var(--line)}
+.neighbourhood summary{cursor:pointer}
+.neighbourhood pre{white-space:pre-wrap;font-size:14px}
+@media(max-width:1000px){.viewer{grid-template-columns:1fr}.catalog{position:static}.catalog-items{max-height:160px}.branches{gap:10px}}
+@media(max-width:540px){.branches{grid-template-columns:1fr;padding-top:10px}.branches:before,.branches:after{display:none}}

@@ -1,24 +1,48 @@
 import {createSignal} from 'solid-js'
 import {call,stageIndex,type Status} from './workspace'
+import {indexModel,type Model,type View} from './model'
 import type {Navigation} from './navigation'
 
-export function createProject(nav:Navigation) {
-  const [journey,setJourney]=createSignal(0)
+export function createProject() {
+  const [view,setView]=createSignal<View|'Stages'>('Architecture')
+  const [model,setModel]=createSignal<Model>()
+  const [element,setElement]=createSignal('')
+  const [fileName,setFileName]=createSignal('')
   const [title,setTitle]=createSignal('')
   const [status,setStatus]=createSignal<Status>()
   const [notice,setNotice]=createSignal('')
   const [busy,setBusy]=createSignal(false)
   const [error,setError]=createSignal('')
   const inputs=new Map<string,string>()
-  function choose(index:number) {
-    if(journey()!==index){
-      setJourney(index)
+  const last=new Map<View,string>()
+  function choose(next:View|'Stages'){
+    setView(next)
+    const graph=model()
+    if(next==='Stages'||!graph)return
+    const entries=[...graph.nodes.values()].filter(n=>n.view===next)
+    const root=entries.find(n=>graph.links.get(n.id)?.some(l=>l.from===n.id&&l.label==='contains'))
+    setElement(last.get(next)||root?.id||entries[0]?.id||'')
+  }
+  function follow(id:string){
+    const node=model()?.nodes.get(id)
+    if(node){last.set(node.view,id);setView(node.view);setElement(id)}
+  }
+  function load(file:File){
+    return request(async()=>{
+      const text=await file.text()
+      let rows:unknown
+      try{rows=JSON.parse(text)}catch{throw new Error('Choose a valid SysML API JSON export.')}
+      const graph=indexModel(rows)
+      last.clear()
       setTitle('')
+      setModel(graph)
       setStatus(undefined)
-      nav.select(0)
+      setFileName(file.name)
+      setElement('')
+      const views=new Set([...graph.nodes.values()].map(n=>n.view))
+      choose(views.has('Architecture')?'Architecture':views.has('Behaviour')?'Behaviour':'Related')
       setNotice('')
-    }
-    nav.open('start')
+    })
   }
   async function request(action:()=>Promise<void>){
     if(busy())return
@@ -27,7 +51,8 @@ export function createProject(nav:Navigation) {
     try{await action()}catch(reason){setError((reason as Error).message)}
     finally{setBusy(false)}
   }
-  return {journey,choose,status,setStatus,title,setTitle,notice,setNotice,busy,error,setError,request,inputs}
+  function closeModel(){last.clear();setModel(undefined);setElement('');setFileName('')}
+  return {closeModel,view,model,element,fileName,load,follow,choose,status,setStatus,title,setTitle,notice,setNotice,busy,error,setError,request,inputs}
 }
 
 export type Project=ReturnType<typeof createProject>
@@ -44,12 +69,11 @@ export function receive(project:Project,nav:Navigation,next:Status) {
 export async function startProject(project:Project,nav:Navigation,form:HTMLFormElement){
   const data=new FormData(form)
   const value=(key:string)=>String(data.get(key)||'').trim()
-  const code=project.journey()===1
-  const next=code
-    ? await call<Status>('startExamination',{repository:{snapshotKey:value('revision')},scope:value('scope'),intent:[value('intent')].filter(Boolean)})
-    : await call<Status>('startDesign',{problem:value('problem'),answers:[value('answers')].filter(Boolean)})
+  const next=await call<Status>('startExamination',{repository:{snapshotKey:value('revision')},scope:value('scope'),intent:[value('intent')].filter(Boolean)})
   receive(project,nav,next)
+  project.closeModel()
   project.inputs.clear()
-  project.setTitle(value(code?'scope':'problem'))
+  project.setTitle(value('scope'))
+  project.choose('Stages')
   nav.close()
 }

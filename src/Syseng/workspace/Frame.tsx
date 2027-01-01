@@ -1,30 +1,31 @@
 import {For,Show} from 'solid-js'
-import {ArrowLeft,ArrowRight,Box,ChevronsRight,ChevronLeft,ChevronRight,CodeXml,GitBranch,List,Network,Plus,RefreshCw,Search,SlidersHorizontal} from 'lucide-solid'
+import {ArrowLeft,ArrowRight,Box,ChevronsRight,ChevronLeft,ChevronRight,CodeXml,GitBranch,List,Network,FolderOpen,Layers,Route,Waypoints,RefreshCw,Search,SlidersHorizontal} from 'lucide-solid'
 import type {Navigation} from './navigation'
 import {receive,type Project} from './project'
 import type {Reviews} from './settings'
 import {call,type Status} from './workspace'
 
-export const starts = [
-    {name:'Design a system',code:'UC01',icon:Box},
-    {name:'Model from code',code:'UC14',icon:CodeXml}
-  ]
+const views=[
+  {name:'Architecture',icon:Box},{name:'Behaviour',icon:Waypoints},
+  {name:'Related',icon:Layers},{name:'Stages',icon:Route}
+] as const
 
 export function Sidebar(props:{nav:Navigation,project:Project,reviews:Reviews}){
   const {setCollapsed,open}=props.nav
-  const {choose,journey}=props.project
+  const {choose,view}=props.project
   const {mode,approvals}=props.reviews
   return <aside>
     <div class="brand"><ChevronsRight size={32} strokeWidth={3}/><span>syseng</span>
       <button class="icon collapse" aria-label="Collapse sidebar" onClick={()=>setCollapsed(true)}><ChevronLeft size={18}/></button>
     </div>
-    <h2>Workflows</h2>
-    <nav aria-label="Workflows">
-      <h3>Modelling</h3>
-      <For each={starts}>{(item,i)=>
-        <button aria-pressed={journey()===i()} onClick={()=>choose(i())}><item.icon/>{item.name}<small>{item.code}</small></button>
+    <h2>Model</h2>
+    <nav aria-label="Model navigation">
+      <h3>Views</h3>
+      <For each={views}>{item=>
+        <button aria-pressed={view()===item.name} onClick={()=>choose(item.name)}><item.icon/>{item.name==='Related'?'Linked elements':item.name}</button>
       }</For>
-      <h3>Review</h3>
+      <h3>Project</h3>
+      <button onClick={()=>open('start')}><CodeXml/>Model from code<small>UC14</small></button>
       <button onClick={()=>open('trace')}><GitBranch/>Traceability<small>UC09</small></button>
       <button onClick={()=>open('settings')}><SlidersHorizontal/>Approval points</button>
     </nav>
@@ -35,22 +36,27 @@ export function Sidebar(props:{nav:Navigation,project:Project,reviews:Reviews}){
 
 export function Header(props:{nav:Navigation,project:Project}){
   const {setCollapsed,open}=props.nav
-  const {title,journey,status,busy,request}=props.project
+  const {title,view,status,busy,request,fileName,load}=props.project
+  let input!:HTMLInputElement
   const refresh=()=>request(async()=>{
     const next=await call<Status>('readWorkspace',{designId:status()?.designId})
     receive(props.project,props.nav,next)
   })
   return <header>
     <div class="bread"><button class="icon expand" aria-label="Expand sidebar" onClick={()=>setCollapsed(false)}><ChevronRight size={18}/></button>
-      Syseng<span>/</span>Workflows
+      Syseng<span>/</span>{view()==='Related'?'Linked elements':view()}
     </div>
-    <button class="find" onClick={()=>open('search')}><Search size={19}/> Find step <kbd>{navigator.platform.includes('Mac')?'⌘':'Ctrl'} K</kbd></button>
+    <input hidden type="file" accept=".json,application/json" ref={input} onChange={e=>{
+      const file=e.currentTarget.files?.[0];e.currentTarget.value='';if(file)load(file)
+    }}/>
+    <button class="start" disabled={busy()} onClick={()=>input.click()}><FolderOpen size={18}/>Open model</button>
     <div class="heading">
-      <h1>{title()||starts[journey()].name}</h1>
-      <p>{starts[journey()].code} <span>·</span> {status()?.stageName||'New project'}</p>
+      <h1>{view()==='Stages'?title()||'Design stages':fileName().replace(/\.json$/i,'')||'Model viewer'}</h1>
+      <Show when={view()==='Stages'}><p>{status()?.stageName||'Workflow order'}</p></Show>
     </div>
-    <Show when={status()} fallback={<button class="start" onClick={()=>open('start')}><Plus size={18}/>{journey()?'Select codebase':'Start design'}</button>}>
-      <button class="start" disabled={busy()} onClick={refresh}><RefreshCw size={16}/>Refresh</button>
+    <Show when={view()==='Stages'}>
+      <button class="find" onClick={()=>open('search')}><Search size={19}/> Find step <kbd>{navigator.platform.includes('Mac')?'⌘':'Ctrl'} K</kbd></button>
+      <Show when={status()}><button class="start" disabled={busy()} onClick={refresh}><RefreshCw size={16}/>Refresh</button></Show>
     </Show>
   </header>
 }
