@@ -4,10 +4,16 @@ package revision
 const (
 	Installed = "14333fddf17fd249c97500979a5e8cf7f789878049681a92afbdaa040ca57ffa"
 	SYS14     = "b5be7612adf279ceab9cb81675a3a2aa029770e7155e8edf0dfb557cf20a3014"
+	SYS17     = "8ff41664de9653d2e9252b28bf6cb3c6d7d5adc20aee2fcac2f4448f12959d7f"
 )
 
+// SYS17 changes stakeholder documentation only, preserving the SYS14 runtime.
+func UsesSYS14Runtime(model string) bool {
+	return model == SYS14 || model == SYS17
+}
+
 func Projection(model string) string {
-	if model == SYS14 {
+	if UsesSYS14Runtime(model) {
 		return Installed
 	}
 	return model

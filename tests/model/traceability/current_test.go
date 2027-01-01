@@ -171,6 +171,9 @@ func TestChangedGuard(t *testing.T) {
 	}
 }
 func TestNoFallback(t *testing.T) {
+	if !useCurrent(revpin.SYS17, false) || useCurrent(revpin.SYS17, true) {
+		t.Fatal("wrong gate for the revised stakeholder needs")
+	}
 	if !useCurrent(revpin.SYS14, false) || useCurrent(revpin.SYS14, true) || !useCurrent(currentModel, false) || useCurrent(currentModel, true) || useCurrent(strings.Repeat("f", 64), false) || useCurrent("7a1e04544841ce7396ad565764ac488ce709daf28ef9d9e3537d6a4d2403b7fd", false) {
 		t.Fatal("wrong gate")
 	}
@@ -179,7 +182,7 @@ func TestNoFallback(t *testing.T) {
 		export: func(context.Context, settings) ([]node, error) { return []node{{"@id": "entry"}}, nil },
 		current: func(_ context.Context, s settings) (report, error) {
 			calls++
-			if s.sysml != "pinned-sysml" || s.goTool != "pinned-go" || s.revision != revpin.SYS14 {
+			if s.sysml != "pinned-sysml" || s.goTool != "pinned-go" || s.revision != revpin.SYS17 {
 				t.Fatal(s)
 			}
 			return report{}, errors.New("bad current inputs")

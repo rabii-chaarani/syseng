@@ -8,7 +8,7 @@ See the [approved brief](spec.md), [decision](approval.md) and
 
 ## Reproduction
 
-Use the tested checker revision above for this historical reproduction. The [current commands](../../../README.md#stage-7-interfaces) exercise the migrated audit.
+Use the tested checker revision above for this historical reproduction. The [current commands](../../../README.md#check-the-model) exercise the migrated audit.
 
 Run from the repository root on Linux amd64 with Python 3.12.14 and standalone
 OpenSysML 0.13.0 on PATH. The binary SHA-256 was
