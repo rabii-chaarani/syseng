@@ -149,7 +149,13 @@ func checkCurrent(data currentProjection) error {
 		h.Write([]byte(name + "\x00"))
 		h.Write(sum[:])
 	}
-	if fmt.Sprintf("%x", h.Sum(nil)) != "d56f1444aa86fc8bf2b769fadc184e2492f7f0f4f13e0207b4b85f233b95995f" {
+	inventory := "d56f1444aa86fc8bf2b769fadc184e2492f7f0f4f13e0207b4b85f233b95995f"
+	if data.Revision == revpin.ModelViewer {
+		inventory = "d6f27af85c5c7321af637559b01e6d3eb2434d438e6b3faa16b4435c3b8db7e5"
+	} else if revpin.HasWorkspaceContracts(data.Revision) {
+		inventory = "95d8a0012da3df349dc6f7875dee66267232aa3524a605e4f7218277dffbeb40"
+	}
+	if fmt.Sprintf("%x", h.Sum(nil)) != inventory {
 		return errors.New("unreviewed generated contract inventory or declarations")
 	}
 	for _, path := range []string{public, broker} {

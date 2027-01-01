@@ -2,6 +2,55 @@
 
 ## Model approval status
 
+- The engineer clarified that UC01 starts in an agent host through the
+  `syseng_design` MCP tool. The workspace visualises the existing model
+  as an architecture map and an ordered behaviour sequence, with links
+  to other model elements and configurable approval presets.
+  The [workspace interface](../model/architecture/interfaces/workspace.sysml)
+  at `6dac64c3063e` supersedes the earlier GUI start contract.
+
+- Technical review cleared the [portable workspace and qualification plan](stage-8-qualification.md#graphical-workspace-on-linux-windows-and-macos)
+  for isolated development at `8ecafaec3ff8`. The same browser client
+  targets Linux, Windows and macOS. Native qualification remains pending.
+
+- The [Stage 7 workspace messages](../model/architecture/interfaces/workspace.sysml)
+  at `5f1dba5af32e` separate workflow requests from protected changes to
+  approval settings. The [catalog](interfaces.md#graphical-workspace)
+  includes the usability checks. The generated contract comparison covers
+  the optional settings reply separately from the installed CLI contract.
+
+- The [graphical workspace](../model/architecture/agent_clients.sysml) is an
+  optional [engineer client](../model/architecture/system.sysml) on Linux,
+  Windows and macOS. The same SolidJS and SUID interface runs on all three.
+  Its review and workflow ports connect to the broker.
+  Design Control owns the decisions and Project Records serialises updates.
+  The interface audit checks both paths, including a crossed CLI endpoint.
+  The engineering decision review cleared this revision. The engineer
+  directed autonomous advancement through the remaining stages.
+
+- The [decision lifecycle](../model/behaviour/state_machines/UC01/UC01_project_decision.sysml)
+  passed technical review at `de7a7f5652b1`. Its [event traces](../tests/model/verificationcontrols/project_decision_test.go)
+  exercise both orders of a policy change and a save. When a write is
+  uncertain, Records must resolve it and apply subsequent policy changes
+  before further advancement.
+
+- Stage 5.1 technical review cleared the [project approval routes](../model/behaviour/workflows/UC01/UC01_project_review.sysml)
+  and [simulation order](../model/behaviour/workflows/UC01/UC01_completion_order.sysml)
+  at `cc63fa4e3d97`. The [OpenSysML controls](../tests/model/uc01open/project_approvals.sysml)
+  exercise the model. Product execution remains pending.
+
+- [Approval and completion cases](../model/verification/UC01_verification.sysml)
+  cover default, custom and empty selections in both journeys, including
+  independent scenario and final decisions. [Trace cases](../model/verification/UC09_verification.sysml)
+  and [examination cases](../model/verification/UC14_verification.sysml) cover
+  absent, stale and incomplete evidence. These extensions await product runs.
+
+- [Stage decisions](../model/requirements/UC01_requirements.sysml),
+  [trace navigation](../model/requirements/UC09_requirements.sysml) and
+  [read-only examination](../model/requirements/UC14_requirements.sysml)
+  require current evidence for both starting points. The engineer controls
+  the project selection. No selection removes the simulation requirement.
+
 - [New design](../model/use_cases/UC01.sysml) and [existing code](../model/use_cases/UC14.sysml)
   share one project approval selection and [inline traces](../model/use_cases/UC09.sysml).
   When the engineer changes the selection, pending offers expire and newly
