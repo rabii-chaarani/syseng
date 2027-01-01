@@ -3,7 +3,7 @@
 Revision A is the interface draft for UC01–UC15. The engineer workflows and
 review decisions use separate, authenticated logical channels over the same
 protected local broker endpoint. The engineer workflow channel serves
-engineer-originated UC01 early simulation, UC02 and UC06–UC10 calls. UC15 evaluates independently
+the graphical workspace, UC01 early simulation, UC02 and UC06–UC10 calls. UC15 evaluates independently
 observed agent attempts.
 
 ## Workflow operations
@@ -14,6 +14,9 @@ reply. The operation names are the candidate wire mapping for this draft.
 
 | Use case | Channel | Operation | Request item | Reply item | Requirements and verification |
 |---|---|---|---|---|---|
+| UC01 | GUI | `readWorkspace` | `SysengWorkspaceInterface::ReadWorkspace` | `SysengWorkspaceInterface::WorkspaceStatus` | [R-UC01-04–10](../model/requirements/UC01_requirements.sysml) · [VC-UC01-04–10](../model/verification/UC01_verification.sysml) |
+| UC14 | GUI | `startExamination` | `SysengWorkspaceInterface::StartExamination` | `SysengWorkspaceInterface::WorkspaceStatus` | [R-UC14-01–04](../model/requirements/UC14_requirements.sysml) · [VC-UC14-01–04](../model/verification/UC14_verification.sysml) |
+| UC09 | GUI | `traceModel` | `SysengWorkspaceInterface::TraceModel` | `SysengWorkspaceInterface::ModelTrace` | [R-UC09-01–02](../model/requirements/UC09_requirements.sysml) · [VC-UC09-01–02](../model/verification/UC09_verification.sysml) |
 | UC01 | MCP | `syseng_design` | `SysengUC01Interface::DesignCall` | `SysengUC01Interface::DesignReply` | [R-UC01-01–11](../model/requirements/UC01_requirements.sysml) · [VC-UC01-01–11, E2E](../model/verification/UC01_verification.sysml) |
 | UC01 | CLI | `syseng simulate-early` | `SysengUC01EarlySimulationInterface::RequestEarlySimulation` | `SysengUC01EarlySimulationInterface::EarlySimulationReply` | [R-UC01-09](../model/requirements/UC01_requirements.sysml#L152) · [VC-UC01-09](../model/verification/UC01_verification.sysml#L251) |
 | UC02 | MCP and CLI | `syseng_plan_start` and `syseng plan start` | `SysengUC02Interface::StartPlanning` | `SysengUC02Interface::PlanningReply` | [R-UC02-01–04, 06–11](../model/requirements/UC02_requirements.sysml) · [VC-UC02-01–11, 13–14](../model/verification/UC02_verification.sysml) |
@@ -25,7 +28,7 @@ reply. The operation names are the candidate wire mapping for this draft.
 | UC06 | CLI | `syseng investigate` | `SysengEngineerReviewInterfaces::InvestigateFeature` | `SysengEngineerReviewInterfaces::InvestigationReply` | [R-UC06-01–02](../model/requirements/UC06_requirements.sysml) · [VC-UC06-01–02](../model/verification/UC06_verification.sysml) |
 | UC07 | CLI | `syseng review-design` | `SysengEngineerReviewInterfaces::ReviewDesign` | `SysengEngineerReviewInterfaces::DesignReviewReply` | [R-UC07-01–02](../model/requirements/UC07_requirements.sysml) · [VC-UC07-01–02](../model/verification/UC07_verification.sysml) |
 | UC08 | CLI | `syseng exercise` | `SysengEngineerReviewInterfaces::ExerciseScenario` | `SysengEngineerReviewInterfaces::ScenarioExerciseReply` | [R-UC08-01–03](../model/requirements/UC08_requirements.sysml) · [VC-UC08-01–03](../model/verification/UC08_verification.sysml) |
-| UC09 | CLI | `syseng trace` | `SysengEngineerTraceInterfaces::TraceCorrespondences` | `SysengEngineerTraceInterfaces::CorrespondenceReply` | [R-UC09-01–02](../model/requirements/UC09_requirements.sysml) · [VC-UC09-01–02](../model/verification/UC09_verification.sysml) |
+| UC09 | CLI / GUI | `syseng trace` | `SysengEngineerTraceInterfaces::TraceCorrespondences` | `SysengEngineerTraceInterfaces::CorrespondenceReply` | [R-UC09-01–02](../model/requirements/UC09_requirements.sysml) · [VC-UC09-01–02](../model/verification/UC09_verification.sysml) |
 | UC10 | CLI | `syseng verify` | `SysengEngineerTraceInterfaces::VerifyLinkedBehaviour` | `SysengEngineerTraceInterfaces::LinkedVerificationReply` | [R-UC10-01–03](../model/requirements/UC10_requirements.sysml) · [VC-UC10-01–03](../model/verification/UC10_verification.sysml) |
 | UC11 | MCP | `syseng_select_tests` | `SysengChangeInterfaces::SelectTests` | `SysengChangeInterfaces::TestSelectionReply` | [R-UC11-01–02](../model/requirements/UC11_requirements.sysml) · [VC-UC11-01–02](../model/verification/UC11_verification.sysml) |
 | UC12 | MCP | `syseng_assess_impact` | `SysengChangeInterfaces::AssessChangeImpact` | `SysengChangeInterfaces::ChangeImpactReply` | [R-UC12-01–02](../model/requirements/UC12_requirements.sysml) · [VC-UC12-01–02](../model/verification/UC12_verification.sysml) |
@@ -155,6 +158,59 @@ Closing it leaves the saved offer available. Running the command again with
 the same qualification rechecks the offer without rerunning those simulations.
 A changed qualification requires fresh agreement. A status-only Codex call
 returns `complete` only after the final decision is durably recorded.
+
+## Graphical workspace
+
+The same SolidJS and SUID build runs on Linux, Windows and macOS.
+The Go workspace process serves packaged files on loopback. Bind each
+browser session to one project and restrict requests to the local origin.
+Pairing identifies the session. Only the authenticated engineer channel
+can authorise a change to settings or a human decision on an exact offer.
+Reject stale and foreign requests before any effect.
+
+The [workspace contract](../model/architecture/interfaces/workspace.sysml)
+uses the authenticated engineer workflow channel for scoped examination,
+status and trace queries. Only the agent host starts UC01 through
+`syseng_design` on the MCP server. The GUI visualises an existing model
+in Architecture and Behaviour. Every relationship can be followed from
+either endpoint within the selected revision. Design Control owns the design ID. Code Evidence
+examines a pinned scope read-only. The model retains supplied intent separately
+from observations. A status reply distinguishes model findings from source
+citations and gaps. A model trace returns ordered elements
+and observations. Use the UC09 correspondence call for action and function
+navigation. Identify absent implementation, stale evidence and missing
+links separately.
+
+Only the protected review channel accepts `ReadApprovalPoints` and
+`ReplaceApprovalPoints`. A successful settings reply carries
+`ReviewReceipt.settings`. Other replies omit it. A new project uses human
+approval everywhere. Autonomous mode selects Needs and Use cases. Custom
+mode requires a list of point names, including an explicit empty list for
+no approvals. Scenario agreement and Final validation are separate points.
+Reject missing or invalid selections, repeats, foreign callers and obsolete
+revisions without changing the policy. Recheck the current selection
+before settlement, retire old offers and reopen affected automatic decisions.
+No selection disables validation or simulation.
+
+### Workspace usability checks
+
+Use the same tasks on both starts. These checks apply the
+[GUI design principles in LogRocket](https://blog.logrocket.com/ux-design/essential-gui-design-principles/)
+to the workspace.
+
+| Task | Expected observation |
+|---|---|
+| Switch between a new design and a codebase | Navigation, search, approval settings and step labels retain their positions and meanings. The workspace opens the existing design and never offers a UC01 start action. |
+| Find a step and inspect its evidence | Map and list identify the same selected step and revision. Details open on demand. Dismissing them returns focus to the step. |
+| Select architecture only, then clear all points | The summary names the selected point or explicitly says that no approvals are required. Saving shows progress and the confirmed selection. A failed save preserves the previous settings and explains how to retry. |
+| Inspect a blocked simulation | The status names the affected step, distinguishes expected and observed results and gives a recovery action. The reason stays visible without hover or colour cues. |
+| Complete these tasks without a pointer | All controls have names, visible focus and a predictable tab order. A keyboard user can inspect every step and escape panels. Status changes are announced by assistive technology. |
+| Inspect the dark workspace at normal and enlarged text sizes | Body text starts at 16 px or the platform equivalent. Text and controls remain legible without clipping. Measure contrast against the actual backgrounds, including translucent selections and focus indicators, and check WCAG AA contrast. |
+
+For validation with engineers, observe these tasks without prompting.
+Record where participants hesitate, lose their place, misunderstand who
+will decide, or cannot recover. Retest the affected task after a correction.
+Report participant observations separately from automated checks.
 
 ## Engineer review and protected attempt reporting
 

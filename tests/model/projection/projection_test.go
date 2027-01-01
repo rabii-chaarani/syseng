@@ -1,6 +1,7 @@
 package main
 
 import (
+	revpin "github.com/rabii-chaarani/syseng/tests/model/internal/revision"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -71,6 +72,18 @@ func TestFinalProjection(t *testing.T) {
 		"// UC01FinalConfirmation represents Confirmation.\ntype UC01FinalConfirmation struct { Decision contractsSysengBrokerDesignControl.UC01Decision }\n"
 	if err := checkFinal(standalone, product, owners, "base", "current"); err != nil {
 		t.Fatal(err)
+	}
+	gui := strings.Replace(standalone, "SHA-256: current", "SHA-256: "+revpin.WorkspaceInterfaces, 1)
+	gui = strings.Replace(gui, "struct { Offer", "struct { Settings *ApprovalSettings `json:\"settings,omitempty\"` Offer", 1)
+	installed := strings.Replace(product, "projection SHA-256: current", "projection SHA-256: "+revpin.Installed, 1)
+	if err := checkFinal(gui, installed, owners, "base", revpin.WorkspaceInterfaces); err != nil {
+		t.Fatal(err)
+	}
+	for _, change := range [][2]string{{"Offer UC01FinalOffer", "Offer string"}, {"settings,omitempty", "settings"}, {"Settings *", "Other string Settings *"}} {
+		bad := strings.Replace(gui, change[0], change[1], 1)
+		if bad == gui || checkFinal(bad, installed, owners, "base", revpin.WorkspaceInterfaces) == nil {
+			t.Error("accepted modified receipt", change)
+		}
 	}
 	for _, name := range []string{"StandaloneDesignStatus", "DesignReply", "UC01Decision", "UC01FinalOffer", "UC01FeedbackKind", "DecideReviewOffer", "ReviewReceipt", "UC01FinalConfirmation", "Model SHA-256"} {
 		bad := strings.Replace(standalone, "// "+name, "// "+name+"Changed", 1)

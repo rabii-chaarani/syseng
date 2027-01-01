@@ -12,15 +12,20 @@ package SysengProjectServices {
                exact candidate in one transaction before publication.
 
                For a standalone design, keep the interview, selected stages,
-               exact draft bytes, revision history, validation results and
-               engineer decisions in broker-owned SQLite outside the
-               project. The agent and workers cannot directly change those
-               records or supply an engineer decision.
+               exact draft bytes, revision history, validation results,
+               versioned approval selection and decision history in broker-owned
+               SQLite outside the project. Serialise selection changes with
+               decision writes. Preserve the policy, evidence and human or
+               automatic origin of every decision. Apply changes received
+               during recovery before advancing. The agent and workers cannot
+               directly change those records or supply an engineer decision.
                Isolate each project and design. Compare the expected current
                revision and approved inputs at each update. Record a decision
-               and its stage transition atomically for the exact passing
-               offer. Reject stale results and decisions. Read back durable
-               state after interruption before allowing further work.
+               and its stage transition atomically for the exact checked
+               attempt and current policy revision. Human decisions also
+               require the matching protected offer. Reject stale results
+               and decisions. Read back durable state after interruption
+               before allowing further work.
 
                Project Records retains the verified active UC01 edit-rule
                enrollment and scoped policy from protected deployment

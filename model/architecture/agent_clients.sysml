@@ -34,4 +34,22 @@ package SysengHostArchitecture {
         port broker : ~EngineerReviewPort;
         port workflows : ~EngineerWorkflowPort;
     }
+
+    part def EngineerWorkspace {
+        doc /* The same SolidJS and SUID client runs in the system browser
+               on Linux, Windows and macOS. A local Go process serves the
+               packaged assets on loopback and mediates broker calls. A
+               paired session is bound to one project. The broker checks
+               engineer authority independently of browser pairing.
+               The agent host initiates UC01 through the Syseng MCP server.
+               The graphical client displays architecture and behaviour
+               for an existing model with linked elements in both views.
+               It presents approval presets, revision history, evidence and simulation
+               results. It sends project approval selections and exact
+               review decisions over the authenticated review channel.
+               Workflow requests use the gateway. The workspace cannot
+               issue agent calls or write project records directly. */
+        port reviews : ~EngineerReviewPort;
+        port workflows : ~EngineerWorkflowPort;
+    }
 }
