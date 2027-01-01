@@ -13,12 +13,12 @@ decisions and verification cases.
   a selected revision and scope without changing the source. It distinguishes
   observed behaviour from the engineer’s intent.
 
-Use the graphical workspace to inspect an existing model. Switch between
-Architecture and Behaviour to follow connections from components and
-interfaces to workflows and state machines. In **Approval points**, choose
-**Human approval** for every decision or **Autonomous** for stakeholder
-needs and use cases. Customise either preset or clear every point.
-Validation and simulation still apply.
+The planned graphical workspace will show an existing model in Architecture
+and Behaviour views. Engineers will be able to follow links from components
+and interfaces to workflows and state machines. **Human approval** will
+select every decision by default. **Autonomous** will select stakeholder
+needs and use cases. Both presets will allow custom selections, including
+none. Validation and simulation will still apply.
 
 Both workflows use [traceability (UC09)](model/use_cases/UC09.sysml) to
 follow a model action to its implementation or a function back to the model.
