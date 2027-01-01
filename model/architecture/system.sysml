@@ -13,6 +13,10 @@ package SysengSystem {
         part codexAdapter : McpAdapter;
         part claudeCodeAdapter : McpAdapter;
         part engineerCli : EngineerCli;
+        part workspace : EngineerWorkspace[0..1] {
+            doc /* Available in the ordinary macOS profile when enabled.
+                   CLI-only deployments omit the graphical client. */
+        }
         part broker : LocalBroker;
 
         connection codexMcp connect codexProfile.mcp to codexAdapter.client;
@@ -23,5 +27,7 @@ package SysengSystem {
         connection claudeCodeObservation connect claudeCodeProfile.observation to broker.claudeCodeObservations;
         connection engineerReview connect engineerCli.broker to broker.engineerDecisions;
         connection engineerWorkflow connect engineerCli.workflows to broker.engineerWorkflows;
+        connection workspaceReview connect workspace.reviews to broker.engineerDecisions;
+        connection workspaceWorkflow connect workspace.workflows to broker.engineerWorkflows;
     }
 }

@@ -87,9 +87,12 @@ package SysengDesktopDeployment {
                local session without a registered model, managed daemon or
                protection enrollment. The broker authenticates the engineer
                through a separate human-controlled process on the engineer
-               channel. Show the exact draft and validation result and
-               require deliberate human approval or withholding. The agent
-               cannot decide. Missing reviewer identity blocks the decision.
+               channel. The graphical workspace uses this engineer role.
+               Show the exact draft and validation result. At selected
+               points require deliberate approval or withholding. Missing
+               reviewer identity blocks a human decision or settings change.
+               Only the broker can record an automatic decision under the
+               current selection. The agent cannot decide.
                Managed first-use initialization is for existing-model edits.
                The ordinary profile does not initialize managed edits. */
         attribute :>> buildTarget = "darwin/arm64";

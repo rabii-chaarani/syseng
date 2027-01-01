@@ -2,6 +2,14 @@
 
 ## Model approval status
 
+- The [graphical workspace](../model/architecture/agent_clients.sysml) is an
+  optional macOS engineer client in the [Stage 6 draft](../model/architecture/system.sysml)
+  at `d0e8ad767e42`. Its review and workflow ports connect to the broker.
+  Design Control owns the decisions and Project Records serialises updates.
+  The interface audit checks both paths, including a crossed CLI endpoint.
+  The engineering decision review cleared this revision. The engineer
+  directed autonomous advancement through the remaining stages.
+
 - The [decision lifecycle](../model/behaviour/state_machines/UC01/UC01_project_decision.sysml)
   passed technical review at `de7a7f5652b1`. Its [event traces](../tests/model/verificationcontrols/project_decision_test.go)
   exercise both orders of a policy change and a save. When a write is

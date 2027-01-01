@@ -28,6 +28,7 @@ const (
 	nativePrefix = "SysengUC08NativeExecutionInterface::"
 	nativePort   = nativePrefix + "NativeScenarioExecutionPort"
 	cliOwner     = "SysengHostArchitecture::EngineerCli"
+	guiOwner     = "SysengHostArchitecture::EngineerWorkspace"
 	contracts    = "SysengWorkflowContracts::"
 )
 
@@ -51,6 +52,8 @@ var delegated = stringSet(
 
 var outerPaths = map[string]map[string][2]string{
 	systemOwner: {
+		"workspaceReview":       {"workspace.reviews", "broker.engineerDecisions"},
+		"workspaceWorkflow":     {"workspace.workflows", "broker.engineerWorkflows"},
 		"codexMcp":              {"codexProfile.mcp", "codexAdapter.client"},
 		"claudeCodeMcp":         {"claudeCodeProfile.mcp", "claudeCodeAdapter.client"},
 		"codexDispatch":         {"codexAdapter.broker", "broker.codexTools"},
@@ -502,10 +505,12 @@ func checkConnections(g modelGraph) (int, error) {
 	if _, ok := routes[adapterOwner+"::nativeExecution"]; !ok {
 		return 0, errors.New("native execution connection is missing")
 	}
-	if len(routes) != 24 {
-		return 0, fmt.Errorf("got %d connections, want 24", len(routes))
+	if len(routes) != 26 {
+		return 0, fmt.Errorf("got %d connections, want 26", len(routes))
 	}
-	if routes[systemOwner+"::engineerReview"] != [2]string{cliOwner + "::broker", brokerOwner + "::engineerDecisions"} ||
+	if routes[systemOwner+"::workspaceReview"] != [2]string{guiOwner + "::reviews", brokerOwner + "::engineerDecisions"} ||
+		routes[systemOwner+"::workspaceWorkflow"] != [2]string{guiOwner + "::workflows", brokerOwner + "::engineerWorkflows"} ||
+		routes[systemOwner+"::engineerReview"] != [2]string{cliOwner + "::broker", brokerOwner + "::engineerDecisions"} ||
 		routes[systemOwner+"::engineerWorkflow"] != [2]string{cliOwner + "::workflows", brokerOwner + "::engineerWorkflows"} ||
 		routes[brokerOwner+"::engineerRequests"] != [2]string{brokerOwner + "::engineerWorkflows", "SysengOperationGateway::OperationGateway::engineerWork"} {
 		return 0, errors.New("engineer workflow routes do not match the catalog")
@@ -1013,8 +1018,8 @@ func TestCheckConnectionsCompleteTopology(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if count != 24 {
-		t.Fatalf("got %d typed connections, want 24", count)
+	if count != 26 {
+		t.Fatalf("got %d typed connections, want 26", count)
 	}
 }
 
@@ -1086,6 +1091,24 @@ func TestCheckConnectionsRejectsPeerPathCrossing(t *testing.T) {
 				t.Fatal("cross-host peer link was accepted")
 			}
 		})
+	}
+}
+
+func TestCheckConnectionsRejectsCrossedGui(t *testing.T) {
+	g := cloneGraph(modelGraphCache(t))
+	gui, err := graphNodeNamed(g, systemOwner+"::workspaceReview")
+	if err != nil {
+		t.Fatal(err)
+	}
+	cli, err := graphNodeNamed(g, systemOwner+"::engineerReview")
+	if err != nil {
+		t.Fatal(err)
+	}
+	crossed := cloneNode(gui)
+	crossed["source"] = cli["source"]
+	g.byID[stringField(gui, "@id")] = crossed
+	if _, err := checkConnections(g); err == nil {
+		t.Fatal("accepted the CLI endpoint in place of the graphical workspace")
 	}
 }
 
