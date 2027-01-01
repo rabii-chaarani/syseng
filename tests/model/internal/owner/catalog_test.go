@@ -250,3 +250,21 @@ func TestQualifiedOwnerCredit(t *testing.T) {
 		t.Fatal(err)
 	}
 }
+
+func TestReviewerPinTracksModel(t *testing.T) {
+	const legacy = "5e60d86dcbd2660129599812f3340d1b7d6487ece9dcc750f480b4ab15a010c2"
+	const workspace = "478f6e43a64be1ebc1ac12fabacd0a35314df82c5084ed1f2e0b31a3c5e9baa5"
+	for model, want := range map[string]string{revpin.SYS14: legacy, revpin.EnrolledViewer: legacy, revpin.ExaminationViewer: workspace} {
+		if reviewerPin(model) != want {
+			t.Fatalf("unexpected reviewer for %s", model)
+		}
+	}
+	root, _ := fixture(t)
+	const path = "src/Syseng/engineerCli/standalone_review_darwin_arm64.m"
+	if _, err := pinned(root, path, reviewerPin(revpin.ExaminationViewer)); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := pinned(root, path, reviewerPin(revpin.EnrolledViewer)); err == nil {
+		t.Fatal("accepted current reviewer with legacy model")
+	}
+}
