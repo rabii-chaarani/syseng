@@ -11,7 +11,8 @@ package SysengUC14Requirements {
                The result shall identify the examined revision or snapshot
                and give a source reference for each evidence item. Each
                claim reported as established shall be supported by the
-               cited sources in the examined version and scope. */
+               cited sources in the examined version and scope. Examination
+               shall leave the repository unchanged. */
         subject system : Syseng;
 
         in attribute requestedSnapshotAndScopeResolved : Boolean {
@@ -114,7 +115,13 @@ package SysengUC14Requirements {
                verdict, Syseng shall report an incomplete status and the
                blocker, including any applicable findings already produced.
                The status describes the SysML v2 model checks on the
-               submitted draft. */
+               submitted draft. Syseng shall retain the examined revision,
+               citations and gaps with that model. It shall distinguish
+               supplied intent from inferred behaviour and report unknowns.
+               At selected needs and use-case reviews it shall request
+               confirmation of intent. It shall apply the same selection, checks,
+               simulation and final validation as for a new design. A model
+               verdict shall not count as evidence of implementation behaviour. */
         subject system : Syseng;
 
         in attribute draftSubmittedForValidation : Boolean;

@@ -63,7 +63,16 @@ package SysengUC01 {
                The workspace shows expected and observed results. When final
                approval is selected the engineer decides acceptance after
                simulation. Otherwise Syseng assesses the design and results
-               and records an automatic final verdict. */
+               and records an automatic final verdict.
+
+               The engineer sees Workflow order and Model workflow state
+               machine under Behaviour. The agent can begin the second only
+               after the first has a current acceptance. After final validation
+               the engineer can continue to Planning Implementation and
+               Implementation. Syseng uses UC02 on the validated revision.
+               The agent follows the saved plan within project permissions
+               and supplies tested changes. Stale validation or a stale plan
+               blocks dependent work until refreshed. */
 
         subject system : Syseng;
         actor engineer : HumanEngineer;

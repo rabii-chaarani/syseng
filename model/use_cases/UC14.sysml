@@ -41,7 +41,9 @@ package SysengUC14 {
                the UC01 stage decisions, revalidation, simulation and final
                validation for the selected approval points. Unresolved evidence
                remains visible and blocks any check that depends on it.
-               Simulation results do not establish implementation behaviour. */
+               Simulation results do not establish implementation behaviour.
+               The same optional planning and implementation steps follow
+               final validation. Examination never authorises source edits. */
         subject system : Syseng;
         actor engineer : HumanEngineer;
         actor agent : AIAgent;

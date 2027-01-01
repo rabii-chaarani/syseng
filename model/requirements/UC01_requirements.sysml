@@ -10,8 +10,9 @@ package SysengUC01Requirements {
     private import ControlFunctions::*;
 
     requirement <'R-UC01-01'> startFromAProblemStatement {
-        doc /* When the engineer provides a problem to solve, syseng shall
-               start the needs interview. A new design shall require neither
+        doc /* The agent host shall start the needs interview through the
+               syseng_design MCP tool when the engineer supplies a problem.
+               The graphical workspace shall not initiate a design. A new design shall require neither
                an existing model nor a model protection policy. */
         subject system : Syseng;
     }
@@ -30,16 +31,40 @@ package SysengUC01Requirements {
     }
 
     requirement <'R-UC01-03'> buildLaterDraftsFromApprovedDecisions {
-        doc /* At each later stage, syseng shall use the approved model and
-               ask focused questions about unresolved decisions. The engineer
+        doc /* At each later stage, Syseng shall use the current accepted
+               model and resolve choices within the authorised scope. It
+               shall identify missing information and ask focused questions
+               when a choice cannot be resolved. The engineer
                may request a dedicated interview or provide supporting
                material. */
         subject system : Syseng;
     }
 
     requirement <'R-UC01-04'> guideTheStageSequence {
-        doc /* Syseng shall guide the engineer through the following default
-               sequence. The engineer may set a project-specific order.
+        doc /* Syseng shall display the model from either workflow in one
+               graphical workspace. Both shall default to human
+               approval and offer autonomous mode. The workspace shall show
+               the current stage, revision, approval points, pending decisions
+               and findings. Human approval shall initially select all stages,
+               scenario agreement and final acceptance. Autonomous mode shall
+               initially select needs and use cases. Only the authenticated
+               engineer may change the project selection. Both presets shall
+               allow any subset, including an explicitly empty selection.
+               Missing or invalid settings shall never imply no approvals.
+               The engineer may set a project-specific order that preserves
+               the selected reviews and final validation. The graphical
+               workspace shall display twelve design steps. Behaviour
+               groups 5.1 Workflow order and 5.2 Model workflow state
+               machine. Each is independently selectable for approval.
+               Step 5.2 requires current acceptance of 5.1. Scenario
+               agreement is a separate decision within final validation.
+
+               After validation, Planning Implementation shall use UC02
+               for the exact validated revision. Implementation requires
+               a current saved plan, an authorised target revision and
+               passing tests before completion. Approval selection shall
+               never grant write access. The standalone CLI pilot retains
+               its existing default groups.
 
                1. Needs
                2. Use cases
@@ -51,7 +76,8 @@ package SysengUC01Requirements {
     }
 
     requirement <'R-UC01-05'> validateBeforeRequestingStageApproval {
-        doc /* Before requesting stage approval, syseng shall run the
+        doc /* Before requesting approval or advancing automatically, Syseng
+               shall block on failed, incomplete or stale checks and run the
                applicable checks on the draft. For component architecture in
                scope, these checks shall detect circular component dependencies
                and components missing a required API. If a check fails, syseng
@@ -135,9 +161,14 @@ package SysengUC01Requirements {
     }
 
     requirement <'R-UC01-06'> bindApprovalToTheReviewedDraft {
-        doc /* Syseng shall advance only after the engineer approves the exact
-               draft. Any revision to an approved draft requires fresh
-               approval. */
+        doc /* At each selected point Syseng shall require the authenticated
+               engineer's decision on the exact checked revision. At all
+               other points it shall decide automatically within authorised
+               scope after all applicable checks pass. Before recording a
+               decision Syseng shall recheck the project selection, revision
+               and inputs. It shall retain these with the decision and its
+               human or automatic origin. A revised draft requires a fresh
+               decision. */
         subject system : Syseng;
     }
 
@@ -151,20 +182,34 @@ package SysengUC01Requirements {
 
     requirement <'R-UC01-08'> reassessDependentStages {
         doc /* When an earlier approved draft changes, syseng shall identify
-               the affected later stages, revalidate them and request fresh
-               approval for those stages. */
+               affected later stages, invalidate their stale decisions and
+               evidence, revalidate them and repeat their applicable decisions.
+               A change outside authorised scope shall block advancement.
+               A new approval selection shall retire pending offers and
+               reopen automatic decisions now requiring human review and
+               their affected dependants. Syseng shall preserve unrelated
+               decisions and the original decision history. */
         subject system : Syseng;
     }
 
     requirement <'R-UC01-09'> simulateAtFinalValidationOrOnRequest {
-        doc /* Syseng shall run the agreed simulations during final validation
+        doc /* Syseng shall run the selected simulations during final validation
                once the full model is assembled. Syseng shall also run a
                simulation earlier when the engineer requests one.
 
-               The following obligations apply only to standalone designs.
+               In both modes Syseng shall require at least one scenario.
+               Each scenario, its inputs and independently specified expected
+               behaviour shall be fixed for the current assembly before
+               execution. Syseng shall show the expected and observed results.
+               Missing evidence, changed terms or assembly, an incomplete run
+               or an unexpected result shall block completion until resolved.
 
-               Once the engineer has approved every ordinary stage in the
-               design’s schedule, Syseng shall tell the engineer when no
+               When scenario approval is unselected Syseng shall select
+               scenarios within scope and record their terms automatically.
+               Otherwise the following protected review applies.
+
+               Once all ordinary stage decisions are current, Syseng shall
+               tell the engineer when no
                scenario is selected or which selected scenarios lack current
                agreement. Syseng shall let the agent see whether agreement is
                outstanding. The agent shall have no authority to select or
@@ -194,9 +239,7 @@ package SysengUC01Requirements {
 
                Syseng shall block final validation until at least one scenario
                is selected and every selected scenario has current agreement.
-               Scenario agreement shall not grant final acceptance. Syseng
-               shall require a separate engineer decision after the agreed
-               simulations run. */
+               Scenario agreement shall not grant final acceptance. */
         subject system : Syseng;
     }
 
@@ -204,15 +247,18 @@ package SysengUC01Requirements {
         doc /* Syseng shall report completion only when all of these conditions
                are met.
 
-               - All five model parts are present and approved.
+               - All five model parts are present with current decisions
+                 under the selected mode.
                - The full set of model checks passes.
                - Every approved need traces to requirements, and each
                  requirement has a verification case with an expected result.
-               - The engineer has reviewed the architecture and interfaces
-                 against the requirements and constraints.
-               - The engineer has confirmed that the agreed simulations show
-                 the expected behaviour and that the model is the simplest
-                 one that captures it. */
+               - The architecture and interfaces have been assessed against
+                 requirements and constraints, all selected simulations show
+                 the expected behaviour and the design has been assessed
+                 for simplicity. When final approval is selected the engineer
+                 shall confirm these findings and accept the exact assembly
+                 after simulation. Otherwise Syseng shall record an automatic
+                 verdict. This choice is independent of scenario agreement. */
         subject system : Syseng;
     }
 

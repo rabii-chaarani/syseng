@@ -17,7 +17,18 @@ package SysengUC09Verification {
                g, plus nearby and same-name distractors. Submit f and a
                separately with `syseng trace`. Compare the full counterpart
                sets and each supporting link and capture the scope and resolved
-               selection for each response. */
+               selection for each response.
+
+               Open the same revision in Architecture and Behaviour. Follow
+               a part to its ports and an exhibited state machine. Traverse
+               a transition and return to its owning component. Compare
+               incoming and outgoing links to the source model. Include
+               duplicate display names and a missing target.
+               In both journeys follow a known need through use cases,
+               requirements, design and verification to a simulation result.
+               Check the model revision and independently navigate between an
+               action and its implementing functions in both directions. Code
+               and test citations must identify the selected source revision. */
         subject system : Syseng;
 
         objective {
@@ -41,7 +52,12 @@ package SysengUC09Verification {
                `syseng trace`. Record clarification, gap, scope indicators and
                counterpart fields. The expected gap has an outside indication
                only for `outside`, and no counterpart from the previous
-               response carries forward. */
+               response carries forward.
+
+               Compare a new design without code, an implemented action
+               missing a link and a link from a different revision. Require
+               distinct explanations and no established correspondence in all
+               three cases. */
         subject system : Syseng;
 
         objective {
