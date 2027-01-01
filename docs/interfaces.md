@@ -14,7 +14,6 @@ reply. The operation names are the candidate wire mapping for this draft.
 
 | Use case | Channel | Operation | Request item | Reply item | Requirements and verification |
 |---|---|---|---|---|---|
-| UC01 | GUI | `startDesign` | `SysengWorkspaceInterface::StartDesign` | `SysengWorkspaceInterface::WorkspaceStatus` | [R-UC01-01–04](../model/requirements/UC01_requirements.sysml) · [VC-UC01-01–04](../model/verification/UC01_verification.sysml) |
 | UC01 | GUI | `readWorkspace` | `SysengWorkspaceInterface::ReadWorkspace` | `SysengWorkspaceInterface::WorkspaceStatus` | [R-UC01-04–10](../model/requirements/UC01_requirements.sysml) · [VC-UC01-04–10](../model/verification/UC01_verification.sysml) |
 | UC14 | GUI | `startExamination` | `SysengWorkspaceInterface::StartExamination` | `SysengWorkspaceInterface::WorkspaceStatus` | [R-UC14-01–04](../model/requirements/UC14_requirements.sysml) · [VC-UC14-01–04](../model/verification/UC14_verification.sysml) |
 | UC09 | GUI | `traceModel` | `SysengWorkspaceInterface::TraceModel` | `SysengWorkspaceInterface::ModelTrace` | [R-UC09-01–02](../model/requirements/UC09_requirements.sysml) · [VC-UC09-01–02](../model/verification/UC09_verification.sysml) |
@@ -170,8 +169,11 @@ can authorise a change to settings or a human decision on an exact offer.
 Reject stale and foreign requests before any effect.
 
 The [workspace contract](../model/architecture/interfaces/workspace.sysml)
-uses the authenticated engineer workflow channel for both starts and for
-status and trace queries. Design Control owns the design ID. Code Evidence
+uses the authenticated engineer workflow channel for scoped examination,
+status and trace queries. Only the agent host starts UC01 through
+`syseng_design` on the MCP server. The GUI visualises an existing model
+in Architecture and Behaviour. Every relationship can be followed from
+either endpoint within the selected revision. Design Control owns the design ID. Code Evidence
 examines a pinned scope read-only. The model retains supplied intent separately
 from observations. A status reply distinguishes model findings from source
 citations and gaps. A model trace returns ordered elements
@@ -198,7 +200,7 @@ to the workspace.
 
 | Task | Expected observation |
 |---|---|
-| Switch between a new design and a codebase | Navigation, search, approval settings and step labels retain their positions and meanings. The workspace offers only these two starts and trace navigation. |
+| Switch between a new design and a codebase | Navigation, search, approval settings and step labels retain their positions and meanings. The workspace opens the existing design and never offers a UC01 start action. |
 | Find a step and inspect its evidence | Map and list identify the same selected step and revision. Details open on demand. Dismissing them returns focus to the step. |
 | Select architecture only, then clear all points | The summary names the selected point or explicitly says that no approvals are required. Saving shows progress and the confirmed selection. A failed save preserves the previous settings and explains how to retry. |
 | Inspect a blocked simulation | The status names the affected step, distinguishes expected and observed results and gives a recovery action. The reason stays visible without hover or colour cues. |

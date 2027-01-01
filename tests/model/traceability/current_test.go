@@ -171,7 +171,7 @@ func TestChangedGuard(t *testing.T) {
 	}
 }
 func TestNoFallback(t *testing.T) {
-	for _, revision := range []string{revpin.SYS17, revpin.SharedUseCases, revpin.SharedRequirements, revpin.SharedCases, revpin.ReviewRouting, revpin.DecisionLifecycle, revpin.WorkspaceArchitecture, revpin.WorkspaceInterfaces, revpin.PortableWorkspace, revpin.WorkspaceOrder} {
+	for _, revision := range []string{revpin.SYS17, revpin.SharedUseCases, revpin.SharedRequirements, revpin.SharedCases, revpin.ReviewRouting, revpin.DecisionLifecycle, revpin.WorkspaceArchitecture, revpin.WorkspaceInterfaces, revpin.PortableWorkspace, revpin.WorkspaceOrder, revpin.MCPUseCases, revpin.ModelViewer} {
 		if !useCurrent(revision, false) || useCurrent(revision, true) {
 			t.Fatal("wrong gate for", revision)
 		}
@@ -184,7 +184,7 @@ func TestNoFallback(t *testing.T) {
 		export: func(context.Context, settings) ([]node, error) { return []node{{"@id": "entry"}}, nil },
 		current: func(_ context.Context, s settings) (report, error) {
 			calls++
-			if s.sysml != "pinned-sysml" || s.goTool != "pinned-go" || s.revision != revpin.WorkspaceOrder {
+			if s.sysml != "pinned-sysml" || s.goTool != "pinned-go" || s.revision != revpin.ModelViewer {
 				t.Fatal(s)
 			}
 			return report{}, errors.New("bad current inputs")

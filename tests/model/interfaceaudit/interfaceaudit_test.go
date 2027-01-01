@@ -785,7 +785,6 @@ func checkCatalog(g modelGraph, root string) error {
 		uc                        int
 		channel, operation, reply string
 	}{
-		workspace + "StartDesign":                             {1, "GUI", "startDesign", workspace + "WorkspaceStatus"},
 		workspace + "StartExamination":                        {14, "GUI", "startExamination", workspace + "WorkspaceStatus"},
 		workspace + "ReadWorkspace":                           {1, "GUI", "readWorkspace", workspace + "WorkspaceStatus"},
 		workspace + "TraceModel":                              {9, "GUI", "traceModel", workspace + "ModelTrace"},
@@ -1067,7 +1066,7 @@ func TestWorkspaceCatalogRejectsChangedRoute(t *testing.T) {
 	if err := os.Mkdir(filepath.Join(root, "docs"), 0700); err != nil {
 		t.Fatal(err)
 	}
-	for _, change := range [][2]string{{"GUI | `startDesign`", "CLI / GUI | `startDesign`"}, {"GUI | `startExamination`", "MCP | `startExamination`"}, {"GUI | `traceModel`", "GUI | `readWorkspace`"}, {"CLI / GUI | `syseng trace`", "GUI | `syseng trace`"}} {
+	for _, change := range [][2]string{{"MCP | `syseng_design`", "GUI | `startDesign`"}, {"GUI | `startExamination`", "MCP | `startExamination`"}, {"GUI | `traceModel`", "GUI | `readWorkspace`"}, {"CLI / GUI | `syseng trace`", "GUI | `syseng trace`"}} {
 		altered := strings.Replace(string(text), change[0], change[1], 1)
 		if altered == string(text) {
 			t.Fatal("missing source row", change[0])

@@ -19,6 +19,11 @@ package SysengUC09Verification {
                sets and each supporting link and capture the scope and resolved
                selection for each response.
 
+               Open the same revision in Architecture and Behaviour. Follow
+               a part to its ports and an exhibited state machine. Traverse
+               a transition and return to its owning component. Compare
+               incoming and outgoing links to the source model. Include
+               duplicate display names and a missing target.
                In both journeys follow a known need through use cases,
                requirements, design and verification to a simulation result.
                Check the model revision and independently navigate between an

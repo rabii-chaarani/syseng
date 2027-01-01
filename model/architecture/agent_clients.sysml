@@ -41,9 +41,10 @@ package SysengHostArchitecture {
                packaged assets on loopback and mediates broker calls. A
                paired session is bound to one project. The broker checks
                engineer authority independently of browser pairing.
-               The graphical engineer client offers new design and model
-               from code with inline trace navigation. It presents the
-               workflow map, revision history, evidence and simulation
+               The agent host initiates UC01 through the Syseng MCP server.
+               The graphical client displays architecture and behaviour
+               for an existing model with linked elements in both views.
+               It presents approval presets, revision history, evidence and simulation
                results. It sends project approval selections and exact
                review decisions over the authenticated review channel.
                Workflow requests use the gateway. The workspace cannot

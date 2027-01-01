@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"github.com/rabii-chaarani/syseng/tests/model/internal/provider"
+	revpin "github.com/rabii-chaarani/syseng/tests/model/internal/revision"
 	"os"
 	"path/filepath"
 	"slices"
@@ -155,7 +156,7 @@ func TestUniqueActionIdentity(t *testing.T) {
 
 func TestReviewedSelection(t *testing.T) {
 	root, c := fixture(t)
-	if digest, err := reviewedBuild(root); err != nil || digest != sys14Build {
+	if digest, err := reviewedBuild(root); err != nil || digest != viewerBuild {
 		t.Fatal(digest, err)
 	}
 	result, err := c.qualified(map[string]Proof{"SysengUC12ChangeEvidence::AssessChangeImpactWithEvidence": {Model: "only", Test: "TestMilestone5UC12OwnerStagesPartialWhenOnlyChangeEvidenceIsMissing"}})
@@ -170,6 +171,12 @@ func TestReviewedSelection(t *testing.T) {
 		t.Fatal("executed unreviewed build")
 		return "", nil
 	}}
+	for model, source := range map[string]string{revpin.WorkspaceOrder: viewerBuild, revpin.ModelViewer: sys14Build} {
+		r.Revision = model
+		if _, _, err := c.execute(t.Context(), r, source); err == nil || !strings.Contains(err.Error(), "Unreviewed UC12") {
+			t.Fatal("mismatched model and build accepted", model, source)
+		}
+	}
 	if _, _, err := c.execute(t.Context(), r, "unreviewed"); err == nil || !strings.Contains(err.Error(), "Unreviewed UC12") {
 		t.Fatal(err)
 	}

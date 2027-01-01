@@ -113,7 +113,10 @@ package SysengUC01Verification {
                selected sequences, then submit a reordered step as the refusal
                control.
 
-               Start each journey in the graphical workspace. Check the human
+               Start UC01 from the agent host through syseng_design on the
+               MCP server. Reject a GUI request to initiate a design. Open
+               the resulting model and repeat the following checks with a
+               model from a scoped UC14 examination. Check the human
                default, then choose autonomous mode. Compare the displayed
                mode, stage, revision, pending decisions and findings with the
                recorded run at each transition. Change each preset to select

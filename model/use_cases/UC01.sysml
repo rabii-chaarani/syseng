@@ -5,16 +5,18 @@ package SysengUC01 {
     private import SysengNeeds::ValidateTheModelAutomatically;
 
     use case def <UC01> DesignANewSystem {
-        doc /* The engineer opens the graphical workspace, checks the project
-               approval points and gives the AI agent a problem to solve.
-               The agent interviews the engineer
-               and drafts needs from the answers. The engineer can supply
-               additional material or request a dedicated interview.
+        doc /* The engineer gives an AI agent a problem in the agent host.
+               The host calls syseng_design through the Syseng MCP server.
+               The agent interviews the engineer there and drafts needs from
+               the answers. The graphical workspace opens an existing model
+               for visualisation and review. It cannot initiate UC01.
+               The engineer can provide supporting material in the host.
 
-               The engineer can start from human approval (all points)
-               or autonomous mode (needs and use cases), change individual
-               stages, select scenario agreement and final acceptance
-               independently or explicitly clear all approval points.
+               In the workspace the engineer can select either approval
+               preset. Human approval selects all points by default.
+               Autonomous selects needs and use cases. The engineer can
+               customise either preset, select scenario agreement and final
+               acceptance independently, or clear all approval points.
                The agent builds each later draft on the accepted model.
                Syseng checks the exact draft before advancing. Failed,
                incomplete or stale checks block advancement and show the

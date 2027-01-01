@@ -4,7 +4,13 @@ package SysengUC09 {
     private import SysengNeeds::TraceFunctionsToTheModel;
 
     use case def <UC09> TraceAFunctionOrModelAction {
-        doc /* In the UC01 or UC14 workspace, the engineer can follow a need
+        doc /* The engineer opens a model from UC01 or UC14 in the workspace.
+               The Architecture view shows components, ports, interfaces and
+               connections. The Behaviour view shows workflows and state
+               machines. Selecting an element reveals its relationships in
+               either direction, including the corresponding elements in the
+               other view. Following a link keeps the same model revision.
+               Missing links remain visible. The engineer can follow a need
                through use cases, requirements, design and verification to
                observed results. Where code exists, the engineer selects
                an implementation function or a model

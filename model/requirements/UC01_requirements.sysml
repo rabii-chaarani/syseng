@@ -10,8 +10,9 @@ package SysengUC01Requirements {
     private import ControlFunctions::*;
 
     requirement <'R-UC01-01'> startFromAProblemStatement {
-        doc /* When the engineer provides a problem to solve, syseng shall
-               start the needs interview. A new design shall require neither
+        doc /* The agent host shall start the needs interview through the
+               syseng_design MCP tool when the engineer supplies a problem.
+               The graphical workspace shall not initiate a design. A new design shall require neither
                an existing model nor a model protection policy. */
         subject system : Syseng;
     }
@@ -40,8 +41,8 @@ package SysengUC01Requirements {
     }
 
     requirement <'R-UC01-04'> guideTheStageSequence {
-        doc /* Syseng shall offer new design and existing codebase modelling
-               in one graphical workspace. Both shall default to human
+        doc /* Syseng shall display the model from either workflow in one
+               graphical workspace. Both shall default to human
                approval and offer autonomous mode. The workspace shall show
                the current stage, revision, approval points, pending decisions
                and findings. Human approval shall initially select all stages,

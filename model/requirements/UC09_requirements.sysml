@@ -4,7 +4,12 @@ package SysengUC09Requirements {
     private import SysengUC09::TraceAFunctionOrModelAction;
 
     requirement <'R-UC09-01'> returnEstablishedFunctionActionCorrespondences {
-        doc /* In both modelling tasks the graphical workspace shall let
+        doc /* The graphical workspace shall show architecture (parts, ports,
+               connections and interfaces) and behaviour (workflows, actions,
+               states and transitions) for the same revision. The engineer
+               shall be able to select an element, inspect all its incoming
+               and outgoing model links and follow them across views. Show
+               unresolved targets explicitly. In both tasks the workspace shall let
                the engineer follow needs through use cases, requirements,
                design and verification cases to observed results. It shall
                identify the model revision and distinguish simulation results

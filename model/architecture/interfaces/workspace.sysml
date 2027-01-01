@@ -7,13 +7,6 @@ package SysengWorkspaceInterface {
     private import SysengUC01Drafts::UC01RevisionBinding;
     private import SysengUC01Drafts::UC01Outcome;
 
-    item def StartDesign :> EngineerCall {
-        doc /* Start UC01 in the authenticated project. The agent uses the
-               problem and supplied answers for the needs interview. */
-        attribute problem : String;
-        attribute answers : String[*] ordered;
-    }
-
     item def StartExamination :> EngineerCall {
         doc /* Start UC14 with a read-only source selection. The gateway
                resolves the snapshot before Code Evidence examines it.
@@ -99,7 +92,7 @@ package SysengWorkspaceInterface {
         item selection : ApprovalSelection;
     }
 
-    dependency workflowChannel from StartDesign, StartExamination, ReadWorkspace, TraceModel
+    dependency workflowChannel from StartExamination, ReadWorkspace, TraceModel
         to SysengClientPorts::EngineerWorkflowPort;
     dependency reviewChannel from ReadApprovalPoints, ReplaceApprovalPoints
         to SysengUC01ReviewInterface::EngineerReviewPort;
