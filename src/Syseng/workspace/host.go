@@ -18,6 +18,9 @@ import (
 
 // Project binds the tab to operations supplied by the trusted launcher.
 type Project struct {
+	SnapshotID      string
+	Scope           string
+	Examine         func(context.Context, api.EngineerCall) (api.WorkspaceStatus, error)
 	DesignID        string
 	ReadDesign      func(context.Context, api.ReadWorkspace) (api.WorkspaceStatus, error)
 	ReadSettings    ReadSettings
@@ -43,6 +46,8 @@ func Open(origin string, assets fs.FS, project Project) (http.Handler, string, e
 	mux.HandleFunc("POST /api/replaceApprovalPoints", p.replace(project))
 	projection := p.projections()
 	mux.HandleFunc("POST /api/readWorkspace", projection(p.readDesign(project)))
+	mux.HandleFunc("POST /api/startExamination", p.examination(project, true))
+	mux.HandleFunc("POST /api/readExamination", p.examination(project, false))
 	mux.HandleFunc("POST /api/trace", p.trace(project))
 	mux.HandleFunc("POST /api/importModel", projection(p.importModel(project)))
 	mux.HandleFunc("POST /api/", func(w http.ResponseWriter, r *http.Request) {

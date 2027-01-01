@@ -4,6 +4,7 @@ package syseng
 
 import (
 	"context"
+	"errors"
 	"time"
 
 	dc "github.com/rabii-chaarani/syseng/src/Syseng/broker/designControl"
@@ -16,6 +17,10 @@ import (
 // protected transport. Each read rechecks enrollment through the same gateway.
 func ServeWorkspace(ctx context.Context, g *gateway.OperationGateway, owner dc.WorkspaceReviews,
 	engineer api.AuthenticatedCaller, trace workspace.TraceLookup, ready chan<- string) error {
+	return ServeProjectWorkspace(ctx, g, owner, engineer, trace, nil, ready)
+}
+
+func ServeProjectWorkspace(ctx context.Context, g *gateway.OperationGateway, owner dc.WorkspaceReviews, engineer api.AuthenticatedCaller, trace workspace.TraceLookup, examination *gateway.WorkspaceExamination, ready chan<- string) error {
 	read := func(c context.Context) (api.ApprovalSettings, error) {
 		return g.WorkspaceReview(c, owner, engineer, api.ReadApprovalPoints{})
 	}
@@ -26,6 +31,22 @@ func ServeWorkspace(ctx context.Context, g *gateway.OperationGateway, owner dc.W
 		return err
 	}
 	project := workspace.Project{ReadSettings: read, Trace: trace}
+	if examination != nil {
+		access := *examination
+		access.Enrolled = owner.Enrolled
+		project.SnapshotID = access.SnapshotID
+		project.Scope = access.Scope
+		project.Examine = func(c context.Context, q api.EngineerCall) (api.WorkspaceStatus, error) {
+			switch cmd := q.(type) {
+			case api.StartExamination:
+				return g.StartExamination(c, access, engineer, cmd)
+			case api.ReadExamination:
+				return g.ReadExamination(c, access, engineer, cmd.IntakeId)
+			default:
+				return api.WorkspaceStatus{}, errors.New("unsupported examination request")
+			}
+		}
+	}
 	if owner.Design != nil {
 		reader := *owner.Design
 		reader.Enrolled = owner.Enrolled

@@ -46,6 +46,10 @@ func (p *pairing) settings(project Project) http.HandlerFunc {
 		if project.ReadDesign != nil && project.DesignID != "" {
 			info["designId"] = project.DesignID
 		}
+		if project.Examine != nil && project.SnapshotID != "" {
+			info["snapshotId"] = project.SnapshotID
+			info["scope"] = project.Scope
+		}
 		respond(w, 200, info)
 	}
 }

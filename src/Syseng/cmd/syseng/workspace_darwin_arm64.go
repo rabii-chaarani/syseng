@@ -82,7 +82,10 @@ func launchWorkspace(ctx context.Context, confirm func(context.Context, api.Auth
 	}
 	ready := make(chan string)
 	done := make(chan error, 1)
-	go func() { done <- syseng.ServeWorkspace(ctx, new(gateway.OperationGateway), owner, engineer, nil, ready) }()
+	access := gateway.WorkspaceExamination{Author: cfg.Caller, SnapshotID: cfg.Examination.Scope.SnapshotId, Scope: cfg.Examination.Directory, Records: store}
+	go func() {
+		done <- syseng.ServeProjectWorkspace(ctx, new(gateway.OperationGateway), owner, engineer, nil, &access, ready)
+	}()
 	select {
 	case err := <-done:
 		return err

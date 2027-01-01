@@ -20,3 +20,11 @@ type ExaminationIntake struct {
 }
 
 func (ExaminationIntake) ModelType() string { return "SysengWorkspaceInterface::ExaminationIntake" }
+
+type ReadExamination struct {
+	IntakeId string `json:"intakeId"`
+}
+
+func (ReadExamination) ModelType() string { return "SysengWorkspaceInterface::ReadExamination" }
+func (ReadExamination) IsEngineerCall()   {}
+func (ReadExamination) IsWorkflowCall()   {}
