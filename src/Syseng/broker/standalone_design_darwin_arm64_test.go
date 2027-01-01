@@ -26,6 +26,7 @@ func TestStandaloneNativeRestart(t *testing.T) {
 		t.Setenv(k, "1")
 	}
 	t.Setenv("SYSENG_ENABLE_GOVERNED_DRAFT", "")
+	t.Setenv("SYSENG_ENABLE_WORKSPACE", "")
 	dir := t.TempDir()
 	var call api.DesignCall
 	if err := json.Unmarshal([]byte(`{"problemInput":{"text":"trace","supportingMaterialReferences":[]},"needsInput":{"problemContext":"testing","affectedStakeholders":["dev"],"desiredOutcomes":["evidence"],"rationale":["trust"]},"draft":{"stageName":"Needs","baseRevision":"new","files":[{"path":"Needs.sysml","contents":"package Invalid { part p : Missing; }"}]}}`), &call); err != nil {
@@ -139,5 +140,32 @@ func TestStandaloneNativeRestart(t *testing.T) {
 	got := run("approved")
 	if got.DesignId != approved.DesignId || got.Revision != verification.Revision || got.Fingerprint != verification.Fingerprint || got.NextStage != "Final validation" || count != before {
 		t.Fatal("restart lost the approved verification stage or replayed a review")
+	}
+
+	t.Setenv("SYSENG_ENABLE_WORKSPACE", "1")
+	run("approved") // The existing grouped pilot history stays readable.
+	store, err := pr.OpenPolicyStore(t.Context(), filepath.Join(dir, "pilot.sqlite"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	who := api.AuthenticatedCaller{ProjectId: "example", PrincipalId: "local-engineer", Role: api.CallerRoleEngineer}
+	settings, err := store.ReadWorkspaceSelection(t.Context(), who)
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, err = store.SaveWorkspaceSelection(t.Context(), who, api.ReplaceApprovalPoints{ExpectedRevision: settings.PolicyRevision, Selection: api.ApprovalSelection{Preset: api.ReviewPresetCustom, Points: []string{}}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err = store.Close(); err != nil {
+		t.Fatal(err)
+	}
+	*call.NeedsInput.ProblemContext = "workspace"
+	call.Draft = draft
+	draft.StageName, draft.BaseRevision = "Needs", "new"
+	draft.Files[0] = bc.SourceFile{Path: "Needs.sysml", Contents: "package Needs { part def Engineer; }"}
+	automatic := run("approved")
+	if count != before || automatic.NextStage != "Use cases" {
+		t.Fatal("empty saved selection requested human review")
 	}
 }

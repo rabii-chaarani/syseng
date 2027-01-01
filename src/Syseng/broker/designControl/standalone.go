@@ -15,11 +15,12 @@ import (
 )
 
 type Standalone struct {
-	Project  string
-	Read     func(context.Context, string) ([]st.Revision, error)
-	Save     func(context.Context, string, api.UC01CapturedNeeds, string, st.Revision) error
-	Validate func(context.Context, []bc.SourceFile) ([]string, error)
-	Review   func(context.Context, string, string, string, string, []bc.SourceFile) (string, error)
+	Project   string
+	Selection func(context.Context, string) (api.ApprovalSettings, error)
+	Read      func(context.Context, string) ([]st.Revision, error)
+	Save      func(context.Context, string, api.UC01CapturedNeeds, string, st.Revision) error
+	Validate  func(context.Context, []bc.SourceFile) ([]string, error)
+	Review    func(context.Context, string, string, string, string, []bc.SourceFile) (string, error)
 }
 
 var standaloneStages = st.Stages()
@@ -52,6 +53,9 @@ func statusReply(id string, head st.Revision, next string) api.DesignReply {
 	case "approved":
 		r.Outcome = api.UC01OutcomeAccepted
 		r.Reason = "Engineer approved " + head.Stage + ". Next stage: " + next + "."
+		if head.Reviewer == "automatic" {
+			r.Reason = "Automatically accepted " + head.Stage + ". Next stage: " + next + "."
+		}
 		if next == "Final validation" {
 			r.Reason += " Protected scenario agreement is outstanding."
 		}
@@ -102,11 +106,25 @@ func (s Standalone) submitDraft(ctx context.Context, id string, needs api.UC01Ca
 			approved = append(approved, r.Files...)
 		}
 	}
-	if len(inputs) >= len(standaloneStages) {
+	var policy string
+	if len(rows) > 0 && rows[0].PolicyRevision == "" {
+		s.Selection = nil
+	}
+	if s.Selection != nil {
+		settings, err := s.Selection(ctx, id)
+		if err != nil || settings.PolicyRevision == "" || !st.ValidSelection(settings.Selection) {
+			return api.DesignReply{}, errStandalone
+		}
+		policy = settings.PolicyRevision
+	} else if head.PolicyRevision != "" {
 		return api.DesignReply{}, errStandalone
 	}
-	next := standaloneStages[len(inputs)]
-	if next == "Final validation" && !verifiedStandaloneHistory(id, rows) {
+	stages := st.StagesFor(st.Revision{PolicyRevision: policy})
+	if len(inputs) >= len(stages) {
+		return api.DesignReply{}, errStandalone
+	}
+	next := stages[len(inputs)]
+	if (policy != "" || next == "Final validation") && !verifiedStandalonePrefix(id, rows, stages, len(inputs)) {
 		return api.DesignReply{}, errStandalone
 	}
 	d := call.Draft
@@ -123,7 +141,7 @@ func (s Standalone) submitDraft(ctx context.Context, id string, needs api.UC01Ca
 		if !exact || head.Status != "pending" || d.BaseRevision != "review:"+head.ID {
 			return rejectDraft("That review is no longer current."), nil
 		}
-		if len(inputs) < 3 {
+		if len(inputs) < 3 && policy == "" {
 			head.Offer = rand.Text()
 			if err := s.Save(ctx, id, needs, head.ID, head); err != nil {
 				return api.DesignReply{}, err
@@ -156,10 +174,10 @@ func (s Standalone) submitDraft(ctx context.Context, id string, needs api.UC01Ca
 			}
 		}
 	}
-	rev := st.Revision{ID: rand.Text(), Parent: head.ID, Stage: next, Status: "validating", Files: files, Inputs: inputs,
+	rev := st.Revision{PolicyRevision: policy, ID: rand.Text(), Parent: head.ID, Stage: next, Status: "validating", Files: files, Inputs: inputs,
 		Fingerprint: designDigest([]any{id, next, inputs, files})}
 	expected := head.ID
-	if len(inputs) >= 3 && (recheck || reoffer) {
+	if (len(inputs) >= 3 || policy != "") && (recheck || reoffer) {
 		expected = d.BaseRevision
 	}
 	if err := s.Save(ctx, id, needs, expected, rev); err != nil {
@@ -191,12 +209,24 @@ func (s Standalone) review(ctx context.Context, id string, needs api.UC01Capture
 		return api.DesignReply{}, errStandalone
 	}
 	current := rows[len(rows)-1]
-	if current.ID != r.ID || current.Offer != r.Offer || current.Status != "pending" || current.Fingerprint != r.Fingerprint || !slices.Equal(current.Files, r.Files) {
+	if current.PolicyRevision != r.PolicyRevision || current.Stage != r.Stage ||
+		len(current.Findings) > 0 || !slices.Equal(current.Inputs, r.Inputs) ||
+		current.ID != r.ID || current.Offer != r.Offer || current.Status != "pending" ||
+		current.Fingerprint != r.Fingerprint || !slices.Equal(current.Files, r.Files) {
 		return rejectDraft("The offer is no longer current. Check the latest status."), nil
 	}
-	choice, err := s.Review(ctx, s.Project, r.Stage, r.ID, r.Fingerprint, slices.Clone(r.Files))
-	if err != nil || ctx.Err() != nil {
-		return api.DesignReply{}, errStandalone
+	route, err := s.route(ctx, id, r)
+	if err != nil {
+		return api.DesignReply{}, err
+	}
+	choice := "approved"
+	r.Reviewer = "automatic"
+	if route == api.DecisionRouteHumanReview {
+		choice, err = s.Review(ctx, s.Project, r.Stage, r.ID, r.Fingerprint, slices.Clone(r.Files))
+		if err != nil || ctx.Err() != nil {
+			return api.DesignReply{}, errStandalone
+		}
+		r.Reviewer = "local-engineer"
 	}
 	if choice == "" {
 		return statusReply(id, r, r.Stage), nil
@@ -205,8 +235,11 @@ func (s Standalone) review(ctx context.Context, id string, needs api.UC01Capture
 		return api.DesignReply{}, errStandalone
 	}
 	r.Status = choice
-	r.Reviewer = "local-engineer"
-	if choice == "approved" && index == len(standaloneStages)-2 {
+	if again, err := s.route(ctx, id, r); err != nil || again != route {
+		return api.DesignReply{}, errStandalone
+	}
+	stages := st.StagesFor(r)
+	if choice == "approved" && index == len(stages)-2 {
 		rows = slices.Clone(rows)
 		rows[len(rows)-1] = r
 		if !verifiedStandaloneHistory(id, rows) {
@@ -219,20 +252,49 @@ func (s Standalone) review(ctx context.Context, id string, needs api.UC01Capture
 	if choice == "approved" {
 		index++
 	}
-	return statusReply(id, r, standaloneStages[index]), nil
+	return statusReply(id, r, stages[index]), nil
+}
+
+func (s Standalone) route(ctx context.Context, id string, r st.Revision) (api.DecisionRoute, error) {
+	if s.Selection == nil && r.PolicyRevision == "" {
+		return api.DecisionRouteHumanReview, nil
+	}
+	if s.Selection == nil {
+		return api.DecisionRouteBlocked, errStandalone
+	}
+	current, err := s.Selection(ctx, id)
+	if err != nil {
+		return api.DecisionRouteBlocked, err
+	}
+	current.AvailablePoints = WorkspacePoints()
+	route := RouteDecision(current, WorkspaceCheck{Point: r.Stage, PolicyRevision: r.PolicyRevision, WithinScope: ctx.Err() == nil, Outcome: api.UC01OutcomeAccepted})
+	if route == api.DecisionRouteBlocked {
+		return route, errStandalone
+	}
+	return route, nil
 }
 
 // Records checks parent links and scope. Rebuild the approved prefix using the
 // same nil first input and ordered source bytes as the original fingerprint.
 func verifiedStandaloneHistory(id string, rows []st.Revision) bool {
+	if len(rows) == 0 {
+		return false
+	}
+	stages := st.StagesFor(rows[0])
+	return verifiedStandalonePrefix(id, rows, stages, len(stages)-1)
+}
+
+func verifiedStandalonePrefix(id string, rows []st.Revision, stages []string, count int) bool {
 	var inputs, paths []string
 	offers := make(map[string]bool)
 	for _, r := range rows {
 		if r.Status != "approved" {
 			continue
 		}
-		if len(inputs) >= len(standaloneStages)-1 || r.Stage != standaloneStages[len(inputs)] ||
-			r.Reviewer != "local-engineer" || r.Offer == "" || offers[r.Offer] ||
+		automatic := r.Reviewer == "automatic" && r.PolicyRevision != ""
+		if len(inputs) >= len(stages)-1 || r.Stage != stages[len(inputs)] ||
+			(r.PolicyRevision == "") != (rows[0].PolicyRevision == "") ||
+			(r.Reviewer != "local-engineer" && !automatic) || r.Offer == "" || offers[r.Offer] ||
 			!slices.Equal(r.Inputs, inputs) || r.Fingerprint != designDigest([]any{id, r.Stage, inputs, r.Files}) {
 			return false
 		}
@@ -245,5 +307,5 @@ func verifiedStandaloneHistory(id string, rows []st.Revision) bool {
 		offers[r.Offer] = true
 		inputs = append(inputs, r.ID)
 	}
-	return len(inputs) == len(standaloneStages)-1 && rows[len(rows)-1].Status == "approved"
+	return len(inputs) == count && (count < len(stages)-1 || rows[len(rows)-1].Status == "approved")
 }

@@ -5,6 +5,8 @@ package broker
 import (
 	"context"
 	"errors"
+	"os"
+	"slices"
 
 	bc "github.com/rabii-chaarani/syseng/src/Syseng/broker/contracts"
 	dc "github.com/rabii-chaarani/syseng/src/Syseng/broker/designControl"
@@ -29,6 +31,19 @@ func (routes nativeGoSourceRoutes) runStandalone(ctx context.Context, p *gateway
 		return p.StandaloneEffect(ctx, routes.policy, use)
 	}
 	design := dc.Standalone{Project: a.Caller.ProjectId}
+	if os.Getenv("SYSENG_ENABLE_WORKSPACE") == "1" {
+		design.Selection = func(_ context.Context, id string) (selection api.ApprovalSettings, err error) {
+			err = effect(func(f context.Context) error {
+				if os.Getenv("SYSENG_ENABLE_WORKSPACE") != "1" {
+					return pr.ErrStandaloneStale
+				}
+				var e error
+				selection, e = routes.policy.StandaloneSelection(f, a, id)
+				return e
+			})
+			return
+		}
+	}
 	var checkpoint st.Checkpoint
 	design.Read = func(_ context.Context, id string) (history []st.Revision, err error) {
 		err = effect(func(f context.Context) error {
@@ -46,6 +61,9 @@ func (routes nativeGoSourceRoutes) runStandalone(ctx context.Context, p *gateway
 			if e := writer.beforeWrite(f); e != nil {
 				return e
 			}
+			if next.PolicyRevision != "" && os.Getenv("SYSENG_ENABLE_WORKSPACE") != "1" {
+				return pr.ErrStandaloneStale
+			}
 			return routes.policy.SaveStandalone(f, a, id, needs, prior, next)
 		})
 		if e == nil {
@@ -59,8 +77,9 @@ func (routes nativeGoSourceRoutes) runStandalone(ctx context.Context, p *gateway
 		if e := effect(writer.beforeWrite); e != nil {
 			return nil, e
 		}
-		stages := st.Stages()
-		architecture := request.Draft.StageName == stages[3] || request.Draft.StageName == stages[4]
+		stage := request.Draft.StageName
+		points := dc.WorkspacePoints()
+		architecture := stage == st.Stages()[3] || slices.Contains(points[6:11], stage)
 		return adapter.ValidateStandaloneStage(c, routes.providers.sysml, routes.providers.scratchParent, files, architecture)
 	}
 	design.Review = func(c context.Context, project, stage, revision, fp string, files []bc.SourceFile) (string, error) {

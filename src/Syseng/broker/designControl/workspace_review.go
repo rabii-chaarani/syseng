@@ -6,6 +6,7 @@ import (
 	"slices"
 	"strings"
 
+	st "github.com/rabii-chaarani/syseng/src/Syseng/broker/internal/standalone"
 	api "github.com/rabii-chaarani/syseng/src/Syseng/contracts"
 )
 
@@ -20,32 +21,7 @@ type WorkspaceReviews struct {
 	Confirm  func(context.Context, api.AuthenticatedCaller, api.ReplaceApprovalPoints) error
 }
 
-func WorkspacePoints() []string {
-	return []string{"Needs", "Use cases", "Requirements", "Verification cases",
-		"Workflow order", "Model workflow state machine", "Architecture", "Interfaces",
-		"Tech Stack proposal for Architecture", "Focused analysis case", "Completed verification cases",
-		"Scenario agreement", "Final validation", "Planning Implementation", "Implementation"}
-}
-
-func validSelection(selection api.ApprovalSelection) bool {
-	switch selection.Preset {
-	case api.ReviewPresetHuman, api.ReviewPresetAutonomous:
-		return len(selection.Points) == 0
-	case api.ReviewPresetCustom:
-		if selection.Points == nil {
-			return false
-		}
-		available := WorkspacePoints()
-		for i, name := range selection.Points {
-			if !slices.Contains(available, name) || slices.Contains(selection.Points[:i], name) {
-				return false
-			}
-		}
-		return true
-	default:
-		return false
-	}
-}
+func WorkspacePoints() []string { return st.WorkspacePoints() }
 
 func (w WorkspaceReviews) Current(ctx context.Context, caller api.AuthenticatedCaller) (api.ApprovalSettings, error) {
 	var empty api.ApprovalSettings
@@ -56,7 +32,7 @@ func (w WorkspaceReviews) Current(ctx context.Context, caller api.AuthenticatedC
 	if err != nil {
 		return empty, err
 	}
-	if current.PolicyRevision == "" || !validSelection(current.Selection) {
+	if current.PolicyRevision == "" || !st.ValidSelection(current.Selection) {
 		return empty, errors.New("invalid saved approval settings")
 	}
 	current.AvailablePoints = WorkspacePoints()
@@ -68,7 +44,7 @@ func (w WorkspaceReviews) ConfirmSelection(ctx context.Context, caller api.Authe
 	if err != nil {
 		return err
 	}
-	if w.Confirm == nil || cmd.ExpectedRevision != current.PolicyRevision || !validSelection(cmd.Selection) {
+	if w.Confirm == nil || cmd.ExpectedRevision != current.PolicyRevision || !st.ValidSelection(cmd.Selection) {
 		return errors.New("approval settings unavailable, invalid or stale; refresh the current settings")
 	}
 	cmd.Selection.Points = slices.Clone(cmd.Selection.Points)
@@ -91,22 +67,11 @@ func RouteDecision(current api.ApprovalSettings, checked WorkspaceCheck) api.Dec
 		return api.DecisionRouteBlocked
 	}
 	if !slices.Equal(current.AvailablePoints, WorkspacePoints()) ||
-		!slices.Contains(current.AvailablePoints, checked.Point) || !validSelection(current.Selection) {
+		!slices.Contains(current.AvailablePoints, checked.Point) || !st.ValidSelection(current.Selection) {
 		return api.DecisionRouteBlocked
 	}
-	if requiresReview(current.Selection, checked.Point) {
+	if st.RequiresReview(current.Selection, checked.Point) {
 		return api.DecisionRouteHumanReview
 	}
 	return api.DecisionRouteAutomatic
-}
-
-func requiresReview(selection api.ApprovalSelection, point string) bool {
-	switch selection.Preset {
-	case api.ReviewPresetAutonomous:
-		return point == "Needs" || point == "Use cases"
-	case api.ReviewPresetCustom:
-		return slices.Contains(selection.Points, point)
-	default:
-		return true
-	}
 }
