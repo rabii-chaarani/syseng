@@ -1,0 +1,105 @@
+name: Workspace verification
+
+on:
+  push:
+    branches: [codex/workspace-platform-checks]
+  pull_request:
+    branches: [staging, dev]
+    paths:
+      - '.github/workflows/workspace.yml'
+      - 'src/Syseng/workspace/**'
+      - 'src/Syseng/workspace_host.go'
+      - 'src/Syseng/cmd/syseng-viewer/**'
+      - 'src/Syseng/broker/**/workspace*.go'
+      - 'src/Syseng/broker/modelAdapter/**'
+      - 'tests/workspace/**'
+
+permissions:
+  contents: read
+
+jobs:
+  viewer:
+    if: github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: ubuntu-24.04
+            platform: linux-amd64
+            archive: d62166d9d2757c5a0e7e0ce589d44e922f96b0ad71e211a7d56aa4fdce161740
+            binary: 5306c9fc65b8491f428daa1a2e0d38c5a276cbe11bb10bdb2169b8b5ef2d8a60
+          - runner: macos-15
+            platform: darwin-arm64
+            archive: 6396c8a76f4dc6fb6844573b17db931855b4e5fa13f615f132096209269a1f3a
+            binary: fd1619dd5f68586709e543d39d1f6cd7bbfcfdd6d38f1169325acf07e9d380fe
+          - runner: windows-2022
+            platform: windows-amd64
+            archive: f2b4f37dd47bd112d949ebb6aa57dacabc1e23d6aab3d73d6446e7792723ba00
+            binary: a91a577842370b08daf3f4fd3a1c76e5f59a7010399281bcffe2952dd5e233a6
+    runs-on: ${{ matrix.runner }}
+    env:
+      GOTOOLCHAIN: local
+      GIT_CONFIG_COUNT: '1'
+      GIT_CONFIG_KEY_0: core.autocrlf
+      GIT_CONFIG_VALUE_0: 'false'
+      PLATFORM: ${{ matrix.platform }}
+      ARCHIVE_SHA: ${{ matrix.archive }}
+      BINARY_SHA: ${{ matrix.binary }}
+      SYSENG_TEST_OPEN_SYSML: '1'
+      SYSENG_TEST_FULL_IMPORT: '1'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-go@44694675825211faa026b3c33043df3e48a5fa00
+        with:
+          go-version: '1.27.4'
+          cache: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '26.13.1'
+      - name: Install pinned OpenSysML on Linux and macOS
+        if: runner.os != 'Windows'
+        shell: bash
+        run: |
+          tools=$(mktemp -d "$RUNNER_TEMP/opensysml.XXXXXXXX")
+          cd "$tools"
+          curl -fsSL --retry 3 "https://github.com/Open-MBEE/OpenSysML/releases/download/v0.13.0/sysml-$PLATFORM.tar.gz" -o cli.tgz
+          echo "$ARCHIVE_SHA  cli.tgz" | shasum -a 256 -c -
+          tar -xOzf cli.tgz "sysml-$PLATFORM" > sysml
+          echo "$BINARY_SHA  sysml" | shasum -a 256 -c -
+          chmod 755 sysml
+          pwd -P >> "$GITHUB_PATH"
+          echo "SYSML=$(pwd -P)/sysml" >> "$GITHUB_ENV"
+      - name: Install pinned OpenSysML on Windows
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $archive = Join-Path $env:RUNNER_TEMP 'opensysml.zip'
+          $tools = Join-Path $env:RUNNER_TEMP 'opensysml'
+          Invoke-WebRequest https://github.com/Open-MBEE/OpenSysML/releases/download/v0.13.0/sysml-windows-amd64.zip -OutFile $archive
+          if ((Get-FileHash $archive).Hash -ne $env:ARCHIVE_SHA) { throw 'Archive pin mismatch' }
+          Expand-Archive $archive -DestinationPath $tools
+          $cli = Join-Path $tools 'sysml-windows-amd64.exe'
+          if ((Get-FileHash $cli).Hash -ne $env:BINARY_SHA) { throw 'CLI pin mismatch' }
+          Rename-Item -LiteralPath $cli -NewName sysml.exe
+          $tools >> $env:GITHUB_PATH
+          "SYSML=$tools\sysml.exe" >> $env:GITHUB_ENV
+      - name: Verify native model import, viewer and approval routing
+        shell: bash
+        run: |
+          git rev-parse HEAD
+          test "$(go env GOOS)-$(go env GOARCH)" = "$PLATFORM"
+          go version
+          node --version
+          sysml -version
+          npm --prefix src/Syseng/workspace ci --no-audit --no-fund
+          npm --prefix src/Syseng/workspace test
+          npm --prefix src/Syseng/workspace run build
+          go build -mod=readonly -tags workspace ./src/Syseng/cmd/syseng-viewer
+          go test -mod=readonly -count=1 -v -timeout=12m -tags workspace ./tests/workspace | tee workspace-tests.log
+          grep -F -- '--- PASS: TestSysMLImport ' workspace-tests.log
+          grep -F -- '--- PASS: TestFullSysengImport ' workspace-tests.log
+          go test -mod=readonly -count=1 ./tests/Syseng/broker/designControl/UC01 -run '^TestWorkspace'
