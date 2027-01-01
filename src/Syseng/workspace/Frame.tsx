@@ -29,7 +29,7 @@ export function Sidebar(props:{nav:Navigation,project:Project,reviews:Reviews}){
       <button onClick={()=>open('settings')}><SlidersHorizontal/>Approval points</button>
     </nav>
     <button class="policy" onClick={()=>open('settings')}><span>{mode()}</span>
-    <small>{approvals().length? approvals().length+' review points':'No approvals'}</small><ChevronRight size={17}/></button>
+    <small>{approvals().length===1?'1 review point':approvals().length? approvals().length+' review points':'No approvals'}</small><ChevronRight size={17}/></button>
   </aside>
 }
 

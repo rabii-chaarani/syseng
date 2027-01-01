@@ -2,8 +2,7 @@ package workspace
 
 import (
 	"context"
-	"encoding/json/v2"
-	"io"
+
 	"net/http"
 	"os"
 	"strings"
@@ -18,8 +17,7 @@ func traceEnabled() bool {
 
 func parseTrace(w http.ResponseWriter, r *http.Request) (api.TraceCorrespondences, bool) {
 	var q api.TraceCorrespondences
-	data, err := io.ReadAll(http.MaxBytesReader(w, r.Body, 1<<20))
-	if err != nil || json.Unmarshal(data, &q, json.RejectUnknownMembers(true)) != nil {
+	if !decodeRequest(w, r, &q) {
 		return q, false
 	}
 	for _, field := range []string{q.Model.SnapshotKey, q.Model.ModelEntry, q.Repository.SnapshotKey, q.Selection} {
