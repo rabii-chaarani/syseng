@@ -13,12 +13,21 @@ decisions and verification cases.
   a selected revision and scope without changing the source. It distinguishes
   observed behaviour from the engineer’s intent.
 
-The planned graphical workspace will show an existing model in Architecture
-and Behaviour views. Engineers will be able to follow links from components
-and interfaces to workflows and state machines. **Human approval** will
-select every decision by default. **Autonomous** will select stakeholder
-needs and use cases. Both presets will allow custom selections, including
-none. Validation and simulation will still apply.
+### Preview the viewer
+
+Run these commands from the repository root with Node.js 26 and npm.
+
+```sh
+npm --prefix src/Syseng/workspace ci
+npm --prefix src/Syseng/workspace test
+npm --prefix src/Syseng/workspace run dev
+```
+
+Choose **Open files** and select an OpenSysML API JSON export. Switch
+between **Architecture** and **Behaviour** to follow component links,
+actions and state machines. Use **Back** to return to a previous element.
+The preview allows you to try the approval presets. Direct SysML conversion
+and saving project settings require the local host.
 
 Both workflows use [traceability (UC09)](model/use_cases/UC09.sysml) to
 follow a model action to its implementation or a function back to the model.
