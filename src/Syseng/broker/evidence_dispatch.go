@@ -71,6 +71,11 @@ func (e CatalogEndpoint) evidenceDispatcher(p EvidenceProviders, owner *gateway.
 			if r == nil || !evidenceEnabled() || fence.Err() != nil || (impact && !bc.ImpactEvidenceEnabled()) {
 				return errors.New("evidence publication unavailable")
 			}
+			if reply, ok := r.(api.ExaminationReply); ok {
+				if err := records.PublishExamination(fence, reply); err != nil {
+					return err
+				}
+			}
 			published = true
 			return publish(fence, r)
 		})

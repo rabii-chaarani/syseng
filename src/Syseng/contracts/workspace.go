@@ -76,16 +76,17 @@ func (StageDecision) ModelType() string { return "SysengWorkspaceInterface::Stag
 
 // WorkspaceStatus represents SysengWorkspaceInterface::WorkspaceStatus.
 type WorkspaceStatus struct {
-	Outcome        UC01Outcome                    `json:"outcome"`
-	DesignId       *string                        `json:"designId,omitempty"`
-	StageName      *string                        `json:"stageName,omitempty"`
-	Revision       *UC01RevisionBinding           `json:"revision,omitempty"`
-	Findings       modelvalue.List[string]        `json:"findings"`
-	SourceRevision *string                        `json:"sourceRevision,omitempty"`
-	Citations      modelvalue.List[string]        `json:"citations"`
-	Gaps           modelvalue.List[string]        `json:"gaps"`
-	History        modelvalue.List[StageDecision] `json:"history"`
-	ModelApiJson   *string                        `json:"modelApiJson,omitempty"`
+	ExaminationIntake *ExaminationIntake             `json:"examinationIntake,omitempty"`
+	Outcome           UC01Outcome                    `json:"outcome"`
+	DesignId          *string                        `json:"designId,omitempty"`
+	StageName         *string                        `json:"stageName,omitempty"`
+	Revision          *UC01RevisionBinding           `json:"revision,omitempty"`
+	Findings          modelvalue.List[string]        `json:"findings"`
+	SourceRevision    *string                        `json:"sourceRevision,omitempty"`
+	Citations         modelvalue.List[string]        `json:"citations"`
+	Gaps              modelvalue.List[string]        `json:"gaps"`
+	History           modelvalue.List[StageDecision] `json:"history"`
+	ModelApiJson      *string                        `json:"modelApiJson,omitempty"`
 }
 
 func (WorkspaceStatus) ModelType() string { return "SysengWorkspaceInterface::WorkspaceStatus" }
