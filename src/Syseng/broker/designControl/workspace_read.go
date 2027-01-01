@@ -16,9 +16,10 @@ import (
 type WorkspaceReader struct {
 	Author            api.AuthenticatedCaller
 	Profile, DesignID string
+	Qualification     []byte
 	Enrolled          func(context.Context, api.AuthenticatedCaller) bool
 	Records           interface {
-		ReadWorkspaceRevisions(context.Context, api.AuthenticatedCaller, api.AuthenticatedCaller, string, string) ([]st.Revision, error)
+		ReadWorkspaceDesign(context.Context, api.AuthenticatedCaller, api.AuthenticatedCaller, string, string) (st.DesignSnapshot, error)
 	}
 	Resolve func(context.Context, []bc.SourceFile) ([]json.RawMessage, error)
 }
@@ -33,10 +34,11 @@ func (w WorkspaceReader) Read(ctx context.Context, who api.AuthenticatedCaller, 
 	if q.DesignId == "" || q.DesignId != w.DesignID || w.Records == nil || w.Resolve == nil || !w.authorized(ctx, who) {
 		return none, errStandalone
 	}
-	load := func() ([]st.Revision, error) {
-		return w.Records.ReadWorkspaceRevisions(ctx, who, w.Author, w.Profile, w.DesignID)
+	load := func() (st.DesignSnapshot, error) {
+		return w.Records.ReadWorkspaceDesign(ctx, who, w.Author, w.Profile, w.DesignID)
 	}
-	rows, err := load()
+	snapshot, err := load()
+	rows := snapshot.History
 	if err != nil || len(rows) == 0 {
 		return none, errStandalone
 	}
@@ -62,7 +64,7 @@ func (w WorkspaceReader) Read(ctx context.Context, who api.AuthenticatedCaller, 
 		return none, errStandalone
 	}
 	latest, err := load()
-	if err != nil || !reflect.DeepEqual(rows, latest) || !w.authorized(ctx, who) {
+	if err != nil || !reflect.DeepEqual(snapshot, latest) || !w.authorized(ctx, who) {
 		return none, errStandalone
 	}
 	return result, nil

@@ -68,3 +68,10 @@ func (c Checkpoint) Matches(terms []Scenario) bool {
 	}
 	return true
 }
+
+// DesignSnapshot holds protected records from one read transaction.
+type DesignSnapshot struct {
+	History  []Revision
+	Current  Checkpoint
+	Settings api.ApprovalSettings
+}
