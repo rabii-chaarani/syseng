@@ -37,8 +37,15 @@ func Serve(ctx context.Context, read ReadSettings, ready chan<- string) error {
 	if err != nil {
 		return err
 	}
-	server := http.Server{Handler: handler, ReadHeaderTimeout: 5 * time.Second, ReadTimeout: 10 * time.Second, IdleTimeout: time.Minute,
-		BaseContext: func(net.Listener) context.Context { return ctx }}
+	server := &http.Server{
+		Handler: handler, ReadHeaderTimeout: 5 * time.Second,
+		ReadTimeout: 10 * time.Second, IdleTimeout: time.Minute,
+		BaseContext: func(net.Listener) context.Context { return ctx },
+	}
+	return serveUntilCancelled(ctx, server, listener, link, ready)
+}
+
+func serveUntilCancelled(ctx context.Context, server *http.Server, listener net.Listener, link string, ready chan<- string) error {
 	finished := make(chan error, 1)
 	go func() { finished <- server.Serve(listener) }()
 	select {
@@ -49,7 +56,7 @@ func Serve(ctx context.Context, read ReadSettings, ready chan<- string) error {
 	}
 	stop := context.AfterFunc(ctx, func() { _ = server.Close() })
 	defer stop()
-	err = <-finished
+	err := <-finished
 	if errors.Is(err, http.ErrServerClosed) && ctx.Err() != nil {
 		return nil
 	}
