@@ -2,7 +2,7 @@ name: Workspace verification
 
 on:
   push:
-    branches: [codex/workspace-platform-checks, codex/workspace-project-read]
+    branches: [codex/workspace-platform-checks, codex/workspace-project-read, codex/workspace-examination-bridge]
   pull_request:
     branches: [staging, dev]
     paths:
@@ -109,6 +109,22 @@ jobs:
           grep -F -- '--- PASS: TestWorkspaceRevisionRead ' read-tests.log
           SYSENG_ENABLE_WINDOWS_WORKER=1 go test -mod=readonly -count=1 -v ./tests/Syseng/broker/modelAdapter -run '^TestAffectedWork$' | tee affected-tests.log
           grep -F -- '--- PASS: TestAffectedWork ' affected-tests.log
+      - name: Check integrated design, examination and delivery
+        shell: bash
+        run: |
+          export SYSENG_ENABLE_WINDOWS_WORKER=1
+          go test -mod=readonly -count=1 -v -tags workspace ./src/Syseng/broker/designControl ./src/Syseng/broker/projectRecords ./tests/Syseng/broker ./tests/Syseng/broker/gateway/UC15 -run '^Test(StandaloneFinal.*|StandaloneSelectionProgression|WorkspaceStandaloneHistory|WorkspaceSavedPlan|WorkspaceHandoff|UC14WorkspaceHandoff|PlanningValidation)$' | tee integration.log
+          for test in StandaloneSelectionProgression WorkspaceStandaloneHistory WorkspaceSavedPlan WorkspaceHandoff UC14WorkspaceHandoff PlanningValidation; do
+            grep -F -- "--- PASS: Test$test " integration.log
+          done
+      - name: Check the installed launcher boundary and signed qualification workflow
+        if: runner.os == 'macOS'
+        shell: bash
+        run: |
+          go test -mod=readonly -count=1 -v -tags workspace ./src/Syseng/broker ./src/Syseng/cmd/syseng -run '^Test(StandaloneNativeRestart|StandaloneFinalEnrolledRun|WorkspaceEnrolledLaunch|WorkspaceRequiresPinnedEnrollment)$' | tee enrolled.log
+          for test in StandaloneNativeRestart StandaloneFinalEnrolledRun WorkspaceEnrolledLaunch WorkspaceRequiresPinnedEnrollment; do
+            grep -F -- "--- PASS: Test$test " enrolled.log
+          done
       - name: Diagnose Windows conversion against the repository fixture
         if: failure() && runner.os == 'Windows'
         shell: bash
