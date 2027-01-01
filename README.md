@@ -2,6 +2,33 @@
 
 See [Codex Cloud setup](docs/codex-cloud.md) for the Linux development toolchain, codebaseGraph, AST Metrics, and Ponytail.
 
+## Graphical workspace
+
+The SolidJS and SUID client shares one workflow map and list on Linux,
+Windows and macOS. The [workspace sequence](model/behaviour/workflows/UC01/UC01_workspace_order.sysml)
+groups **5.1 Workflow order** and **5.2 Model workflow state machine**
+under **5 Behaviour**. Planning and implementation follow final validation.
+Scenario agreement is a separate approval point within validation.
+
+Build and test the embedded client from the repository root with Node,
+npm and Go 1.27.4.
+
+```sh
+npm --prefix src/Syseng/workspace ci
+npm --prefix src/Syseng/workspace test
+npm --prefix src/Syseng/workspace run build
+go test -tags workspace ./tests/workspace
+```
+
+The `workspace` build tag embeds the compiled assets. When
+`SYSENG_ENABLE_WORKSPACE=1`, an authenticated launcher can call
+[`ServeWorkspace`](src/Syseng/workspace_host.go) with a project-bound
+engineer and a live enrollment check. It returns a one-use local link
+through the launch channel. Keep the link out of logs. The paired tab
+can read current approval settings. Reopening a tab requires a fresh link.
+The browser cannot approve changes. The installed CLI launch path and
+native qualification are still pending.
+
 ## Model approval status
 
 - Technical review cleared the [portable workspace and qualification plan](docs/stage-8-qualification.md#graphical-workspace-on-linux-windows-and-macos)

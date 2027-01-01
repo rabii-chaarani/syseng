@@ -5,9 +5,10 @@ import { approvalPoints, changePoint, type Selection } from './approval'
 import { behaviour, displayName, type Settings } from './workspace'
 
 export default function ApprovalEditor(props: {
-  current: Settings, save: (selection: Selection, expectedRevision: string) => Promise<void>, dismiss: () => void
+  editable: boolean, current: Settings, save: (selection: Selection, expectedRevision: string) => Promise<void>, dismiss: () => void
 }) {
   const opening = props.current
+  const readOnly = !!opening.policyRevision && !props.editable
   const [draft, setDraft] = createSignal(opening.selection)
   const [saving, setSaving] = createSignal(false)
   const [error, setError] = createSignal('')
@@ -22,8 +23,8 @@ export default function ApprovalEditor(props: {
   }
   return <>
     <h2 id="panel-title">Approval points</h2>
-    <p>Choose when Syseng waits for you. Validation and simulation always run.</p>
-    <fieldset disabled={saving()}>
+    <p>{readOnly ? 'Current project settings. Only an enrolled engineer can change approval points.' : 'Choose when Syseng waits for you. Validation and simulation always run.'}</p>
+    <fieldset disabled={saving()||readOnly}>
       <legend>Start from a preset</legend>
       <div class="seg presets">
         <button type="button" aria-pressed={draft().preset === 'human'} onClick={()=>edit({preset:'human',points:[]})}>Human approval</button>
@@ -47,8 +48,8 @@ export default function ApprovalEditor(props: {
     {!opening.policyRevision && <p>Preview only. Connect to the broker to save settings.</p>}
     <div role="alert">{error()}</div>
     <div class="actions">
-      <Button disabled={saving()} onClick={props.dismiss}>Cancel</Button>
-      <Button variant="contained" disabled={saving()||!opening.policyRevision} onClick={save}>{saving() ? 'Saving…' : 'Save changes'}</Button>
+      <Button disabled={saving()} onClick={props.dismiss}>{readOnly?'Done':'Cancel'}</Button>
+      {props.editable && <Button variant="contained" disabled={saving()||!opening.policyRevision} onClick={save}>{saving() ? 'Saving…' : 'Save changes'}</Button>}
     </div>
   </>
 }

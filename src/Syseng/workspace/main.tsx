@@ -6,7 +6,7 @@ import Button from '@suid/material/Button'
 import ApprovalEditor from './ApprovalEditor'
 import Workflow from './Workflow'
 import { approvalPoints, type Selection } from './approval'
-import { call, displayName, pointsFor, schedule, stageIndex, stageTitle, stages, type Settings, type Status, type Trace } from './workspace'
+import { call, openProject, displayName, pointsFor, schedule, stageIndex, stageTitle, stages, type Settings, type Status, type Trace } from './workspace'
 import './style.css'
 
 type Panel = 'settings'|'start'|'trace'|'step'|'search'|''
@@ -20,6 +20,7 @@ function Workspace() {
   const [selected, setSelected]=createSignal(0)
   const [status, setStatus]=createSignal<Status>()
   const [settings,setSettings]=createSignal<Settings>({policyRevision:'',availablePoints:schedule,selection:{preset:'human',points:[]}})
+  const [canEdit,setCanEdit]=createSignal(false)
   const [loadingSettings,setLoadingSettings]=createSignal(true)
   const [panel,setPanel]=createSignal<Panel>('')
   const [filter,setFilter]=createSignal('')
@@ -70,16 +71,18 @@ function Workspace() {
     setSettings(next)
   }
   async function loadSettings() {
-    const result=await call<{settings:Settings}>('readApprovalPoints',{})
+    const result=await call<{settings:Settings,canEdit:boolean}>('readApprovalPoints',{})
     applySettings(result.settings)
+    setCanEdit(result.canEdit===true)
+    setNotice(result.canEdit ? '' : 'Connected · Approval settings are read-only')
   }
   onMount(()=>{
     window.addEventListener('keydown',key)
-    loadSettings().catch(e=>setNotice(e.message)).finally(()=>setLoadingSettings(false))
+    openProject(window.location,window.history).then(loadSettings).catch(e=>setNotice(e.message)).finally(()=>setLoadingSettings(false))
   })
   onCleanup(()=>window.removeEventListener('keydown',key))
   async function save(selection:Selection,expectedRevision:string){
-    if (!expectedRevision || expectedRevision!==settings().policyRevision) throw new Error('Settings changed. Reopen approval points.')
+    if (!canEdit() || !expectedRevision || expectedRevision!==settings().policyRevision) throw new Error('Settings changed. Reopen approval points.')
     setBusy(true)
     try {
       const result=await call<{settings:Settings}>('replaceApprovalPoints',{selection,expectedRevision})
@@ -172,7 +175,7 @@ function Workspace() {
       <button class="icon dismiss" aria-label="Close" disabled={busy()} onClick={close}><X size={20}/></button>
       <Show when={panel()==='settings'}>
         <Show keyed when={!loadingSettings() && settings()} fallback={<h2 id="panel-title" role="status">Loading approval points…</h2>}>
-          {current=><ApprovalEditor current={current} save={save} dismiss={close}/>}
+          {current=><ApprovalEditor editable={canEdit()} current={current} save={save} dismiss={close}/>}
         </Show>
       </Show>
       <Show when={panel()==='start'}>

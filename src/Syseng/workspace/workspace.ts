@@ -36,10 +36,28 @@ export type Status = {
   history: StageDecision[], currentDecisions?: StageDecision[]
 }
 export type Trace = {elements: string[], observations: string[], citations: string[], gaps: string[], sourceRevision?: string}
-export async function call<T>(operation: string, request: object): Promise<T> {
+let session = ''
+
+export async function openProject(location: Location, history: History) {
+  if (!location.hash) return
+  const launch = location.hash.slice(1)
+  history.replaceState(null, '', location.pathname)
+  session = ''
+  const result = await send<{session: string}>('pair', {}, launch)
+  if (!result.session) throw new Error('Open a new workspace to reconnect.')
+  session = result.session
+}
+
+export function call<T>(operation: string, request: object) {
+  return send<T>(operation, request, session)
+}
+
+async function send<T>(operation: string, request: object, token: string): Promise<T> {
+  const headers: Record<string,string> = {'Content-Type':'application/json'}
+  if (token) headers.Authorization = 'Bearer ' + token
   const response = await fetch('/api/' + operation, {
     method: 'POST',
-    headers: {'Content-Type':'application/json'},
+    headers,
     body: JSON.stringify(request),
     credentials: 'same-origin',
     redirect: 'error'
