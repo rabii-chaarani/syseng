@@ -20,14 +20,34 @@ npm --prefix src/Syseng/workspace run build
 go test -tags workspace ./tests/workspace
 ```
 
-The `workspace` build tag embeds the compiled assets. When
-`SYSENG_ENABLE_WORKSPACE=1`, an authenticated launcher can call
-[`ServeWorkspace`](src/Syseng/workspace_host.go) with a project-bound
-engineer and a live enrollment check. It returns a one-use local link
-through the launch channel. Keep the link out of logs. The paired tab
-can read current approval settings. Reopening a tab requires a fresh link.
-The browser cannot approve changes. The installed CLI launch path and
-native qualification are still pending.
+For a layout preview, run `npm --prefix src/Syseng/workspace run dev`.
+The preview lets you explore the map and change a draft selection. It has
+no broker connection and cannot save changes.
+
+### Connected workspace
+
+The `workspace` build tag embeds the compiled assets. With
+`SYSENG_ENABLE_WORKSPACE=1`, an authenticated launcher calls
+[`ServeWorkspace`](src/Syseng/workspace_host.go) with an enrolled project
+engineer. Open the one-use local link returned through the launch channel
+and keep it out of logs. Reopening the workspace requires a fresh link.
+
+- **Approval points** shows all 15 decisions. Human approval selects all
+  points. Autonomous selects stakeholder needs and use cases. Select any
+  combination or choose **Clear all** for zero human reviews. The two
+  Behaviour steps are independently selectable. Validation still applies.
+- **Save changes** requires an independent engineer confirmation channel
+  and an idle project. Without that channel, settings are read-only.
+  A stale revision requires a refresh before saving.
+- **Traceability** supports action-to-function and function-to-action
+  lookup when the launcher supplies a protected UC09 lookup and enables
+  both `SYSENG_ENABLE_TRACE=1` and `SYSENG_ENABLE_REVIEW_EVIDENCE=1`.
+  Enter the model snapshot, model entry, repository snapshot and endpoint.
+  A missing link is distinct from a request to clarify the endpoint.
+
+The installed launcher, native platform qualification and end-to-end design
+execution are pending. The saved policy does not yet drive existing standalone
+designs. The browser alone cannot authorise a decision.
 
 ## Model approval status
 
