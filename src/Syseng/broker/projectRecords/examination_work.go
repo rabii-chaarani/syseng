@@ -14,6 +14,7 @@ import (
 type examinationKey struct{}
 type activeExaminationKey struct{}
 type examinationWork struct {
+	intake  string
 	store   *PolicyStore
 	attempt api.AgentAttempt
 	scope   bc.EvidenceScope
