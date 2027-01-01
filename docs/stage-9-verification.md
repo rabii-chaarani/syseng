@@ -1,5 +1,23 @@
 # Stage 9 executable verification
 
+## Workspace controls
+
+Use the [countdown model](../tests/model/uc01open/testdata/countdown/timer.sysml)
+and [reference implementation](../tests/model/uc01open/testdata/countdown/timer.go)
+for the [paired workspace exercise](stage-8-qualification.md#shared-modelling-analysis).
+Run the fixture package explicitly because Go skips testdata in recursive runs.
+
+```sh
+go test -count=1 ./tests/model/uc01open/testdata/countdown ./tests/model/uc01open -run '^Test(CountdownSimulation|ExpiryOnce)$'
+go test -count=1 ./tests/model/uc01open -run '^TestProjectApprovalRouting$'
+go test -count=1 ./tests/model/verificationcontrols -run '^Test(ProjectDecisionLifecycle.*|DesktopQualification)$'
+```
+
+For the two-tick countdown the three observations were false, true and
+false in both OpenSysML and Go. The remaining count was zero. These
+observations establish the expected fixture behaviour. Both workspace
+starts still need to reproduce it through the authenticated product.
+
 Revision B provides executable SysML procedures for the modeled scopes of 59 canonical cases and retains the approved product procedures for all 60. Each case link identifies the canonical acceptance criteria. The execution link identifies its modeled companion. Product and native verdicts are **Pending**. [Approved Stage 8 snapshot](../README.md#stage-8-focused-analysis)
 
 ## Revision B baseline evidence
