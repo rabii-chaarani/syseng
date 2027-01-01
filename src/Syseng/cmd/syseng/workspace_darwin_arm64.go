@@ -37,6 +37,7 @@ func workspaceEnrollment() (broker.NativeGoSourceConfig, string, error) {
 	if err != nil {
 		return none, "", errEnrollment
 	}
+	cfg.StandaloneQualification = data
 	return cfg, design, nil
 }
 
@@ -65,7 +66,7 @@ func launchWorkspace(ctx context.Context, confirm func(context.Context, api.Auth
 		return err
 	}
 	defer store.Close()
-	reader := &dc.WorkspaceReader{Records: store, Author: cfg.Caller, Profile: cfg.ProfileID, DesignID: design, Resolve: (adapter.Adapter{SysML: cfg.SysMLExecutable}).ViewSources}
+	reader := &dc.WorkspaceReader{Qualification: cfg.StandaloneQualification, Records: store, Author: cfg.Caller, Profile: cfg.ProfileID, DesignID: design, Resolve: (adapter.Adapter{SysML: cfg.SysMLExecutable}).ViewSources}
 	owner := dc.WorkspaceReviews{Design: reader, Records: store}
 	owner.Enrolled = func(c context.Context, who api.AuthenticatedCaller) bool {
 		if c.Err() != nil || who != engineer || !console() {

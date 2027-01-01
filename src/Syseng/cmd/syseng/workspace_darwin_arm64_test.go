@@ -70,6 +70,10 @@ func TestWorkspaceEnrolledLaunch(t *testing.T) {
 	defer func() { examinationPath, examinationDigest, qualificationPath, qualificationDigest = ep, ed, qp, qd }()
 	examinationPath, examinationDigest = pin("project.json", d)
 	qualificationPath, qualificationDigest = pin("qualification.json", map[string]string{"Design": "selected"})
+	cfg, selected, err := workspaceEnrollment()
+	if err != nil || selected != "selected" || fmt.Sprintf("%x", sha256.Sum256(cfg.StandaloneQualification)) != qualificationDigest {
+		t.Fatal("viewer lost the exact enrolled qualification", err)
+	}
 	ctx, cancel := context.WithTimeout(t.Context(), 15*time.Second)
 	defer cancel()
 	source, err := pr.OpenPolicyStore(ctx, d.Host.RecordsPath)
