@@ -36,6 +36,7 @@ type viewerElement struct {
 	Source    json.RawMessage `json:"source,omitempty"`
 	Target    json.RawMessage `json:"target,omitempty"`
 	Verified  json.RawMessage `json:"verifiedRequirement,omitempty"`
+	Negated   bool            `json:"isNegated,omitempty"`
 	IsEnd     bool            `json:"isEnd,omitempty"`
 }
 

@@ -38,7 +38,7 @@ func TestSysMLImport(t *testing.T) {
 	if err = json.Unmarshal(post(h, "pair", origin, u.Fragment, "{}").Body.Bytes(), &auth); err != nil {
 		t.Fatal(err)
 	}
-	const body = `{"files":[{"path":"model/system.sysml","contents":"package Example { private import Devices::*; part controller : Panel; }"},{"path":"model/parts/panel.sysml","contents":"package Devices { part def Panel { port power; } }"}]}`
+	const body = `{"files":[{"path":"model/system.sysml","contents":"package Example { private import Devices::*; part controller : Panel; part backup : Panel; requirement active { subject device : Panel; } assert satisfy active by controller; assert not satisfy active by backup; }"},{"path":"model/parts/panel.sysml","contents":"package Devices { part def Panel { port power; } }"}]}`
 	if post(h, "importModel", origin, "", body).Code != 403 {
 		t.Fatal("unpaired conversion")
 	}
@@ -50,6 +50,11 @@ func TestSysMLImport(t *testing.T) {
 		t.Fatalf("import status %d: %.240s", r.Code, r.Body.String())
 	}
 	var rows []struct {
+		Kind    string `json:"@type"`
+		Negated bool   `json:"isNegated"`
+		Subject struct {
+			ID string `json:"@id"`
+		} `json:"subject"`
 		Name string          `json:"qualifiedName"`
 		Type json.RawMessage `json:"type"`
 		ID   string          `json:"@id"`
@@ -58,7 +63,11 @@ func TestSysMLImport(t *testing.T) {
 		t.Fatal(err)
 	}
 	var panel, link string
+	claims := map[string]bool{}
 	for _, row := range rows {
+		if row.Kind == "SatisfyRequirementUsage" {
+			claims[row.Subject.ID] = row.Negated
+		}
 		if row.Name == "Devices::Panel" {
 			panel = row.ID
 		}
@@ -71,6 +80,9 @@ func TestSysMLImport(t *testing.T) {
 			}
 			link = refs[0].ID
 		}
+	}
+	if negated, found := claims["Example__controller"]; !found || negated || !claims["Example__backup"] {
+		t.Fatalf("lost satisfaction polarity: %v", claims)
 	}
 	if panel == "" || link != panel {
 		t.Fatal("lost cross-file type reference")
