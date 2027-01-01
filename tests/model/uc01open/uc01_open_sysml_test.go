@@ -215,3 +215,24 @@ func jsonStringPin(t *testing.T, pins map[string]string, name string) string {
 	}
 	return value
 }
+
+func TestProjectApprovalRouting(t *testing.T) {
+	_, file, _, _ := runtime.Caller(0)
+	root := filepath.Clean(filepath.Join(filepath.Dir(file), "../../.."))
+	args := []string{"-no-record-cache", "-warnings-as-errors", "-format", "json", "-action", "ApprovalChecks::routes", "model", "tests/model/uc01open/project_approvals.sysml"}
+	pins := runObservation(t, root, "sysml", "approval routing", args)
+	for _, name := range []string{
+		"humanDefault", "autoNeeds", "autoUses", "autoLater", "customOnly", "customOther", "none",
+		"scenarioOnly", "noFinal", "finalOnly", "noScenario", "failed", "stale", "changed", "unknown",
+		"unauthorised", "outsideScope", "missingPolicy", "incomplete", "badSelection", "reopen", "preserve",
+		"shortSchedule", "noEnd", "wrongOrder", "duplicate",
+		"freeze", "awaitHuman", "awaitAuto", "humanRun", "autoRun", "rejectEarly", "badAssembly",
+		"badTerms", "failedRun", "staleFinal", "manualEnd", "autoEnd", "noApprovals",
+		"fullSchedule", "outOfOrder", "requireOrder", "approvedOrder", "wrongInput", "staleModel",
+		"planReady", "stalePlan", "noPermission", "authorised", "failedTests", "staleTests", "tested",
+	} {
+		if pins[name] != "true" {
+			t.Errorf("%s = %q, expected true", name, pins[name])
+		}
+	}
+}
