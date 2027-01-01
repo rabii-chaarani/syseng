@@ -1,5 +1,72 @@
 # Stage 8 native qualification analysis
 
+## Graphical workspace on Linux, Windows and macOS
+
+Use one SolidJS and SUID client, written in TypeScript and built by Vite.
+Package the same static assets with the local Go workspace command for all
+three operating systems. The system browser renders the workspace. Serve
+assets from loopback only, without a public listener or external runtime
+dependencies. The signed or installed engineer process mediates local
+access to the authenticated broker. Keep Git and OpenSysML 0.13.0 as
+local providers. Retain the existing Go 1.27.4 broker and project records.
+The browser cannot write records or assert the engineer's identity.
+
+The workspace owner maintains `SYSENG_ENABLE_WORKSPACE`. With the flag
+absent or off the workspace route is unavailable. Enabling the flag grants
+no authority. Remove it only after the native checks below pass and rollout
+is approved. Preserve existing CLI and MCP operations in both configurations.
+
+### Shared modelling analysis
+
+Apply [QualifyNativeDesktop](../model/analysis/desktop_qualification.sysml)
+separately to each installed target and project. Compare the existing CLI review
+route with the graphical workspace using the same countdown timer. Retain
+the CLI for existing deployments. Select the graphical route for the pilot
+if it supports both starts and the checks below without changing the
+existing authorisation boundary.
+
+| Observation | Pass condition |
+|---|---|
+| New design and pinned repository | Each produces one complete model. In both runs a countdown from two ticks emits one alert on expiry and none on another tick. The examined repository stays unchanged. |
+| Approval selection | Both presets, architecture alone, only scenario agreement, only final acceptance and an explicit empty selection request exactly the selected decisions. Absent settings default to human review. |
+| Decision recovery | Replay a stale offer and attempt a settings change as the agent. Neither changes the saved policy or model. Reconcile a lost reply before continuing. Exercise both orders of policy change and settlement. |
+| Model and implementation evidence | Follow the need to the expected result and the observation. Navigate from the expiry action to its function and back. A missing citation or a different revision produces a gap. |
+| Failure | A failed, incomplete or stale check or an unexpected alert count blocks completion even with no approvals. Correct the input and repeat the affected checks. |
+| Workspace interaction | Complete the [usability tasks](interfaces.md#workspace-usability-checks) on each installed build. Record keyboard, contrast and assistive technology results separately from engineer observations. |
+| Installed routes | Compare the CLI and MCP outcomes and protected identity checks with the workspace enabled and disabled. Reject a caller without the required project role. |
+
+Record the model revision, build identities, OS, browser, tool versions, project
+policy and expected and observed outcomes for each row. With missing
+evidence the verdict remains pending. A failed criterion takes precedence.
+The [analysis controls](../tests/model/verificationcontrols/desktop_test.go)
+exercise all three verdicts. They passed on macOS 27.3.1 arm64 with Go
+1.27.4 and OpenSysML 0.13.0 for model `5f1dba5af32e`. Native workspace
+qualification remains pending.
+
+### Native viewer evidence
+
+[Run 53104690450](https://github.com/rabii-chaarani/syseng/actions/runs/53104690450)
+tested candidate `5dc4913b` with model `6dac64c3063e`, Go 1.27.4,
+Node 26.13.1 and OpenSysML 0.13.0. Each job built the embedded viewer,
+passed all 14 frontend tests without skips and exercised the model worker,
+project settings, workspace pairing and draft analysis. The cross-file test
+resolved a part to a definition in a separate package. The repository test
+imported all 371 SysML sources and checked the system, workspace, broker
+and UC01 workflow in the result.
+
+| Runner | Full import | Result |
+|---|---:|---|
+| [Linux amd64](https://github.com/rabii-chaarani/syseng/actions/runs/53104690450/job/164445139278) | 52.62 s | Pass |
+| [Windows amd64](https://github.com/rabii-chaarani/syseng/actions/runs/53104690450/job/164445139276) | 57.57 s | Pass |
+| [macOS arm64](https://github.com/rabii-chaarani/syseng/actions/runs/53104690450/job/164445139046) | 121.47 s | Pass |
+
+These are single-run test durations. Each viewer response contained
+71,496,141 bytes. Equal length alone does not establish byte equality.
+The jobs did not exercise a live agent session or interactive browser,
+qualify Linux worker confinement, or establish end-to-end design completion.
+
+## Existing desktop configurations
+
 Revision A is for engineer review. The
 [`QualifyNativeDesktop` analysis case](../model/analysis/desktop_qualification.sysml)
 assesses whether a pinned native configuration has enough evidence to support

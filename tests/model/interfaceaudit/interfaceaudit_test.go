@@ -28,6 +28,7 @@ const (
 	nativePrefix = "SysengUC08NativeExecutionInterface::"
 	nativePort   = nativePrefix + "NativeScenarioExecutionPort"
 	cliOwner     = "SysengHostArchitecture::EngineerCli"
+	guiOwner     = "SysengHostArchitecture::EngineerWorkspace"
 	contracts    = "SysengWorkflowContracts::"
 )
 
@@ -51,6 +52,8 @@ var delegated = stringSet(
 
 var outerPaths = map[string]map[string][2]string{
 	systemOwner: {
+		"workspaceReview":       {"workspace.reviews", "broker.engineerDecisions"},
+		"workspaceWorkflow":     {"workspace.workflows", "broker.engineerWorkflows"},
 		"codexMcp":              {"codexProfile.mcp", "codexAdapter.client"},
 		"claudeCodeMcp":         {"claudeCodeProfile.mcp", "claudeCodeAdapter.client"},
 		"codexDispatch":         {"codexAdapter.broker", "broker.codexTools"},
@@ -502,10 +505,12 @@ func checkConnections(g modelGraph) (int, error) {
 	if _, ok := routes[adapterOwner+"::nativeExecution"]; !ok {
 		return 0, errors.New("native execution connection is missing")
 	}
-	if len(routes) != 24 {
-		return 0, fmt.Errorf("got %d connections, want 24", len(routes))
+	if len(routes) != 26 {
+		return 0, fmt.Errorf("got %d connections, want 26", len(routes))
 	}
-	if routes[systemOwner+"::engineerReview"] != [2]string{cliOwner + "::broker", brokerOwner + "::engineerDecisions"} ||
+	if routes[systemOwner+"::workspaceReview"] != [2]string{guiOwner + "::reviews", brokerOwner + "::engineerDecisions"} ||
+		routes[systemOwner+"::workspaceWorkflow"] != [2]string{guiOwner + "::workflows", brokerOwner + "::engineerWorkflows"} ||
+		routes[systemOwner+"::engineerReview"] != [2]string{cliOwner + "::broker", brokerOwner + "::engineerDecisions"} ||
 		routes[systemOwner+"::engineerWorkflow"] != [2]string{cliOwner + "::workflows", brokerOwner + "::engineerWorkflows"} ||
 		routes[brokerOwner+"::engineerRequests"] != [2]string{brokerOwner + "::engineerWorkflows", "SysengOperationGateway::OperationGateway::engineerWork"} {
 		return 0, errors.New("engineer workflow routes do not match the catalog")
@@ -667,6 +672,8 @@ func checkProviderExchangeFields(g modelGraph) error {
 	return nil
 }
 
+const workspace = "SysengWorkspaceInterface::"
+
 func checkCatalog(g modelGraph, root string) error {
 	byName := map[string]node{}
 	parents := map[string]map[string]bool{}
@@ -774,6 +781,15 @@ func checkCatalog(g modelGraph, root string) error {
 	}
 	items := map[string]bool{}
 	useCases := map[int]bool{}
+	guiCalls := map[string]struct {
+		uc                        int
+		channel, operation, reply string
+	}{
+		workspace + "StartExamination":                        {14, "GUI", "startExamination", workspace + "WorkspaceStatus"},
+		workspace + "ReadWorkspace":                           {1, "GUI", "readWorkspace", workspace + "WorkspaceStatus"},
+		workspace + "TraceModel":                              {9, "GUI", "traceModel", workspace + "ModelTrace"},
+		"SysengEngineerTraceInterfaces::TraceCorrespondences": {9, "CLI / GUI", "syseng trace", "SysengEngineerTraceInterfaces::CorrespondenceReply"},
+	}
 	agentUCs := intSet(1, 2, 3, 4, 5, 11, 12, 13, 14)
 	engineerUCs := intSet(2, 6, 7, 8, 9, 10)
 	for lineNumber, line := range strings.Split(string(catalogBytes), "\n") {
@@ -803,14 +819,22 @@ func checkCatalog(g modelGraph, root string) error {
 		}
 		requestID, replyID := stringField(request, "@id"), stringField(reply, "@id")
 		roles := ancestors(requestID)
-		isAgent, isEngineer := strings.Contains(channel, "MCP"), strings.Contains(channel, "CLI")
+		spec, gui := guiCalls[requestName]
+		if gui != strings.Contains(channel, "GUI") || gui && (channel != spec.channel ||
+			strings.Trim(fields[2], "`") != spec.operation || uc != spec.uc || replyName != spec.reply) {
+			return fmt.Errorf("unexpected GUI mapping for %s", requestName)
+		}
+		if gui {
+			delete(guiCalls, requestName)
+		}
+		isAgent, isEngineer := strings.Contains(channel, "MCP"), gui || strings.Contains(channel, "CLI")
 		if roles[agentBase] != isAgent || roles[engineerBase] != isEngineer {
 			return fmt.Errorf("catalog channel does not match request type %s", requestName)
 		}
 		if isAgent && !agentUCs[uc] {
 			return fmt.Errorf("agent channel is not allowed for UC%d", uc)
 		}
-		if isEngineer && !engineerUCs[uc] && !(uc == 1 && requestName == "SysengUC01EarlySimulationInterface::RequestEarlySimulation") {
+		if isEngineer && !gui && !engineerUCs[uc] && !(uc == 1 && requestName == "SysengUC01EarlySimulationInterface::RequestEarlySimulation") {
 			return fmt.Errorf("engineer channel is not allowed for UC%d", uc)
 		}
 		if !ancestors(replyID)[replyBase] {
@@ -826,6 +850,9 @@ func checkCatalog(g modelGraph, root string) error {
 			return fmt.Errorf("duplicate request type %s", requestName)
 		}
 		items[requestID], useCases[uc] = true, true
+	}
+	if len(guiCalls) != 0 {
+		return fmt.Errorf("missing GUI operations: %v", guiCalls)
 	}
 	public := map[string]bool{}
 	for id, item := range g.byID {
@@ -849,14 +876,19 @@ func checkCatalog(g modelGraph, root string) error {
 	if !equalInts(useCases, wantUseCases) {
 		return fmt.Errorf("catalog use cases %v want %v", intKeys(useCases), intKeys(wantUseCases))
 	}
-	for _, command := range []string{"ReadReviewOffer", "DecideReviewOffer", "ReopenApprovedStage"} {
-		review, ok := byName["SysengUC01ReviewInterface::"+command]
+	const reviewPackage = "SysengUC01ReviewInterface::"
+	reviewBase, err := nameID(byName, reviewPackage+"ReviewCommand")
+	if err != nil {
+		return err
+	}
+	for _, command := range []string{reviewPackage + "ReadReviewOffer", reviewPackage + "DecideReviewOffer", reviewPackage + "ReopenApprovedStage", workspace + "ReadApprovalPoints", workspace + "ReplaceApprovalPoints"} {
+		review, ok := byName[command]
 		if !ok {
 			return fmt.Errorf("missing protected review command %s", command)
 		}
 		lineage := ancestors(stringField(review, "@id"))
-		if lineage[agentBase] || lineage[engineerBase] {
-			return fmt.Errorf("protected review command %s inherits a caller role", command)
+		if !lineage[reviewBase] || lineage[agentBase] || lineage[engineerBase] {
+			return fmt.Errorf("protected review command %s has invalid authority", command)
 		}
 		if err := checkCallerFields(review); err != nil {
 			return err
@@ -1013,14 +1045,38 @@ func TestCheckConnectionsCompleteTopology(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if count != 24 {
-		t.Fatalf("got %d typed connections, want 24", count)
+	if count != 26 {
+		t.Fatalf("got %d typed connections, want 26", count)
 	}
 }
 
 func TestCheckCatalogAuthority(t *testing.T) {
 	if err := checkCatalog(modelGraphCache(t), repositoryRoot()); err != nil {
 		t.Fatal(err)
+	}
+}
+
+func TestWorkspaceCatalogRejectsChangedRoute(t *testing.T) {
+	g := modelGraphCache(t)
+	text, err := os.ReadFile(filepath.Join(repositoryRoot(), "docs/interfaces.md"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	root := t.TempDir()
+	if err := os.Mkdir(filepath.Join(root, "docs"), 0700); err != nil {
+		t.Fatal(err)
+	}
+	for _, change := range [][2]string{{"MCP | `syseng_design`", "GUI | `startDesign`"}, {"GUI | `startExamination`", "MCP | `startExamination`"}, {"GUI | `traceModel`", "GUI | `readWorkspace`"}, {"CLI / GUI | `syseng trace`", "GUI | `syseng trace`"}} {
+		altered := strings.Replace(string(text), change[0], change[1], 1)
+		if altered == string(text) {
+			t.Fatal("missing source row", change[0])
+		}
+		if err := os.WriteFile(filepath.Join(root, "docs/interfaces.md"), []byte(altered), 0600); err != nil {
+			t.Fatal(err)
+		}
+		if err := checkCatalog(g, root); err == nil {
+			t.Errorf("accepted altered operation %s", change[1])
+		}
 	}
 }
 
@@ -1086,6 +1142,24 @@ func TestCheckConnectionsRejectsPeerPathCrossing(t *testing.T) {
 				t.Fatal("cross-host peer link was accepted")
 			}
 		})
+	}
+}
+
+func TestCheckConnectionsRejectsCrossedGui(t *testing.T) {
+	g := cloneGraph(modelGraphCache(t))
+	gui, err := graphNodeNamed(g, systemOwner+"::workspaceReview")
+	if err != nil {
+		t.Fatal(err)
+	}
+	cli, err := graphNodeNamed(g, systemOwner+"::engineerReview")
+	if err != nil {
+		t.Fatal(err)
+	}
+	crossed := cloneNode(gui)
+	crossed["source"] = cli["source"]
+	g.byID[stringField(gui, "@id")] = crossed
+	if _, err := checkConnections(g); err == nil {
+		t.Fatal("accepted the CLI endpoint in place of the graphical workspace")
 	}
 }
 
