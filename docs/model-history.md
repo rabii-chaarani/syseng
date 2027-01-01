@@ -2,6 +2,12 @@
 
 ## Model approval status
 
+- The [decision lifecycle](../model/behaviour/state_machines/UC01/UC01_project_decision.sysml)
+  passed technical review at `de7a7f5652b1`. Its [event traces](../tests/model/verificationcontrols/project_decision_test.go)
+  exercise both orders of a policy change and a save. When a write is
+  uncertain, Records must resolve it and apply subsequent policy changes
+  before further advancement.
+
 - Stage 5.1 technical review cleared the [project approval routes](../model/behaviour/workflows/UC01/UC01_project_review.sysml)
   and [simulation order](../model/behaviour/workflows/UC01/UC01_completion_order.sysml)
   at `cc63fa4e3d97`. The [OpenSysML controls](../tests/model/uc01open/project_approvals.sysml)
