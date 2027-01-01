@@ -3,6 +3,7 @@ import {Box,Waypoints,Layers,ArrowRight,ArrowLeft} from 'lucide-solid'
 import type {Project} from './project'
 import type {Link,Model,ModelNode} from './model'
 import './viewer.css'
+import Diagram from './ModelDiagram'
 
 function kindLabel(kind:string){
   return kind.replace(/(Definition|Usage)$/,'').replace(/([a-z])([A-Z])/g,'$1 $2')
@@ -18,20 +19,28 @@ export default function ModelViewer(props:{project:Project}){
       (n.path+' '+n.name+' '+n.kind).toLowerCase().includes(term):n.view===view())
   })
   return <Show when={model()} fallback={<EmptyModel/>}>{graph=>
-    <div class="viewer">
+    <div class="viewer" classList={{visual:view()!=='Related'}}>
       <section class="catalog">
         <label for="element-search">Find model element</label>
         <input id="element-search" type="search" value={query()} placeholder="Search all views" onInput={e=>setQuery(e.currentTarget.value)}/>
-        <div class="catalog-items">
+        <Show when={view()==='Related'||query().trim()}><div class="catalog-items">
           <For each={results()} fallback={<p>No matching elements.</p>}>{n=>
             <button title={n.path} aria-pressed={element()===n.id} onClick={()=>{follow(n.id);setQuery('')}}>
               <span>{n.name}</span><small>{kindLabel(n.kind)}{n.context?' · '+n.context:''}</small>
             </button>}
           </For>
-        </div>
+        </div></Show>
       </section>
+      <Show when={view()!=='Related'&&element()}>
+        <Diagram graph={graph()} selected={element()} follow={follow}/>
+      </Show>
       <Show keyed when={graph().nodes.get(element())} fallback={<p>No elements in this view.</p>}>{node=>
-        <Neighbourhood graph={graph()} node={node} follow={follow}/>}
+        <Show when={view()!=='Related'} fallback={<Neighbourhood graph={graph()} node={node} follow={follow}/>}>
+          <details class="inspect" open={!!graph().nodes.get(element())&&!graph().wires.has(element())}>
+            <summary>Links and source · {node.name}</summary>
+            <Neighbourhood graph={graph()} node={node} follow={follow}/>
+          </details>
+        </Show>}
       </Show>
     </div>}
   </Show>

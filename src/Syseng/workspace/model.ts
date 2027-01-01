@@ -2,13 +2,15 @@ type ElementRow = Record<string,unknown> & {'@id':string,'@type':string}
 export type View = 'Architecture'|'Behaviour'|'Related'
 export type ModelNode = {id:string,kind:string,name:string,path:string,view:View,source:string,context?:string}
 export type Link = {from:string,to:string,label:string}
-export type Model = {nodes:Map<string,ModelNode>,links:Map<string,Link[]>}
+export type Wire = Link & {id:string}
+export type Model = {nodes:Map<string,ModelNode>,links:Map<string,Link[]>,wires:Map<string,Wire[]>}
 
 function viewOf(kind:string):View{
   if(/Part|Port|Interface|Connection|Allocation|Item|Connector|Block/.test(kind))return 'Architecture'
   if(/Action|State|Transition|Succession|Flow|ControlNode|Event|Decision|Fork|Join|Merge/.test(kind))return 'Behaviour'
   return 'Related'
 }
+const ref=(id:string)=>({'@id':id})
 function references(value:unknown):string[]{
   if(Array.isArray(value))return value.flatMap(references)
   if(value && typeof value==='object' && '@id' in value && typeof value['@id']==='string')return [value['@id']]
@@ -66,6 +68,14 @@ export function indexModel(input:unknown):Model{
     if(node){nodes.set(node.id,node);links.set(node.id,[])}
   }
   if(!nodes.size)throw new Error('No named model elements found in this export.')
+  const wires=new Map<string,Wire[]>()
+  const chains=new Map<string,string[]>()
+  for(const row of rows.values()){
+    if(row['@type']!=='FeatureChaining')continue
+    const [id]=references(row.source)
+    if(!chains.has(id))chains.set(id,[])
+    chains.get(id)!.push(...references(row.target))
+  }
   const seen=new Set<string>()
   function connect(a:unknown,b:unknown,label:string){
     for(const from of references(a))for(const to of references(b)){
@@ -83,6 +93,27 @@ export function indexModel(input:unknown):Model{
   }
   for(const row of rows.values()){
     const kind=row['@type']
+    if(/^(ConnectionUsage|InterfaceUsage|SuccessionAsUsage|Succession|TransitionUsage)$/.test(kind)){
+      const owner=references(row.owner)[0]
+      const parent=rows.get(owner)
+      const scope=parent?.['@type']==='TransitionUsage'?references(parent.owner)[0]:owner
+      if(scope){
+        const list=wires.get(scope)??[]
+        for(const a of references(row.source))for(const b of references(row.target)){
+          const left=chains.get(a)??[a],right=chains.get(b)??[b]
+          const from=left[0],to=right[0],id=row['@id']
+          if(kind==='SuccessionAsUsage'&&parent?.['@type']==='TransitionUsage'&&parent.source&&parent.target)continue
+          const ports=[left,right].map(path=>nodes.get(path.at(-1)!)?.name||'')
+          const label=left.length>1||right.length>1?ports.join(' → '):String(row.declaredName||'')
+          list.push({from,to,id,label})
+          if(chains.has(a)||chains.has(b)){
+            connect(ref(from),ref(to),String(row.declaredName||'connected to'))
+            for(const port of [...left,...right])connect(row,ref(port),'endpoint')
+          }
+        }
+        wires.set(scope,list)
+      }
+    }
     if(kind==='RequirementVerificationMembership'){
       for(const id of references(row.owner)){
         const owner=rows.get(id)
@@ -107,5 +138,5 @@ export function indexModel(input:unknown):Model{
     }
   }
   showContexts(nodes)
-  return {nodes,links}
+  return {nodes,links,wires}
 }

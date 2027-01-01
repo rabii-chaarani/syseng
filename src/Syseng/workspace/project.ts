@@ -1,6 +1,7 @@
 import {createSignal} from 'solid-js'
 import {call,stageIndex,type Status} from './workspace'
 import {importModel,modelFiles} from './importModel'
+import {rootFor} from './diagram'
 import {indexModel,type Model,type View} from './model'
 import type {Navigation} from './navigation'
 
@@ -21,8 +22,9 @@ export function createProject() {
     const graph=model()
     if(next==='Stages'||!graph)return
     const entries=[...graph.nodes.values()].filter(n=>n.view===next)
+    const preferred=next==='Related'?undefined:rootFor(graph,next==='Behaviour')
     const root=entries.find(n=>graph.links.get(n.id)?.some(l=>l.from===n.id&&l.label==='contains'))
-    setElement(last.get(next)||root?.id||entries[0]?.id||'')
+    setElement(last.get(next)||preferred||root?.id||entries[0]?.id||'')
   }
   function follow(id:string){
     const node=model()?.nodes.get(id)
