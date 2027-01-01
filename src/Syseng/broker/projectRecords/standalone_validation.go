@@ -46,6 +46,15 @@ func validateStandaloneRevision(revision StandaloneRevision) error {
 }
 
 func validateStandaloneStoredStatus(revision StandaloneRevision) error {
+	if revision.PolicyRevision != "" && !canonicalPolicyValue(revision.PolicyRevision) {
+		return errors.New("invalid workspace policy revision")
+	}
+	if revision.Reviewer == "automatic" && (revision.PolicyRevision == "" || revision.Status != "approved") {
+		return errors.New("invalid automatic decision")
+	}
+	if revision.PolicyRevision != "" && revision.Reviewer != "" && revision.Reviewer != "automatic" && revision.Reviewer != "local-engineer" {
+		return errors.New("invalid workspace reviewer")
+	}
 	switch revision.Status {
 	case "validating":
 		if revision.Offer != "" || revision.Reviewer != "" || len(revision.Findings) != 0 {
@@ -80,6 +89,9 @@ func validateStandaloneSave(
 	expected string,
 	next StandaloneRevision,
 ) (insert bool, current string, err error) {
+	if len(records) > 0 && (records[0].Revision.PolicyRevision == "") != (next.PolicyRevision == "") {
+		return false, "", ErrStandaloneStale
+	}
 	if err := validateStandaloneStoredStatus(next); err != nil {
 		return false, "", err
 	}
@@ -129,7 +141,7 @@ func validateStandaloneSave(
 
 // Later retries must still own the observed state when the write fence is held.
 func matchesStandaloneHead(head StandaloneRevision, expected string, next StandaloneRevision) bool {
-	if len(head.Inputs) < 3 || head.Stage != next.Stage {
+	if (len(head.Inputs) < 3 && head.PolicyRevision == "") || head.Stage != next.Stage {
 		return expected == head.ID
 	}
 	if next.ID == head.ID {
@@ -146,7 +158,7 @@ func matchesStandaloneHead(head StandaloneRevision, expected string, next Standa
 }
 
 func sameStandaloneRevisionBasis(current, next StandaloneRevision) bool {
-	return current.ID == next.ID && current.Parent == next.Parent && current.Stage == next.Stage &&
+	return current.PolicyRevision == next.PolicyRevision && current.ID == next.ID && current.Parent == next.Parent && current.Stage == next.Stage &&
 		current.Fingerprint == next.Fingerprint && slices.Equal(current.Files, next.Files) &&
 		slices.Equal(current.Inputs, next.Inputs)
 }
@@ -205,7 +217,8 @@ func standaloneInputsMatch(revision StandaloneRevision, approved []string) bool 
 }
 
 func standaloneStageMatches(revision StandaloneRevision, approved int) bool {
-	return approved < len(standaloneStageOrder)-1 && revision.Stage == standaloneStageOrder[approved]
+	order := standalone.StagesFor(revision)
+	return approved < len(order)-1 && revision.Stage == order[approved]
 }
 
 func approvedStandaloneRevisionIDs(records []standaloneRevisionEnvelope) []string {

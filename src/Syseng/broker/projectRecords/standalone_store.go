@@ -45,6 +45,16 @@ func (store *PolicyStore) LoadStandalone(ctx context.Context, attempt api.AgentA
 	return revisions, nil
 }
 
+func (store *PolicyStore) StandaloneSelection(ctx context.Context, attempt api.AgentAttempt, design string) (api.ApprovalSettings, error) {
+	fence, release, err := currentStandaloneFence(ctx, store, attempt, design)
+	if err != nil {
+		return api.ApprovalSettings{}, err
+	}
+	defer release()
+	record, err := readWorkspacePolicy(ctx, fence.tx, attempt.Caller.ProjectId)
+	return api.ApprovalSettings{PolicyRevision: record.Revision, Selection: record.Selection}, err
+}
+
 func (store *PolicyStore) SaveStandalone(
 	ctx context.Context,
 	attempt api.AgentAttempt,
@@ -63,6 +73,18 @@ func (store *PolicyStore) SaveStandalone(
 	}
 	if err := validateStandaloneRevision(next); err != nil {
 		return err
+	}
+	if next.PolicyRevision != "" {
+		record, err := readWorkspacePolicy(ctx, fence.tx, attempt.Caller.ProjectId)
+		if err != nil {
+			return err
+		}
+		if record.Revision != next.PolicyRevision || !standalone.ValidSelection(record.Selection) {
+			return ErrStandaloneStale
+		}
+		if next.Reviewer != "" && (next.Reviewer == "automatic") == standalone.RequiresReview(record.Selection, next.Stage) {
+			return ErrStandaloneStale
+		}
 	}
 	records, err := loadStandaloneEnvelopes(ctx, fence.tx, attempt, design)
 	if err != nil {
@@ -207,7 +229,7 @@ func validateStandaloneHistory(records []standaloneRevisionEnvelope) error {
 		if revision.Parent != prior {
 			return errors.New("stored standalone history has a broken parent chain")
 		}
-		if len(approved) >= len(standaloneStageOrder) || revision.Stage != standaloneStageOrder[len(approved)] ||
+		if (first.Revision.PolicyRevision == "") != (revision.PolicyRevision == "") || !standaloneStageMatches(revision, len(approved)) ||
 			!slices.Equal(revision.Inputs, approved) {
 			return errors.New("stored standalone history does not follow approved stage order")
 		}
