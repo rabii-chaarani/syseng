@@ -1,6 +1,6 @@
 import {For,Show,createMemo,createSignal,createEffect,onCleanup,onMount,untrack} from 'solid-js'
 import {ArrowLeft,ArrowRight,Minus,Plus,Maximize} from 'lucide-solid'
-import {diagram,type Point} from './diagram'
+import {diagram,diagramEntries,drillTargets,type Point} from './diagram'
 import type {Model,Wire} from './model'
 
 type Props={graph:Model,selected:string,follow:(id:string)=>void}
@@ -49,6 +49,10 @@ function viewport(scene:()=>Scene){
     const fit=untrack(fitScale)
     setZoom(fit>=.72?fit:1)
   })
+  createEffect(()=>{
+    scene()
+    queueMicrotask(()=>canvas.querySelector('.part-node[aria-pressed=true]')?.scrollIntoView({block:'nearest',inline:'nearest'}))
+  })
   const scale=()=>Math.min(zoom(),2)
   return {scale,setZoom,fitScale,width,bind:(el:HTMLDivElement)=>{canvas=el},
     reset:()=>{canvas.scrollLeft=0},pan:(direction:number)=>canvas.scrollBy({left:direction*canvas.clientWidth*.75})}
@@ -58,28 +62,20 @@ function diagramState(props:Props){
   const graph=props.graph
   const scene=createMemo(()=>diagram(graph,props.selected))
   const view=viewport(scene)
-  const [trail,setTrail]=createSignal<string[]>([])
   const [edge,setEdge]=createSignal<Wire>()
   function show(id:string){
     setEdge(undefined)
     props.follow(id)
   }
-  function enter(id:string){
-    setTrail([...trail(),scene().scope])
-    show(id)
-    view.reset()
-  }
-  function detail(id:string){
-    return graph.links.get(id)?.find(l=>l.from===id&&l.label==='typed by'&&graph.wires.get(l.to)?.length)?.to
-  }
+  const targets=createMemo(()=>drillTargets(graph,props.selected))
   createEffect(()=>{props.selected;setEdge(undefined)})
   const activeWire=createMemo(()=>scene().edges.find(e=>e===edge()))
   const display=(id:string)=>graph.nodes.get(id)?.name||id
-  return {graph,scene,view,trail,setTrail,show,enter,detail,activeWire,setEdge,display,props}
+  return {graph,scene,view,show,targets,activeWire,setEdge,display,props}
 }
 
 function DiagramBar(state:DiagramState){
-  const {graph,scene,view,trail,setTrail,show}=state
+  const {graph,scene,view,show}=state
   const {scale,setZoom,fitScale}=view
   const title=()=>graph.nodes.get(scene().scope)?.name
   const scopes=createMemo(()=>[...graph.wires.keys()].filter(id=>{
@@ -87,11 +83,8 @@ function DiagramBar(state:DiagramState){
     return node?.view===(scene().behaviour?'Behaviour':'Architecture')&&graph.wires.get(id)?.length
   }).sort((a,b)=>graph.nodes.get(a)!.path.localeCompare(graph.nodes.get(b)!.path)))
   return <div class="diagram-bar">
-    <Show when={trail().length}><button aria-label="Back to parent" onClick={()=>{
-      const path=trail();show(path.at(-1)!);setTrail(path.slice(0,-1));view.reset()
-    }}><ArrowLeft size={17}/></button></Show>
     <label>{scene().title}
-      <select aria-label="Diagram scope" value={scene().scope} onChange={event=>{setTrail([]);show(event.currentTarget.value);view.reset()}}>
+      <select aria-label="Diagram scope" value={scene().scope} onChange={event=>{show(event.currentTarget.value);view.reset()}}>
         <Show when={!scopes().includes(scene().scope)}><option value={scene().scope}>{title()}</option></Show>
         <For each={scopes()}>{id=><option value={id} selected={id===scene().scope}>{graph.nodes.get(id)?.kind.includes('State')?'State machine · ':''}{graph.nodes.get(id)?.path}</option>}</For>
       </select>
@@ -101,6 +94,27 @@ function DiagramBar(state:DiagramState){
       <button aria-label="Fit diagram" onClick={()=>setZoom(fitScale())}><Maximize size={15}/></button>
       <button aria-label="Zoom in" disabled={scale()>=2} onClick={()=>setZoom(Math.max(.4,scale()+.2))}><Plus size={15}/></button>
     </div>
+  </div>
+}
+
+function DiagramPicker(state:DiagramState){
+  const {scene,graph,show,setEdge,activeWire,props}=state
+  const entries=createMemo(()=>diagramEntries(graph,scene()))
+  return <div class="diagram-bar">
+    <label>Jump to node or link
+      <select onChange={event=>{
+        const field=event.currentTarget
+        const entry=entries()[field.selectedIndex-1]
+        if(!entry)return
+        if('node' in entry)show(entry.node.id)
+        else setEdge(entry.wire)
+      }}>
+        <option value="">Select from this diagram</option>
+        <For each={entries()}>{entry=>
+          <option selected={'wire' in entry?activeWire()===entry.wire:!activeWire()&&props.selected===entry.node.id}>{entry.label}</option>}
+        </For>
+      </select>
+    </label>
   </div>
 }
 
@@ -139,10 +153,18 @@ function Nodes(state:DiagramState){
 
 export default function Diagram(props:Props){
   const state=diagramState(props)
-  const {graph,scene,show,enter,detail,activeWire,display,view}=state
+  const {graph,scene,show,targets,activeWire,display,view}=state
   const {scale,width}=view
   return <section class="model-diagram" aria-label={scene().title}>
     <DiagramBar {...state}/>
+    <DiagramPicker {...state}/>
+    <For each={targets()}>{node=>
+      <button class="drill" title={node.path} onClick={()=>{show(node.id);view.reset()}}>Open {node.context?node.path:node.name} <ArrowRight size={16}/></button>}
+    </For>
+    <Show when={activeWire()}>{link=><div class="edge-detail">
+      {display(link().from)} → {display(link().to)} · {link().label||(scene().title==='State machine'?'Transition':'Sequence')}
+      <Show when={graph.nodes.has(link().id)}><button onClick={()=>show(link().id)}>Inspect link <ArrowRight size={15}/></button></Show>
+    </div>}</Show>
     <div ref={view.bind} class="diagram-canvas" tabindex="0" aria-label="Scrollable model diagram">
       <div class="drawing" style={{width:scene().width*scale()+'px',height:scene().height*scale()+'px'}}>
         <Wires {...state}/>
@@ -156,10 +178,5 @@ export default function Diagram(props:Props){
         <button aria-label="Pan right" onClick={()=>view.pan(1)}><ArrowRight size={16}/></button>
       </div>
     </Show>
-    <Show when={activeWire()}>{link=><div class="edge-detail">
-      {display(link().from)} → {display(link().to)} · {link().label||(scene().title==='State machine'?'Transition':'Sequence')}
-      <Show when={graph.nodes.has(link().id)}><button onClick={()=>show(link().id)}>Inspect link <ArrowRight size={15}/></button></Show>
-    </div>}</Show>
-    <Show when={detail(props.selected)}>{id=><button class="drill" onClick={()=>enter(id())}>Open {display(id())} <ArrowRight size={16}/></button>}</Show>
   </section>
 }

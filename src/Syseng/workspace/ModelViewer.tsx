@@ -18,9 +18,15 @@ export default function ModelViewer(props:{project:Project}){
 function Viewer(props:{project:Project,graph:Model}){
   const {element,view,model}=props.project
   const {graph}=props
+  let viewer!:HTMLDivElement
+  function inspect(){
+    const details=viewer.querySelector<HTMLDetailsElement>('.inspect')
+    if(details)details.open=true
+    viewer.querySelector<HTMLElement>('.focus-node')?.focus()
+  }
   const follow=(id:string)=>followCurrent(model(),graph.nodes.get(id),props.project.follow)
-  return <div class="viewer" classList={{visual:view()!=='Related'}}>
-      <Catalog graph={graph} project={props.project} follow={follow}/>
+  return <div ref={viewer} class="viewer" classList={{visual:view()!=='Related'}}>
+      <Catalog graph={graph} project={props.project} follow={follow} inspect={inspect}/>
       <Show when={view()!=='Related'&&element()}>
         <Diagram graph={graph} selected={element()} follow={follow}/>
       </Show>
@@ -35,14 +41,20 @@ function Viewer(props:{project:Project,graph:Model}){
     </div>
 }
 
-function Catalog(props:{graph:Model,project:Project,follow:(id:string)=>void}){
+function Catalog(props:{graph:Model,project:Project,follow:(id:string)=>void,inspect:()=>void}){
   const {graph,follow}=props
-  const {view,element}=props.project
+  const {view,element,previous,back,model}=props.project
   const [query,setQuery]=createSignal('')
   createEffect(()=>{view();setQuery('')})
   const results=createMemo(()=>query().trim()?searchModel(graph,query()):
     [...graph.nodes.values()].filter(n=>n.view===view()))
   return <section class="catalog">
+    <Show when={previous()}>{node=>
+      <button class="trace-back" title={node().path} onClick={()=>{if(model()===graph)back()}}>
+        <ArrowLeft size={16}/> Back to {node().name}
+      </button>}
+    </Show>
+    <Show when={element()}><button class="trace-jump" onClick={props.inspect}>Model links <ArrowRight size={16}/></button></Show>
     <label for="element-search">Find model element</label>
     <input id="element-search" type="search" value={query()} placeholder="Search all views" onInput={e=>setQuery(e.currentTarget.value)}/>
     <Show when={view()==='Related'||query().trim()}><div class="catalog-items">
@@ -70,7 +82,7 @@ type Selection={graph:Model,node:ModelNode,follow:(id:string)=>void}
 function Neighbourhood(props:Selection){
   const links=props.graph.links.get(props.node.id)??[]
   return <section class="neighbourhood" aria-label="Model relationships">
-    <div class="focus-node" aria-live="polite">
+    <div class="focus-node" tabindex="-1" aria-live="polite">
       <small>{kindLabel(props.node.kind)}</small>
       <h2>{props.node.shortName&&props.node.shortName+' · '}{props.node.name}</h2><p>{props.node.path}</p>
     </div>

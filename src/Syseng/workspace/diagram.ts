@@ -79,3 +79,26 @@ export function diagram(graph:Model,selected:string){
   const title=behaviour?(machine?'State machine':'Action sequence'):'Architecture map'
   return {scope,edges,behaviour,title,...layout([...ids],edges)}
 }
+
+export function drillTargets(graph:Model,id:string){
+  const bindings=children(graph,id).filter(child=>['PerformActionUsage','ExhibitStateUsage'].includes(graph.nodes.get(child)?.kind||''))
+  const targets=new Set<string>()
+  for(const source of [id,...bindings]){
+    for(const link of graph.links.get(source)??[]){
+      if(link.from!==source||link.label!=='typed by'||link.to===id)continue
+      const target=graph.nodes.get(link.to)
+      if(target&&(/^(Action|State|Part)Definition$/.test(target.kind)||graph.wires.get(target.id)?.length))targets.add(target.id)
+    }
+  }
+  return [...targets].map(key=>graph.nodes.get(key)!)
+}
+
+export function diagramEntries(graph:Model,scene:ReturnType<typeof diagram>){
+  const name=(id:string)=>{
+    const node=graph.nodes.get(id)!
+    return node.context?node.path:node.name
+  }
+  const nodes=scene.nodes.map(({id},i)=>({node:graph.nodes.get(id)!,label:(i+1)+' · '+name(id)}))
+  const wires=scene.edges.map((wire,i)=>({wire,label:'Link '+(i+1)+' · '+name(wire.from)+' → '+name(wire.to)+' '+wire.label}))
+  return [...nodes,...wires]
+}

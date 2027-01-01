@@ -64,3 +64,5 @@ header input[hidden]{display:none!important}
 .inspect summary{border-top:1px solid var(--line);cursor:pointer}
 .inspect[open] summary{margin-bottom:10px}
 .pan-tools{display:flex;align-items:center;justify-content:center;gap:14px;font-size:14px;color:var(--soft)}.pan-tools button{border:1px solid var(--line)}
+.catalog .trace-back,.catalog .trace-jump{font-size:14px;margin-bottom:6px;overflow-wrap:anywhere;max-width:100%}
+.drill{max-width:100%;overflow-wrap:anywhere;margin:4px 6px 4px 0}
