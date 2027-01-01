@@ -37,7 +37,12 @@ export function Sidebar(props:{nav:Navigation,project:Project,reviews:Reviews}){
 export function Header(props:{nav:Navigation,project:Project}){
   const {setCollapsed,open}=props.nav
   const {title,view,status,busy,request,fileName,load}=props.project
-  let input!:HTMLInputElement
+  let input!:HTMLInputElement,folder!:HTMLInputElement
+  function picked(field:HTMLInputElement,isFolder:boolean){
+    const files=Array.from(field.files??[])
+    field.value=''
+    if(files.length)load(files,isFolder)
+  }
   const refresh=()=>request(async()=>{
     const next=await call<Status>('readWorkspace',{designId:status()?.designId})
     receive(props.project,props.nav,next)
@@ -46,10 +51,12 @@ export function Header(props:{nav:Navigation,project:Project}){
     <div class="bread"><button class="icon expand" aria-label="Expand sidebar" onClick={()=>setCollapsed(false)}><ChevronRight size={18}/></button>
       Syseng<span>/</span>{view()==='Related'?'Linked elements':view()}
     </div>
-    <input hidden type="file" accept=".json,application/json" ref={input} onChange={e=>{
-      const file=e.currentTarget.files?.[0];e.currentTarget.value='';if(file)load(file)
-    }}/>
-    <button class="start" disabled={busy()} onClick={()=>input.click()}><FolderOpen size={18}/>Open model</button>
+    <div class="open-model">
+      <input hidden type="file" accept=".sysml,.json" multiple ref={input} onChange={e=>picked(e.currentTarget,false)}/>
+      <input hidden type="file" multiple ref={el=>{folder=el;el.setAttribute('webkitdirectory','')}} onChange={e=>picked(e.currentTarget,true)}/>
+      <button class="start" disabled={busy()} onClick={()=>input.click()}><FolderOpen size={18}/>Open files</button>
+      <button class="start" disabled={busy()} onClick={()=>folder.click()}>Open folder</button>
+    </div>
     <div class="heading">
       <h1>{view()==='Stages'?title()||'Design stages':fileName().replace(/\.json$/i,'')||'Model viewer'}</h1>
       <Show when={view()==='Stages'}><p>{status()?.stageName||'Workflow order'}</p></Show>

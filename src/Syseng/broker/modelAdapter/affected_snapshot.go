@@ -63,7 +63,11 @@ func (a Adapter) draftSnapshots(ctx context.Context, call bc.ModelEvidenceCall, 
 	return before, after, err
 }
 
-func draftExport(ctx context.Context, parent, tool string, base map[string]string, overlay []bc.SourceFile) (result []DraftElement, err error) {
+func draftExport(ctx context.Context, parent, tool string, base map[string]string, overlay []bc.SourceFile) ([]DraftElement, error) {
+	return readDraftExport(ctx, parent, tool, base, overlay, draftElements)
+}
+
+func readDraftExport[T any](ctx context.Context, parent, tool string, base map[string]string, overlay []bc.SourceFile, read func(string) ([]T, error)) (result []T, err error) {
 	root, err := os.MkdirTemp(parent, "syseng-inspect-")
 	if err != nil {
 		return nil, err
@@ -106,7 +110,7 @@ func draftExport(ctx context.Context, parent, tool string, base map[string]strin
 	if err := convertModelAPI(ctx, root, tool, paths, output, filepath.Join(scratch, "library.json")); err != nil {
 		return nil, err
 	}
-	return draftElements(output)
+	return read(output)
 }
 
 // Compare full resolved records, retaining relationships and values beyond

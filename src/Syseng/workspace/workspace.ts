@@ -49,6 +49,7 @@ export async function openProject(location: Location, history: History) {
 }
 
 export function call<T>(operation: string, request: object) {
+  if(operation==='importModel'&&!session)throw new Error('Open the local Syseng viewer to convert .sysml sources. This tab is a layout preview.')
   return send<T>(operation, request, session)
 }
 

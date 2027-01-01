@@ -17,7 +17,7 @@ export function createSettings(project:Project,nav:Navigation) {
     setSettings(result.settings)
     setCanTrace(result.canTrace===true)
     setCanEdit(result.canEdit===true)
-    project.setNotice(result.canEdit?'':'Connected · Approval settings are read-only')
+    project.setNotice(!result.settings.policyRevision?'Local viewer · Approval presets are previews':result.canEdit?'':'Connected · Approval settings are read-only')
   }
   onMount(()=>{openProject(window.location,window.history).then(load)
     .catch(e=>project.setNotice(e.message)).finally(()=>setLoading(false))})

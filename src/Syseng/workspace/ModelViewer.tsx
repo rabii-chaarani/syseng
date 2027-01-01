@@ -41,7 +41,8 @@ function EmptyModel(){
   return <section class="empty-model">
     <div class="view-symbols" aria-hidden="true"><Box/><span/><Waypoints/><span/><Layers/></div>
     <h2>Explore an existing model</h2>
-    <p>Choose <strong>Open model</strong> to inspect a SysML API JSON export. The file stays in this browser.</p>
+    <p>Choose <strong>Open files</strong> for SysML sources or a JSON export. Use <strong>Open folder</strong> for a model with imports. OpenSysML resolves the selected sources locally.</p>
+    <p>For Syseng, select the <code>model</code> folder so imports in <code>system_model.sysml</code> resolve.</p>
     <p>For a new design, describe your problem in your agent host. The agent calls <code>syseng_design</code> through MCP.</p>
   </section>
 }

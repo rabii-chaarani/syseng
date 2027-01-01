@@ -29,3 +29,6 @@ header input[hidden]{display:none!important}
 .neighbourhood pre{white-space:pre-wrap;font-size:14px}
 @media(max-width:1000px){.viewer{grid-template-columns:1fr}.catalog{position:static}.catalog-items{max-height:160px}.branches{gap:10px}}
 @media(max-width:540px){.branches{grid-template-columns:1fr;padding-top:10px}.branches:before,.branches:after{display:none}}
+
+.open-model{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+@media(max-width:600px){.open-model{grid-column:1/-1;justify-content:flex-start}}

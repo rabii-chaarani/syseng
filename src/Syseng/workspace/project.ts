@@ -1,5 +1,6 @@
 import {createSignal} from 'solid-js'
 import {call,stageIndex,type Status} from './workspace'
+import {importModel,modelFiles} from './importModel'
 import {indexModel,type Model,type View} from './model'
 import type {Navigation} from './navigation'
 
@@ -27,17 +28,18 @@ export function createProject() {
     const node=model()?.nodes.get(id)
     if(node){last.set(node.view,id);setView(node.view);setElement(id)}
   }
-  function load(file:File){
+  const [progress,setProgress]=createSignal('')
+  function load(input:File[],folder:boolean){
     return request(async()=>{
-      const text=await file.text()
-      let rows:unknown
-      try{rows=JSON.parse(text)}catch{throw new Error('Choose a valid SysML API JSON export.')}
-      const graph=indexModel(rows)
+      const files=modelFiles(input,folder)
+      const name=folder?files[0].webkitRelativePath.split('/')[0]:files[0].name
+      setProgress(/\.json$/i.test(name)?'Opening model…':'OpenSysML is resolving '+files.length+' source file'+(files.length===1?'':'s')+'…')
+      const graph=indexModel(await importModel(files,call))
       last.clear()
       setTitle('')
       setModel(graph)
       setStatus(undefined)
-      setFileName(file.name)
+      setFileName(files.length===1?files[0].name:name+' · '+files.length+' files')
       setElement('')
       const views=new Set([...graph.nodes.values()].map(n=>n.view))
       choose(views.has('Architecture')?'Architecture':views.has('Behaviour')?'Behaviour':'Related')
@@ -49,10 +51,10 @@ export function createProject() {
     setBusy(true)
     setError('')
     try{await action()}catch(reason){setError((reason as Error).message)}
-    finally{setBusy(false)}
+    finally{setProgress('');setBusy(false)}
   }
   function closeModel(){last.clear();setModel(undefined);setElement('');setFileName('')}
-  return {closeModel,view,model,element,fileName,load,follow,choose,status,setStatus,title,setTitle,notice,setNotice,busy,error,setError,request,inputs}
+  return {progress,closeModel,view,model,element,fileName,load,follow,choose,status,setStatus,title,setTitle,notice,setNotice,busy,error,setError,request,inputs}
 }
 
 export type Project=ReturnType<typeof createProject>

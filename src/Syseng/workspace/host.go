@@ -40,6 +40,7 @@ func Open(origin string, assets fs.FS, project Project) (http.Handler, string, e
 	mux.HandleFunc("POST /api/readApprovalPoints", p.settings(project))
 	mux.HandleFunc("POST /api/replaceApprovalPoints", p.replace(project))
 	mux.HandleFunc("POST /api/trace", p.trace(project))
+	mux.HandleFunc("POST /api/importModel", p.importModel(project))
 	mux.HandleFunc("POST /api/", func(w http.ResponseWriter, r *http.Request) {
 		failure(w, http.StatusForbidden, "This operation needs an enabled engineer channel.")
 	})

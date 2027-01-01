@@ -22,7 +22,7 @@ function Workspace() {
     <Sidebar nav={nav} project={project} reviews={reviews}/>
     <main>
       <Header nav={nav} project={project}/>
-      <div class="feedback" role="status">{project.busy()?'Working…':!nav.panel()&&project.error()||project.notice()}</div>
+      <div class="feedback" role="status">{project.busy()?project.progress()||'Working…':!nav.panel()&&project.error()||project.notice()}</div>
       <Show when={project.view()==='Stages'} fallback={<ModelViewer project={project}/>}>
       <Workflow selected={nav.selected()} select={nav.select} approvals={reviews.approvals()} status={project.status()} list={nav.list()} inspect={()=>nav.open('step')}/>
       <Footer nav={nav}/>

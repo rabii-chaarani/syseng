@@ -41,6 +41,24 @@ npm --prefix src/Syseng/workspace run build
 go test -tags workspace ./tests/workspace
 ```
 
+### Open SysML sources
+
+Install OpenSysML 0.13.0 and build the client above. Set
+`SYSENG_ENABLE_WORKSPACE=1` in your shell. On macOS also set
+`SYSENG_ENABLE_MACOS_WORKER=1`. On Windows set
+`SYSENG_ENABLE_WINDOWS_WORKER=1`. Run the viewer from the repository root.
+
+```sh
+go run -tags workspace ./src/Syseng/cmd/syseng-viewer
+```
+
+Open the private link printed in the terminal. Choose **Open folder** and
+select this repository’s `model` directory for the full system. **Open files**
+accepts one or more `.sysml` files or a single SysML API JSON export.
+Include every imported package. The local viewer runs OpenSysML on private
+copies and removes the temporary JSON after reading it. The standalone
+viewer previews approval presets without changing a project.
+
 For a layout preview, run `npm --prefix src/Syseng/workspace run dev`.
 The preview lets you explore the map and change a draft selection. It has
 no broker connection and cannot save changes.
