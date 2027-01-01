@@ -1,6 +1,6 @@
 # Stage 9 executable verification
 
-Revision B provides executable SysML procedures for the modeled scopes of 59 canonical cases and retains the approved product procedures for all 60. Each case link identifies the canonical acceptance criteria. The execution link identifies its modeled companion. Product and native verdicts are **Pending**. [Approved Stage 8 snapshot](../README.md#stage-8-focused-analysis)
+Revision B provides executable SysML procedures for the modeled scopes of 59 canonical cases and retains the approved product procedures for all 60. Each case link identifies the canonical acceptance criteria. The execution link identifies its modeled companion. Product and native verdicts are **Pending**. [Approved Stage 8 snapshot](model-history.md#stage-8-focused-analysis)
 
 ## Revision B baseline evidence
 

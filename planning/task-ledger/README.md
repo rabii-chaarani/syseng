@@ -33,7 +33,7 @@ go run ./planning/task-ledger block TASK --agent agent-a --reason 'specific bloc
 go run ./planning/task-ledger release TASK --agent agent-a
 ```
 
-Successful commands return JSON. A failed command exits nonzero and reports the reason on stderr. The [model approval status](../../README.md#model-approval-status) and [project rules](../../AGENTS.md#implementation-task-ledger) govern task eligibility and verification.
+Successful commands return JSON. A failed command exits nonzero and reports the reason on stderr. The [model approval status](../../docs/model-history.md#model-approval-status) and [project rules](../../AGENTS.md#implementation-task-ledger) govern task eligibility and verification.
 
 ## Plan generation and qualification
 
