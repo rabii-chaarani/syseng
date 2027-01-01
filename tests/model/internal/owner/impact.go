@@ -15,11 +15,12 @@ import (
 )
 
 const (
-	sys14Build    = "61c3852909ddd0670a158a0724384a4b562291354c8a4f8c76b3865af166fbd9"
-	SiteSignature = "2dd7084d9099498ff5f46f03f8cd5ff97d21a6f1966e596fa74f29d06714eced"
-	build         = "32179c8ab79bf94920d32bbc28e0da26c3e08118bff0e801c0355c7133f09089"
-	trace         = "TestRunImpactEvidenceAssessmentPreservesWorkflowTraceScopes"
-	impactPackage = broker + "/codeEvidence"
+	examinationBuild = "eab2154c4eb73598ab5173214afb4888641a40f746dd16b273f0179e974202e8"
+	sys14Build       = "61c3852909ddd0670a158a0724384a4b562291354c8a4f8c76b3865af166fbd9"
+	SiteSignature    = "2dd7084d9099498ff5f46f03f8cd5ff97d21a6f1966e596fa74f29d06714eced"
+	build            = "32179c8ab79bf94920d32bbc28e0da26c3e08118bff0e801c0355c7133f09089"
+	trace            = "TestRunImpactEvidenceAssessmentPreservesWorkflowTraceScopes"
+	impactPackage    = broker + "/codeEvidence"
 )
 
 type Group map[string][]map[string]any
@@ -86,7 +87,9 @@ func checkDispatch(root, profile, mode string) error {
 func (c catalog) execute(ctx context.Context, r Runner, actual string) (map[string]Proof, Receipt, error) {
 	receipt := Receipt{Build: actual, Cases: map[string]string{}, Trace: impactPackage + "/" + trace, SiteDigest: SiteSignature}
 	expected := build
-	if revpin.UsesSYS14Runtime(r.Revision) {
+	if r.Revision == revpin.ExaminationViewer {
+		expected = examinationBuild
+	} else if revpin.UsesSYS14Runtime(r.Revision) {
 		expected = sys14Build
 	}
 	if actual != expected {

@@ -16,7 +16,12 @@ func policySQLiteURL(path string) (string, error) {
 		if err != nil {
 			return "", err
 		}
-		path = (&url.URL{Scheme: "file", Path: filepath.ToSlash(absolute)}).String()
+		local := filepath.ToSlash(absolute)
+		// A Windows drive belongs in the URI path, never in the authority.
+		if filepath.VolumeName(absolute) != "" && !strings.HasPrefix(local, "/") {
+			local = "/" + local
+		}
+		path = (&url.URL{Scheme: "file", Path: local}).String()
 	}
 	uri, err := url.Parse(path)
 	if err != nil || uri.Scheme != "file" {
