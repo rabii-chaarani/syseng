@@ -1,6 +1,6 @@
 type ElementRow = Record<string,unknown> & {'@id':string,'@type':string}
 export type View = 'Architecture'|'Behaviour'|'Related'
-export type ModelNode = {id:string,kind:string,name:string,path:string,view:View,source:string,context?:string}
+export type ModelNode = {id:string,kind:string,name:string,path:string,view:View,source:string,context?:string,shortName?:string}
 export type Link = {from:string,to:string,label:string}
 export type Wire = Link & {id:string}
 export type Model = {nodes:Map<string,ModelNode>,links:Map<string,Link[]>,wires:Map<string,Wire[]>}
@@ -33,7 +33,8 @@ function nodeFor(row:ElementRow):ModelNode|undefined{
   const source=String(row['sysx:sourceText']||'').trim()
   if(!name && !(source && /TransitionUsage|ConnectionUsage|InterfaceUsage|ActionUsage|StateUsage/.test(kind)))return
   const path=String(row.qualifiedName||row['sysx:positionalName']||id)
-  return {id,kind,name:String(name||source.split('\n')[0]),path,view:viewOf(kind),source}
+  const shortName=String(row.declaredShortName||'')
+  return {id,kind,shortName,name:String(name||source.split('\n')[0]),path,view:viewOf(kind),source}
 }
 
 // OpenSysML 0.13 omits standard-library elements unless exported with stubs.
@@ -118,13 +119,15 @@ export function indexModel(input:unknown):Model{
       for(const id of references(row.owner)){
         const owner=rows.get(id)
         const verifier=owner?.['@type'].startsWith('VerificationCase')?owner:owner?.owner
-        for(const target of references(row.target))connect(verifier,rows.get(target)?.references||row.target,'verifies')
+        for(const target of references(row.target))connect(verifier,rows.get(target)?.references||ref(target),'verifies')
       }
     }
     if(kind==='Dependency')connect(row.client,row.supplier,'depends on')
-    if(kind==='SatisfyRequirementUsage')connect(row.subject,row.references,'satisfies')
-    if(row.source && row.target && !/Membership|FeatureTyping|Subsetting/.test(kind)){
-      connect(row.source,row.target,String(row.declaredName||kind).replace(/AsUsage|Usage/g,'').replace(/([a-z])([A-Z])/g,'$1 $2').toLowerCase())
+    if(kind==='SatisfyRequirementUsage'&&!row.isNegated)connect(row.subject,row.references,'satisfies')
+    if(row.source && row.target && !/Membership|FeatureTyping|Subsetting|SatisfyRequirementUsage/.test(kind)){
+      const name=String(row.declaredName||kind).replace(/AsUsage|Usage/g,'').replace(/([a-z])([A-Z])/g,'$1 $2').toLowerCase()
+      const reserved=['contains','typed by','depends on','satisfies','verifies']
+      connect(row.source,row.target,reserved.includes(name)?kind+' · '+name:name)
     }
     if(!nodes.has(row['@id']))continue
     connect(row.owner,row,'contains')
@@ -139,4 +142,54 @@ export function indexModel(input:unknown):Model{
   }
   showContexts(nodes)
   return {nodes,links,wires}
+}
+
+export function searchModel(graph:Model,query:string){
+  const term=query.trim().toLowerCase()
+  return [...graph.nodes.values()].filter(n=>
+    [n.shortName,n.name,n.path,n.kind,n.id].some(value=>value?.toLowerCase().includes(term)))
+}
+
+export function followCurrent(graph:Model|undefined,node:ModelNode|undefined,follow:(id:string)=>void){
+  if(node&&graph?.nodes.get(node.id)===node)follow(node.id)
+}
+
+function traceRole(node:ModelNode){
+  if(node.kind==='PerformActionUsage'||node.kind==='ExhibitStateUsage')return 'binding'
+  if(node.kind==='TransitionUsage')return 'transition'
+  if(node.view==='Behaviour')return 'behaviour'
+  if(/^(Concern|UseCase|Requirement|VerificationCase)(Definition|Usage)$/.test(node.kind))
+    return node.kind.replace(/Definition|Usage/,'')
+  if(node.kind==='PartUsage'||node.kind==='PartDefinition')return node.kind
+}
+
+function traceRelation(from:ModelNode,to:ModelNode,label:string){
+  if(label==='contains'){
+    if(to.kind==='TransitionUsage')return from.kind==='StateDefinition'||from.kind==='StateUsage'
+    return (from.kind==='PartUsage'||from.kind==='PartDefinition')&&traceRole(to)==='binding'
+  }
+  if(label==='typed by')return from.kind==='PartUsage'||traceRole(from)==='binding'
+  return ['depends on','satisfies','verifies'].includes(label)
+}
+
+// Stop at shared owners and sibling requirements. Only traverse declared trace relations.
+export function tracePaths(graph:Model,id:string){
+  const start=graph.nodes.get(id)
+  if(!start||!traceRole(start))return []
+  const paths:ModelNode[][]=[[start]]
+  const seen=new Set([id])
+  for(const path of paths){
+    const current=path.at(-1)!
+    for(const link of graph.links.get(current.id)??[]){
+      const from=graph.nodes.get(link.from),to=graph.nodes.get(link.to)
+      if(!from||!to)continue
+      const next=current===from?to:from
+      const role=traceRole(next)
+      if(seen.has(next.id)||!role||path.some(n=>traceRole(n)===role))continue
+      if(!traceRelation(from,to,link.label))continue
+      seen.add(next.id)
+      paths.push([...path,next])
+    }
+  }
+  return paths.slice(1)
 }

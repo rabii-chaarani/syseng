@@ -70,10 +70,12 @@ export function diagram(graph:Model,selected:string){
   }
   for(const id of children(graph,scope)){
     const kind=graph.nodes.get(id)?.kind||''
-    if(behaviour?/^(ActionUsage|StateUsage|DecisionNode|MergeNode|ForkNode|JoinNode)$/.test(kind):kind==='PartUsage')ids.add(id)
+    if(behaviour?/^(ActionUsage|StateUsage|DecisionNode|MergeNode|ForkNode|JoinNode)$/.test(kind):kind==='PartUsage'||kind==='PortUsage')ids.add(id)
   }
   if(!ids.size)for(const id of children(graph,scope))if(graph.nodes.get(id)?.view===current?.view)ids.add(id)
   if(!ids.size)ids.add(selected)
   const edges=wires.filter(e=>ids.has(e.from)&&ids.has(e.to))
-  return {scope,edges,behaviour,...layout([...ids],edges)}
+  const machine=graph.nodes.get(scope)?.kind.includes('State')
+  const title=behaviour?(machine?'State machine':'Action sequence'):'Architecture map'
+  return {scope,edges,behaviour,title,...layout([...ids],edges)}
 }

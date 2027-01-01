@@ -32,3 +32,14 @@ test('action order follows directed successions with branches and retries indepe
  assert.equal(new Set(seq.nodes.map(n=>n.x+','+n.y)).size,4)
  assert.deepEqual(diagram(graph,'review').nodes,seq.nodes)
 })
+
+test('state machines keep their label and component ports are reachable on the map',()=>{
+ const graph=indexModel([
+   item('system','PartDefinition','pkg'),item('part','PartUsage','system'),item('port','PortUsage','system'),
+   item('machine','StateDefinition','pkg'),item('idle','StateUsage','machine'),item('run','StateUsage','machine'),
+   {...flow('move','idle','run','TransitionUsage'),owner:ref('machine')}
+ ])
+ assert.equal(diagram(graph,'idle').title,'State machine')
+ assert.deepEqual(diagram(graph,'machine').edges.map(e=>[e.from,e.to]),[['idle','run']])
+ assert.deepEqual(diagram(graph,'system').nodes.map(n=>n.id).sort(),['part','port'])
+})

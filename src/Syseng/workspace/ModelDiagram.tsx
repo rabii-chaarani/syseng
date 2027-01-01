@@ -68,18 +68,19 @@ export default function Diagram(props:Props){
   function detail(id:string){
     return graph.links.get(id)?.find(l=>l.from===id&&l.label==='typed by'&&graph.wires.get(l.to)?.length)?.to
   }
-  const activeWire=createMemo(()=>scene().edges.find(e=>e.id===edge()?.id))
+  createEffect(()=>{props.selected;setEdge(undefined)})
+  const activeWire=createMemo(()=>scene().edges.find(e=>e===edge()))
   const scale=()=>Math.min(zoom(),2)
   const display=(id:string)=>graph.nodes.get(id)?.name||id
-  return <section class="model-diagram" aria-label={scene().behaviour?'Action sequence':'Architecture map'}>
+  return <section class="model-diagram" aria-label={scene().title}>
     <div class="diagram-bar">
       <Show when={trail().length}><button aria-label="Back to parent" onClick={()=>{
         const path=trail();show(path.at(-1)!);setTrail(path.slice(0,-1));canvas.scrollLeft=0
       }}><ArrowLeft size={17}/></button></Show>
-      <label>{scene().behaviour?'Action sequence':'Architecture map'}
+      <label>{scene().title}
         <select aria-label="Diagram scope" value={scene().scope} onChange={event=>{setTrail([]);show(event.currentTarget.value);canvas.scrollLeft=0}}>
           <Show when={!scopes().includes(scene().scope)}><option value={scene().scope}>{title()}</option></Show>
-          <For each={scopes()}>{id=><option value={id} selected={id===scene().scope}>{graph.nodes.get(id)?.path}</option>}</For>
+          <For each={scopes()}>{id=><option value={id} selected={id===scene().scope}>{graph.nodes.get(id)?.kind.includes('State')?'State machine · ':''}{graph.nodes.get(id)?.path}</option>}</For>
         </select>
       </label>
       <div class="diagram-tools">
@@ -124,7 +125,7 @@ export default function Diagram(props:Props){
       </div>
     </Show>
     <Show when={activeWire()}>{link=><div class="edge-detail">
-      {display(link().from)} → {display(link().to)} · {link().label||'Sequence'}
+      {display(link().from)} → {display(link().to)} · {link().label||(scene().title==='State machine'?'Transition':'Sequence')}
       <Show when={graph.nodes.has(link().id)}><button onClick={()=>show(link().id)}>Inspect link <ArrowRight size={15}/></button></Show>
     </div>}</Show>
     <Show when={detail(props.selected)}>{id=><button class="drill" onClick={()=>enter(id())}>Open {display(id())} <ArrowRight size={16}/></button>}</Show>

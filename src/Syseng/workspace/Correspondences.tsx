@@ -1,4 +1,4 @@
-import {For,Show,createSignal} from 'solid-js'
+import {For,Show,createSignal,onCleanup} from 'solid-js'
 import Button from '@suid/material/Button'
 import {call} from './workspace'
 import type {Project} from './project'
@@ -12,13 +12,20 @@ export function Correspondences(props:{project:Project}){
   const [reply,setReply]=createSignal<Reply>()
   const [direction,setDirection]=createSignal('actionEndpoint')
   const action=()=>direction()==='actionEndpoint'
+  let generation=0
+  onCleanup(()=>generation++)
   function clear(){
+    generation++
     setReply(undefined)
     setError('')
   }
   function lookup(form:HTMLFormElement){
     clear()
-    request(async()=>{setReply(await lookupTrace(form,direction()))})
+    const current=generation
+    request(async()=>{
+      const result=await lookupTrace(form,direction())
+      if(current===generation)setReply(result)
+    })
   }
   return <form onSubmit={e=>{e.preventDefault();lookup(e.currentTarget)}} onInput={clear}>
     <fieldset disabled={busy()}>
