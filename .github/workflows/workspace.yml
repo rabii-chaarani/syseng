@@ -2,7 +2,7 @@ name: Workspace verification
 
 on:
   push:
-    branches: [codex/workspace-platform-checks, codex/workspace-project-read, codex/workspace-examination-bridge]
+    branches: [codex/workspace-platform-checks, codex/workspace-project-read, codex/workspace-examination-bridge, codex/workspace-completion]
   pull_request:
     branches: [staging, dev]
     paths:
@@ -113,8 +113,8 @@ jobs:
         shell: bash
         run: |
           export SYSENG_ENABLE_WINDOWS_WORKER=1
-          go test -mod=readonly -count=1 -v -tags workspace ./src/Syseng/broker/designControl ./src/Syseng/broker/projectRecords ./tests/Syseng/broker ./tests/Syseng/broker/gateway/UC15 -run '^Test(StandaloneFinal.*|StandaloneSelectionProgression|WorkspaceStandaloneHistory|WorkspaceSavedPlan|WorkspaceHandoff|UC14WorkspaceHandoff|PlanningValidation)$' | tee integration.log
-          for test in StandaloneSelectionProgression WorkspaceStandaloneHistory WorkspaceSavedPlan WorkspaceHandoff UC14WorkspaceHandoff PlanningValidation; do
+          go test -mod=readonly -count=1 -v -tags workspace ./src/Syseng/broker ./src/Syseng/broker/designControl ./src/Syseng/broker/projectRecords ./tests/Syseng/broker ./tests/Syseng/broker/gateway/UC15 -run '^Test(StandaloneFinal.*|StandaloneSelectionProgression|WorkspaceStandaloneHistory|WorkspaceSavedPlan|WorkspaceHandoff|UC14WorkspaceHandoff|PlanningValidation|PlanningRequiresEnrolledQualification|PlanningBindingChecksLiveRecords|PlanningRejectsStaleWorkspaceEvidence|WorkspaceFinal.*)$' | tee integration.log
+          for test in StandaloneSelectionProgression WorkspaceStandaloneHistory WorkspaceSavedPlan WorkspaceHandoff UC14WorkspaceHandoff PlanningValidation PlanningRequiresEnrolledQualification PlanningRejectsStaleWorkspaceEvidence WorkspaceFinalChangesDuringResolution; do
             grep -F -- "--- PASS: Test$test " integration.log
           done
       - name: Check the installed launcher boundary and signed qualification workflow
