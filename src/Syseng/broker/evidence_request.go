@@ -45,9 +45,14 @@ func (p EvidenceProviders) evidenceRequest(call api.AgentCall) (api.AgentCall, s
 
 func (p EvidenceProviders) assess(ctx context.Context, call api.AgentDispatch) (api.WorkflowReply, error) {
 	request, uc, key := p.evidenceRequest(call.Request)
-	if exam, ok := request.(api.ExamineCodebase); ok && key != p.Scope.SnapshotId {
-		const gap = "The requested revision is unavailable. Provide access to that revision or select an accessible snapshot."
-		return api.ExaminationReply{SnapshotId: &key, Scope: exam.Scope, Gaps: []string{gap}, Clarification: []string{gap}}, nil
+	if exam, ok := request.(api.ExamineCodebase); ok {
+		if key != p.Scope.SnapshotId {
+			const gap = "The requested revision is unavailable. Provide access to that revision or select an accessible snapshot."
+			return api.ExaminationReply{SnapshotId: &key, Scope: exam.Scope, Gaps: []string{gap}, Clarification: []string{gap}}, nil
+		}
+		if err := records.MatchExamination(ctx, exam); err != nil {
+			return nil, err
+		}
 	}
 	owner := ReviewEvidenceOwner(uc)
 	if owner == nil {
