@@ -17,8 +17,8 @@ var client embed.FS
 
 // Serve gives the trusted launcher a one-use URL. Cancelling the project
 // context closes the listener, including connections waiting for the broker.
-func Serve(ctx context.Context, read ReadSettings, ready chan<- string) error {
-	if !enabled() || read == nil || ready == nil {
+func Serve(ctx context.Context, project Project, ready chan<- string) error {
+	if !enabled() || project.ReadSettings == nil || ready == nil {
 		return errors.New("enable the workspace from an authenticated project")
 	}
 	if err := ctx.Err(); err != nil {
@@ -33,7 +33,7 @@ func Serve(ctx context.Context, read ReadSettings, ready chan<- string) error {
 	if err != nil {
 		return err
 	}
-	handler, link, err := Open("http://"+listener.Addr().String(), assets, read)
+	handler, link, err := Open("http://"+listener.Addr().String(), assets, project)
 	if err != nil {
 		return err
 	}

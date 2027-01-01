@@ -52,14 +52,14 @@ func TestPairing(t *testing.T) {
 	}
 	assets := fstest.MapFS{"index.html": {Data: []byte("Syseng")}}
 	t.Setenv("SYSENG_ENABLE_WORKSPACE", "")
-	if _, _, err := workspace.Open(origin, assets, read); err == nil {
+	if _, _, err := workspace.Open(origin, assets, workspace.Project{ReadSettings: read}); err == nil {
 		t.Fatal("enabled by default")
 	}
 	t.Setenv("SYSENG_ENABLE_WORKSPACE", "1")
-	if _, _, err := workspace.Open("http://0.0.0.0:5184", assets, read); err == nil {
+	if _, _, err := workspace.Open("http://0.0.0.0:5184", assets, workspace.Project{ReadSettings: read}); err == nil {
 		t.Fatal("public listener")
 	}
-	h, link, err := workspace.Open(origin, assets, read)
+	h, link, err := workspace.Open(origin, assets, workspace.Project{ReadSettings: read})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -95,7 +95,7 @@ func TestPairing(t *testing.T) {
 	if response.Code != 200 || json.Unmarshal(response.Body.Bytes(), &receipt) != nil || receipt.Settings.PolicyRevision == "" || len(receipt.Settings.AvailablePoints) != 15 || calls != 1 {
 		t.Fatal("broker response missing")
 	}
-	other, _, err := workspace.Open(origin, assets, read)
+	other, _, err := workspace.Open(origin, assets, workspace.Project{ReadSettings: read})
 	if err != nil || post(other, op, origin, paired.Session, "{}").Code == 200 {
 		t.Fatal("session crossed projects")
 	}

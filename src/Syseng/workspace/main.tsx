@@ -43,7 +43,7 @@ function Panels(props:{nav:Navigation,project:Project,reviews:Reviews}){
     </Show>
     <Show when={panel()==='start'}><StartPanel nav={nav} project={project} approvals={reviews.approvals}/></Show>
     <Show when={panel()==='search'}><SearchPanel nav={nav}/></Show>
-    <Show when={panel()==='step'||panel()==='trace'}><TracePanel nav={nav} project={project} approvals={reviews.approvals}/></Show>
+    <Show when={panel()==='step'||panel()==='trace'}><TracePanel canTrace={reviews.canTrace()} nav={nav} project={project} approvals={reviews.approvals}/></Show>
     <div role="alert">{error()}</div>
   </dialog>
 }

@@ -6,14 +6,16 @@ import type {Navigation} from './navigation'
 
 export function createSettings(project:Project,nav:Navigation) {
   const [settings,setSettings]=createSignal<Settings>({policyRevision:'',availablePoints:schedule,selection:{preset:'human',points:[]}})
+  const [canTrace,setCanTrace]=createSignal(false)
   const [canEdit,setCanEdit]=createSignal(false)
   const [loading,setLoading]=createSignal(true)
   const approvals=createMemo(()=>approvalPoints(settings().availablePoints,settings().selection))
   const mode=()=>({human:'Human approval',autonomous:'Autonomous',custom:'Custom'})[settings().selection.preset]
   async function load(){
-    const result=await call<{settings:Settings,canEdit:boolean}>('readApprovalPoints',{})
+    const result=await call<{settings:Settings,canEdit:boolean,canTrace:boolean}>('readApprovalPoints',{})
     approvalPoints(result.settings.availablePoints,result.settings.selection)
     setSettings(result.settings)
+    setCanTrace(result.canTrace===true)
     setCanEdit(result.canEdit===true)
     project.setNotice(result.canEdit?'':'Connected · Approval settings are read-only')
   }
@@ -26,7 +28,7 @@ export function createSettings(project:Project,nav:Navigation) {
     nav.close()
     project.setNotice(approvals().length?'Review settings saved.':'No approvals required. Checks and simulation remain enabled.')
   })
-  return {settings,canEdit,loading,approvals,mode,save}
+  return {settings,canEdit,canTrace,loading,approvals,mode,save}
 }
 
 async function replaceSettings(selection:Selection,expectedRevision:string,refresh:()=>Promise<void>) {

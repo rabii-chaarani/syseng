@@ -16,21 +16,28 @@ import (
 	api "github.com/rabii-chaarani/syseng/src/Syseng/contracts"
 )
 
+// Project binds the tab to operations supplied by the trusted launcher.
+type Project struct {
+	ReadSettings ReadSettings
+	Trace        TraceLookup
+}
+type TraceLookup func(context.Context, api.TraceCorrespondences) (api.CorrespondenceReply, error)
 type ReadSettings func(context.Context) (api.ApprovalSettings, error)
 
 // Open binds one short-lived tab to a broker-provided read channel.
 // Browser pairing carries no engineer identity or permission to approve.
-func Open(origin string, assets fs.FS, read ReadSettings) (http.Handler, string, error) {
+func Open(origin string, assets fs.FS, project Project) (http.Handler, string, error) {
 	host, ok := strings.CutPrefix(origin, "http://")
 	addr, err := netip.ParseAddrPort(host)
-	if !ok || err != nil || !addr.Addr().IsLoopback() || addr.Port() == 0 || assets == nil || read == nil || !enabled() {
+	if !ok || err != nil || !addr.Addr().IsLoopback() || addr.Port() == 0 || assets == nil || project.ReadSettings == nil || !enabled() {
 		return nil, "", errors.New("workspace requires an enabled loopback endpoint and broker")
 	}
 	key := rand.Text()
 	p := &pairing{key: key, deadline: time.Now().Add(2 * time.Minute)}
 	mux := http.NewServeMux()
 	mux.HandleFunc("POST /api/pair", p.exchange)
-	mux.HandleFunc("POST /api/readApprovalPoints", p.settings(read))
+	mux.HandleFunc("POST /api/readApprovalPoints", p.settings(project))
+	mux.HandleFunc("POST /api/trace", p.trace(project))
 	mux.HandleFunc("POST /api/", func(w http.ResponseWriter, r *http.Request) {
 		failure(w, http.StatusForbidden, "This operation needs an enabled engineer channel.")
 	})

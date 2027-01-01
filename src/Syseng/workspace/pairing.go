@@ -24,7 +24,7 @@ func (p *pairing) exchange(w http.ResponseWriter, r *http.Request) {
 	respond(w, 200, map[string]string{"session": session})
 }
 
-func (p *pairing) settings(read ReadSettings) http.HandlerFunc {
+func (p *pairing) settings(project Project) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		if !emptyRequest(r) || !p.valid(r) {
 			failure(w, 403, "The project session is unavailable. Open a new workspace.")
@@ -32,7 +32,7 @@ func (p *pairing) settings(read ReadSettings) http.HandlerFunc {
 		}
 		ctx, cancel := context.WithTimeout(r.Context(), 10*time.Second)
 		defer cancel()
-		settings, err := read(ctx)
+		settings, err := project.ReadSettings(ctx)
 		if err != nil {
 			p.revoke()
 			failure(w, 503, "The broker could not verify this session. Open a new workspace.")
@@ -42,6 +42,6 @@ func (p *pairing) settings(read ReadSettings) http.HandlerFunc {
 			failure(w, 403, "The session expired. Open a new workspace.")
 			return
 		}
-		respond(w, 200, map[string]any{"settings": settings, "canEdit": false})
+		respond(w, 200, map[string]any{"settings": settings, "canEdit": false, "canTrace": project.Trace != nil && traceEnabled()})
 	}
 }
