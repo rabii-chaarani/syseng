@@ -41,6 +41,9 @@ func (s *PolicyStore) workspaceSelection(ctx context.Context, caller api.Authent
 		return none, err
 	}
 	defer tx.Rollback()
+	if s.workspacePolicies != nil && (caller.ProjectId != s.workspacePolicies[0].Caller.ProjectId || !workspacePermitted(ctx, tx, s.workspacePolicies)) {
+		return none, ErrStandaloneStale
+	}
 	record, err := readWorkspacePolicy(ctx, tx, caller.ProjectId)
 	if err != nil {
 		return none, err

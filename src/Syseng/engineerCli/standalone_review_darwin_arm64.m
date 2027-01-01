@@ -162,12 +162,13 @@ static NSModalResponse standaloneCancelableAlert(NSAlert *alert, int fd) {
     return response;
 }
 
-static BOOL standaloneAuthenticate(int fd) {
+static BOOL standaloneAuthenticate(int fd, int mode) {
     LAContext *auth=[LAContext new];
     if (![auth canEvaluatePolicy:LAPolicyDeviceOwnerAuthentication error:nil] || !standaloneConnected(fd)) return NO;
     dispatch_semaphore_t done=dispatch_semaphore_create(0);
     __block BOOL accepted=NO;
-    [auth evaluatePolicy:LAPolicyDeviceOwnerAuthentication localizedReason:@"Authenticate your decision for this exact design review." reply:^(BOOL success,NSError *error) {
+    NSString *reason=mode==3 ? @"Open this enrolled project workspace." : mode==4 ? @"Save these project approval settings." : @"Authenticate your decision for this exact design review.";
+    [auth evaluatePolicy:LAPolicyDeviceOwnerAuthentication localizedReason:reason reply:^(BOOL success,NSError *error) {
         accepted=success && error==nil;
         dispatch_semaphore_signal(done);
     }];
@@ -213,7 +214,10 @@ int standalone_review_prompt(const char *rawPresentation, int fd, int mode) {
         NSScrollView *review=standaloneReviewText(presentation);
         alert.accessoryView=review;
         NSMutableArray<NSButton *> *checks=[NSMutableArray array];
-        if (mode==1) {
+        if (mode==3 || mode==4) {
+            alert.messageText=mode==3 ? @"Open this project workspace?" : @"Save these approval settings?";
+            alert.informativeText=mode==3 ? @"Your browser will show the selected project. Opening it makes no design decision." : @"This changes the project's human review points. No draft or final decision is recorded.";
+        } else if (mode==1) {
             alert.messageText=@"Select and agree to these simulations";
             alert.informativeText=@"Review the assembly, inputs and expected results. Agreement authorizes these runs only.";
         } else if (mode==2) {
@@ -233,8 +237,8 @@ int standalone_review_prompt(const char *rawPresentation, int fd, int mode) {
             alert.accessoryView=view;
         }
         [alert addButtonWithTitle:@"Cancel"].keyEquivalent=@"\r";
-        [alert addButtonWithTitle:(mode==1 ? @"Select and agree" : @"Approve")].keyEquivalent=@"";
-        [alert addButtonWithTitle:@"Withhold"].keyEquivalent=@"";
+        [alert addButtonWithTitle:(mode==3 ? @"Open workspace" : mode==4 ? @"Save settings" : mode==1 ? @"Select and agree" : @"Approve")].keyEquivalent=@"";
+        if (mode<3) [alert addButtonWithTitle:@"Withhold"].keyEquivalent=@"";
         if (mode==2) {
             alert.confirmations=checks;
             [alert updateConfirmation:nil];
@@ -245,8 +249,20 @@ int standalone_review_prompt(const char *rawPresentation, int fd, int mode) {
         if (mode==2 && response==NSAlertSecondButtonReturn) {
             for (NSButton *box in checks) if (box.state!=NSControlStateValueOn) return 0;
         }
-        if (!standaloneAuthenticate(fd)) return standaloneConnected(fd) ? 3 : -1;
+        if (mode>=3 && response!=NSAlertSecondButtonReturn) return 0;
+        if (!standaloneAuthenticate(fd,mode)) return standaloneConnected(fd) ? 3 : -1;
         if (!standaloneConnected(fd)) return -1;
+        if (mode>=3) return 5;
         return response==NSAlertSecondButtonReturn ? (mode==2 ? 4 : 1) : 2;
+    }
+}
+
+// Keep the single-use pairing fragment out of process arguments and logs.
+int standalone_open_workspace(const char *link) {
+    @autoreleasepool {
+        if (!link || standalone_console_session()!=1 || standalone_signed_self()!=1) return 0;
+        NSURL *url=[NSURL URLWithString:[NSString stringWithUTF8String:link]];
+        if (![url.scheme isEqualToString:@"http"] || ![url.host isEqualToString:@"127.0.0.1"] || !url.port || !url.fragment.length) return 0;
+        return [NSWorkspace.sharedWorkspace openURL:url] ? 1 : 0;
     }
 }

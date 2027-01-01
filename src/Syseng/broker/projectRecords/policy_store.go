@@ -27,12 +27,13 @@ type CurrentAttemptPolicyConfig struct {
 // PolicyStore owns the single SQLite pool used by ProjectRecords and its
 // current-policy fence.
 type PolicyStore struct {
-	head       func(context.Context, *sql.Tx, bool) error
-	mu         sync.RWMutex
-	db         *sql.DB
-	authorized map[attemptPolicyScope]struct{}
-	live       bool
-	running    bool
+	workspacePolicies []CurrentAttemptPolicyConfig
+	head              func(context.Context, *sql.Tx, bool) error
+	mu                sync.RWMutex
+	db                *sql.DB
+	authorized        map[attemptPolicyScope]struct{}
+	live              bool
+	running           bool
 }
 
 type attemptPolicyScope struct {

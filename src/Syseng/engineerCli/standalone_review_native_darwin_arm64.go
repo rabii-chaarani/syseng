@@ -6,6 +6,7 @@ package engineerCli
 #cgo CFLAGS: -fblocks -fobjc-arc
 #cgo LDFLAGS: -framework AppKit -framework LocalAuthentication -framework Security -framework CoreGraphics
 #include <stdlib.h>
+int standalone_open_workspace(const char *link);
 int standalone_signed_self(void);
 int standalone_signed_path(const char *path);
 int standalone_signed_pid(int pid, const char *path);
@@ -86,3 +87,11 @@ func standaloneNativePrompt(presentation string, conn net.Conn, mode int) int {
 	}
 	return status
 }
+
+func OpenWorkspaceLink(link string) bool {
+	value := C.CString(link)
+	defer C.free(unsafe.Pointer(value))
+	return C.standalone_open_workspace(value) == 1
+}
+
+func WorkspaceConsole() bool { return standaloneNativeConsoleSession() && standaloneNativeSignedSelf() }
