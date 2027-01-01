@@ -63,6 +63,29 @@ For a layout preview, run `npm --prefix src/Syseng/workspace run dev`.
 The preview lets you explore the map and change a draft selection. It has
 no broker connection and cannot save changes.
 
+### Connected workspace
+
+On the enrolled Apple silicon pilot, run `syseng workspace` with the
+signed, workspace-enabled build. It opens the browser after local
+authentication. The launcher requires the [pinned project and qualification](docs/interfaces.md#standalone-scenario-agreement).
+Keep `SYSENG_ENABLE_WORKSPACE=1` enabled for the viewer and the agent host.
+
+- **Refresh design** reads the enrolled revision and its approved inputs.
+  If the revision changes during conversion, refresh again.
+- **Model from code** prepares a scoped request for the enrolled agent.
+  Copy the request into that host, then refresh to inspect citations and gaps.
+- **Approval points** lets you customise either preset or clear all points.
+  Saving requires separate engineer confirmation. Adding a review can reopen
+  affected automatic decisions. The two Behaviour steps, scenario agreement
+  and final acceptance are independently selectable.
+- **Traceability** follows links in the loaded model. Code correspondence
+  additionally requires a [protected evidence provider](docs/interfaces.md#graphical-workspace).
+
+The local viewer on all three platforms supports file import and visualisation.
+The enrolled launcher still needs signed installation testing. Moving from a
+saved plan to source changes requires a protected executor and independent
+test evidence supplied by the host.
+
 ## Explore the repository
 
 - [System model](model/system_model.sysml) and [stakeholder needs](model/needs/needs.sysml)

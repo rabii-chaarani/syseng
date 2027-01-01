@@ -35,6 +35,8 @@ func run(args []string) error {
 		return entry(args[1:])
 	}
 	switch args[0] {
+	case "workspace":
+		return runWorkspace(args[1:])
 	case "review-standalone":
 		return reviewStandalone(args[1:])
 	case "host":

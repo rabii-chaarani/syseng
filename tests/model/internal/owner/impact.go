@@ -15,12 +15,14 @@ import (
 )
 
 const (
-	examinationBuild = "9e19f099267f159964243e8b30ebd14c23a8b79b031e61da8e5c8e6f03b9baf4"
-	sys14Build       = "61c3852909ddd0670a158a0724384a4b562291354c8a4f8c76b3865af166fbd9"
-	SiteSignature    = "2dd7084d9099498ff5f46f03f8cd5ff97d21a6f1966e596fa74f29d06714eced"
-	build            = "32179c8ab79bf94920d32bbc28e0da26c3e08118bff0e801c0355c7133f09089"
-	trace            = "TestRunImpactEvidenceAssessmentPreservesWorkflowTraceScopes"
-	impactPackage    = broker + "/codeEvidence"
+	examinationBuild    = "ae637551549484d35e739b707220d670e91143190d5f23a77a05abc59a001737"
+	enrolledViewerBuild = "88998ef491ff0bcd289c755e26ad62f03daf28884e46a782a2510633df63e3a4"
+	viewerBuild         = "02ad57ae871d2b608970bf51128c898931088b2a73edb9c5a71c6c9e881c1a39"
+	sys14Build          = "61c3852909ddd0670a158a0724384a4b562291354c8a4f8c76b3865af166fbd9"
+	SiteSignature       = "2dd7084d9099498ff5f46f03f8cd5ff97d21a6f1966e596fa74f29d06714eced"
+	build               = "32179c8ab79bf94920d32bbc28e0da26c3e08118bff0e801c0355c7133f09089"
+	trace               = "TestRunImpactEvidenceAssessmentPreservesWorkflowTraceScopes"
+	impactPackage       = broker + "/codeEvidence"
 )
 
 type Group map[string][]map[string]any
@@ -89,6 +91,10 @@ func (c catalog) execute(ctx context.Context, r Runner, actual string) (map[stri
 	expected := build
 	if r.Revision == revpin.ExaminationViewer {
 		expected = examinationBuild
+	} else if r.Revision == revpin.EnrolledViewer {
+		expected = enrolledViewerBuild
+	} else if r.Revision == revpin.ModelViewer {
+		expected = viewerBuild
 	} else if revpin.UsesSYS14Runtime(r.Revision) {
 		expected = sys14Build
 	}

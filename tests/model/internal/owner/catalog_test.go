@@ -171,10 +171,14 @@ func TestReviewedSelection(t *testing.T) {
 		t.Fatal("executed unreviewed build")
 		return "", nil
 	}}
-	for revision, wrong := range map[string]string{revpin.ExaminationViewer: sys14Build, revpin.EnrolledViewer: examinationBuild} {
-		r.Revision = revision
-		if _, _, err := c.execute(t.Context(), r, wrong); err == nil || !strings.Contains(err.Error(), "Unreviewed UC12") {
-			t.Fatal("accepted the wrong model and build", revision)
+	for _, pair := range [][2]string{
+		{revpin.WorkspaceOrder, viewerBuild}, {revpin.ModelViewer, enrolledViewerBuild}, {revpin.EnrolledViewer, viewerBuild},
+		{revpin.EnrolledViewer, examinationBuild}, {revpin.ExaminationViewer, enrolledViewerBuild},
+	} {
+		model, source := pair[0], pair[1]
+		r.Revision = model
+		if _, _, err := c.execute(t.Context(), r, source); err == nil || !strings.Contains(err.Error(), "Unreviewed UC12") {
+			t.Fatal("mismatched model and build accepted", model, source)
 		}
 	}
 	if _, _, err := c.execute(t.Context(), r, "unreviewed"); err == nil || !strings.Contains(err.Error(), "Unreviewed UC12") {
@@ -244,5 +248,23 @@ func TestQualifiedOwnerCredit(t *testing.T) {
 	c.Cases = []testCase{{records, "TestOther", []site{{settle, "other.go", "return nil"}}}}
 	if _, err := c.qualified(evidence); err == nil || !strings.Contains(err.Error(), "Unreviewed") {
 		t.Fatal(err)
+	}
+}
+
+func TestReviewerPinTracksModel(t *testing.T) {
+	const legacy = "5e60d86dcbd2660129599812f3340d1b7d6487ece9dcc750f480b4ab15a010c2"
+	const workspace = "478f6e43a64be1ebc1ac12fabacd0a35314df82c5084ed1f2e0b31a3c5e9baa5"
+	for model, want := range map[string]string{revpin.SYS14: legacy, revpin.EnrolledViewer: legacy, revpin.ExaminationViewer: workspace} {
+		if reviewerPin(model) != want {
+			t.Fatalf("unexpected reviewer for %s", model)
+		}
+	}
+	root, _ := fixture(t)
+	const path = "src/Syseng/engineerCli/standalone_review_darwin_arm64.m"
+	if _, err := pinned(root, path, reviewerPin(revpin.ExaminationViewer)); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := pinned(root, path, reviewerPin(revpin.EnrolledViewer)); err == nil {
+		t.Fatal("accepted current reviewer with legacy model")
 	}
 }
