@@ -131,7 +131,7 @@ Run `go test -count=1 -v ./tests/Syseng/broker -run '^TestEarlyProfileReadiness$
 
 ## Stage 7 interface audit
 
-Run the [current interface checks](../README.md#stage-7-interfaces) serially. The original check_interface_contracts.py passed with test_interface_audit.py (seven cases). The Go audit passed with the same 24 modeled connections, catalog checks, missing and duplicate links, crossed hosts, invalid routes, direction and type mutations. It also rejects provider and gateway type changes and missing or malformed graph element types. TestInterfaceBoundaries checks 15 Boolean pins. TestPlanningInterfaceProjection checks four dispatches and 41 observations. The two original ExportFailures cases still exercise the Python exporter used by whole-model validation.
+Run the [current interface checks](../README.md#check-the-model) serially. The original check_interface_contracts.py passed with test_interface_audit.py (seven cases). The Go audit passed with the same 24 modeled connections, catalog checks, missing and duplicate links, crossed hosts, invalid routes, direction and type mutations. It also rejects provider and gateway type changes and missing or malformed graph element types. TestInterfaceBoundaries checks 15 Boolean pins. TestPlanningInterfaceProjection checks four dispatches and 41 observations. The two original ExportFailures cases still exercise the Python exporter used by whole-model validation.
 
 ## UC02 and UC08 provider callbacks
 

@@ -37,7 +37,7 @@ Use this workflow for consequential engineering proposals. The calling agent own
 10. Completed verification cases
 11. Final validation
 
-Check the [model approval status](README.md#model-approval-status) for capabilities awaiting review.
+Check the [model approval status](docs/model-history.md#model-approval-status) for capabilities awaiting review. Keep approval records, revision hashes and review outcomes in that history file. Keep the root README focused on usage and development.
 
 ## Implementation tracking
 
@@ -147,7 +147,7 @@ Fix every error or failed check before claiming completion. If a fix requires ap
 Use **Red/Green test-driven development for every approved implementation slice**. Derive tests from the approved SysML requirements and verification cases. Implement each slice according to the model’s architecture, interfaces, behaviour and lifecycle. Record the expected Red failure on the Linear issue before changing production code for the slice. If a test exposes a gap or conflict in the approved baseline, bring it to the earliest affected MBSE stage. [Implementation tracking](#implementation-tracking)
 
 - **PC-01 — Baseline.** Before Red, record the source snapshot, approved model revision, scope and Linear issue ID. Identify affected use cases, requirements, verification cases, components, callers and contracts. Run the existing suite and record failures and known drift. Check graph and model gaps against source and execution evidence.
-- **PC-02 — Placement.** Identify the approved component that owns each affected workflow action or state change. In the execution brief, name the implementation path, dependency changes, affected consumers and checks that cover them. Bring ownership changes to the Architecture stage before coding. [Approved architecture](README.md#stage-6-architecture)
+- **PC-02 — Placement.** Identify the approved component that owns each affected workflow action or state change. In the execution brief, name the implementation path, dependency changes, affected consumers and checks that cover them. Bring ownership changes to the Architecture stage before coding. [Approved architecture](docs/model-history.md#stage-6-architecture)
 - **PC-03 — Shared semantics.** Keep product behaviour in the owning broker subsystem and route governed effects through the Operation Gateway. CLI, MCP and approved library adapters translate inputs and present results. Reuse the canonical owners for requests, defaults, validation, errors and operation metadata.
 - **PC-04 — Dependencies.** Preserve approved dependency direction, component APIs and call routes. Obtain Architecture approval for proposed cycles, internal bypasses and boundary changes. Obtain Interfaces approval where contracts are affected.
 - **PC-05 — Modularity.** Keep modules cohesive, dependencies explicit and visibility limited to approved consumers. Treat file size as a cue to inspect responsibilities. Split along ownership boundaries and use approved interfaces for cross-component access.

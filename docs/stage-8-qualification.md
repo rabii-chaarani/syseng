@@ -11,9 +11,9 @@ The case tests three assumptions. The host and broker enforce the approved
 authority boundaries. Planning preserves the durable request and its caller
 boundary across interruptions. Generated artifacts match the selected model.
 The approved baselines are the
-[Stage 6 native deployment amendment B](../README.md#native-deployment-amendment-b),
-[UC03–UC05 stack revision C](../README.md#uc03uc05-artifact-generation-stack), and
-[Stage 7 interface revision A](../README.md#stage-7-interfaces).
+[Stage 6 native deployment amendment B](model-history.md#native-deployment-amendment-b),
+[UC03–UC05 stack revision C](model-history.md#uc03uc05-artifact-generation-stack), and
+[Stage 7 interface revision A](model-history.md#stage-7-interfaces).
 
 ## How to evaluate a configuration
 
@@ -81,7 +81,7 @@ its descendants after cancellation. Check that the executable resolved under
 the effective policy matches its pin on both targets. Include Windows case
 handling and reparse points, and confirm that a failed identity check blocks
 launch.
-[Native deployment amendment B](../README.md#native-deployment-amendment-b) ·
+[Native deployment amendment B](model-history.md#native-deployment-amendment-b) ·
 [Broker and provider contracts](interfaces.md#broker-and-provider-contracts)
 
 ### Engineer channels
@@ -188,7 +188,7 @@ For UC04, independently derive the relative placements from owning
 components, outermost first, followed by the selected component name. Check
 exact modeled segments, portable paths, an empty valid scaffold, and a
 blocked request with its reported cause.
-[Generation stack revision C](../README.md#uc03uc05-artifact-generation-stack) ·
+[Generation stack revision C](model-history.md#uc03uc05-artifact-generation-stack) ·
 [VC-UC03-01–04](../model/verification/UC03_verification.sysml) ·
 [VC-UC04-01–02](../model/verification/UC04_verification.sysml)
 
@@ -203,16 +203,16 @@ work. For mixed, fully blocked, empty, and unusable inputs, check the exact
 supported file set and the relevant blocker or unresolved work. Use the
 pinned qualification tools for each row. For JavaScript, run the ESM imports
 and check applicable `.d.mts` declarations with a TypeScript consumer.
-[Generation stack revision C](../README.md#uc03uc05-artifact-generation-stack) ·
+[Generation stack revision C](model-history.md#uc03uc05-artifact-generation-stack) ·
 [VC-UC05-01–03](../model/verification/UC05_verification.sysml)
 
 ## Existing evidence
 
 | Evidence | Observation and scope | Retained reference |
 |---|---|---|
-| Stage 7 model recheck | The reviewed 30-file interface snapshot maps 23 typed connections. Its fixtures exercise role, scoped evidence, UC15 effects, and the UC02 public save and refusal projection at model level. | [Exact Stage 7 snapshot and check record](../README.md#stage-7-interfaces) · [Interface checker](https://github.com/rabii-chaarani/syseng/blob/020292069b7ae2d5266996712d6e9d203c2255ec/tests/model/check_interface_contracts.py) |
+| Stage 7 model recheck | The reviewed 30-file interface snapshot maps 23 typed connections. Its fixtures exercise role, scoped evidence, UC15 effects, and the UC02 public save and refusal projection at model level. | [Exact Stage 7 snapshot and check record](model-history.md#stage-7-interfaces) · [Interface checker](https://github.com/rabii-chaarani/syseng/blob/020292069b7ae2d5266996712d6e9d203c2255ec/tests/model/check_interface_contracts.py) |
 | Apple Silicon FeatureGate example | The prior standalone experiment compared OpenSysML with generated Rust for four Boolean inputs, checked an explicit stub, and changed a modeled operator to observe the corresponding behavior change. | Prior local artifact `rust-codegen-example.Vy6GE6/feature_gate.sysml`, SHA-256 `e7b3b22ff851d2d4e343d28a28bd976227405e1460c143ea8a12dcc2a786605c` · `generated.rs`, SHA-256 `b0f9572dd4c3ba93be4fb1771e9b3c33f45af5585a99bb43f16459fefe09f66e` |
-| Apple Silicon Rust comparison | The prior `sysml-v2-rs` v0.2.0 comparison planned two qualified `Widget` definitions and emitted only one. The example supplies a regression scenario for the approved generator. | [Stack decision and upstream reference](../README.md#uc03uc05-artifact-generation-stack) · Prior local `/private/tmp/syseng-stack-evidence.LiZr7h/same-name.sysml`, SHA-256 `6f32be1dd59109876001bea65f1cbab7243cf530f9871423c6a97540cacad0a5` · `same-name.rs`, SHA-256 `10899c878f77463af5c7c2af7f7b05ae02c360226ad29fc4bc4008c726b4fc83` |
+| Apple Silicon Rust comparison | The prior `sysml-v2-rs` v0.2.0 comparison planned two qualified `Widget` definitions and emitted only one. The example supplies a regression scenario for the approved generator. | [Stack decision and upstream reference](model-history.md#uc03uc05-artifact-generation-stack) · Prior local `/private/tmp/syseng-stack-evidence.LiZr7h/same-name.sysml`, SHA-256 `6f32be1dd59109876001bea65f1cbab7243cf530f9871423c6a97540cacad0a5` · `same-name.rs`, SHA-256 `10899c878f77463af5c7c2af7f7b05ae02c360226ad29fc4bc4008c726b4fc83` |
 
 ## Draft verification and approval
 
