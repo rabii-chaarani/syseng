@@ -18,8 +18,9 @@ import (
 
 // Project binds the tab to operations supplied by the trusted launcher.
 type Project struct {
-	ReadSettings ReadSettings
-	Trace        TraceLookup
+	ReadSettings    ReadSettings
+	ReplaceSettings func(context.Context, api.ReplaceApprovalPoints) (api.ApprovalSettings, error)
+	Trace           TraceLookup
 }
 type TraceLookup func(context.Context, api.TraceCorrespondences) (api.CorrespondenceReply, error)
 type ReadSettings func(context.Context) (api.ApprovalSettings, error)
@@ -37,6 +38,7 @@ func Open(origin string, assets fs.FS, project Project) (http.Handler, string, e
 	mux := http.NewServeMux()
 	mux.HandleFunc("POST /api/pair", p.exchange)
 	mux.HandleFunc("POST /api/readApprovalPoints", p.settings(project))
+	mux.HandleFunc("POST /api/replaceApprovalPoints", p.replace(project))
 	mux.HandleFunc("POST /api/trace", p.trace(project))
 	mux.HandleFunc("POST /api/", func(w http.ResponseWriter, r *http.Request) {
 		failure(w, http.StatusForbidden, "This operation needs an enabled engineer channel.")

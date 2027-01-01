@@ -13,12 +13,12 @@ export default function ApprovalEditor(props: {
   const save=()=>props.save(draft(),opening.policyRevision)
   return <>
     <h2 id="panel-title">Approval points</h2>
-    <p>{readOnly ? 'Current project settings. Only an enrolled engineer can change approval points.' : 'Choose when Syseng waits for you. Validation and simulation always run.'}</p>
+    <p>{readOnly ? 'Current project settings. Reopen with engineer confirmation enabled to make changes.' : 'Choose when Syseng waits for you. Validation and simulation always run.'}</p>
     <SelectionFields points={opening.availablePoints} draft={draft()} edit={setDraft} disabled={props.busy||readOnly}/>
     {!opening.policyRevision && <p>Preview only. Connect to the broker to save settings.</p>}
     <div class="actions">
       <Button disabled={props.busy} onClick={props.dismiss}>{readOnly?'Done':'Cancel'}</Button>
-      {props.editable && <Button variant="contained" disabled={props.busy||!opening.policyRevision} onClick={save}>{props.busy ? 'Saving…' : 'Save changes'}</Button>}
+      {props.editable && <Button variant="contained" disabled={props.busy||!opening.policyRevision} onClick={save}>{props.busy ? 'Waiting for engineer confirmation…' : 'Save changes'}</Button>}
     </div>
   </>
 }

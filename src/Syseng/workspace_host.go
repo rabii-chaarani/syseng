@@ -25,5 +25,11 @@ func ServeWorkspace(ctx context.Context, g *gateway.OperationGateway, owner dc.W
 	if err != nil {
 		return err
 	}
-	return workspace.Serve(ctx, workspace.Project{ReadSettings: read, Trace: trace}, ready)
+	project := workspace.Project{ReadSettings: read, Trace: trace}
+	if owner.Confirm != nil {
+		project.ReplaceSettings = func(c context.Context, cmd api.ReplaceApprovalPoints) (api.ApprovalSettings, error) {
+			return g.WorkspaceReview(c, owner, engineer, cmd)
+		}
+	}
+	return workspace.Serve(ctx, project, ready)
 }
