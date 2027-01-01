@@ -15,7 +15,7 @@ import (
 )
 
 const (
-	examinationBuild    = "d22538e1a24af2fdeec98db966bc7d34efb6122d3f2c77cafa5c32d97b1e09a1"
+	examinationBuild    = "9b31f1de9c20f065683991e7046b9f44f1f5c82b160e277c224da02db25a0923"
 	enrolledViewerBuild = "88998ef491ff0bcd289c755e26ad62f03daf28884e46a782a2510633df63e3a4"
 	viewerBuild         = "02ad57ae871d2b608970bf51128c898931088b2a73edb9c5a71c6c9e881c1a39"
 	sys14Build          = "61c3852909ddd0670a158a0724384a4b562291354c8a4f8c76b3865af166fbd9"
