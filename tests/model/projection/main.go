@@ -97,6 +97,14 @@ func checkFinal(standalone, product, owner, base, revision string) error {
 	symbols := regexp.MustCompile(`\b(UC01Decision|UC01FinalOffer|UC01FeedbackKind|UC01Outcome)\b`)
 	for _, name := range []string{"DecideReviewOffer", "ReviewReceipt", "UC01FinalConfirmation"} {
 		src := declaration(standalone, name)
+		if revision == revpin.WorkspaceInterfaces && name == "ReviewReceipt" {
+			// The installed review channel predates the optional workspace settings reply.
+			const field = "Settings *ApprovalSettings `json:\"settings,omitempty\"` "
+			if strings.Count(src, field) != 1 {
+				return errors.New("unexpected workspace settings declaration")
+			}
+			src = strings.Replace(src, field, "", 1)
+		}
 		var expected strings.Builder
 		pos := 0
 		for _, match := range symbols.FindAllStringIndex(src, -1) {

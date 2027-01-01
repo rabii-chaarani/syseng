@@ -11,13 +11,14 @@ const (
 	ReviewRouting         = "cc63fa4e3d97213df45d3f05068f1c1c603b71ac3fdc6260d62cc810620cf8f6"
 	DecisionLifecycle     = "de7a7f5652b14de8a683cbd4e10fc1292d1316f8f15f6b0816660b15dc599761"
 	WorkspaceArchitecture = "d0e8ad767e421efc57aa38f5d99082600e2b0b9571834284561f32ff77e155ee"
+	WorkspaceInterfaces   = "5f1dba5af32ed1e1053f43de17f64b688220d97de850631150a45c05024e633e"
 )
 
-// These exact models share the installed contracts and action inventory.
+// Each revision must also pass the exact contract and owner audits.
 func UsesSYS14Runtime(model string) bool {
 	return model == SYS14 || model == SYS17 || model == SharedUseCases ||
 		model == SharedRequirements || model == SharedCases || model == ReviewRouting ||
-		model == DecisionLifecycle || model == WorkspaceArchitecture
+		model == DecisionLifecycle || model == WorkspaceArchitecture || model == WorkspaceInterfaces
 }
 
 func Projection(model string) string {
