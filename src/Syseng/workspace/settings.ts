@@ -12,9 +12,11 @@ export function createSettings(project:Project,nav:Navigation) {
   const approvals=createMemo(()=>approvalPoints(settings().availablePoints,settings().selection))
   const mode=()=>({human:'Human approval',autonomous:'Autonomous',custom:'Custom'})[settings().selection.preset]
   async function load(){
-    const result=await call<{settings:Settings,canEdit:boolean,canTrace:boolean,designId?:string}>('readApprovalPoints',{})
+    const result=await call<{settings:Settings,canEdit:boolean,canTrace:boolean,designId?:string,snapshotId?:string,scope?:string}>('readApprovalPoints',{})
     approvalPoints(result.settings.availablePoints,result.settings.selection)
     setSettings(result.settings)
+    if(project.repository().pin!==result.snapshotId)project.setExamination(undefined)
+    project.setRepository({pin:result.snapshotId||'',scope:result.scope||''})
     project.setDesignId(result.designId||'')
     setCanTrace(result.canTrace===true)
     setCanEdit(result.canEdit===true)

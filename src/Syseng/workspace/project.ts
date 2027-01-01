@@ -1,4 +1,5 @@
 import {createSignal} from 'solid-js'
+import type {Examination} from './examination'
 import {call,readWorkspace,stageIndex,type Status} from './workspace'
 import {importModel,modelFiles} from './importModel'
 import {modelSelection} from './modelSelection'
@@ -13,6 +14,8 @@ export function createProject() {
   const [notice,setNotice]=createSignal('')
   const [busy,setBusy]=createSignal(false)
   const [error,setError]=createSignal('')
+  const [repository,setRepository]=createSignal({pin:'',scope:''})
+  const [examination,setExamination]=createSignal<Examination>()
   const inputs=new Map<string,string>()
   const [progress,setProgress]=createSignal('')
   function load(input:File[],folder:boolean){
@@ -53,28 +56,7 @@ export function createProject() {
     try{await action()}catch(reason){setError((reason as Error).message)}
     finally{setProgress('');setBusy(false)}
   }
-  return {...selection,designId,setDesignId,refresh,progress,load,status,setStatus,title,setTitle,notice,setNotice,busy,error,setError,request,inputs}
+  return {...selection,repository,setRepository,examination,setExamination,designId,setDesignId,refresh,progress,load,status,setStatus,title,setTitle,notice,setNotice,busy,error,setError,request,inputs}
 }
 
 export type Project=ReturnType<typeof createProject>
-
-export function receive(project:Project,nav:Navigation,next:Status) {
-  const reason=next.findings?.[0] || next.gaps?.[0]
-  if(!next.designId)throw new Error(reason||'The project could not be opened. Check the input and retry.')
-  project.setStatus(next)
-  const index=stageIndex(next.stageName)
-  if(index>=0)nav.select(index)
-  project.setNotice(reason||next.outcome)
-}
-
-export async function startProject(project:Project,nav:Navigation,form:HTMLFormElement){
-  const data=new FormData(form)
-  const value=(key:string)=>String(data.get(key)||'').trim()
-  const next=await call<Status>('startExamination',{repository:{snapshotKey:value('revision')},scope:value('scope'),intent:[value('intent')].filter(Boolean)})
-  receive(project,nav,next)
-  project.closeModel()
-  project.inputs.clear()
-  project.setTitle(value('scope'))
-  project.choose('Stages')
-  nav.close()
-}

@@ -3,32 +3,13 @@ import {ChevronRight} from 'lucide-solid'
 import Button from '@suid/material/Button'
 import {Correspondences} from './Correspondences'
 import type {Navigation} from './navigation'
-import {startProject,type Project} from './project'
+import type {Project} from './project'
 import {followCurrent,searchModel} from './model'
 import {displayName,pointsFor,stageTitle,stages} from './workspace'
 
 type PanelProps = {project:Project,nav:Navigation,approvals:()=>string[]}
 
-export function StartPanel(props:PanelProps) {
-  const {inputs,busy,request}=props.project
-  const {open}=props.nav
-  const {approvals}=props
-  const start=(form:HTMLFormElement)=>request(()=>startProject(props.project,props.nav,form))
-  function remember(el:HTMLInputElement|HTMLTextAreaElement){
-    if(inputs.has(el.name))el.value=inputs.get(el.name)!
-    el.oninput=()=>inputs.set(el.name,el.value)
-  }
-  return <>
-  <h2 id="panel-title">Model from code</h2>
-  <form onSubmit={e=>{e.preventDefault();start(e.currentTarget)}}>
-      <label>Repository revision<input name="revision" required value={inputs.get("revision")??"HEAD"} ref={remember}/></label>
-      <label>Scope<input name="scope" ref={remember} required placeholder="Path within the current repository"/></label>
-      <label>Intended behaviour<textarea name="intent" ref={remember} placeholder="Describe what the implementation should do"/></label>
-    <p>{approvals().length? 'Human review at '+approvals().map(displayName).join(', ')+'.':'Automatic decisions at all points.'}</p>
-    <div class="actions"><Button onClick={()=>open('settings')}>Approval points</Button><Button variant="contained" type="submit" disabled={busy()}>{busy()?'Working…':'Examine code'}</Button></div>
-  </form>
-  </>
-}
+export {StartPanel} from './ExaminationPanel'
 
 export function SearchPanel(props:{nav:Navigation}){
   const {select,close}=props.nav

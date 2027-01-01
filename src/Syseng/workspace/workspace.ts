@@ -35,7 +35,6 @@ export type Status = {
   sourceRevision?: string, citations: string[], findings: string[], gaps: string[],
   history: StageDecision[], currentDecisions?: StageDecision[]
 }
-export type Trace = {elements: string[], observations: string[], citations: string[], gaps: string[], sourceRevision?: string}
 let session = ''
 
 export async function openProject(location: Location, history: History) {
