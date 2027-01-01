@@ -45,3 +45,12 @@ func (ReplaceApprovalPoints) ModelType() string {
 	return "SysengWorkspaceInterface::ReplaceApprovalPoints"
 }
 func (ReplaceApprovalPoints) IsReviewCommand() {}
+
+// DecisionRoute represents SysengUC01ProjectReview::DecisionRoute.
+type DecisionRoute string
+
+const (
+	DecisionRouteBlocked     DecisionRoute = "blocked"
+	DecisionRouteHumanReview DecisionRoute = "humanReview"
+	DecisionRouteAutomatic   DecisionRoute = "automatic"
+)

@@ -73,3 +73,39 @@ func (w WorkspaceReviews) ConfirmSelection(ctx context.Context, caller api.Authe
 	cmd.Selection.Points = slices.Clone(cmd.Selection.Points)
 	return w.Confirm(ctx, caller, cmd)
 }
+
+// WorkspaceCheck is supplied by Design Control for the revision under review.
+type WorkspaceCheck struct {
+	Point          string
+	PolicyRevision string
+	WithinScope    bool
+	Outcome        api.UC01Outcome
+}
+
+// RouteDecision selects the next authority. Re-evaluate against current
+// settings and evidence before committing any decision.
+func RouteDecision(current api.ApprovalSettings, checked WorkspaceCheck) api.DecisionRoute {
+	if !checked.WithinScope || checked.Outcome != api.UC01OutcomeAccepted ||
+		current.PolicyRevision == "" || current.PolicyRevision != checked.PolicyRevision {
+		return api.DecisionRouteBlocked
+	}
+	if !slices.Equal(current.AvailablePoints, WorkspacePoints()) ||
+		!slices.Contains(current.AvailablePoints, checked.Point) || !validSelection(current.Selection) {
+		return api.DecisionRouteBlocked
+	}
+	if requiresReview(current.Selection, checked.Point) {
+		return api.DecisionRouteHumanReview
+	}
+	return api.DecisionRouteAutomatic
+}
+
+func requiresReview(selection api.ApprovalSelection, point string) bool {
+	switch selection.Preset {
+	case api.ReviewPresetAutonomous:
+		return point == "Needs" || point == "Use cases"
+	case api.ReviewPresetCustom:
+		return slices.Contains(selection.Points, point)
+	default:
+		return true
+	}
+}
