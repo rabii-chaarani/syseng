@@ -64,7 +64,10 @@ package SysengUC01ProjectReview {
         in attribute schedule : String[1..*] ordered nonunique;
         attribute count : Integer = schedule->size();
         return attribute valid : Boolean =
-            if count < 4 ? false else
+            if count == 15 and schedule->includes("Planning Implementation") ?
+                (schedule == SysengUC01WorkspaceOrder::workspacePoints) else
+            if count < 4 or schedule->includes("Implementation") or
+               schedule->includes("Planning Implementation") ? false else
             DistinctText(schedule) and schedule#(1) == "Needs" and
             schedule#(2) == "Use cases" and
             schedule#(count - 1) == "Scenario agreement" and

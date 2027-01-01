@@ -51,7 +51,19 @@ package SysengUC01Requirements {
                allow any subset, including an explicitly empty selection.
                Missing or invalid settings shall never imply no approvals.
                The engineer may set a project-specific order that preserves
-               the selected reviews and final validation. The default is
+               the selected reviews and final validation. The graphical
+               workspace shall display twelve design steps. Behaviour
+               groups 5.1 Workflow order and 5.2 Model workflow state
+               machine. Each is independently selectable for approval.
+               Step 5.2 requires current acceptance of 5.1. Scenario
+               agreement is a separate decision within final validation.
+
+               After validation, Planning Implementation shall use UC02
+               for the exact validated revision. Implementation requires
+               a current saved plan, an authorised target revision and
+               passing tests before completion. Approval selection shall
+               never grant write access. The standalone CLI pilot retains
+               its existing default groups.
 
                1. Needs
                2. Use cases

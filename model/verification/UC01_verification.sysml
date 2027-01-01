@@ -122,7 +122,16 @@ package SysengUC01Verification {
                elsewhere. Then explicitly clear every point. Check
                the saved selection after reopening the project. An agent
                edit or a malformed selection must not change that selection.
-               A new project without settings still requires every review. */
+               A new project without settings still requires every review.
+
+               Check the twelve design steps in map, list and search.
+               Both Behaviour children must share their parent heading.
+               Withhold 5.1 and require no start of 5.2. Approve the
+               current order and verify 5.2 can proceed. Check planning
+               and implementation follow validation. Invalidate the model
+               or plan, then deny write permission with no reviews selected.
+               Each must block dependent work. A test failure blocks
+               implementation completion. */
         subject system : Syseng;
 
         objective {
