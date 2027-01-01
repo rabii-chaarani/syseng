@@ -2,6 +2,11 @@
 
 ## Model approval status
 
+- [New design](../model/use_cases/UC01.sysml) and [existing code](../model/use_cases/UC14.sysml)
+  share one project approval selection and [inline traces](../model/use_cases/UC09.sysml).
+  When the engineer changes the selection, pending offers expire and newly
+  required human reviews reopen affected automatic decisions.
+
 - The engineer approved the [revised stakeholder needs](../model/needs/needs.sysml)
   for the initial release (N4, N6 and N17, [SYS-17](https://linear.app/syseng/issue/SYS-17)). One graphical
   workspace supports new designs (UC01) and existing codebases (UC14),
