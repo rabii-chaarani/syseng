@@ -50,6 +50,9 @@ package SysengUC01ReviewInterface {
 
     item def ReviewReceipt {
         doc /* The review outcome and the checked offer when available. */
+        item settings : SysengWorkspaceInterface::ApprovalSettings[0..1] default = () {
+            doc /* Present only on a successful approval selection read or replacement. */
+        }
         attribute outcome : UC01Outcome;
         attribute reason : String;
         item offer : UC01ApprovalOffer[0..1];

@@ -2,6 +2,12 @@
 
 ## Model approval status
 
+- The [Stage 7 workspace messages](../model/architecture/interfaces/workspace.sysml)
+  at `5f1dba5af32e` separate workflow requests from protected changes to
+  approval settings. The [catalog](interfaces.md#graphical-workspace)
+  includes the usability checks. The generated contract comparison covers
+  the optional settings reply separately from the installed CLI contract.
+
 - The [graphical workspace](../model/architecture/agent_clients.sysml) is an
   optional macOS engineer client in the [Stage 6 draft](../model/architecture/system.sysml)
   at `d0e8ad767e42`. Its review and workflow ports connect to the broker.
