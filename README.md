@@ -6,11 +6,19 @@ decisions and verification cases.
 
 ## Start with a design or a codebase
 
-- [Design a system (UC01)](model/use_cases/UC01.sysml) starts with an
-  interview about the problem, the people affected and the outcomes they need.
+- [Design a system (UC01)](model/use_cases/UC01.sysml) starts in your agent host.
+  Describe the problem there. The agent calls `syseng_design` through the
+  Syseng MCP server and conducts the interview in the host.
 - [Model an existing codebase (UC14)](model/use_cases/UC14.sysml) examines
   a selected revision and scope without changing the source. It distinguishes
   observed behaviour from the engineer’s intent.
+
+The planned graphical workspace will show an existing model in Architecture
+and Behaviour views. Engineers will be able to follow links from components
+and interfaces to workflows and state machines. **Human approval** will
+select every decision by default. **Autonomous** will select stakeholder
+needs and use cases. Both presets will allow custom selections, including
+none. Validation and simulation will still apply.
 
 Both workflows use [traceability (UC09)](model/use_cases/UC09.sysml) to
 follow a model action to its implementation or a function back to the model.

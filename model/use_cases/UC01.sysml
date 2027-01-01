@@ -5,38 +5,40 @@ package SysengUC01 {
     private import SysengNeeds::ValidateTheModelAutomatically;
 
     use case def <UC01> DesignANewSystem {
-        doc /* The human engineer starts by giving the AI agent a problem to
-               solve.
+        doc /* The engineer gives an AI agent a problem in the agent host.
+               The host calls syseng_design through the Syseng MCP server.
+               The agent interviews the engineer there and drafts needs from
+               the answers. The graphical workspace opens an existing model
+               for visualisation and review. It cannot initiate UC01.
+               The engineer can provide supporting material in the host.
 
-               1. The agent interviews the engineer about the needs, drafts
-                  the needs model from their answers, and asks for approval.
-               2. At each later stage, the agent builds on the approved model
-                  and asks focused questions about open decisions. The engineer
-                  can request a dedicated interview or supply notes, diagrams
-                  or examples.
-               3. The agent drafts each stage from the engineer's answers.
-                  The engineer can ask the agent to revise the draft.
-               4. Syseng runs the applicable checks before requesting stage
-                  approval. If a check fails, it shows the engineer and
-                  agent the failing rule and affected model elements and
-                  blocks approval until the failure is resolved.
-                  Advancement requires the engineer's approval of the exact
-                  draft. Revising an approved draft requires fresh approval.
+               In the workspace the engineer can select either approval
+               preset. Human approval selects all points by default.
+               Autonomous selects needs and use cases. The engineer can
+               customise either preset, select scenario agreement and final
+               acceptance independently, or clear all approval points.
+               The agent builds each later draft on the accepted model.
+               Syseng checks the exact draft before advancing. Failed,
+               incomplete or stale checks block advancement and show the
+               findings and affected elements. The engineer can inspect
+               traces, revisions and the source of each decision.
 
-               If the engineer withholds approval, the agent revises and
-               resubmits the draft when feedback is clear. It asks a focused
-               question when a decision remains open. If feedback affects an
-               earlier approval, the agent identifies the decision and the
-               engineer decides whether to reopen it. When an approved
-               earlier draft changes, Syseng identifies and revalidates the
-               affected later stages and requests fresh approval for them.
-               Syseng also runs a simulation before final validation when
-               the engineer requests one.
+               At each selected point the engineer reviews the checked
+               revision. Elsewhere Syseng advances automatically within
+               the authorised scope. A change to approval points retires
+               outstanding offers. Syseng reopens automatic decisions now
+               requiring human review and reassesses affected dependants.
+               Earlier decisions retain their original attribution.
 
-               Once the engineer has approved every ordinary stage in the
-               standalone design’s schedule, Syseng tells the engineer if no
-               scenario is selected or any selected scenario lacks current
-               agreement. The engineer selects a scenario for separate
+               If the engineer withholds approval, the agent revises the
+               draft or asks a focused question when feedback is unclear.
+               The engineer decides whether to reopen a human approval.
+               Changes invalidate affected decisions and results. Syseng
+               repeats the applicable checks and decisions on revised drafts.
+               The engineer can request an early simulation in either mode.
+
+               When scenario approval is selected, after ordinary stages
+               Syseng identifies missing selections or agreements. The engineer selects a scenario for separate
                protected review. Syseng shows the current approved assembly
                for that design, the scenario, its inputs and the independently
                specified expected behaviour. The authenticated engineer can
@@ -51,9 +53,26 @@ package SysengUC01 {
                model content follow the existing reopening and reapproval
                flow.
 
-               Final validation requires at least one selected scenario and
-               current agreement on every selected scenario. The engineer
-               decides final acceptance separately after the simulations run. */
+               Without scenario approval Syseng selects scenarios within the
+               approved scope and fixes expected outcomes independently
+               before executing them. Changes to the assembly or scenario
+               terms require fresh evaluation of affected scenarios.
+
+               All configurations require at least one scenario and successful
+               simulation of every selected scenario against current terms.
+               The workspace shows expected and observed results. When final
+               approval is selected the engineer decides acceptance after
+               simulation. Otherwise Syseng assesses the design and results
+               and records an automatic final verdict.
+
+               The engineer sees Workflow order and Model workflow state
+               machine under Behaviour. The agent can begin the second only
+               after the first has a current acceptance. After final validation
+               the engineer can continue to Planning Implementation and
+               Implementation. Syseng uses UC02 on the validated revision.
+               The agent follows the saved plan within project permissions
+               and supplies tested changes. Stale validation or a stale plan
+               blocks dependent work until refreshed. */
 
         subject system : Syseng;
         actor engineer : HumanEngineer;
@@ -84,12 +103,13 @@ package SysengUC01 {
                       modelling rules.
                    3. Every approved need traces to requirements, and each
                       requirement has a verification case with an expected
-                      result. The engineer checks the architecture and
-                      interfaces against the requirements and constraints.
-                   4. The agreed simulations demonstrate expected behaviour.
-                      The engineer confirms that the model is the simplest one
-                      that captures that behaviour.
-                   5. The engineer has approved every stage. */
+                      result. The architecture and interfaces have been
+                      checked against the requirements and constraints.
+                   4. The simulations demonstrate expected behaviour.
+                      The design has been assessed for simplicity.
+                   5. All decisions are current for the project. When final
+                      review is selected the engineer confirms the design,
+                      interfaces, expected behaviour and simplicity. */
         }
     }
 
