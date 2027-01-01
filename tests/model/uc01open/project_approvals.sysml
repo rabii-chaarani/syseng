@@ -1,5 +1,6 @@
 package ApprovalChecks {
     private import ScalarValues::*;
+    private import SysengUC01WorkspaceOrder::*;
     private import SysengUC01ProjectReview::*;
     private import SysengUC01Drafts::*;
     private import SysengUC01CompletionOrder::*;
@@ -17,6 +18,10 @@ package ApprovalChecks {
     }
     attribute points : String[*] ordered = ("Needs", "Use cases", "Architecture", "Scenario agreement", "Final validation");
 
+    attribute beforeOrder : String[*] ordered = ("Needs", "Use cases", "Requirements", "Verification cases");
+    attribute beforePlan : String[*] ordered = (beforeOrder, "Workflow order", "Model workflow state machine",
+        "Architecture", "Interfaces", "Tech Stack proposal for Architecture", "Focused analysis case",
+        "Completed verification cases", "Scenario agreement", "Final validation");
     action routes {
         out attribute humanDefault : Boolean;
         out attribute autoNeeds : Boolean;
@@ -57,6 +62,19 @@ package ApprovalChecks {
         out attribute manualEnd : Boolean;
         out attribute autoEnd : Boolean;
         out attribute noApprovals : Boolean;
+        out attribute fullSchedule : Boolean;
+        out attribute outOfOrder : Boolean;
+        out attribute requireOrder : Boolean;
+        out attribute approvedOrder : Boolean;
+        out attribute wrongInput : Boolean;
+        out attribute staleModel : Boolean;
+        out attribute planReady : Boolean;
+        out attribute stalePlan : Boolean;
+        out attribute noPermission : Boolean;
+        out attribute authorised : Boolean;
+        out attribute failedTests : Boolean;
+        out attribute staleTests : Boolean;
+        out attribute tested : Boolean;
         first start;
         then action evaluate {
             assign humanDefault := RequiresReview(ReviewPreset::human, (), "Architecture");
@@ -124,6 +142,19 @@ package ApprovalChecks {
             assign noApprovals := NextCompletionStep(DecisionRoute::automatic, DecisionRoute::automatic,
                 UC01Outcome::accepted, UC01Outcome::accepted, false, true,
                 UC01Outcome::accepted, UC01Outcome::accepted) == CompletionStep::recordFinal;
+            assign fullSchedule := ValidReviewOrder(workspacePoints);
+            assign outOfOrder := not ValidReviewOrder((beforePlan,"Implementation","Planning Implementation"));
+            assign requireOrder := not StageReady("Model workflow state machine", beforeOrder, false, false, false);
+            assign approvedOrder := StageReady("Model workflow state machine", (beforeOrder,"Workflow order"), false, false, false);
+            assign wrongInput := not StageReady("Model workflow state machine", (beforeOrder,"Wrong stage"), false, false, false);
+            assign staleModel := not StageReady("Planning Implementation",beforePlan,false,false,false);
+            assign planReady := StageReady("Planning Implementation",beforePlan,true,false,false);
+            assign stalePlan := not StageReady("Implementation",(beforePlan,"Planning Implementation"),true,false,true);
+            assign noPermission := not StageReady("Implementation",(beforePlan,"Planning Implementation"),true,true,false);
+            assign authorised := StageReady("Implementation",(beforePlan,"Planning Implementation"),true,true,true);
+            assign failedTests := not ImplementationComplete(true,"r2","r2",UC01Outcome::failed);
+            assign staleTests := not ImplementationComplete(true,"r1","r2",UC01Outcome::accepted);
+            assign tested := ImplementationComplete(true,"r2","r2",UC01Outcome::accepted);
         } then done;
     }
 }

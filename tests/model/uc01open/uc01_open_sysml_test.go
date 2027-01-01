@@ -228,6 +228,8 @@ func TestProjectApprovalRouting(t *testing.T) {
 		"shortSchedule", "noEnd", "wrongOrder", "duplicate",
 		"freeze", "awaitHuman", "awaitAuto", "humanRun", "autoRun", "rejectEarly", "badAssembly",
 		"badTerms", "failedRun", "staleFinal", "manualEnd", "autoEnd", "noApprovals",
+		"fullSchedule", "outOfOrder", "requireOrder", "approvedOrder", "wrongInput", "staleModel",
+		"planReady", "stalePlan", "noPermission", "authorised", "failedTests", "staleTests", "tested",
 	} {
 		if pins[name] != "true" {
 			t.Errorf("%s = %q, expected true", name, pins[name])
