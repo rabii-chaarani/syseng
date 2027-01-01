@@ -5,6 +5,8 @@ package broker
 import (
 	"context"
 	"errors"
+	"os"
+	"slices"
 
 	bc "github.com/rabii-chaarani/syseng/src/Syseng/broker/contracts"
 	dc "github.com/rabii-chaarani/syseng/src/Syseng/broker/designControl"
@@ -29,12 +31,27 @@ func (routes nativeGoSourceRoutes) runStandalone(ctx context.Context, p *gateway
 		return p.StandaloneEffect(ctx, routes.policy, use)
 	}
 	design := dc.Standalone{Project: a.Caller.ProjectId}
+	if os.Getenv("SYSENG_ENABLE_WORKSPACE") == "1" {
+		design.Selection = func(_ context.Context, id string) (selection api.ApprovalSettings, err error) {
+			err = effect(func(f context.Context) error {
+				if os.Getenv("SYSENG_ENABLE_WORKSPACE") != "1" {
+					return pr.ErrStandaloneStale
+				}
+				var e error
+				selection, e = routes.policy.StandaloneSelection(f, a, id)
+				return e
+			})
+			return
+		}
+	}
 	var checkpoint st.Checkpoint
+	var workspace bool
 	design.Read = func(_ context.Context, id string) (history []st.Revision, err error) {
 		err = effect(func(f context.Context) error {
 			var e error
 			history, e = routes.policy.LoadStandalone(f, a, id)
 			if e == nil && len(history) > 0 {
+				workspace = history[0].PolicyRevision != ""
 				checkpoint, e = routes.policy.StandaloneFinalStatus(f, a, id)
 			}
 			return e
@@ -45,6 +62,9 @@ func (routes nativeGoSourceRoutes) runStandalone(ctx context.Context, p *gateway
 		e := effect(func(f context.Context) error {
 			if e := writer.beforeWrite(f); e != nil {
 				return e
+			}
+			if next.PolicyRevision != "" && os.Getenv("SYSENG_ENABLE_WORKSPACE") != "1" {
+				return pr.ErrStandaloneStale
 			}
 			return routes.policy.SaveStandalone(f, a, id, needs, prior, next)
 		})
@@ -59,8 +79,9 @@ func (routes nativeGoSourceRoutes) runStandalone(ctx context.Context, p *gateway
 		if e := effect(writer.beforeWrite); e != nil {
 			return nil, e
 		}
-		stages := st.Stages()
-		architecture := request.Draft.StageName == stages[3] || request.Draft.StageName == stages[4]
+		stage := request.Draft.StageName
+		points := dc.WorkspacePoints()
+		architecture := stage == st.Stages()[3] || slices.Contains(points[6:11], stage)
 		return adapter.ValidateStandaloneStage(c, routes.providers.sysml, routes.providers.scratchParent, files, architecture)
 	}
 	design.Review = func(c context.Context, project, stage, revision, fp string, files []bc.SourceFile) (string, error) {
@@ -74,6 +95,20 @@ func (routes nativeGoSourceRoutes) runStandalone(ctx context.Context, p *gateway
 		reply = api.DesignReply{Outcome: api.UC01OutcomeRejected, Reason: "The design has changed. Read its status before trying again."}
 	} else if err != nil {
 		return report, sourceRefusal("Standalone design unavailable. Check the current revision before resubmitting.")
+	}
+	if status := reply.Standalone; workspace && status != nil && status.Status == "approved" && status.NextStage == "Final validation" && len(routes.qualification) > 0 {
+		before := checkpoint.Key
+		checkpoint, _, err = continueStandaloneFinal(ctx, a, routes.policy, effect, routes.qualification, status.DesignId, routes.providers.sysml, routes.providers.scratchParent, nil)
+		if checkpoint.Key != before && checkpoint.Key != "" {
+			writer.editCommitted = true
+			report.EffectOutcomes = append(report.EffectOutcomes, "effect produced")
+		}
+		if err != nil {
+			return report, sourceRefusal("Final validation is unavailable. Check the enrolled assembly, assessment and simulation evidence.")
+		}
+	}
+	if workspace && len(routes.qualification) == 0 && checkpoint.Key != "" {
+		return report, sourceRefusal("Final validation requires the current enrolled qualification.")
 	}
 	if status := reply.Standalone; status != nil && checkpoint.Key != "" {
 		if err := dc.ApplyStandaloneCheckpoint(&reply, checkpoint, a.Caller.ProjectId); err != nil {

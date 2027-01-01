@@ -42,6 +42,8 @@ type NativeGoSourceConfig struct {
 	PlanningEnabled   bool                                       `json:"-"`
 	PlanningEvidence  *modeladapter.PlanningEvidenceProjection   `json:"-"`
 	BindPlanningHost  func(context.Context, *PlanningHost) error `json:"-"`
+
+	StandaloneQualification []byte `json:"-"`
 }
 
 const (
@@ -59,6 +61,8 @@ type nativeGoSourceRoutes struct {
 	providers   nativeGoProviders
 	policy      *projectrecords.PolicyStore
 	timeout     time.Duration
+
+	qualification []byte
 }
 
 func validateNativeSourcePolicies(cfg NativeGoSourceConfig) error {
