@@ -30,11 +30,13 @@ func (routes nativeGoSourceRoutes) runStandalone(ctx context.Context, p *gateway
 	}
 	design := dc.Standalone{Project: a.Caller.ProjectId}
 	var checkpoint st.Checkpoint
+	var workspace bool
 	design.Read = func(_ context.Context, id string) (history []st.Revision, err error) {
 		err = effect(func(f context.Context) error {
 			var e error
 			history, e = routes.policy.LoadStandalone(f, a, id)
 			if e == nil && len(history) > 0 {
+				workspace = history[0].PolicyRevision != ""
 				checkpoint, e = routes.policy.StandaloneFinalStatus(f, a, id)
 			}
 			return e
@@ -74,6 +76,20 @@ func (routes nativeGoSourceRoutes) runStandalone(ctx context.Context, p *gateway
 		reply = api.DesignReply{Outcome: api.UC01OutcomeRejected, Reason: "The design has changed. Read its status before trying again."}
 	} else if err != nil {
 		return report, sourceRefusal("Standalone design unavailable. Check the current revision before resubmitting.")
+	}
+	if status := reply.Standalone; workspace && status != nil && status.Status == "approved" && status.NextStage == "Final validation" && len(routes.qualification) > 0 {
+		before := checkpoint.Key
+		checkpoint, _, err = continueStandaloneFinal(ctx, a, routes.policy, effect, routes.qualification, status.DesignId, routes.providers.sysml, routes.providers.scratchParent, nil)
+		if checkpoint.Key != before && checkpoint.Key != "" {
+			writer.editCommitted = true
+			report.EffectOutcomes = append(report.EffectOutcomes, "effect produced")
+		}
+		if err != nil {
+			return report, sourceRefusal("Final validation is unavailable. Check the enrolled assembly, assessment and simulation evidence.")
+		}
+	}
+	if workspace && len(routes.qualification) == 0 && checkpoint.Key != "" {
+		return report, sourceRefusal("Final validation requires the current enrolled qualification.")
 	}
 	if status := reply.Standalone; status != nil && checkpoint.Key != "" {
 		if err := dc.ApplyStandaloneCheckpoint(&reply, checkpoint, a.Caller.ProjectId); err != nil {

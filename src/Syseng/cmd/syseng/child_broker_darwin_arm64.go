@@ -31,6 +31,13 @@ func runBrokerChild(args []string) error {
 			return errEnrollment
 		}
 		config.StandaloneReview = engineerCli.ReviewStandalone
+		if os.Getenv("SYSENG_ENABLE_WORKSPACE") == "1" && qualificationPath != "" {
+			data, err := enrolledQualification()
+			if err != nil {
+				return err
+			}
+			config.StandaloneQualification = data
+		}
 	}
 	ready := os.NewFile(4, "syseng-broker-ready")
 	if ready == nil {

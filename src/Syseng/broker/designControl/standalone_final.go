@@ -12,11 +12,13 @@ import (
 	st "github.com/rabii-chaarani/syseng/src/Syseng/broker/internal/standalone"
 	api "github.com/rabii-chaarani/syseng/src/Syseng/contracts"
 	"maps"
+	"reflect"
 	"slices"
 )
 
 // StandaloneFinal receives only enrolled inputs and protected broker callbacks.
 type StandaloneFinal struct {
+	Settings      api.ApprovalSettings
 	Reviewer      api.AuthenticatedCaller
 	Qualification st.Qualification
 	History       []st.Revision
@@ -39,7 +41,7 @@ func (f *StandaloneFinal) assembly() (designwork.Head, owner.UC01Assembly, []bc.
 	q := f.Qualification
 	var h designwork.Head
 	var a owner.UC01Assembly
-	if !verifiedStandaloneHistory(q.Design, f.History) || !identified(q.Design, q.Fingerprint, q.Revision) || len(q.Scenarios) == 0 {
+	if len(f.History) == 0 || !verifiedStandaloneHistory(q.Design, f.History) || !identified(q.Design, q.Fingerprint, q.Revision) || len(q.Scenarios) == 0 {
 		return h, a, nil, errStandalone
 	}
 	last := f.History[len(f.History)-1]
@@ -47,7 +49,7 @@ func (f *StandaloneFinal) assembly() (designwork.Head, owner.UC01Assembly, []bc.
 		return h, a, nil, errStandalone
 	}
 	h.Version = last.ID
-	h.Read.Schedule = &bc.UC01DraftStageSchedule{EffectiveOrder: st.Stages(), FinalStage: "Final validation"}
+	h.Read.Schedule = &bc.UC01DraftStageSchedule{EffectiveOrder: st.StagesFor(f.History[0]), FinalStage: "Final validation"}
 	a.CandidateId = q.Design
 	a.Revision = api.UC01RevisionBinding{StageName: "Final validation", RevisionKey: last.ID, Fingerprint: last.Fingerprint}
 	var inputs []api.UC01RevisionBinding
@@ -78,7 +80,7 @@ func (f *StandaloneFinal) assembly() (designwork.Head, owner.UC01Assembly, []bc.
 		h.Ledger.Approved = append(h.Ledger.Approved, bc.UC01ApprovedDraft{ReviewedOffer: api.UC01ApprovalOffer{Draft: draft, OfferId: r.Offer}})
 		h.Ledger.AttemptIds = append(h.Ledger.AttemptIds, r.Offer)
 	}
-	if len(files) != len(q.Files) {
+	if len(files) == 0 || len(files) != len(q.Files) {
 		return h, a, nil, errStandalone
 	}
 	seen := map[string]bool{}
@@ -92,24 +94,66 @@ func (f *StandaloneFinal) assembly() (designwork.Head, owner.UC01Assembly, []bc.
 	return h, a, files, nil
 }
 
-// Review is entered only by the protected engineer session. A recovered offer
-// reuses its observations, never the authorization for another execution.
+func (f *StandaloneFinal) currentObservations() bool {
+	return f.Current.Matches(f.Qualification.Scenarios) && (f.Current.PolicyRevision == "" || reflect.DeepEqual(f.Current.Terms, f.Qualification.Scenarios))
+}
+
+func assessed(q st.Qualification) bool {
+	a, s := q.ArchitectureAssessment, q.SimplicityAssessment
+	return a != nil && s != nil && identified(q.ExpectedTrace, a.Query, s.Query) &&
+		a.Query != s.Query && a.Verdict == "pass" && s.Verdict == "pass" &&
+		slices.Contains(q.Queries, a.Query) && slices.Contains(q.Queries, s.Query)
+}
+
+// A previously recorded human decision survives removal of its review point.
+func validOrigin(origin, expected api.DecisionRoute, recorded, current string) bool {
+	return recorded != "" && (origin == expected || recorded != current && origin == api.DecisionRouteHumanReview)
+}
+
+// A nil prompt permits scheduled work only, never an engineer's decision.
 func (f *StandaloneFinal) Review(ctx context.Context) (string, error) {
 	q := f.Qualification
-	if f.Reviewer.Role != api.CallerRoleEngineer || !identified(f.Reviewer.PrincipalId, f.Reviewer.ProjectId) || f.Prompt == nil || f.Check == nil || f.Save == nil {
+	if ctx == nil || ctx.Err() != nil || f.Reviewer.Role != api.CallerRoleEngineer || !identified(f.Reviewer.PrincipalId, f.Reviewer.ProjectId) || f.Check == nil || f.Save == nil {
 		return "", errStandalone
 	}
 	h, a, files, err := f.assembly()
 	if err != nil {
 		return "", err
 	}
-	digest := designDigest(q)
 	c := f.Current
+	digest := designDigest(q)
 	if c.Key != "" && (c.Reviewer != f.Reviewer || c.Assembly != q.Fingerprint) {
 		return "", errStandalone
 	}
+	workspace := f.History[0].PolicyRevision != ""
+	scenario, final := api.DecisionRouteHumanReview, api.DecisionRouteHumanReview
+	if workspace {
+		route := func(point string) api.DecisionRoute {
+			return RouteDecision(f.Settings, WorkspaceCheck{Point: point, PolicyRevision: f.Settings.PolicyRevision, WithinScope: true, Outcome: api.UC01OutcomeAccepted})
+		}
+		scenario, final = route("Scenario agreement"), route("Final validation")
+		if scenario == api.DecisionRouteBlocked || final == api.DecisionRouteBlocked {
+			return "", errStandalone
+		}
+		if final == api.DecisionRouteAutomatic && !(c.Phase == "complete" && c.FinalOrigin == api.DecisionRouteHumanReview) && !assessed(q) {
+			return "", errStandalone
+		}
+		if c.Key != "" {
+			if c.PolicyRevision == "" || !validOrigin(c.ScenarioOrigin, scenario, c.ScenarioPolicyRevision, f.Settings.PolicyRevision) {
+				return "", errStandalone
+			}
+			if c.Phase == "complete" && !validOrigin(c.FinalOrigin, final, c.PolicyRevision, f.Settings.PolicyRevision) {
+				return "", errStandalone
+			}
+			if c.Phase == "presented" && c.PolicyRevision != f.Settings.PolicyRevision {
+				return "", errStandalone
+			}
+		}
+	} else if f.Prompt == nil || c.PolicyRevision != "" || f.Settings.PolicyRevision != "" {
+		return "", errStandalone
+	}
 	if c.Phase == "complete" {
-		if c.Qualification != digest || !completedStandalone(c, q.Design, q.Revision) {
+		if c.Qualification != digest || !f.currentObservations() || !completedStandalone(c, q.Design, q.Revision) {
 			return "", errStandalone
 		}
 		return "complete", nil
@@ -117,42 +161,62 @@ func (f *StandaloneFinal) Review(ctx context.Context) (string, error) {
 	if _, err = f.Check(ctx, files, false); err != nil {
 		return "", err
 	}
+	if err = ctx.Err(); err != nil {
+		return "", err
+	}
 	if c.Qualification != digest || c.Phase != "presented" && c.Phase != "agreed" {
-		terms, err := json.MarshalIndent(q.Scenarios, "", "  ")
-		if err != nil {
-			return "", err
+		next := st.Checkpoint{Assembly: q.Fingerprint, Qualification: digest, Reviewer: f.Reviewer, Phase: "agreed"}
+		if workspace {
+			next.ScenarioOrigin, next.PolicyRevision, next.Terms = scenario, f.Settings.PolicyRevision, q.Scenarios
+			next.ScenarioPolicyRevision = next.PolicyRevision
 		}
-		choice, err := f.Prompt(ctx, f.Reviewer.ProjectId, "Standalone scenario agreement", q.Revision, q.Fingerprint, append([]bc.SourceFile{{Path: "Scenario selection and independent expectations", Contents: string(terms)}}, files...))
-		if err != nil || ctx.Err() != nil {
-			return "", errStandalone
-		}
-		if choice == "" {
-			return "outstanding", nil
-		}
-		next := st.Checkpoint{Assembly: q.Fingerprint, Qualification: digest, Reviewer: f.Reviewer, Phase: "declined"}
-		if choice == "approved" {
-			next.Phase = "agreed"
-		} else if choice != "withheld" {
-			return "", errStandalone
+		if scenario == api.DecisionRouteHumanReview {
+			if f.Prompt == nil {
+				return "outstanding", nil
+			}
+			terms, err := json.MarshalIndent(q.Scenarios, "", "  ")
+			if err != nil {
+				return "", err
+			}
+			choice, err := f.Prompt(ctx, f.Reviewer.ProjectId, "Standalone scenario agreement", q.Revision, q.Fingerprint, append([]bc.SourceFile{{Path: "Scenario selection and independent expectations", Contents: string(terms)}}, files...))
+			if err != nil || ctx.Err() != nil {
+				return "", errStandalone
+			}
+			switch choice {
+			case "":
+				return "outstanding", nil
+			case "withheld":
+				next.Phase = "declined"
+			case "approved":
+			default:
+				return "", errStandalone
+			}
 		}
 		if err = f.advance(next); err != nil {
 			return "", err
 		}
-		if choice == "withheld" {
+		if next.Phase == "declined" {
 			return "declined", nil
 		}
+	}
+	if workspace && !reflect.DeepEqual(f.Current.Terms, q.Scenarios) {
+		return "", errStandalone
 	}
 	if f.Current.Phase == "agreed" {
 		next := f.Current
 		next.Phase, next.Attempt = "running", rand.Text()
+		next.PolicyRevision = f.Settings.PolicyRevision
+		if workspace {
+			next.AgreementKey = f.Current.Key
+		}
 		if err = f.advance(next); err != nil {
 			return "", err
 		}
 	}
-	return f.final(ctx, h, a, files)
+	return f.final(ctx, h, a, files, final)
 }
 
-func (f *StandaloneFinal) final(ctx context.Context, h designwork.Head, a owner.UC01Assembly, files []bc.SourceFile) (string, error) {
+func (f *StandaloneFinal) final(ctx context.Context, h designwork.Head, a owner.UC01Assembly, files []bc.SourceFile, final api.DecisionRoute) (string, error) {
 	c := f.Current
 	if !identified(c.Attempt) {
 		return "", errStandalone
@@ -195,6 +259,9 @@ func (f *StandaloneFinal) final(ctx context.Context, h designwork.Head, a owner.
 		if err != nil {
 			return "", err
 		}
+		if !c.Matches(f.Qualification.Scenarios) || ctx.Err() != nil {
+			return "", errStandalone
+		}
 		c.Phase = "presented"
 		c.Presentation, err = json.Marshal(state)
 		if err != nil {
@@ -206,8 +273,18 @@ func (f *StandaloneFinal) final(ctx context.Context, h designwork.Head, a owner.
 	} else if c.Phase != "presented" || json.Unmarshal(c.Presentation, &state) != nil || state.Version != h.Version || state.Reviewer != f.Reviewer || state.Decision != nil {
 		return "", errStandalone
 	}
-	if _, ok := state.recheck(ctx, h, providers, nil); !ok {
+	if _, ok := state.recheck(ctx, h, providers, nil); !ok || !f.currentObservations() {
 		return "", errStandalone
+	}
+	if c.PolicyRevision != "" {
+		c.FinalOrigin = final
+	}
+	if final == api.DecisionRouteAutomatic {
+		c.Phase = "complete"
+		return c.Phase, f.advance(c)
+	}
+	if f.Prompt == nil {
+		return "presented", nil
 	}
 	evidence, err := json.MarshalIndent(state.Offer, "", "  ")
 	if err != nil {

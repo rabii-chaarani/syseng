@@ -88,6 +88,9 @@ func commitWorkspacePolicy(ctx context.Context, tx *sql.Tx, project string, reco
 	if pending {
 		return errors.New("resolve the outstanding workspace decision first")
 	}
+	if err := retireStandaloneFinal(ctx, tx, project, record.Selection); err != nil {
+		return err
+	}
 	payload, err := json.Marshal(record)
 	if err != nil {
 		return err
