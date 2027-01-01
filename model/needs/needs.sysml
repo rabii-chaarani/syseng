@@ -50,7 +50,12 @@ package SysengNeeds {
         require constraint {
             doc /* Engineers need to navigate from each function that realises
                    modelled behaviour to its corresponding model actions and
-                   from each of those actions to the corresponding functions. */
+                   from each of those actions to the corresponding functions.
+                   In either modelling task they need to follow a need through
+                   its use cases, requirements, design and verification cases
+                   to observed results. They need to distinguish model results
+                   from code and test evidence for the examined revision and
+                   recognise missing or stale links. */
         }
     }
 
@@ -68,18 +73,31 @@ package SysengNeeds {
     }
 
     concern def <N6> GuideNewSystemDesign {
-        doc /* Guide creation of a new system model from the engineer’s
-               answers and stage approvals. */
+        doc /* Give the engineer one graphical workspace to develop a complete
+               SysML v2 model from a problem or an existing codebase. */
         subject system : Syseng;
         stakeholder engineer : HumanEngineer;
         actor agent : AIAgent;
 
         require constraint {
-            doc /* When designing a new system, the AI agent starts with a
-                   needs interview, guides the engineer through the MBSE
-                   stages, and drafts the SysML v2 model from their answers.
-                   It advances only after the engineer approves the current
-                   stage. */
+            doc /* For a new design the agent interviews the engineer and
+                   drafts the model from their answers. Both starting points
+                   follow the same stages through agreed simulations and
+                   final validation. The engineer chooses the approval mode.
+
+                   The engineer needs to choose which decisions require
+                   personal approval in each project. The human approval
+                   preset selects every stage. The autonomous preset selects
+                   needs and use cases. The engineer can change either set,
+                   choose scenario agreement and final acceptance separately,
+                   or explicitly choose no approvals.
+
+                   Unselected decisions proceed automatically within the
+                   authorised scope. The engineer needs to see the decision
+                   source, revision and approval settings in effect. Changed
+                   inputs or approval points require reassessment of affected
+                   decisions. Failed, incomplete or stale checks still block
+                   advancement, including when no approvals are selected. */
         }
     }
 
@@ -181,7 +199,12 @@ package SysengNeeds {
     concern def <N17> ModelAnExistingCodebase {
         doc /* The engineer needs the AI agent to create a SysML v2 model
                of an existing codebase so the engineer can understand and
-               review the software's implemented structure and behaviour. */
+               review the software's implemented structure and behaviour.
+               The engineer needs a read-only examination of a selected
+               revision and scope, with cited sources and explicit gaps.
+               They need to distinguish intended behaviour from observed
+               behaviour while completing the same model
+               through simulation and final validation. */
         subject system : Syseng;
         stakeholder engineer : HumanEngineer;
         actor agent : AIAgent;

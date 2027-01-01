@@ -61,7 +61,7 @@ func (r Runner) Audit(ctx context.Context, in Input) (Result, error) {
 		return Result{}, err
 	}
 	result := Result{Callbacks: map[string]CallbackProof{}, Legacy: map[string]Proof{}, Inputs: OwnerInputs}
-	if r.Revision == revpin.SYS14 {
+	if revpin.UsesSYS14Runtime(r.Revision) {
 		if _, err := pinned(r.Root, "src/Syseng/engineerCli/standalone_review_darwin_arm64.m", "5e60d86dcbd2660129599812f3340d1b7d6487ece9dcc750f480b4ab15a010c2"); err != nil {
 			return Result{}, err
 		}

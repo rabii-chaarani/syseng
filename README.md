@@ -4,6 +4,17 @@ See [Codex Cloud setup](docs/codex-cloud.md) for the Linux development toolchain
 
 ## Model approval status
 
+- The engineer approved the [revised stakeholder needs](model/needs/needs.sysml)
+  for the initial release (N4, N6 and N17, [SYS-17](https://linear.app/syseng/issue/SYS-17)). One graphical
+  workspace supports new designs (UC01) and existing codebases (UC14),
+  with two-way tracing (UC09) available in both. Other standalone workflows
+  are outside this release. Their models and existing protections remain.
+- Each project starts with human approval at every stage. The autonomous
+  preset selects needs and use cases. The engineer can customise either
+  preset, choose scenario agreement independently of final acceptance, or
+  select no approval points. All selections retain validation, simulation
+  and traceability. Existing builds retain their current review behaviour.
+
 - For [SYS-14](https://linear.app/syseng/issue/SYS-14), the engineer approved [Stage 3 amendment S3 to R-UC01-09](model/requirements/UC01_requirements.sysml) (file SHA-256 `06ae3bb3fcb78c50a1697000039431d3dda1d8e5aa257b050972c9ed6705cbf4`) and gave standing approval for subsequent modeling stages in this scope. The protected review records agreement on the current assembly and scenario terms. The five existing stage decisions remain in force. Scenario agreement and final acceptance each require a separate authenticated engineer decision.
 
 - The engineer approved [UC01 Stage 2 amendment S2](model/use_cases/UC01.sysml) for [SYS-14](https://linear.app/syseng/issue/SYS-14). The approved use case (SHA-256 `9ab4091ff3143dc8bc07ceb32e8b5a2be3255129837273dedacb5ecc34f8aac5`) adds a separate protected review of simulation scenarios after ordinary stage approvals. Corrections to scenario terms preserve the recorded stage decisions. Final acceptance remains a separate engineer decision.
