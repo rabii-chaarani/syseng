@@ -4,7 +4,6 @@ import (
 	"context"
 	"encoding/json"
 	"reflect"
-	"slices"
 	"strings"
 
 	bc "github.com/rabii-chaarani/syseng/src/Syseng/broker/contracts"
@@ -57,20 +56,4 @@ func (w WorkspaceReader) Read(ctx context.Context, who api.AuthenticatedCaller, 
 		return none, errStandalone
 	}
 	return result, nil
-}
-
-func workspaceFiles(design string, rows []st.Revision) ([]bc.SourceFile, error) {
-	var files []bc.SourceFile
-	var inputs []string
-	for i, r := range rows {
-		if r.Status != "approved" && i != len(rows)-1 {
-			continue
-		}
-		if !slices.Equal(inputs, r.Inputs) || r.Fingerprint != designDigest([]any{design, r.Stage, inputs, r.Files}) {
-			return nil, errStandalone
-		}
-		files = append(files, r.Files...)
-		inputs = append(inputs, r.ID)
-	}
-	return files, nil
 }
