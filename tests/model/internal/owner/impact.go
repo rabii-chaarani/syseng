@@ -88,7 +88,7 @@ func checkDispatch(root, profile, mode string) error {
 func (c catalog) execute(ctx context.Context, r Runner, actual string) (map[string]Proof, Receipt, error) {
 	receipt := Receipt{Build: actual, Cases: map[string]string{}, Trace: impactPackage + "/" + trace, SiteDigest: SiteSignature}
 	expected := build
-	if r.Revision == revpin.EnrolledViewer {
+	if r.Revision == revpin.EnrolledViewer || r.Revision == revpin.ExaminationViewer {
 		expected = enrolledViewerBuild
 	} else if r.Revision == revpin.ModelViewer {
 		expected = viewerBuild

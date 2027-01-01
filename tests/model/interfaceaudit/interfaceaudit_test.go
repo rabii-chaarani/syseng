@@ -786,6 +786,7 @@ func checkCatalog(g modelGraph, root string) error {
 		channel, operation, reply string
 	}{
 		workspace + "StartExamination":                        {14, "GUI", "startExamination", workspace + "WorkspaceStatus"},
+		workspace + "ReadExamination":                         {14, "GUI", "readExamination", workspace + "WorkspaceStatus"},
 		workspace + "ReadWorkspace":                           {1, "GUI", "readWorkspace", workspace + "WorkspaceStatus"},
 		workspace + "TraceModel":                              {9, "GUI", "traceModel", workspace + "ModelTrace"},
 		"SysengEngineerTraceInterfaces::TraceCorrespondences": {9, "CLI / GUI", "syseng trace", "SysengEngineerTraceInterfaces::CorrespondenceReply"},

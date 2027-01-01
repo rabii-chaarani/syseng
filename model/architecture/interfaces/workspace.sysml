@@ -16,6 +16,22 @@ package SysengWorkspaceInterface {
         attribute intent : String[*] ordered;
     }
 
+    item def ExaminationIntake {
+        doc /* A selection by this engineer for the enrolled author. Only
+               the agent's matching retained receipt supplies examinationId.
+               Supplied intent stays separate from source observations. */
+        attribute id : String;
+        attribute scope : String;
+        attribute intent : String[*] ordered;
+        attribute examinationId : String[0..1];
+    }
+
+    item def ReadExamination :> EngineerCall {
+        doc /* Refresh the current engineer's selection. This call cannot
+               initiate an agent operation or change the examined revision. */
+        attribute intakeId : String;
+    }
+
     item def ReadWorkspace :> EngineerCall {
         doc /* Open a design created through MCP. The authenticated engineer
                selects the design ID returned by the agent host. The broker
@@ -46,6 +62,7 @@ package SysengWorkspaceInterface {
         attribute citations : String[*] ordered;
         attribute gaps : String[*] ordered;
         item history : StageDecision[*] ordered;
+        item examinationIntake : ExaminationIntake[0..1];
         attribute modelApiJson : String[0..1] {
             doc /* The viewer projection of the OpenSysML API JSON for the
                    exact revision and its approved inputs. The architecture
@@ -103,7 +120,7 @@ package SysengWorkspaceInterface {
         item selection : ApprovalSelection;
     }
 
-    dependency workflowChannel from StartExamination, ReadWorkspace, TraceModel
+    dependency workflowChannel from StartExamination, ReadExamination, ReadWorkspace, TraceModel
         to SysengClientPorts::EngineerWorkflowPort;
     dependency reviewChannel from ReadApprovalPoints, ReplaceApprovalPoints
         to SysengUC01ReviewInterface::EngineerReviewPort;

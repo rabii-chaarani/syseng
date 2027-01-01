@@ -16,6 +16,7 @@ reply. The operation names are the candidate wire mapping for this draft.
 |---|---|---|---|---|---|
 | UC01 | GUI | `readWorkspace` | `SysengWorkspaceInterface::ReadWorkspace` | `SysengWorkspaceInterface::WorkspaceStatus` | [R-UC01-04–10](../model/requirements/UC01_requirements.sysml) · [VC-UC01-04–10](../model/verification/UC01_verification.sysml) |
 | UC14 | GUI | `startExamination` | `SysengWorkspaceInterface::StartExamination` | `SysengWorkspaceInterface::WorkspaceStatus` | [R-UC14-01–04](../model/requirements/UC14_requirements.sysml) · [VC-UC14-01–04](../model/verification/UC14_verification.sysml) |
+| UC14 | GUI | `readExamination` | `SysengWorkspaceInterface::ReadExamination` | `SysengWorkspaceInterface::WorkspaceStatus` | [R-UC14-01–04](../model/requirements/UC14_requirements.sysml) · [VC-UC14-01–04](../model/verification/UC14_verification.sysml) |
 | UC09 | GUI | `traceModel` | `SysengWorkspaceInterface::TraceModel` | `SysengWorkspaceInterface::ModelTrace` | [R-UC09-01–02](../model/requirements/UC09_requirements.sysml) · [VC-UC09-01–02](../model/verification/UC09_verification.sysml) |
 | UC01 | MCP | `syseng_design` | `SysengUC01Interface::DesignCall` | `SysengUC01Interface::DesignReply` | [R-UC01-01–11](../model/requirements/UC01_requirements.sysml) · [VC-UC01-01–11, E2E](../model/verification/UC01_verification.sysml) |
 | UC01 | CLI | `syseng simulate-early` | `SysengUC01EarlySimulationInterface::RequestEarlySimulation` | `SysengUC01EarlySimulationInterface::EarlySimulationReply` | [R-UC01-09](../model/requirements/UC01_requirements.sysml#L152) · [VC-UC01-09](../model/verification/UC01_verification.sysml#L251) |
@@ -180,6 +181,15 @@ citations and gaps. A model trace returns ordered elements
 and observations. Use the UC09 correspondence call for action and function
 navigation. Identify absent implementation, stale evidence and missing
 links separately.
+
+For UC14, `StartExamination` records the enrolled source revision, scope
+and supplied intent. The workspace shows the exact MCP request for that
+selection. The engineer passes it to the enrolled agent host. An authorised
+`syseng_examine_codebase` call matching the agent, project, revision and
+scope links the retained examination. `ReadExamination` returns the
+selection and current citations and gaps to the initiating engineer.
+Only the original agent can submit the resulting drafts for validation.
+Acceptance of examination evidence leaves design validation outstanding.
 
 For an MCP design, `ReadWorkspace` accepts only the design ID. The launcher
 binds it to an enrolled project, profile and author and authenticates the
