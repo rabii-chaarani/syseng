@@ -83,7 +83,11 @@ package SysengNeeds {
             doc /* For a new design the agent interviews the engineer and
                    drafts the model from their answers. Both starting points
                    follow the same stages through agreed simulations and
-                   final validation. The engineer chooses the approval mode.
+                   final validation. The engineer needs to see workflow order
+                   and the workflow state machine together under Behaviour,
+                   decide each separately and continue from a validated model
+                   to an implementation plan and tested implementation.
+                   The engineer chooses the approval mode.
 
                    The engineer needs to choose which decisions require
                    personal approval in each project. The human approval

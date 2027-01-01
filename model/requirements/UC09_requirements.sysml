@@ -4,7 +4,17 @@ package SysengUC09Requirements {
     private import SysengUC09::TraceAFunctionOrModelAction;
 
     requirement <'R-UC09-01'> returnEstablishedFunctionActionCorrespondences {
-        doc /* When the engineer's selection of a function or model action
+        doc /* The graphical workspace shall show architecture (parts, ports,
+               connections and interfaces) and behaviour (workflows, actions,
+               states and transitions) for the same revision. The engineer
+               shall be able to select an element, inspect all its incoming
+               and outgoing model links and follow them across views. Show
+               unresolved targets explicitly. In both tasks the workspace shall let
+               the engineer follow needs through use cases, requirements,
+               design and verification cases to observed results. It shall
+               identify the model revision and distinguish simulation results
+               from code and test evidence at the examined source revision.
+               When the engineer's selection of a function or model action
                resolves and qualifying traces are established, Syseng shall present
                the corresponding model actions for a function or the corresponding
                implementation functions for an action. Qualifying traces connect
@@ -37,7 +47,9 @@ package SysengUC09Requirements {
                qualifying correspondence is established, Syseng shall report
                the trace gap and identify when the selected item is known to
                fall outside the trace scope. A correspondence presented as
-               established shall be supported for the current selection. */
+               established shall be supported for the current selection.
+               Syseng shall distinguish no implementation yet, missing links
+               and evidence from a different revision. */
         subject system : Syseng;
 
         in attribute selectionResolved : Boolean;
