@@ -12,7 +12,7 @@ func (f *StandaloneFinal) planningPolicyCurrent() bool {
 	if c.FinalOrigin == api.DecisionRouteAutomatic && !assessed(f.Qualification) {
 		return false
 	}
-	if !f.planningOrigin("Scenario agreement", c.ScenarioOrigin, c.ScenarioPolicyRevision) || !f.planningOrigin("Final validation", c.FinalOrigin, c.PolicyRevision) {
+	if !f.acceptsOrigin("Scenario agreement", c.ScenarioOrigin, c.ScenarioPolicyRevision) || !f.acceptsOrigin("Final validation", c.FinalOrigin, c.PolicyRevision) {
 		return false
 	}
 	return f.approvedPlanningStages()
