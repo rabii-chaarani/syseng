@@ -52,10 +52,11 @@ func statusReply(id string, head st.Revision, next string) api.DesignReply {
 		r.Reason = "Approval withheld. Revise this stage using the current revision."
 	case "approved":
 		r.Outcome = api.UC01OutcomeAccepted
-		r.Reason = "Engineer approved " + head.Stage + ". Next stage: " + next + "."
+		verb := "Engineer approved "
 		if head.Reviewer == "automatic" {
-			r.Reason = "Automatically accepted " + head.Stage + ". Next stage: " + next + "."
+			verb = "Automatically accepted "
 		}
+		r.Reason = verb + head.Stage + ". Next stage: " + next + "."
 		if next == "Final validation" {
 			r.Reason += " Protected scenario agreement is outstanding."
 		}
@@ -95,24 +96,25 @@ func (s Standalone) Submit(ctx context.Context, call api.DesignCall) (api.Design
 	return s.submitDraft(ctx, id, *trace.Captured, rows, call)
 }
 
+func draftBase(revision string) string {
+	if revision == "" {
+		return "new"
+	}
+	return revision
+}
+
 func (s Standalone) submitDraft(ctx context.Context, id string, needs api.UC01CapturedNeeds, rows []st.Revision, call api.DesignCall) (api.DesignReply, error) {
 	var head st.Revision
-	var inputs []string
-	var approved []bc.SourceFile
-	for _, r := range rows {
-		head = r
-		if r.Status == "approved" {
-			inputs = append(inputs, r.ID)
-			approved = append(approved, r.Files...)
+	if len(rows) > 0 {
+		head = rows[len(rows)-1]
+		if rows[0].PolicyRevision == "" {
+			s.Selection = nil
 		}
 	}
 	var policy string
-	if len(rows) > 0 && rows[0].PolicyRevision == "" {
-		s.Selection = nil
-	}
 	if s.Selection != nil {
 		settings, err := s.Selection(ctx, id)
-		if err != nil || settings.PolicyRevision == "" || !st.ValidSelection(settings.Selection) {
+		if err != nil || !validWorkspaceSettings(settings) {
 			return api.DesignReply{}, errStandalone
 		}
 		policy = settings.PolicyRevision
@@ -120,13 +122,11 @@ func (s Standalone) submitDraft(ctx context.Context, id string, needs api.UC01Ca
 		return api.DesignReply{}, errStandalone
 	}
 	stages := st.StagesFor(st.Revision{PolicyRevision: policy})
-	if len(inputs) >= len(stages) {
+	inputs, approved, ok := standalonePrefix(id, rows, stages)
+	if !ok {
 		return api.DesignReply{}, errStandalone
 	}
 	next := stages[len(inputs)]
-	if (policy != "" || next == "Final validation") && !verifiedStandalonePrefix(id, rows, stages, len(inputs)) {
-		return api.DesignReply{}, errStandalone
-	}
 	d := call.Draft
 	if d == nil {
 		return statusReply(id, head, next), nil
@@ -136,12 +136,14 @@ func (s Standalone) submitDraft(ctx context.Context, id string, needs api.UC01Ca
 	}
 	files := slices.Clone([]bc.SourceFile(d.Files))
 	exact := d.StageName == head.Stage && slices.Equal(files, head.Files)
+	// Only the first three grouped pilot stages can rotate a pending offer in place.
+	earlyPilot := len(inputs) < 3 && policy == ""
 	reoffer := strings.HasPrefix(d.BaseRevision, "review:")
 	if reoffer {
 		if !exact || head.Status != "pending" || d.BaseRevision != "review:"+head.ID {
 			return rejectDraft("That review is no longer current."), nil
 		}
-		if len(inputs) < 3 && policy == "" {
+		if earlyPilot {
 			head.Offer = rand.Text()
 			if err := s.Save(ctx, id, needs, head.ID, head); err != nil {
 				return api.DesignReply{}, err
@@ -149,35 +151,27 @@ func (s Standalone) submitDraft(ctx context.Context, id string, needs api.UC01Ca
 			return s.review(ctx, id, needs, head, len(inputs))
 		}
 	}
-	base := head.ID
-	if base == "" {
-		base = "new"
-	}
-	prior := head.Parent
-	if prior == "" {
-		prior = "new"
-	}
+	base := draftBase(head.ID)
+	prior := draftBase(head.Parent)
 	if exact && (d.BaseRevision == prior || d.BaseRevision == base) {
 		return statusReply(id, head, next), nil
 	}
-	recheck := exact && head.Status == "validating" && d.BaseRevision == "validate:"+head.ID
+	retry := reoffer || (exact && head.Status == "validating" && d.BaseRevision == "validate:"+head.ID)
 	if next == "Final validation" {
 		return rejectDraft("Final validation requires a separate final review."), nil
 	}
-	if (!recheck && !reoffer && d.BaseRevision != base) || d.StageName != next {
+	if (!retry && d.BaseRevision != base) || d.StageName != next {
 		return rejectDraft("Read the current design status before submitting this stage."), nil
 	}
 	for _, f := range files {
-		for _, saved := range approved {
-			if strings.EqualFold(f.Path, saved.Path) {
-				return rejectDraft("A proposed path belongs to an approved stage."), nil
-			}
+		if containsSourcePath(approved, f.Path) {
+			return rejectDraft("A proposed path belongs to an approved stage."), nil
 		}
 	}
 	rev := st.Revision{PolicyRevision: policy, ID: rand.Text(), Parent: head.ID, Stage: next, Status: "validating", Files: files, Inputs: inputs,
 		Fingerprint: designDigest([]any{id, next, inputs, files})}
 	expected := head.ID
-	if (len(inputs) >= 3 || policy != "") && (recheck || reoffer) {
+	if !earlyPilot && retry {
 		expected = d.BaseRevision
 	}
 	if err := s.Save(ctx, id, needs, expected, rev); err != nil {
@@ -187,12 +181,12 @@ func (s Standalone) submitDraft(ctx context.Context, id string, needs api.UC01Ca
 	if err != nil {
 		return api.DesignReply{}, err
 	}
-	rev.Status = "pending"
-	rev.Offer = rand.Text()
-	if len(findings) > 0 {
+	if len(findings) == 0 {
+		rev.Status = "pending"
+		rev.Offer = rand.Text()
+	} else {
 		rev.Status = "failed"
 		rev.Findings = findings
-		rev.Offer = ""
 	}
 	if err = s.Save(ctx, id, needs, rev.ID, rev); err != nil {
 		return api.DesignReply{}, err
@@ -256,10 +250,10 @@ func (s Standalone) review(ctx context.Context, id string, needs api.UC01Capture
 }
 
 func (s Standalone) route(ctx context.Context, id string, r st.Revision) (api.DecisionRoute, error) {
-	if s.Selection == nil && r.PolicyRevision == "" {
-		return api.DecisionRouteHumanReview, nil
-	}
 	if s.Selection == nil {
+		if r.PolicyRevision == "" {
+			return api.DecisionRouteHumanReview, nil
+		}
 		return api.DecisionRouteBlocked, errStandalone
 	}
 	current, err := s.Selection(ctx, id)
@@ -274,38 +268,46 @@ func (s Standalone) route(ctx context.Context, id string, r st.Revision) (api.De
 	return route, nil
 }
 
-// Records checks parent links and scope. Rebuild the approved prefix using the
-// same nil first input and ordered source bytes as the original fingerprint.
+func containsSourcePath(files []bc.SourceFile, path string) bool {
+	return slices.ContainsFunc(files, func(f bc.SourceFile) bool { return strings.EqualFold(f.Path, path) })
+}
+
 func verifiedStandaloneHistory(id string, rows []st.Revision) bool {
 	if len(rows) == 0 {
 		return false
 	}
 	stages := st.StagesFor(rows[0])
-	return verifiedStandalonePrefix(id, rows, stages, len(stages)-1)
+	inputs, _, ok := standalonePrefix(id, rows, stages)
+	return ok && len(inputs) == len(stages)-1
 }
 
-func verifiedStandalonePrefix(id string, rows []st.Revision, stages []string, count int) bool {
-	var inputs, paths []string
+// Records checks scope and parent links. Rebuild the exact ordered inputs and
+// source bytes once, preserving the nil first input used in fingerprints.
+func standalonePrefix(id string, rows []st.Revision, stages []string) (inputs []string, files []bc.SourceFile, ok bool) {
 	offers := make(map[string]bool)
+	valid := true
+	workspace := len(rows) > 0 && rows[0].PolicyRevision != ""
 	for _, r := range rows {
 		if r.Status != "approved" {
 			continue
 		}
-		automatic := r.Reviewer == "automatic" && r.PolicyRevision != ""
-		if len(inputs) >= len(stages)-1 || r.Stage != stages[len(inputs)] ||
-			(r.PolicyRevision == "") != (rows[0].PolicyRevision == "") ||
-			(r.Reviewer != "local-engineer" && !automatic) || r.Offer == "" || offers[r.Offer] ||
-			!slices.Equal(r.Inputs, inputs) || r.Fingerprint != designDigest([]any{id, r.Stage, inputs, r.Files}) {
-			return false
+		if len(inputs) >= len(stages)-1 {
+			return nil, nil, false
 		}
+		automatic := r.Reviewer == "automatic" && r.PolicyRevision != ""
+		valid = valid && r.Stage == stages[len(inputs)] && (r.PolicyRevision != "") == workspace &&
+			(r.Reviewer == "local-engineer" || automatic) && r.Offer != "" && !offers[r.Offer] &&
+			slices.Equal(r.Inputs, inputs) && r.Fingerprint == designDigest([]any{id, r.Stage, inputs, r.Files})
 		for _, file := range r.Files {
-			if slices.ContainsFunc(paths, func(path string) bool { return strings.EqualFold(path, file.Path) }) {
-				return false
-			}
-			paths = append(paths, file.Path)
+			valid = valid && !containsSourcePath(files, file.Path)
+			files = append(files, file)
 		}
 		offers[r.Offer] = true
 		inputs = append(inputs, r.ID)
 	}
-	return len(inputs) == count && (count < len(stages)-1 || rows[len(rows)-1].Status == "approved")
+	// The grouped pilot defers the prefix audit until final validation.
+	if len(inputs) == len(stages)-1 {
+		return inputs, files, valid && rows[len(rows)-1].Status == "approved"
+	}
+	return inputs, files, valid || !workspace
 }
