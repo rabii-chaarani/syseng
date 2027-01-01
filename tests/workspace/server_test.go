@@ -37,7 +37,7 @@ func TestPackagedClient(t *testing.T) {
 	var enrolled atomic.Bool
 	owner := dc.WorkspaceReviews{Records: store, Enrolled: func(_ context.Context, c api.AuthenticatedCaller) bool { return c == who && enrolled.Load() }}
 	g := new(gateway.OperationGateway)
-	if err := syseng.ServeWorkspace(ctx, g, owner, who, launch); err == nil {
+	if err := syseng.ServeWorkspace(ctx, g, owner, who, nil, launch); err == nil {
 		t.Fatal("issued a link before engineer enrollment")
 	}
 	enrolled.Store(true)
@@ -45,7 +45,7 @@ func TestPackagedClient(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	go func() { finished <- syseng.ServeWorkspace(ctx, g, owner, who, launch) }()
+	go func() { finished <- syseng.ServeWorkspace(ctx, g, owner, who, nil, launch) }()
 	var u *url.URL
 	select {
 	case link := <-launch:
@@ -137,9 +137,9 @@ func TestLaunchCancellation(t *testing.T) {
 	defer cancel()
 	finished := make(chan error, 1)
 	go func() {
-		finished <- workspace.Serve(ctx, func(context.Context) (api.ApprovalSettings, error) {
+		finished <- workspace.Serve(ctx, workspace.Project{ReadSettings: func(context.Context) (api.ApprovalSettings, error) {
 			return api.ApprovalSettings{}, nil
-		}, make(chan string))
+		}}, make(chan string))
 	}()
 	select {
 	case err := <-finished:

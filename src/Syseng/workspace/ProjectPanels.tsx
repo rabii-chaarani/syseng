@@ -1,6 +1,7 @@
 import {For,Show,createSignal} from 'solid-js'
 import {ChevronRight} from 'lucide-solid'
 import Button from '@suid/material/Button'
+import {Correspondences} from './Correspondences'
 import {starts} from './Frame'
 import type {Navigation} from './navigation'
 import {startProject,type Project} from './project'
@@ -46,7 +47,7 @@ export function SearchPanel(props:{nav:Navigation}){
   </>
 }
 
-export function TracePanel(props:PanelProps){
+export function TracePanel(props:PanelProps & {canTrace:boolean}){
   const {panel,selected}=props.nav
   const {status,busy,request}=props.project
   const {approvals}=props
@@ -64,6 +65,12 @@ export function TracePanel(props:PanelProps){
     <For each={pointsFor(stages[selected()])}>{name=>
       <div class="review-row"><span>{displayName(name)}</span><span>{approvals().includes(name)?'Human review':'Automatic'}</span></div>
     }</For></Show>
+  <Show when={panel()==='trace'}>
+    <Show when={props.canTrace} fallback={<p>Open a project with tracing enabled to look up actions and functions.</p>}>
+      <Correspondences project={props.project}/>
+    </Show>
+    <h3>Design evidence</h3>
+  </Show>
   <Show when={status()?.revision} fallback={<p>No model is loaded. Start a design or select a repository to inspect the evidence.</p>}>
     <form onSubmit={e=>{e.preventDefault();lookup(String(new FormData(e.currentTarget).get('element')))}}>
       <label>Model element<input name="element" required value={panel()==='step'?stages[selected()]?.label:''} placeholder="Requirement, action or use case"/></label>

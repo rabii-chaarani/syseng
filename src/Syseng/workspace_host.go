@@ -15,7 +15,7 @@ import (
 // ServeWorkspace binds a tab to the engineer and project established by the
 // protected transport. Each read rechecks enrollment through the same gateway.
 func ServeWorkspace(ctx context.Context, g *gateway.OperationGateway, owner dc.WorkspaceReviews,
-	engineer api.AuthenticatedCaller, ready chan<- string) error {
+	engineer api.AuthenticatedCaller, trace workspace.TraceLookup, ready chan<- string) error {
 	read := func(c context.Context) (api.ApprovalSettings, error) {
 		return g.WorkspaceReview(c, owner, engineer, api.ReadApprovalPoints{})
 	}
@@ -25,5 +25,5 @@ func ServeWorkspace(ctx context.Context, g *gateway.OperationGateway, owner dc.W
 	if err != nil {
 		return err
 	}
-	return workspace.Serve(ctx, read, ready)
+	return workspace.Serve(ctx, workspace.Project{ReadSettings: read, Trace: trace}, ready)
 }
