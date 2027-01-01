@@ -12,13 +12,14 @@ const (
 	DecisionLifecycle     = "de7a7f5652b14de8a683cbd4e10fc1292d1316f8f15f6b0816660b15dc599761"
 	WorkspaceArchitecture = "d0e8ad767e421efc57aa38f5d99082600e2b0b9571834284561f32ff77e155ee"
 	WorkspaceInterfaces   = "5f1dba5af32ed1e1053f43de17f64b688220d97de850631150a45c05024e633e"
+	PortableWorkspace     = "8ecafaec3ff8a9d92b668f6e83825d93f54412b6d23b0e624c3d6ec7102d6381"
 )
 
 // Each revision must also pass the exact contract and owner audits.
 func UsesSYS14Runtime(model string) bool {
 	return model == SYS14 || model == SYS17 || model == SharedUseCases ||
 		model == SharedRequirements || model == SharedCases || model == ReviewRouting ||
-		model == DecisionLifecycle || model == WorkspaceArchitecture || model == WorkspaceInterfaces
+		model == DecisionLifecycle || model == WorkspaceArchitecture || HasWorkspaceContracts(model)
 }
 
 func Projection(model string) string {
@@ -26,4 +27,9 @@ func Projection(model string) string {
 		return Installed
 	}
 	return model
+}
+
+// HasWorkspaceContracts identifies the reviewed SolidJS workspace wire shape.
+func HasWorkspaceContracts(model string) bool {
+	return model == WorkspaceInterfaces || model == PortableWorkspace
 }

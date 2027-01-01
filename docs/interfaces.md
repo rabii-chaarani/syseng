@@ -162,6 +162,13 @@ returns `complete` only after the final decision is durably recorded.
 
 ## Graphical workspace
 
+The same SolidJS and SUID build runs on Linux, Windows and macOS.
+The Go workspace process serves packaged files on loopback. Bind each
+browser session to one project and restrict requests to the local origin.
+Pairing identifies the session. Only the authenticated engineer channel
+can authorise a change to settings or a human decision on an exact offer.
+Reject stale and foreign requests before any effect.
+
 The [workspace contract](../model/architecture/interfaces/workspace.sysml)
 uses the authenticated engineer workflow channel for both starts and for
 status and trace queries. Design Control owns the design ID. Code Evidence
