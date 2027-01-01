@@ -14,9 +14,9 @@ import (
 
 const standaloneFinal = "standalone-final"
 
-func currentStandaloneFinal(ctx context.Context, tx *sql.Tx, a api.AgentAttempt, id string) (st.Checkpoint, error) {
+func currentStandaloneFinal(ctx context.Context, tx *sql.Tx, author api.AuthenticatedCaller, profile, id string) (st.Checkpoint, error) {
 	var data []byte
-	err := tx.QueryRowContext(ctx, `SELECT payload FROM project_records WHERE project_id=? AND principal_id=? AND role=? AND record_type=? AND record_key=?`, a.Caller.ProjectId, a.Caller.PrincipalId, string(a.Caller.Role), standaloneFinal, standaloneRecordKey(a.ProfileId, id, "current")).Scan(&data)
+	err := tx.QueryRowContext(ctx, `SELECT payload FROM project_records WHERE project_id=? AND principal_id=? AND role=? AND record_type=? AND record_key=?`, author.ProjectId, author.PrincipalId, string(author.Role), standaloneFinal, standaloneRecordKey(profile, id, "current")).Scan(&data)
 	if errors.Is(err, sql.ErrNoRows) {
 		return st.Checkpoint{}, nil
 	}
@@ -28,7 +28,7 @@ func currentStandaloneFinal(ctx context.Context, tx *sql.Tx, a api.AgentAttempt,
 		return st.Checkpoint{}, err
 	}
 	var archived []byte
-	if err := tx.QueryRowContext(ctx, `SELECT payload FROM project_records WHERE project_id=? AND principal_id=? AND role=? AND record_type=? AND record_key=?`, a.Caller.ProjectId, a.Caller.PrincipalId, string(a.Caller.Role), standaloneFinal, standaloneRecordKey(a.ProfileId, id, checkpoint.Key)).Scan(&archived); err != nil || !bytes.Equal(data, archived) {
+	if err := tx.QueryRowContext(ctx, `SELECT payload FROM project_records WHERE project_id=? AND principal_id=? AND role=? AND record_type=? AND record_key=?`, author.ProjectId, author.PrincipalId, string(author.Role), standaloneFinal, standaloneRecordKey(profile, id, checkpoint.Key)).Scan(&archived); err != nil || !bytes.Equal(data, archived) {
 		return st.Checkpoint{}, ErrStandaloneStale
 	}
 	return checkpoint, nil
@@ -41,7 +41,7 @@ func (s *PolicyStore) StandaloneFinalStatus(ctx context.Context, a api.AgentAtte
 		return st.Checkpoint{}, err
 	}
 	defer release()
-	return currentStandaloneFinal(ctx, f.tx, a, id)
+	return currentStandaloneFinal(ctx, f.tx, a.Caller, a.ProfileId, id)
 }
 
 // Transition compares both the complete reviewed source and the previous
@@ -69,7 +69,7 @@ func (s *PolicyStore) TransitionStandalone(ctx context.Context, a api.AgentAttem
 	if head.Stage != stages[len(stages)-2] || head.Status != "approved" || next.Assembly != head.Fingerprint || next.Key == "" || next.Key == "current" || next.Key == previous.Key || next.Parent != previous.Key || next.Qualification == "" || next.Reviewer.Role != api.CallerRoleEngineer || next.Reviewer.ProjectId != a.Caller.ProjectId || !validCaller(next.Reviewer) {
 		return errDraftDenied
 	}
-	current, err := currentStandaloneFinal(ctx, f.tx, a, id)
+	current, err := currentStandaloneFinal(ctx, f.tx, a.Caller, a.ProfileId, id)
 	if err != nil {
 		return err
 	}

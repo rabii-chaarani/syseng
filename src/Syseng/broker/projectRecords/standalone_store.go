@@ -130,34 +130,56 @@ func loadStandaloneEnvelopes(ctx context.Context, tx *sql.Tx, attempt api.AgentA
 	return readStandaloneHistory(ctx, tx, attempt.Caller, attempt.ProfileId, design)
 }
 
-// ReadWorkspaceRevisions is a separate, read-only engineer operation. The
+// ReadWorkspaceDesign is a separate, read-only engineer operation. The
 // author and profile come from the broker's enrollment, never the tab.
-func (s *PolicyStore) ReadWorkspaceRevisions(ctx context.Context, engineer, author api.AuthenticatedCaller, profile, design string) ([]StandaloneRevision, error) {
+func (s *PolicyStore) ReadWorkspaceDesign(ctx context.Context, engineer, author api.AuthenticatedCaller, profile, design string) (standalone.DesignSnapshot, error) {
+	var none standalone.DesignSnapshot
 	if s == nil || !validCaller(engineer) || engineer.Role != api.CallerRoleEngineer || !validCaller(author) || author.Role != api.CallerRoleAgent || author.ProjectId != engineer.ProjectId || profile != "installed-codex" || !canonicalPolicyValue(design) {
-		return nil, ErrStandaloneStale
+		return none, ErrStandaloneStale
 	}
 	s.mu.RLock()
 	defer s.mu.RUnlock()
 	if s.db == nil || s.head != nil {
-		return nil, ErrStandaloneStale
+		return none, ErrStandaloneStale
 	}
 	tx, err := s.db.BeginTx(ctx, &sql.TxOptions{ReadOnly: true})
 	if err != nil {
-		return nil, err
+		return none, err
 	}
 	defer tx.Rollback()
+	if s.workspacePolicies != nil && (len(s.workspacePolicies) == 0 || author != s.workspacePolicies[0].Caller || !workspacePermitted(ctx, tx, s.workspacePolicies)) {
+		return none, ErrStandaloneStale
+	}
 	records, err := readStandaloneHistory(ctx, tx, author, profile, design)
 	if err != nil {
-		return nil, err
+		return none, err
 	}
 	if len(records) == 0 {
-		return nil, ErrStandaloneStale
+		return none, ErrStandaloneStale
 	}
 	rows := make([]StandaloneRevision, len(records))
 	for i, r := range records {
 		rows[i] = r.Revision
 	}
-	return rows, tx.Commit()
+	current, err := currentStandaloneFinal(ctx, tx, author, profile, design)
+	if err != nil {
+		return none, err
+	}
+	if current.Key != "" && current.Reviewer != engineer {
+		return none, ErrStandaloneStale
+	}
+	policy, err := readWorkspacePolicy(ctx, tx, engineer.ProjectId)
+	if err != nil {
+		return none, err
+	}
+	if policy.Revision == "" || !standalone.ValidSelection(policy.Selection) {
+		return none, ErrStandaloneStale
+	}
+	if err := tx.Commit(); err != nil {
+		return none, err
+	}
+	settings := api.ApprovalSettings{PolicyRevision: policy.Revision, Selection: policy.Selection, AvailablePoints: standalone.WorkspacePoints()}
+	return standalone.DesignSnapshot{History: rows, Current: current, Settings: settings}, nil
 }
 
 func readStandaloneHistory(ctx context.Context, tx *sql.Tx, author api.AuthenticatedCaller, profile, design string) ([]standaloneRevisionEnvelope, error) {

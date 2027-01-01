@@ -87,6 +87,14 @@ func TestStandalonePolicyReassessment(t *testing.T) {
 		t.Fatal("wrong active decisions", view, err)
 	}
 
+	changed := reader
+	changed.Resolve = func(context.Context, []bc.SourceFile) ([]json.RawMessage, error) {
+		selectPoints("Implementation")
+		return []json.RawMessage{json.RawMessage(`{}`)}, nil
+	}
+	if view, err := changed.Read(t.Context(), who, api.ReadWorkspace{DesignId: needs.DesignId}); err == nil || view.ModelApiJson != nil || len(view.History) != 0 {
+		t.Fatal("returned decisions across policy revisions")
+	}
 	selectPoints("Requirements")
 	s.Review = func(context.Context, string, string, string, string, []bc.SourceFile) (string, error) {
 		selectPoints()
