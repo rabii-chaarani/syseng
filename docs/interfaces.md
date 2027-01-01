@@ -181,6 +181,17 @@ and observations. Use the UC09 correspondence call for action and function
 navigation. Identify absent implementation, stale evidence and missing
 links separately.
 
+For an MCP design, `ReadWorkspace` accepts only the design ID. The launcher
+binds it to an enrolled project, profile and author and authenticates the
+engineer. Project Records reads the approved inputs and current revision
+together. Model Adapter resolves that immutable selection outside the read
+transaction. Before returning `WorkspaceStatus`, the gateway checks that
+the enrollment and snapshot still match. The optional `modelApiJson` field
+contains the OpenSysML viewer projection for the returned revision. Clear
+the previous diagram if a refresh fails or returns no projection. Show
+available findings even when no diagram can be built. Viewing never creates
+a review offer, records a decision or invokes an agent operation.
+
 Only the protected review channel accepts `ReadApprovalPoints` and
 `ReplaceApprovalPoints`. A successful settings reply carries
 `ReviewReceipt.settings`. Other replies omit it. A new project uses human

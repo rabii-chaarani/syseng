@@ -16,6 +16,7 @@ const (
 	PortableWorkspace     = "8ecafaec3ff8a9d92b668f6e83825d93f54412b6d23b0e624c3d6ec7102d6381"
 	WorkspaceOrder        = "91e95bd5a3577bf8631c90a8856dedc875167ba21f3cfb4f4e3071ccc95408d9"
 	ModelViewer           = "6dac64c3063e534f8ff026449d458de39f69e14a586b5c0223ead3c65e30dca8"
+	EnrolledViewer        = "c12b3d246aaea07f3b55e86b179c060c8aa4d90ee6bbd096d4a08811234b0ef0"
 )
 
 // Each revision must also pass the exact contract and owner audits.
@@ -34,5 +35,5 @@ func Projection(model string) string {
 
 // HasWorkspaceContracts identifies the reviewed SolidJS workspace wire shape.
 func HasWorkspaceContracts(model string) bool {
-	return model == WorkspaceInterfaces || model == PortableWorkspace || model == WorkspaceOrder || model == ModelViewer
+	return model == WorkspaceInterfaces || model == PortableWorkspace || model == WorkspaceOrder || model == ModelViewer || model == EnrolledViewer
 }

@@ -17,7 +17,10 @@ package SysengWorkspaceInterface {
     }
 
     item def ReadWorkspace :> EngineerCall {
-        doc /* Resume the named design under the authenticated project. */
+        doc /* Open a design created through MCP. The authenticated engineer
+               selects the design ID returned by the agent host. The broker
+               obtains the authorised project, author and profile from live
+               enrollment. Reading never creates a design or a decision. */
         attribute designId : String;
     }
 
@@ -43,6 +46,14 @@ package SysengWorkspaceInterface {
         attribute citations : String[*] ordered;
         attribute gaps : String[*] ordered;
         item history : StageDecision[*] ordered;
+        attribute modelApiJson : String[0..1] {
+            doc /* The viewer projection of the OpenSysML API JSON for the
+                   exact revision and its approved inputs. The architecture
+                   map and ordered actions share this snapshot. Omit the
+                   projection when resolution fails and report findings.
+                   Recheck enrollment and the current revision before reply.
+                   If either changed, withhold the superseded result. */
+        }
     }
 
     item def TraceModel :> EngineerCall {
