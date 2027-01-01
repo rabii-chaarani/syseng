@@ -12,14 +12,15 @@ export function createSettings(project:Project,nav:Navigation) {
   const approvals=createMemo(()=>approvalPoints(settings().availablePoints,settings().selection))
   const mode=()=>({human:'Human approval',autonomous:'Autonomous',custom:'Custom'})[settings().selection.preset]
   async function load(){
-    const result=await call<{settings:Settings,canEdit:boolean,canTrace:boolean}>('readApprovalPoints',{})
+    const result=await call<{settings:Settings,canEdit:boolean,canTrace:boolean,designId?:string}>('readApprovalPoints',{})
     approvalPoints(result.settings.availablePoints,result.settings.selection)
     setSettings(result.settings)
+    project.setDesignId(result.designId||'')
     setCanTrace(result.canTrace===true)
     setCanEdit(result.canEdit===true)
     project.setNotice(!result.settings.policyRevision?'Local viewer · Approval presets are previews':result.canEdit?'':'Connected · Approval settings are read-only')
   }
-  onMount(()=>{openProject(window.location,window.history).then(load)
+  onMount(()=>{openProject(window.location,window.history).then(load).then(()=>{if(project.designId())return project.refresh(nav)})
     .catch(e=>project.setNotice(e.message)).finally(()=>setLoading(false))})
   const save=(selection:Selection,expectedRevision:string)=>project.request(async()=>{
     if(!canEdit() || !expectedRevision || expectedRevision!==settings().policyRevision)throw new Error('Settings changed. Reopen approval points.')

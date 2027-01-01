@@ -1,35 +1,19 @@
 import {createSignal} from 'solid-js'
-import {call,stageIndex,type Status} from './workspace'
+import {call,readWorkspace,stageIndex,type Status} from './workspace'
 import {importModel,modelFiles} from './importModel'
-import {rootFor} from './diagram'
-import {indexModel,type Model,type View} from './model'
+import {modelSelection} from './modelSelection'
+import {indexModel} from './model'
 import type {Navigation} from './navigation'
 
 export function createProject() {
-  const [view,setView]=createSignal<View|'Stages'>('Architecture')
-  const [model,setModel]=createSignal<Model>()
-  const [element,setElement]=createSignal('')
-  const [fileName,setFileName]=createSignal('')
+  const selection=modelSelection()
+  const [designId,setDesignId]=createSignal('')
   const [title,setTitle]=createSignal('')
   const [status,setStatus]=createSignal<Status>()
   const [notice,setNotice]=createSignal('')
   const [busy,setBusy]=createSignal(false)
   const [error,setError]=createSignal('')
   const inputs=new Map<string,string>()
-  const last=new Map<View,string>()
-  function choose(next:View|'Stages'){
-    setView(next)
-    const graph=model()
-    if(next==='Stages'||!graph)return
-    const entries=[...graph.nodes.values()].filter(n=>n.view===next)
-    const preferred=next==='Related'?undefined:rootFor(graph,next==='Behaviour')
-    const root=entries.find(n=>graph.links.get(n.id)?.some(l=>l.from===n.id&&l.label==='contains'))
-    setElement(last.get(next)||preferred||root?.id||entries[0]?.id||'')
-  }
-  function follow(id:string){
-    const node=model()?.nodes.get(id)
-    if(node){last.set(node.view,id);setView(node.view);setElement(id)}
-  }
   const [progress,setProgress]=createSignal('')
   function load(input:File[],folder:boolean){
     return request(async()=>{
@@ -37,15 +21,29 @@ export function createProject() {
       const name=folder?files[0].webkitRelativePath.split('/')[0]:files[0].name
       setProgress(/\.json$/i.test(name)?'Opening model…':'OpenSysML is resolving '+files.length+' source file'+(files.length===1?'':'s')+'…')
       const graph=indexModel(await importModel(files,call))
-      last.clear()
+      selection.show(graph,files.length===1?files[0].name:name+' · '+files.length+' files')
       setTitle('')
-      setModel(graph)
       setStatus(undefined)
-      setFileName(files.length===1?files[0].name:name+' · '+files.length+' files')
-      setElement('')
-      const views=new Set([...graph.nodes.values()].map(n=>n.view))
-      choose(views.has('Architecture')?'Architecture':views.has('Behaviour')?'Behaviour':'Related')
       setNotice('')
+    })
+  }
+  function refresh(nav:Navigation){
+    return request(async()=>{
+      const previous=selection.element()
+      selection.closeModel()
+      setStatus(undefined)
+      setNotice('')
+      setProgress('Resolving the current MCP design…')
+      const {status:next,modelApiJson}=await readWorkspace(designId())
+      const index=stageIndex(next.stageName)
+      if(index>=0)nav.select(index)
+      setStatus(next)
+      setTitle('MCP design')
+      selection.setFileName('MCP design')
+      setNotice(next.findings?.[0]||next.outcome)
+      if(!modelApiJson)return
+      const graph=indexModel(JSON.parse(modelApiJson))
+      selection.show(graph,'MCP design',previous)
     })
   }
   async function request(action:()=>Promise<void>){
@@ -55,8 +53,7 @@ export function createProject() {
     try{await action()}catch(reason){setError((reason as Error).message)}
     finally{setProgress('');setBusy(false)}
   }
-  function closeModel(){last.clear();setModel(undefined);setElement('');setFileName('')}
-  return {progress,closeModel,view,model,element,fileName,load,follow,choose,status,setStatus,title,setTitle,notice,setNotice,busy,error,setError,request,inputs}
+  return {...selection,designId,setDesignId,refresh,progress,load,status,setStatus,title,setTitle,notice,setNotice,busy,error,setError,request,inputs}
 }
 
 export type Project=ReturnType<typeof createProject>

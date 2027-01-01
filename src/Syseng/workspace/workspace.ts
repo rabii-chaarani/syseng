@@ -31,7 +31,7 @@ export type Settings = { policyRevision: string, availablePoints: string[], sele
 export type Revision = { stageName: string, revisionKey: string, fingerprint: string }
 export type StageDecision = {revision: Revision, policyRevision: string, origin: Origin, outcome: string}
 export type Status = {
-  designId: string, stageName: string, outcome: string, revision?: Revision,
+  designId: string, stageName: string, outcome: string, revision?: Revision, modelApiJson?: string,
   sourceRevision?: string, citations: string[], findings: string[], gaps: string[],
   history: StageDecision[], currentDecisions?: StageDecision[]
 }
@@ -69,4 +69,14 @@ async function send<T>(operation: string, request: object, token: string): Promi
   const data = await response.json()
   if (!response.ok) throw new Error(data.reason || 'The request failed. Refresh the project and retry.')
   return data
+}
+
+
+export async function readWorkspace(designId:string){
+  const {modelApiJson,...status}=await call<Status>('readWorkspace',{designId})
+  if(!designId||status.designId!==designId||!status.revision?.revisionKey||!status.revision.fingerprint||
+    !status.stageName||status.revision.stageName!==status.stageName){
+    throw new Error('The reply does not match this design. Reopen the project.')
+  }
+  return {status,modelApiJson}
 }

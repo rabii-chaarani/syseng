@@ -26,6 +26,14 @@ func ServeWorkspace(ctx context.Context, g *gateway.OperationGateway, owner dc.W
 		return err
 	}
 	project := workspace.Project{ReadSettings: read, Trace: trace}
+	if owner.Design != nil {
+		reader := *owner.Design
+		reader.Enrolled = owner.Enrolled
+		project.DesignID = reader.DesignID
+		project.ReadDesign = func(c context.Context, q api.ReadWorkspace) (api.WorkspaceStatus, error) {
+			return g.ReadWorkspace(c, reader, engineer, q)
+		}
+	}
 	if owner.Confirm != nil {
 		project.ReplaceSettings = func(c context.Context, cmd api.ReplaceApprovalPoints) (api.ApprovalSettings, error) {
 			return g.WorkspaceReview(c, owner, engineer, cmd)

@@ -11,20 +11,28 @@ import (
 	"github.com/rabii-chaarani/syseng/src/Syseng/broker/gateway"
 )
 
-func (p *pairing) importModel(project Project) http.HandlerFunc {
+func (p *pairing) projections() func(http.HandlerFunc) http.HandlerFunc {
 	busy := make(chan struct{}, 1)
+	return func(next http.HandlerFunc) http.HandlerFunc {
+		return func(w http.ResponseWriter, r *http.Request) {
+			if !p.valid(r) {
+				failure(w, 403, "Reopen this workspace to view a model.")
+				return
+			}
+			select {
+			case busy <- struct{}{}:
+				defer func() { <-busy }()
+			default:
+				failure(w, 409, "Another model is being resolved. Wait for it to finish.")
+				return
+			}
+			next(w, r)
+		}
+	}
+}
+
+func (p *pairing) importModel(project Project) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		if !p.valid(r) {
-			failure(w, 403, "Reopen the local viewer to import SysML.")
-			return
-		}
-		select {
-		case busy <- struct{}{}:
-			defer func() { <-busy }()
-		default:
-			failure(w, 409, "An import is already running.")
-			return
-		}
 		var batch struct {
 			Files []bc.SourceFile `json:"files"`
 		}

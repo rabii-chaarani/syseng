@@ -1,9 +1,8 @@
 import {For,Show} from 'solid-js'
 import {ArrowLeft,ArrowRight,Box,ChevronsRight,ChevronLeft,ChevronRight,CodeXml,GitBranch,List,Network,FolderOpen,Layers,Route,Waypoints,RefreshCw,Search,SlidersHorizontal} from 'lucide-solid'
 import type {Navigation} from './navigation'
-import {receive,type Project} from './project'
+import type {Project} from './project'
 import type {Reviews} from './settings'
-import {call,type Status} from './workspace'
 
 const views=[
   {name:'Architecture',icon:Box},{name:'Behaviour',icon:Waypoints},
@@ -36,22 +35,21 @@ export function Sidebar(props:{nav:Navigation,project:Project,reviews:Reviews}){
 
 export function Header(props:{nav:Navigation,project:Project}){
   const {setCollapsed,open}=props.nav
-  const {title,view,status,busy,request,fileName,load}=props.project
+  const {title,view,status,busy,designId,refresh,fileName,load}=props.project
   let input!:HTMLInputElement,folder!:HTMLInputElement
   function picked(field:HTMLInputElement,isFolder:boolean){
     const files=Array.from(field.files??[])
     field.value=''
     if(files.length)load(files,isFolder)
   }
-  const refresh=()=>request(async()=>{
-    const next=await call<Status>('readWorkspace',{designId:status()?.designId})
-    receive(props.project,props.nav,next)
-  })
   return <header>
     <div class="bread"><button class="icon expand" aria-label="Expand sidebar" onClick={()=>setCollapsed(false)}><ChevronRight size={18}/></button>
       Syseng<span>/</span>{view()==='Related'?'Linked elements':view()}
     </div>
     <div class="open-model">
+      <Show when={designId()}>
+        <button class="start" disabled={busy()} onClick={()=>refresh(props.nav)}><RefreshCw size={16}/>Refresh design</button>
+      </Show>
       <input hidden type="file" accept=".sysml,.json" multiple ref={input} onChange={e=>picked(e.currentTarget,false)}/>
       <input hidden type="file" multiple ref={el=>{folder=el;el.setAttribute('webkitdirectory','')}} onChange={e=>picked(e.currentTarget,true)}/>
       <button class="start" disabled={busy()} onClick={()=>input.click()}><FolderOpen size={18}/>Open files</button>
@@ -59,11 +57,12 @@ export function Header(props:{nav:Navigation,project:Project}){
     </div>
     <div class="heading">
       <h1>{view()==='Stages'?title()||'Design stages':fileName().replace(/\.json$/i,'')||'Model viewer'}</h1>
-      <Show when={view()==='Stages'}><p>{status()?.stageName||'Workflow order'}</p></Show>
+      <Show when={status()?.revision} fallback={<Show when={view()==='Stages'}><p>Workflow order</p></Show>}>
+        {rev=><p title={rev().revisionKey}>{rev().stageName} · Revision {rev().revisionKey.slice(0,12)}</p>}
+      </Show>
     </div>
     <Show when={view()==='Stages'}>
       <button class="find" onClick={()=>open('search')}><Search size={19}/> Find step <kbd>{navigator.platform.includes('Mac')?'⌘':'Ctrl'} K</kbd></button>
-      <Show when={status()}><button class="start" disabled={busy()} onClick={refresh}><RefreshCw size={16}/>Refresh</button></Show>
     </Show>
   </header>
 }

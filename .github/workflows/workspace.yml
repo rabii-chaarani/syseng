@@ -2,7 +2,7 @@ name: Workspace verification
 
 on:
   push:
-    branches: [codex/workspace-platform-checks]
+    branches: [codex/workspace-platform-checks, codex/workspace-project-read]
   pull_request:
     branches: [staging, dev]
     paths:
@@ -13,6 +13,7 @@ on:
       - 'src/Syseng/broker/**/workspace*.go'
       - 'src/Syseng/broker/modelAdapter/**'
       - 'tests/workspace/**'
+      - 'tests/Syseng/broker/projectRecords/workspace*.go'
 
 permissions:
   contents: read
@@ -103,6 +104,9 @@ jobs:
           grep -F -- '--- PASS: TestSysMLImport ' workspace-tests.log
           grep -F -- '--- PASS: TestFullSysengImport ' workspace-tests.log
           go test -mod=readonly -count=1 ./tests/Syseng/broker/designControl/UC01 -run '^TestWorkspace'
+          go test -mod=readonly -count=1 -v -tags workspace ./tests/Syseng/broker/projectRecords -run '^Test(LiveWorkspaceRevision|WorkspaceRevisionRead)$' | tee read-tests.log
+          grep -F -- '--- PASS: TestLiveWorkspaceRevision ' read-tests.log
+          grep -F -- '--- PASS: TestWorkspaceRevisionRead ' read-tests.log
           SYSENG_ENABLE_WINDOWS_WORKER=1 go test -mod=readonly -count=1 -v ./tests/Syseng/broker/modelAdapter -run '^TestAffectedWork$' | tee affected-tests.log
           grep -F -- '--- PASS: TestAffectedWork ' affected-tests.log
       - name: Diagnose Windows conversion against the repository fixture

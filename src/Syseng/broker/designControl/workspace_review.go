@@ -11,6 +11,7 @@ import (
 
 // WorkspaceReviews receives the authenticated reviewer from the broker, never from a browser request.
 type WorkspaceReviews struct {
+	Design  *WorkspaceReader
 	Records interface {
 		ReadWorkspaceSelection(context.Context, api.AuthenticatedCaller) (api.ApprovalSettings, error)
 		SaveWorkspaceSelection(context.Context, api.AuthenticatedCaller, api.ReplaceApprovalPoints) (api.ApprovalSettings, error)

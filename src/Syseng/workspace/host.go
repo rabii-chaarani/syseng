@@ -18,6 +18,8 @@ import (
 
 // Project binds the tab to operations supplied by the trusted launcher.
 type Project struct {
+	DesignID        string
+	ReadDesign      func(context.Context, api.ReadWorkspace) (api.WorkspaceStatus, error)
 	ReadSettings    ReadSettings
 	ReplaceSettings func(context.Context, api.ReplaceApprovalPoints) (api.ApprovalSettings, error)
 	Trace           TraceLookup
@@ -39,8 +41,10 @@ func Open(origin string, assets fs.FS, project Project) (http.Handler, string, e
 	mux.HandleFunc("POST /api/pair", p.exchange)
 	mux.HandleFunc("POST /api/readApprovalPoints", p.settings(project))
 	mux.HandleFunc("POST /api/replaceApprovalPoints", p.replace(project))
+	projection := p.projections()
+	mux.HandleFunc("POST /api/readWorkspace", projection(p.readDesign(project)))
 	mux.HandleFunc("POST /api/trace", p.trace(project))
-	mux.HandleFunc("POST /api/importModel", p.importModel(project))
+	mux.HandleFunc("POST /api/importModel", projection(p.importModel(project)))
 	mux.HandleFunc("POST /api/", func(w http.ResponseWriter, r *http.Request) {
 		failure(w, http.StatusForbidden, "This operation needs an enabled engineer channel.")
 	})

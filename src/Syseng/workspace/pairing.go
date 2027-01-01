@@ -42,6 +42,10 @@ func (p *pairing) settings(project Project) http.HandlerFunc {
 			failure(w, 403, "The session expired. Open a new workspace.")
 			return
 		}
-		respond(w, 200, map[string]any{"settings": settings, "canEdit": project.ReplaceSettings != nil, "canTrace": project.Trace != nil && traceEnabled()})
+		info := map[string]any{"settings": settings, "canEdit": project.ReplaceSettings != nil, "canTrace": project.Trace != nil && traceEnabled()}
+		if project.ReadDesign != nil && project.DesignID != "" {
+			info["designId"] = project.DesignID
+		}
+		respond(w, 200, info)
 	}
 }

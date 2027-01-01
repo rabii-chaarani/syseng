@@ -54,3 +54,39 @@ const (
 	DecisionRouteHumanReview DecisionRoute = "humanReview"
 	DecisionRouteAutomatic   DecisionRoute = "automatic"
 )
+
+// ReadWorkspace represents SysengWorkspaceInterface::ReadWorkspace.
+type ReadWorkspace struct {
+	DesignId string `json:"designId"`
+}
+
+func (ReadWorkspace) ModelType() string { return "SysengWorkspaceInterface::ReadWorkspace" }
+func (ReadWorkspace) IsEngineerCall()   {}
+func (ReadWorkspace) IsWorkflowCall()   {}
+
+// StageDecision represents SysengWorkspaceInterface::StageDecision.
+type StageDecision struct {
+	Revision       UC01RevisionBinding `json:"revision"`
+	PolicyRevision string              `json:"policyRevision"`
+	Origin         DecisionRoute       `json:"origin"`
+	Outcome        UC01Outcome         `json:"outcome"`
+}
+
+func (StageDecision) ModelType() string { return "SysengWorkspaceInterface::StageDecision" }
+
+// WorkspaceStatus represents SysengWorkspaceInterface::WorkspaceStatus.
+type WorkspaceStatus struct {
+	Outcome        UC01Outcome                    `json:"outcome"`
+	DesignId       *string                        `json:"designId,omitempty"`
+	StageName      *string                        `json:"stageName,omitempty"`
+	Revision       *UC01RevisionBinding           `json:"revision,omitempty"`
+	Findings       modelvalue.List[string]        `json:"findings"`
+	SourceRevision *string                        `json:"sourceRevision,omitempty"`
+	Citations      modelvalue.List[string]        `json:"citations"`
+	Gaps           modelvalue.List[string]        `json:"gaps"`
+	History        modelvalue.List[StageDecision] `json:"history"`
+	ModelApiJson   *string                        `json:"modelApiJson,omitempty"`
+}
+
+func (WorkspaceStatus) ModelType() string { return "SysengWorkspaceInterface::WorkspaceStatus" }
+func (WorkspaceStatus) IsWorkflowReply()  {}

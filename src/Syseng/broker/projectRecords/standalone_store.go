@@ -105,11 +105,45 @@ func (store *PolicyStore) SaveStandalone(
 }
 
 func loadStandaloneEnvelopes(ctx context.Context, tx *sql.Tx, attempt api.AgentAttempt, design string) ([]standaloneRevisionEnvelope, error) {
-	prefix := standaloneRecordPrefix(attempt.ProfileId, design)
+	return readStandaloneHistory(ctx, tx, attempt.Caller, attempt.ProfileId, design)
+}
+
+// ReadWorkspaceRevisions is a separate, read-only engineer operation. The
+// author and profile come from the broker's enrollment, never the tab.
+func (s *PolicyStore) ReadWorkspaceRevisions(ctx context.Context, engineer, author api.AuthenticatedCaller, profile, design string) ([]StandaloneRevision, error) {
+	if s == nil || !validCaller(engineer) || engineer.Role != api.CallerRoleEngineer || !validCaller(author) || author.Role != api.CallerRoleAgent || author.ProjectId != engineer.ProjectId || profile != "installed-codex" || !canonicalPolicyValue(design) {
+		return nil, ErrStandaloneStale
+	}
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+	if s.db == nil || s.head != nil {
+		return nil, ErrStandaloneStale
+	}
+	tx, err := s.db.BeginTx(ctx, &sql.TxOptions{ReadOnly: true})
+	if err != nil {
+		return nil, err
+	}
+	defer tx.Rollback()
+	records, err := readStandaloneHistory(ctx, tx, author, profile, design)
+	if err != nil {
+		return nil, err
+	}
+	if len(records) == 0 {
+		return nil, ErrStandaloneStale
+	}
+	rows := make([]StandaloneRevision, len(records))
+	for i, r := range records {
+		rows[i] = r.Revision
+	}
+	return rows, tx.Commit()
+}
+
+func readStandaloneHistory(ctx context.Context, tx *sql.Tx, author api.AuthenticatedCaller, profile, design string) ([]standaloneRevisionEnvelope, error) {
+	prefix := standaloneRecordPrefix(profile, design)
 	rows, err := tx.QueryContext(ctx, `SELECT record_key, payload FROM project_records
 		WHERE project_id=? AND principal_id=? AND role=? AND record_type=?
 		AND substr(record_key, 1, length(?))=? ORDER BY rowid ASC`,
-		attempt.Caller.ProjectId, attempt.Caller.PrincipalId, string(attempt.Caller.Role), standaloneRevisionRecord, prefix, prefix)
+		author.ProjectId, author.PrincipalId, string(author.Role), standaloneRevisionRecord, prefix, prefix)
 	if err != nil {
 		return nil, err
 	}
@@ -126,7 +160,7 @@ func loadStandaloneEnvelopes(ctx context.Context, tx *sql.Tx, attempt api.AgentA
 		if err != nil {
 			return nil, fmt.Errorf("decode standalone revision: %w", err)
 		}
-		if record.Design != design || record.Profile != attempt.ProfileId ||
+		if record.Design != design || record.Profile != profile ||
 			key != standaloneRecordKey(record.Profile, record.Design, record.Revision.ID) {
 			return nil, errors.New("stored standalone revision is outside its project, profile, or design scope")
 		}
