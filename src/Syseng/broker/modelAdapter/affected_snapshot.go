@@ -68,7 +68,7 @@ func draftExport(ctx context.Context, parent, tool string, base map[string]strin
 }
 
 func readDraftExport[T any](ctx context.Context, parent, tool string, base map[string]string, overlay []bc.SourceFile, read func(string) ([]T, error)) (result []T, err error) {
-	root, err := os.MkdirTemp(parent, "syseng-inspect-")
+	root, err := os.MkdirTemp(parent, "model-")
 	if err != nil {
 		return nil, err
 	}
@@ -98,11 +98,6 @@ func readDraftExport[T any](ctx context.Context, parent, tool string, base map[s
 		paths = append(paths, path)
 	}
 	slices.Sort(paths)
-	if windowsWorker {
-		// Only the selected files exist here. One directory argument avoids
-		// the Windows command-line limit for large multi-package models.
-		paths = []string{root}
-	}
 	if err := validateModelAPI(ctx, root, tool, paths); err != nil {
 		return nil, err
 	}
