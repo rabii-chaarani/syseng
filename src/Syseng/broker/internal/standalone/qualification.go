@@ -1,9 +1,9 @@
 package standalone
 
 import (
-	"encoding/json"
-	api "github.com/rabii-chaarani/syseng/src/Syseng/contracts"
 	"maps"
+
+	api "github.com/rabii-chaarani/syseng/src/Syseng/contracts"
 )
 
 // The signed deployment pins the independently reviewed source inventory,
@@ -26,35 +26,18 @@ type Assessment struct {
 	Query   string
 	Verdict string
 }
+
 type Artifact struct {
 	Path   string
 	SHA256 string
 	Parts  []api.UC01ModelPart
 }
+
 type Scenario struct {
 	Name     string
 	Schedule string
 	Inputs   string
 	Expected map[string]string
-}
-
-// Checkpoint is scoped to one project, principal, profile and immutable design.
-type Checkpoint struct {
-	PolicyRevision         string `json:",omitempty"`
-	ScenarioPolicyRevision string
-	AgreementKey           string
-	ScenarioOrigin         api.DecisionRoute `json:",omitempty"`
-	FinalOrigin            api.DecisionRoute `json:",omitempty"`
-	Terms                  []Scenario        `json:",omitempty"`
-	Key                    string
-	Parent                 string
-	Assembly               string
-	Qualification          string
-	Reviewer               api.AuthenticatedCaller
-	Phase                  string
-	Attempt                string
-	Outcomes               []map[string]string
-	Presentation           json.RawMessage
 }
 
 func (c Checkpoint) Matches(terms []Scenario) bool {
@@ -67,11 +50,4 @@ func (c Checkpoint) Matches(terms []Scenario) bool {
 		}
 	}
 	return true
-}
-
-// DesignSnapshot holds protected records from one read transaction.
-type DesignSnapshot struct {
-	History  []Revision
-	Current  Checkpoint
-	Settings api.ApprovalSettings
 }
