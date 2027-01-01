@@ -46,7 +46,6 @@ func completedStandalone(c st.Checkpoint, design, revision string) bool {
 	if json.Unmarshal(c.Presentation, &saved) != nil || saved.Reviewer != c.Reviewer || saved.Withheld || !identified(c.Attempt) {
 		return false
 	}
-	offer := saved.Offer
 	if c.PolicyRevision != "" {
 		if !identified(c.ScenarioPolicyRevision, c.AgreementKey) || (c.ScenarioOrigin != api.DecisionRouteHumanReview && c.ScenarioOrigin != api.DecisionRouteAutomatic) ||
 			(c.FinalOrigin != api.DecisionRouteHumanReview && c.FinalOrigin != api.DecisionRouteAutomatic) || !c.Matches(c.Terms) {
@@ -63,6 +62,11 @@ func completedStandalone(c st.Checkpoint, design, revision string) bool {
 		saved.Decision.OfferId != c.Attempt || saved.Decision.DraftId != design || saved.Receipt.Outcome != api.UC01OutcomeComplete {
 		return false
 	}
+	return currentStandaloneEvidence(c, saved, design, revision)
+}
+
+func currentStandaloneEvidence(c st.Checkpoint, saved finalPresentation, design, revision string) bool {
+	offer := saved.Offer
 	if offer.ModelChecks.Outcome != api.UC01OutcomeAccepted || len(offer.ModelChecks.Findings) > 0 || len(c.Outcomes) == 0 || len(offer.Simulations.Results) != len(c.Outcomes) || !offer.TraceEvidence.NeedsTraceable || !offer.TraceEvidence.VerificationExpected ||
 		offer.TraceEvidence.Checked != offer.Assembly.Revision || offer.TraceEvidence.AttemptId != c.Attempt {
 		return false
@@ -80,4 +84,19 @@ func completedStandalone(c st.Checkpoint, design, revision string) bool {
 		offer.Assembly.Revision.RevisionKey == revision && offer.Assembly.Revision.Fingerprint == c.Assembly &&
 		offer.Assembly.Revision.StageName == "Final validation" && offer.ApprovalOffer.Draft.Revision == offer.Assembly.Revision &&
 		offer.ApprovalOffer.OfferId == c.Attempt && offer.ApprovalOffer.Draft.DraftId == design
+}
+
+func (f *StandaloneFinal) reviewEvidence(workspace bool) bool {
+	c, q := f.Current, f.Qualification
+	var saved finalPresentation
+	if !identified(c.Attempt) || !f.currentObservations() || json.Unmarshal(c.Presentation, &saved) != nil ||
+		saved.Reviewer != f.Reviewer || !currentStandaloneEvidence(c, saved, q.Design, q.Revision) {
+		return false
+	}
+	if c.Phase == "presented" {
+		return saved.Decision == nil && !saved.Withheld && c.FinalOrigin == "" && (!workspace || c.PolicyRevision == f.Settings.PolicyRevision)
+	}
+	return saved.Withheld && saved.Decision != nil && validFinalDecision(*saved.Decision) && saved.Decision.FinalConfirmation == nil &&
+		saved.Decision.OfferId == c.Attempt && saved.Decision.DraftId == q.Design &&
+		(!workspace || c.FinalOrigin == api.DecisionRouteHumanReview && f.acceptsOrigin("Final validation", c.FinalOrigin, c.PolicyRevision))
 }

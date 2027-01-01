@@ -12,6 +12,7 @@ import (
 	"testing"
 
 	bc "github.com/rabii-chaarani/syseng/src/Syseng/broker/contracts"
+	dc "github.com/rabii-chaarani/syseng/src/Syseng/broker/designControl"
 	"github.com/rabii-chaarani/syseng/src/Syseng/broker/gateway"
 	st "github.com/rabii-chaarani/syseng/src/Syseng/broker/internal/standalone"
 	pr "github.com/rabii-chaarani/syseng/src/Syseng/broker/projectRecords"
@@ -144,16 +145,34 @@ package Queries {
 	if first.Phase != "complete" || first.FinalOrigin != api.DecisionRouteAutomatic || !first.Matches(q.Scenarios) {
 		t.Fatal("incomplete autonomous run")
 	}
+	reader := dc.WorkspaceReader{Records: store, Author: a.Caller, Profile: a.ProfileId, DesignID: q.Design, Qualification: data,
+		Enrolled: func(_ context.Context, who api.AuthenticatedCaller) bool { return who == engineer },
+		Resolve: func(context.Context, []bc.SourceFile) ([]json.RawMessage, error) {
+			return []json.RawMessage{json.RawMessage(`{}`)}, nil
+		},
+	}
+	checkRead := func(outcome api.UC01Outcome, count int) {
+		t.Helper()
+		view, err := reader.Read(ctx, engineer, api.ReadWorkspace{DesignId: q.Design})
+		if err != nil || view.Outcome != outcome || len(view.History) != count || view.StageName == nil || *view.StageName != "Final validation" {
+			t.Fatalf("workspace after reassessment: %v %v %v %v", view.Outcome, len(view.History), view.Findings, err)
+		}
+	}
+	checkRead(api.UC01OutcomeComplete, 13)
 	selectPoints([]string{"Implementation"})
 	if run().Key != first.Key {
 		t.Fatal("unrelated selection replayed an accepted run")
 	}
+	checkRead(api.UC01OutcomeComplete, 13)
 	selectPoints([]string{"Final validation"})
+	checkRead(api.UC01OutcomeQuestion, 12)
 	pending := run()
 	if pending.Phase != "presented" || pending.AgreementKey != first.AgreementKey {
 		t.Fatal("did not preserve scenario agreement and reopen acceptance")
 	}
+	checkRead(api.UC01OutcomeQuestion, 12)
 	selectPoints([]string{"Scenario agreement"})
+	checkRead(api.UC01OutcomeQuestion, 11)
 	if run().Key != "" {
 		t.Fatal("automatic agreement reused for selected human review")
 	}
