@@ -159,3 +159,24 @@ func TestStandaloneFinalRejectsUnboundEvidence(t *testing.T) {
 		})
 	}
 }
+
+func TestStandaloneFinalRequiresCurrentObservations(t *testing.T) {
+	f := finalSessionFixture(t)
+	f.Check = func(context.Context, []bc.SourceFile, bool) ([]map[string]string, error) {
+		return []map[string]string{{"result": "correct"}}, nil
+	}
+	f.Prompt = func(_ context.Context, _, stage, _, _ string, _ []bc.SourceFile) (string, error) {
+		if stage == "Final validation" {
+			return "confirmed", nil
+		}
+		return "approved", nil
+	}
+	f.Save = func(st.Checkpoint, st.Checkpoint) error { return nil }
+	if phase, err := f.Review(t.Context()); err != nil || phase != "complete" {
+		t.Fatalf("valid completion failed: %v, %v", phase, err)
+	}
+	f.Current.Outcomes = nil
+	if phase, err := f.Review(t.Context()); err == nil || phase == "complete" {
+		t.Fatal("missing simulation observations retained a completed verdict")
+	}
+}

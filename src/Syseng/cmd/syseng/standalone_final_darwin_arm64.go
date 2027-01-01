@@ -19,8 +19,8 @@ func reviewStandalone(args []string) error {
 	if err != nil || !cfg.Enabled || os.Getenv("SYSENG_ENABLE_NATIVE_DESIGN") != "1" || cfg.ProfileID != "installed-codex" || cfg.Examination == nil {
 		return errEnrollment
 	}
-	data, err := os.ReadFile(qualificationPath)
-	if err != nil || fmt.Sprintf("%x", sha256.Sum256(data)) != qualificationDigest {
+	data, err := enrolledQualification()
+	if err != nil {
 		return errEnrollment
 	}
 	ctx, cancel := signalContext()
@@ -30,4 +30,12 @@ func reviewStandalone(args []string) error {
 		fmt.Println(result)
 	}
 	return err
+}
+
+func enrolledQualification() ([]byte, error) {
+	data, err := os.ReadFile(qualificationPath)
+	if err != nil || fmt.Sprintf("%x", sha256.Sum256(data)) != qualificationDigest {
+		return nil, errEnrollment
+	}
+	return data, nil
 }
