@@ -4,7 +4,8 @@ import Button from '@suid/material/Button'
 import {Correspondences} from './Correspondences'
 import type {Navigation} from './navigation'
 import {startProject,type Project} from './project'
-import {call,displayName,pointsFor,stageTitle,stages,type Trace} from './workspace'
+import {followCurrent,searchModel} from './model'
+import {displayName,pointsFor,stageTitle,stages} from './workspace'
 
 type PanelProps = {project:Project,nav:Navigation,approvals:()=>string[]}
 
@@ -43,37 +44,41 @@ export function SearchPanel(props:{nav:Navigation}){
 
 export function TracePanel(props:PanelProps & {canTrace:boolean}){
   const {panel,selected}=props.nav
-  const {status,busy,request}=props.project
   const {approvals}=props
-  const [trace,setTrace]=createSignal<Trace>()
-  function lookup(elementId:string){
-    const current=status()
-    if (!current?.revision)return
-    request(async()=>{
-      setTrace(await call<Trace>('traceModel',{designId:current.designId,revision:current.revision,elementId}))
-    })
-  }
   return <>
   <h2 id="panel-title">{panel()==='trace'?'Traceability':stageTitle(stages[selected()])}</h2>
   <Show when={panel()==='step'}><p>{stages[selected()]?.text}</p>
     <For each={pointsFor(stages[selected()])}>{name=>
       <div class="review-row"><span>{displayName(name)}</span><span>{approvals().includes(name)?'Human review':'Automatic'}</span></div>
     }</For></Show>
+  <TraceSearch project={props.project} nav={props.nav}/>
   <Show when={panel()==='trace'}>
+    <h3>Source correspondences</h3>
     <Show when={props.canTrace} fallback={<p>Open a project with tracing enabled to look up actions and functions.</p>}>
       <Correspondences project={props.project}/>
     </Show>
-    <h3>Design evidence</h3>
   </Show>
-  <Show when={status()?.revision} fallback={<p>No model is loaded. Start a design or select a repository to inspect the evidence.</p>}>
-    <form onSubmit={e=>{e.preventDefault();lookup(String(new FormData(e.currentTarget).get('element')))}}>
-      <label>Model element<input name="element" required value={panel()==='step'?stages[selected()]?.label:''} placeholder="Requirement, action or use case"/></label>
-      <Button variant="contained" type="submit" disabled={busy()}>Show trace</Button>
-    </form>
-  </Show>
-  <Show when={trace()}>{t=><div class="trace"><For each={t().elements}>{item=><p>{item}</p>}</For>
-    <h3>Model observations</h3><For each={t().observations} fallback={<p>No simulation result yet</p>}>{o=><p>{o}</p>}</For>
-    <h3>Source evidence {t().sourceRevision}</h3><For each={t().citations} fallback={<p>No linked implementation</p>}>{c=><p>{c}</p>}</For>
-    <For each={t().gaps}>{g=><p>{g}</p>}</For></div>}</Show>
+  </>
+}
+
+function TraceSearch(props:{project:Project,nav:Navigation}){
+  const {model,element,follow,busy}=props.project
+  const [query,setQuery]=createSignal('')
+  return <>
+  <h3>Current model</h3>
+  <Show keyed when={model()} fallback={<p>Open SysML files, a model folder or a JSON export to trace model links.</p>}>{graph=>{
+    const results=()=>query().trim()?searchModel(graph,query()):[graph.nodes.get(element())].filter(n=>n!==undefined)
+    return <>
+      <label>Find model element<input type="search" value={query()} placeholder="Short ID, name or path" onInput={e=>setQuery(e.currentTarget.value)}/></label>
+      <div class="catalog-items">
+        <For each={results()} fallback={<p>No matching element. Try a short ID or qualified name.</p>}>{node=>
+          <button disabled={busy()} onClick={()=>followCurrent(model(),node,id=>{follow(id);props.nav.close()})}>
+            <strong>{node.shortName&&node.shortName+' · '}{node.name}</strong>
+            <small>{node.view} · {node.path}</small>
+          </button>}
+        </For>
+      </div>
+    </>
+  }}</Show>
   </>
 }

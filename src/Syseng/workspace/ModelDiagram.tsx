@@ -29,18 +29,11 @@ function routes(scene:ReturnType<typeof diagram>){
   return paths
 }
 
-export default function Diagram(props:Props){
-  const graph=props.graph
-  const scene=createMemo(()=>diagram(graph,props.selected))
+type Scene=ReturnType<typeof diagram>
+type DiagramState=ReturnType<typeof diagramState>
+
+function viewport(scene:()=>Scene){
   const [zoom,setZoom]=createSignal(1)
-  const [trail,setTrail]=createSignal<string[]>([])
-  const [edge,setEdge]=createSignal<Wire>()
-  const title=()=>graph.nodes.get(scene().scope)?.name
-  const paths=createMemo(()=>routes(scene()))
-  const scopes=createMemo(()=>[...graph.wires.keys()].filter(id=>{
-    const node=graph.nodes.get(id)
-    return node?.view===(scene().behaviour?'Behaviour':'Architecture')&&graph.wires.get(id)?.length
-  }).sort((a,b)=>graph.nodes.get(a)!.path.localeCompare(graph.nodes.get(b)!.path)))
   let canvas!:HTMLDivElement
   const [width,setWidth]=createSignal(0)
   onMount(()=>{
@@ -56,6 +49,17 @@ export default function Diagram(props:Props){
     const fit=untrack(fitScale)
     setZoom(fit>=.72?fit:1)
   })
+  const scale=()=>Math.min(zoom(),2)
+  return {scale,setZoom,fitScale,width,bind:(el:HTMLDivElement)=>{canvas=el},
+    reset:()=>{canvas.scrollLeft=0},pan:(direction:number)=>canvas.scrollBy({left:direction*canvas.clientWidth*.75})}
+}
+
+function diagramState(props:Props){
+  const graph=props.graph
+  const scene=createMemo(()=>diagram(graph,props.selected))
+  const view=viewport(scene)
+  const [trail,setTrail]=createSignal<string[]>([])
+  const [edge,setEdge]=createSignal<Wire>()
   function show(id:string){
     setEdge(undefined)
     props.follow(id)
@@ -63,68 +67,97 @@ export default function Diagram(props:Props){
   function enter(id:string){
     setTrail([...trail(),scene().scope])
     show(id)
-    canvas.scrollLeft=0
+    view.reset()
   }
   function detail(id:string){
     return graph.links.get(id)?.find(l=>l.from===id&&l.label==='typed by'&&graph.wires.get(l.to)?.length)?.to
   }
-  const activeWire=createMemo(()=>scene().edges.find(e=>e.id===edge()?.id))
-  const scale=()=>Math.min(zoom(),2)
+  createEffect(()=>{props.selected;setEdge(undefined)})
+  const activeWire=createMemo(()=>scene().edges.find(e=>e===edge()))
   const display=(id:string)=>graph.nodes.get(id)?.name||id
-  return <section class="model-diagram" aria-label={scene().behaviour?'Action sequence':'Architecture map'}>
-    <div class="diagram-bar">
-      <Show when={trail().length}><button aria-label="Back to parent" onClick={()=>{
-        const path=trail();show(path.at(-1)!);setTrail(path.slice(0,-1));canvas.scrollLeft=0
-      }}><ArrowLeft size={17}/></button></Show>
-      <label>{scene().behaviour?'Action sequence':'Architecture map'}
-        <select aria-label="Diagram scope" value={scene().scope} onChange={event=>{setTrail([]);show(event.currentTarget.value);canvas.scrollLeft=0}}>
-          <Show when={!scopes().includes(scene().scope)}><option value={scene().scope}>{title()}</option></Show>
-          <For each={scopes()}>{id=><option value={id} selected={id===scene().scope}>{graph.nodes.get(id)?.path}</option>}</For>
-        </select>
-      </label>
-      <div class="diagram-tools">
-        <button aria-label="Zoom out" disabled={scale()<=.4} onClick={()=>setZoom(Math.max(.4,scale()-.2))}><Minus size={15}/></button>
-        <button aria-label="Fit diagram" onClick={()=>setZoom(fitScale())}><Maximize size={15}/></button>
-        <button aria-label="Zoom in" disabled={scale()>=2} onClick={()=>setZoom(Math.max(.4,scale()+.2))}><Plus size={15}/></button>
-      </div>
+  return {graph,scene,view,trail,setTrail,show,enter,detail,activeWire,setEdge,display,props}
+}
+
+function DiagramBar(state:DiagramState){
+  const {graph,scene,view,trail,setTrail,show}=state
+  const {scale,setZoom,fitScale}=view
+  const title=()=>graph.nodes.get(scene().scope)?.name
+  const scopes=createMemo(()=>[...graph.wires.keys()].filter(id=>{
+    const node=graph.nodes.get(id)
+    return node?.view===(scene().behaviour?'Behaviour':'Architecture')&&graph.wires.get(id)?.length
+  }).sort((a,b)=>graph.nodes.get(a)!.path.localeCompare(graph.nodes.get(b)!.path)))
+  return <div class="diagram-bar">
+    <Show when={trail().length}><button aria-label="Back to parent" onClick={()=>{
+      const path=trail();show(path.at(-1)!);setTrail(path.slice(0,-1));view.reset()
+    }}><ArrowLeft size={17}/></button></Show>
+    <label>{scene().title}
+      <select aria-label="Diagram scope" value={scene().scope} onChange={event=>{setTrail([]);show(event.currentTarget.value);view.reset()}}>
+        <Show when={!scopes().includes(scene().scope)}><option value={scene().scope}>{title()}</option></Show>
+        <For each={scopes()}>{id=><option value={id} selected={id===scene().scope}>{graph.nodes.get(id)?.kind.includes('State')?'State machine · ':''}{graph.nodes.get(id)?.path}</option>}</For>
+      </select>
+    </label>
+    <div class="diagram-tools">
+      <button aria-label="Zoom out" disabled={scale()<=.4} onClick={()=>setZoom(Math.max(.4,scale()-.2))}><Minus size={15}/></button>
+      <button aria-label="Fit diagram" onClick={()=>setZoom(fitScale())}><Maximize size={15}/></button>
+      <button aria-label="Zoom in" disabled={scale()>=2} onClick={()=>setZoom(Math.max(.4,scale()+.2))}><Plus size={15}/></button>
     </div>
-    <div ref={canvas} class="diagram-canvas" tabindex="0" aria-label="Scrollable model diagram">
+  </div>
+}
+
+function Wires(state:DiagramState){
+  const {scene,activeWire,setEdge,display,props}=state
+  const paths=createMemo(()=>routes(scene()))
+  return <svg viewBox={'0 0 '+scene().width+' '+scene().height} width="100%" height="100%" aria-label="Connections">
+    <defs><marker id="direction" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10Z" fill="#f9f9ff"/></marker></defs>
+    <For each={scene().edges}>{link=>{
+      const path=paths().get(link)!
+      const caption=()=>display(link.from)+' → '+display(link.to)+' '+link.label
+      return <g role="button" tabindex="0" aria-label={caption()} onClick={()=>setEdge(link)}
+        onKeyDown={e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();setEdge(link)}}}
+        class="wire" classList={{lit:activeWire()===link||link.from===props.selected||link.to===props.selected}}>
+        <title>{caption()}</title>
+        <path d={path} stroke="transparent" stroke-width="12" fill="none"/>
+        <path class="line" d={path} fill="none" marker-end={scene().behaviour?'url(#direction)':undefined}/>
+      </g>
+    }}</For>
+  </svg>
+}
+
+function Nodes(state:DiagramState){
+  const {scene,graph,show,props,view:{scale}}=state
+  return <For each={scene().nodes}>{point=>{
+    const node=graph.nodes.get(point.id)!
+    const terminal=node.path==='Actions::Action::start'||node.path==='Actions::Action::done'
+    return <button class="part-node" classList={{action:scene().behaviour,terminal}} aria-pressed={props.selected===point.id}
+      title={node.path} style={{left:point.x*scale()+'px',top:point.y*scale()+'px',transform:'translate(-50%,-50%) scale('+scale()+')'}}
+      onClick={()=>show(point.id)}>
+      <small>{node.kind.replace(/Definition|Usage/g,'').replace(/([a-z])([A-Z])/g,'$1 $2')}</small>
+      <strong>{node.name}</strong>
+    </button>
+  }}</For>
+}
+
+export default function Diagram(props:Props){
+  const state=diagramState(props)
+  const {graph,scene,show,enter,detail,activeWire,display,view}=state
+  const {scale,width}=view
+  return <section class="model-diagram" aria-label={scene().title}>
+    <DiagramBar {...state}/>
+    <div ref={view.bind} class="diagram-canvas" tabindex="0" aria-label="Scrollable model diagram">
       <div class="drawing" style={{width:scene().width*scale()+'px',height:scene().height*scale()+'px'}}>
-        <svg viewBox={'0 0 '+scene().width+' '+scene().height} width="100%" height="100%" aria-label="Connections">
-          <defs><marker id="direction" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10Z" fill="#f9f9ff"/></marker></defs>
-          <For each={scene().edges}>{link=>{
-            const path=paths().get(link)!
-            const caption=()=>display(link.from)+' → '+display(link.to)+' '+link.label
-            return <g role="button" tabindex="0" aria-label={caption()} onClick={()=>setEdge(link)}
-              onKeyDown={e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();setEdge(link)}}}
-              class="wire" classList={{lit:activeWire()===link||link.from===props.selected||link.to===props.selected}}>
-              <title>{caption()}</title>
-              <path d={path} stroke="transparent" stroke-width="12" fill="none"/>
-              <path class="line" d={path} fill="none" marker-end={scene().behaviour?'url(#direction)':undefined}/>
-            </g>
-          }}</For>
-        </svg>
-        <For each={scene().nodes}>{point=>{
-          const node=graph.nodes.get(point.id)!
-          const terminal=node.path==='Actions::Action::start'||node.path==='Actions::Action::done'
-          return <button class="part-node" classList={{action:scene().behaviour,terminal}} aria-pressed={props.selected===point.id}
-            title={node.path} style={{left:point.x*scale()+'px',top:point.y*scale()+'px',transform:'translate(-50%,-50%) scale('+scale()+')'}}
-            onClick={()=>show(point.id)}>
-            <small>{node.kind.replace(/Definition|Usage/g,'').replace(/([a-z])([A-Z])/g,'$1 $2')}</small>
-            <strong>{node.name}</strong>
-          </button>
-        }}</For>
+        <Wires {...state}/>
+        <Nodes {...state}/>
       </div>
     </div>
     <Show when={scene().width*scale()>width()+1}>
       <div class="pan-tools">
-        <button aria-label="Pan left" onClick={()=>canvas.scrollBy({left:-canvas.clientWidth*.75})}><ArrowLeft size={16}/></button>
+        <button aria-label="Pan left" onClick={()=>view.pan(-1)}><ArrowLeft size={16}/></button>
         <span>{scene().nodes.length} nodes · {scene().edges.length} links</span>
-        <button aria-label="Pan right" onClick={()=>canvas.scrollBy({left:canvas.clientWidth*.75})}><ArrowRight size={16}/></button>
+        <button aria-label="Pan right" onClick={()=>view.pan(1)}><ArrowRight size={16}/></button>
       </div>
     </Show>
     <Show when={activeWire()}>{link=><div class="edge-detail">
-      {display(link().from)} → {display(link().to)} · {link().label||'Sequence'}
+      {display(link().from)} → {display(link().to)} · {link().label||(scene().title==='State machine'?'Transition':'Sequence')}
       <Show when={graph.nodes.has(link().id)}><button onClick={()=>show(link().id)}>Inspect link <ArrowRight size={15}/></button></Show>
     </div>}</Show>
     <Show when={detail(props.selected)}>{id=><button class="drill" onClick={()=>enter(id())}>Open {display(id())} <ArrowRight size={16}/></button>}</Show>
